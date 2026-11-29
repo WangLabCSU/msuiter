@@ -763,11 +763,17 @@ def main():
           "travelled with the job)",
           "rustup toolchain install 1.71.0" in job_script(sched, "coverage"))
     th = sched["jobs"].get("test-heavy", {})
+    # 120 -> 180 (review-06 T-4 follow-up, 2026-11-29; run 46149191651 job
+    # 140991861448): the sentry simulate measured 67m41s against its 1250 s
+    # sealed weight (the CS-10..21 rows joined the manifest at 1 s
+    # placeholders) and the stale simulate was killed at ~49m in -- the
+    # serial T2 floor is >= 117m. The pin travels with the ratchet so the
+    # budget cannot drift silently either way.
     check("nightly test-heavy job exists -- the tier-T2 class runs in CI on the "
           "nightly gate, not nowhere (issue #76 kept the heavy witnesses, it did "
           "not drop them)",
           bool(th) and th.get("needs") == ["vendor-prep"]
-          and th.get("timeout-minutes") == 120
+          and th.get("timeout-minutes") == 180
           and "r-lib/actions/setup-r@" in str(uses_list(th))
           and any("R CMD INSTALL" in str(s2) for s2 in th.get("steps", []))
           and "attest-r-version.R" in str(th))
