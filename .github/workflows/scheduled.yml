@@ -543,6 +543,24 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      # Review-06 T-4 follow-up (2026-11-29): the nightly is the re-seal
+      # basis. These transcripts carry the per-file FILETIME census lines
+      # (tests/testthat/helper-ci-shard-census.R, same date) over the T0+T1
+      # deep battery on every arm's platform -- the weight table
+      # (tools/ci/shard-weights.tsv) re-seals from here instead of aging
+      # blind (the 1 s CS rows aged 3.2x against the 2026-11-28 nightly:
+      # sentry 67m41s, job 140991861448; T0+T1 wave 58m43s, job
+      # 140991861520). Same rent note as the ci.yml twin: breadcrumb-scale
+      # on green, 14-day retention spans the reading window.
+      - name: Upload shard transcripts (always; FILETIME re-seal basis)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shard-logs-version-fanout-${{ matrix.config.os }}-${{ matrix.config.r }}
+          path: shard-logs
+          retention-days: 14
+          if-no-files-found: error
+
   coverage:
     # Moved verbatim from ci.yml by issue #76 (2026-11-05): the
     # coverage leg instruments the committed suite, does not gate
@@ -765,7 +783,20 @@ jobs:
     # committed T2 weight + the setup/build class + one runner-slowness
     # class of headroom -- hang detector, not starvation engine (the
     # 2026-10-22 budget law).
-    timeout-minutes: 120
+    #
+    # 120 -> 180 ratchet (review-06 T-4 follow-up, dated 2026-11-29): the
+    # 2026-11-04 sealing priced the sims' FULL-SUITE green paths at 1250 s +
+    # 1231 s, but each simulate executes the real tests/testthat roster,
+    # and that roster grew -- the CS-10..21 scenario witnesses joined the
+    # weights table at 1 s each (unmeasured at join), so the suite the sims
+    # re-run costs ~3.2x the sealed weight. Witness (run 46149191651, job
+    # 140991861448): shard 1 (sentry simulate) GREEN in 67m41s; shard 2
+    # (stale simulate) killed at ~49m in when the 120 job ceiling fired --
+    # the serial T2 floor is >= 117m. 180 = that floor + one runner-slowness
+    # class, the same sizing law the fan-out arms carry. The real fix is
+    # the weights re-seal off the FILETIME census (2026-11-29), not a
+    # standing ratchet ladder; this line is re-priced when the manifest is.
+    timeout-minutes: 180
     needs: [vendor-prep]
     runs-on: ubuntu-latest
     steps:
@@ -833,7 +864,32 @@ jobs:
     # grew >= 26 min while the timer stayed put. 120 carries the observed
     # kill point plus one runner-slowness class of headroom; pricing the
     # monolith's own test door against the sharded lane is review-06 T-4.
-    timeout-minutes: 120
+    #
+    # 120 -> 180 ratchet (review-06 T-4/T-6 follow-up, dated 2026-11-29),
+    # the T-4 measured pricing line the 120 comment deferred to: the first
+    # night under 120 (run 46149191651, 2026-11-28) went SPLIT -- windows
+    # GREEN at 1h29m05s total (job 140991861406; the first monolith green
+    # since 2026-11-14) while the ubuntu leg was killed AT the 120 ceiling
+    # with the check step 1h58m06s in (job 140991861429), the test phase
+    # >= 99m55s at kill (started 13:41:40, killed 15:21:35 -- examples ran
+    # 89 s before it, so the growth is the test phase, not the build face).
+    # The pricing model's blind spot is now measured, not conjectured: the
+    # sharded lane's roster prices the CS-10..21 scenario witnesses at 1 s
+    # each (unmeasured at join, tools/ci/pr-gate-budget.tsv re-seal
+    # comments), so the manifest cannot see the suite's real serial weight
+    # -- 67m41s through the sentry simulate (job 140991861448, shard 1
+    # green) against the 1250 s the weights row sealed (2026-11-04), and a
+    # 58m43s T0+T1 fan-out wave on the same nightly (job 140991861520)
+    # against the ~25 min the sharded lane priced. The monolith door = the
+    # check face WITHOUT tests (22.3 min measured, push-run 46213157518
+    # job 141191472078) + the serial suite under the installed-copy check
+    # context (>= 99m55s witnessed). 180 = the witnessed >= 118m ubuntu
+    # floor + one runner-slowness class -- the same sizing law the
+    # version-fanout arms carry (the 180 comment above). The weights
+    # re-seal that re-prices this line properly rides the FILETIME census
+    # (helper-ci-shard-census.R, 2026-11-29) once a nightly transcript
+    # lands.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:

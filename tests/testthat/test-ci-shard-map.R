@@ -412,6 +412,15 @@ test_that("job budgets cover the measured tails -- no arm dies on its own timer"
   # this one hit ubuntu/release + coverage. An arm whitelist is whack-a-mole;
   # every fan-out arm rides the uniform hang-detector ceiling.
   expect_identical(budget_line("R-CMD-check-fanout"), "180")  # 120 consumed whole twice by push-run 41082179842 on main@a6c5870 (attempt-1 job 124154845151 2h01m03s; targeted rerun-failed attempt-2 job 124412728178 2h00m31s -- both: steps 1-13 completed/success, fan-out wave severed mid-flight, post-steps clean, zero hang signatures); 180 = witnessed >=120m straggler floor + one runner-slowness class, the uniform line the coverage arm already carries
+  # Review-06 T-4/T-6 follow-up (2026-11-29): the CRAN-fidelity monolith is
+  # law-pinned too -- its timer ratcheted twice in ten nights while nothing
+  # gated the drift, because the manifest prices the CS scenario rows at 1 s
+  # each unmeasured (the blind spot the FILETIME census now closes). Witness:
+  # run 46149191651 2026-11-28 -- windows GREEN 1h29m05s (job 140991861406,
+  # first monolith green since 2026-11-14) while ubuntu died AT the 120
+  # ceiling with the check step 1h58m06s (job 140991861429, test phase
+  # >= 99m55s at kill); 90->120 witness runs 45835575507/46012520485.
+  expect_identical(budget_line("cran-shape-check", sc), "180")  # >= 118m ubuntu check floor + one runner-slowness class; re-priced by the weights re-seal
   # audit #74 P2 hardening (commit 3e48d7f) added caps exactly where the audit
   # found them missing -- release.yml all, ci.yml rust+msrv, scheduled.yml
   # site -- sized at 15/30 on the assumption that the cargo and render legs
@@ -458,8 +467,15 @@ test_that("the tier-T2 heavy class keeps a committed nightly face (issue #76)", 
               info = "the face loads the installed tree; the leg must build it")
   t <- win[grepl("timeout-minutes:", win, fixed = TRUE)]
   expect_identical(length(t), 1L, info = "no explicit budget is a hang-detector invitation")
-  expect_identical(trimws(sub("timeout-minutes:", "", t[1L], fixed = TRUE)), "120",
-                   info = "T2 rides the measured 2481 s weight + the setup class + one slowness class")
+  # 120 -> 180 (review-06 T-4 follow-up, 2026-11-29; run 46149191651 job
+  # 140991861448): the sentry simulate went green in 67m41s against its
+  # 1250 s sealed weight -- the CS-10..21 rows joined the weights table at
+  # 1 s each unmeasured, so the sealed 2481 s T2 sum aged 3.2x and the
+  # stale simulate was killed at ~49m in at the 120 ceiling. 180 = the
+  # witnessed >= 117m serial floor + one runner-slowness class; the line
+  # is re-priced when the FILETIME-based weights re-seal lands.
+  expect_identical(trimws(sub("timeout-minutes:", "", t[1L], fixed = TRUE)), "180",
+                   info = "T2 rides the witnessed >= 117m serial floor (sentry 67m41s + stale >= 49m, 2026-11-28 nightly) + one slowness class")
   # Firing control: the presence needle must target real bytes -- amputate
   # the leg header and the roster census must go blind.
   gone <- sc[-h]

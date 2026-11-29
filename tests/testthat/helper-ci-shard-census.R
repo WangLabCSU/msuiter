@@ -46,6 +46,7 @@
     public = list(
       lane = "suite", shard = NA_integer_, n_file = 0L, n_test = 0L,
       n_pass = 0L, n_fail = 0L, n_error = 0L, n_skip = 0L, n_warn = 0L,
+      .file_stamp = "", .t_file = NULL,
       initialize = function(lane = "suite", shard = NA_integer_) {
         self$lane <- lane
         self$shard <- shard
@@ -53,11 +54,32 @@
       start_file = function(file = "") {
         .ci_rearm_engines()
         self$n_file <- self$n_file + 1L
+        self$.file_stamp <- basename(file)
+        self$.t_file <- Sys.time()
         # stderr, not stdout: a hard halt loses block-buffered stdout (the
         # covr child witnessed this), and these breadcrumbs are the last
         # words of a dead shard -- they must arrive unbuffered.
         try(cat("FILE[", self$lane, "#", self$shard, "] ", basename(file), "\n",
                 sep = "", file = stderr()), silent = TRUE)
+      },
+      end_file = function(file = "") {
+        # The FILETIME census (2026-11-29, review-06 T-4): the shard logs
+        # now carry one per-file elapsed line, so every nightly that runs
+        # this reporter re-measures the per-file weight table the shard
+        # generator balances against -- the CS-10..21 scenario rows sealed
+        # at 1 s each at join aged 3.2x against the sentry simulate's
+        # 67m41s (run 46149191651), and no lane could see it because no
+        # lane timed files. Basis note: instrumented lanes (covr) time an
+        # inflated face -- weights re-seal reads fanout/heavy logs only.
+        # A file that never ends (killed shard) leaves no line, exactly
+        # like its missing attestation.
+        t0 <- self$.t_file
+        if (is.null(t0)) return(invisible(NULL))
+        try(cat(sprintf("FILETIME[%s#%s] %s elapsed=%.3f\n",
+                        self$lane, if (is.na(self$shard)) "-" else self$shard,
+                        self$.file_stamp,
+                        as.numeric(difftime(Sys.time(), t0, units = "secs"))),
+                file = stderr()), silent = TRUE)
       },
       start_test = function(context = "", test = "") { self$n_test <- self$n_test + 1L },
       add_result = function(context = "", test = "", result = NULL) {

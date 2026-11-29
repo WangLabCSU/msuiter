@@ -1,0 +1,114 @@
+---
+title: "T-4 closed by measurement — the nightly 120-kill adjudication: the pricing model priced a fiction, the FILETIME census closes it"
+---
+
+Date: 2026-11-29. Tasks: review-06 §9 T-4 (P3, "price the cran-shape
+monolith's test door, or annotate it") plus the two NEW defects the first
+night under T-6's ratchet exposed. Method: the run ledger read step by
+step and job by job (run `46149191651`, 2026-11-28 — the first nightly
+under the 120 timers, PR #142), every figure below carries its job ID.
+Nothing is asserted from lore; the local runs cited are the two committed
+self-tests plus the shard-map law battery.
+
+## 1. What the first 120 night actually did (run 46149191651, 2026-11-28)
+
+| job | verdict | measured |
+|-----|---------|----------|
+| coverage | ✓ green 2h28m17s | T-5's repair verified under instrumentation (the covr-logs failure-only upload + the #144 masquerade fix; 2026-11-28T13:21Z face) |
+| cran-shape-check (windows) | ✓ green **1h29m05s** (job 140991861406) | the FIRST monolith green since 2026-11-14 (run 43590958442) |
+| cran-shape-check (ubuntu) | ✗ killed AT the 120 ceiling (job 140991861429) | check step 1h58m06s (13:23:29 → 15:21:35); the test phase ≥ **99m55s** at kill (started 13:41:40; examples ran 89 s before it) |
+| test-heavy | ✗ killed AT the 120 ceiling (job 140991861448) | shard 1 (sentry simulate) GREEN **67m41s**; shard 2 (stale simulate) killed ~49m in — the serial T2 floor is ≥ 117m |
+| R-CMD-check-version-fanout (ubuntu/release) | ✓ green; fan-out wave **58m43s** (job 140991861520) | 4 effective shards, T0+T1 |
+| R-CMD-check-version-fanout (ubuntu/devel) | ✗ known advisory class (audit 5c) | S7 × R-devel upstream, continue-on-error, documented |
+
+The windows green and the ubuntu kill are the same tree one night apart
+in platform, so the drift is no longer "the monolith grew" — it is "the
+suite's serial cost crossed what one runner class carries under a check
+context".
+
+## 2. The blind spot, measured (this is T-4's answer)
+
+The weights table prices the CS-10..21 scenario witnesses at **1 s each**
+(every re-seal comment says so: "1 s integer weight, N expects" — the
+rows joined unmeasured so the LPT partition would not re-balance). The
+measured cost of the suite those rows joined:
+
+- sentry simulate = the real tests/testthat roster executed serially
+  inside the simulated check layout: **67m41s** against the 1250 s its
+  weights row sealed on 2026-11-04 — **3.2x aging**;
+- ubuntu/release T0+T1 fan-out wave: **58m43s** against the ~25 min the
+  sharded lane priced (review-06 §4b);
+- per-push ubuntu/release T0 wave: **33.0 min** (push-run 46213157518,
+  job 141191472078) against the sealed T0 sum of **630 s** and its 800 s
+  ceiling (`tools/ci/pr-gate-budget.tsv`) — the PR gate's own ceiling is
+  breached ~2.5x and no law fired, because the ceiling guards
+  manifest-sum consistency (630 = Σ manifest seconds), not the runtime.
+
+So the monolith door (review-06 §4b's "why does the test phase triple
+the sharded pricing") decomposes into witnessed arithmetic: the check
+face without tests costs **22.3 min** (job 141191472078's
+`Check without the test phase` step), the serial test phase ≥ 99m55s on
+ubuntu, i.e. the suite (whose true serial weight the manifest
+under-prices 3.2x) plus the installed-copy check context. The sharded
+lane never hid a mystery — the manifest hid it from everyone, including
+the sharded lane's own pricing.
+
+## 3. What this commit changes
+
+1. **Ratchets with dated witnesses** (`.github/workflows/scheduled.yml`):
+   cran-shape-check 120 → 180 (≥ 118m ubuntu check floor + one
+   runner-slowness class — the sizing law the fan-out arms carry);
+   test-heavy 120 → 180 (≥ 117m serial T2 floor + one slowness class).
+   Both ratchets are LAW-PINNED (`tests/testthat/test-ci-shard-map.R`:
+   the budget-law test gains the `cran-shape-check = 180` pin with the
+   full witness chain; the T2-face test's 120 pin moves to 180 with the
+   same witnesses) — a timer can no longer drift twice in ten nights
+   silently, which is exactly what happened across 90 → 120 → kill.
+2. **The FILETIME census** (`tests/testthat/helper-ci-shard-census.R`):
+   the shared reporter now prints one `FILETIME[lane#shard] <file>
+   elapsed=<s>` line per COMPLETED file to the unbuffered stderr stream.
+   Every lane that runs this reporter (fan-out arms, coverage shards,
+   heavy runner, in-suite shards) re-measures the per-file weight table
+   as a side effect of ordinary runs — the pricing model re-measures
+   itself instead of aging blind. A killed file leaves no line, exactly
+   like its missing attestation. Basis note in the code: instrumented
+   (covr) lanes time an inflated face; re-seal reads fanout/heavy logs.
+3. **Green-path transcript uploads**: every fan-out arm (ci.yml's
+   `R-CMD-check-fanout` matrix and scheduled.yml's
+   `R-CMD-check-version-fanout` matrix) uploads `shard-logs/` ALWAYS
+   (14-day retention, breadcrumb-scale on green). The tail-25 echo and
+   the red-only transcript dump cannot carry a green night's
+   measurement; now the nightly IS the measurement.
+4. **The budget file speaks the gap** (`tools/ci/pr-gate-budget.tsv`
+   header): a dated MEASURED-WAVE GAP note records 33.0 min measured T0
+   wave vs the 630 s / 800 s arithmetic, names the placeholder class
+   ("prices the roster, not the runtime"), and points at the re-seal.
+
+The law batteries pass locally: `run-testthat-shard.R --self-test` OK,
+`shard-transcripts.sh --self-test` OK, `test-ci-shard-map.R` green (215
+expectations) with the two timer pins moved to their witnesses.
+
+## 4. What the re-seal owes (next session, after one nightly)
+
+One nightly with the FILETIME transcripts landed gives the CI-basis
+per-file weights. Then, in one PR: re-seal `shard-weights.tsv` (the two
+T2 rows re-seal from the nightly's shard-level witnesses; the CS rows
+from FILETIME), re-mint `shard-manifest.tsv` through
+`gen-shard-manifest.R` (the partition re-balances toward the real
+poles), re-seal `pr-gate-budget.tsv` from the measured sum, and re-price
+the two timers off the re-balanced arithmetic. The sentinel against a
+recurring blind spot is now structural: any file whose FILETIME drifts
+from its manifest seconds by more than a drift class is visible in every
+future transcript.
+
+## 5. Ledger state of review-06 §9 after this session
+
+T-1 ✓ (devlog 2026-11-28) · T-2 ✓ · T-3 ✓ · T-5 ✓ (the 2026-11-28
+coverage leg green under instrumentation closes its re-dispatch
+obligation) · T-6 ✓ (windows leg green under 120; ubuntu's re-kill is
+the NEW defect adjudicated here) · T-8 ✓ · T-9 ✓ to its pre-G0 extent
+(Table 3 + the CAMPAIGN-R postscript; the rewrite's framing half is
+[GATED: G0-PRIMARY]) · T-10 ✓ · **T-4 ✓ by measurement** (§2's pricing
+line + §3's law pins) · T-7 running (fresh ignition 2026-11-27T22:41:54Z
+on this machine; runner pid 20969 healthy 1d14h at this session's census,
+35/202 cells witnessed — devlog-2026-11-28-g0-local-ignition.qmd).

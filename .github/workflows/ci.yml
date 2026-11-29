@@ -598,6 +598,25 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      # Review-06 T-4 follow-up (2026-11-29): green nights upload the shard
+      # transcripts too. The FILETIME census lines
+      # (tests/testthat/helper-ci-shard-census.R, same date) make every
+      # arm's transcript a per-file weight measurement of THIS platform --
+      # the basis the weights re-seal (shard-weights.tsv, the 1 s CS rows'
+      # 3.2x aging witness: run 46149191651) reads, so the pricing model
+      # re-measures itself from ordinary green runs instead of re-opening
+      # the blind spot that let the monolith outgrow its timer. Logs are
+      # breadcrumb-scale on green (failures print through the reporter);
+      # 14-day retention spans the re-seal's reading window.
+      - name: Upload shard transcripts (always; FILETIME re-seal basis)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shard-logs-${{ matrix.config.os }}-${{ matrix.config.r }}
+          path: shard-logs
+          retention-days: 14
+          if-no-files-found: error
+
   rust:
     # Hang-detector law: the budget must exceed the measured tail with
     # headroom. The 15 this replaces (#74 P2) was met twice by runner

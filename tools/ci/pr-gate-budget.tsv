@@ -109,6 +109,15 @@
 # warning=0, measured manifest sum 630 (generator refusal witnessed at the
 # pre-seal re-mint attempt, the verbatim DEFECT line naming 630 against the
 # sealed 629).
+# 2026-11-29 (review-06 T-4 follow-up) MEASURED-WAVE GAP note, pending the
+# FILETIME-based re-seal: the scenario rows above joined at a 1 s PLACEHOLDER
+# weight, so t0-measured prices the roster, not the runtime. The measured
+# ubuntu/release T0 fan-out wave is 33.0 min (push-run 46213157518 job
+# 141191472078) and the T0+T1 nightly wave 58m43s (run 46149191651 job
+# 140991861520) against this 630 s / 800 s arithmetic. The aggregator's
+# ceiling guards manifest-sum consistency only -- it cannot see this gap;
+# the re-seal (per-file FILETIME transcripts now uploaded on every fan-out
+# arm, 2026-11-29) re-mints both this seal and the manifest partition.
 key	value	note
 t0-measured	630	measured 2026-11-26 (integer manifest seconds, tier T0; 2026-11-26 CS-21 embed-witness row joins at 1 s, 629 -> 630)
 t0-ceiling	800	t0-measured + one drift class; re-seal deliberately with a witness
