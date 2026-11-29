@@ -29,9 +29,27 @@
 //!   no generator state (disjoint streams), no scratch buffers (each unit
 //!   allocates its own), no output slot (results are placed by replicate
 //!   index).
-//! * Never parallel: the inside of a fit. `engine::nmf` is a fixed-order
-//!   sequential kernel and must stay one — in-unit floating-point
-//!   accumulation order is part of the frozen numerics contract.
+//! * Never parallel: the inside of a fit — **except the L6 lane**.
+//!   `engine::nmf` is a fixed-order sequential kernel whose
+//!   floating-point accumulation order is part of the frozen numerics
+//!   contract. The single sanctioned exception is the **L6 disjoint
+//!   in-fit lane** (engine-internal, 2026-11-29, T-2 design memo
+//!   `paper/devlog-2026-11-28-t2-l6-infit-parallelism-design.qmd`): threads
+//!   may distribute whole W-step rows and whole KL_BLOCK column blocks
+//!   (H step) within a step **iff** (a) every per-cell accumulation
+//!   sequence — each (i, s) `wparts` chain, each `hrow[s]` chain, each
+//!   `num[j, s]` chain — is the committed ascending-order sequence for
+//!   every thread count (P-O-1: the tree, not the thread count, defines
+//!   the float summation order), (b) every shared cell has exactly one
+//!   writer per phase (P-O-2), (c) step boundaries are scoped joins — no
+//!   free-running workers (P-O-3), and (d) the lane is opt-in per call
+//!   through the scratch (`KlScratch::with_infit_threads`), defaults OFF,
+//!   and never exceeds the caller's pool cap (`msuiter.threads`; CRAN
+//!   limit semantics unchanged). The fit-level sequence, the trace
+//!   observer, and every output byte remain thread-count invariant —
+//!   with the same seed the outputs for threads ∈ {1, N} are `identical()`
+//!   with the lane ON or OFF (P-O-1..4 + the G1 gate:
+//!   `engine/tests/infit_lane_bit_identity.rs`).
 //!
 //! # Reduction order
 //!

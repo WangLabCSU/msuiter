@@ -174,3 +174,61 @@ No code, no Cargo.toml change (rayon is already in the tree), no law
 edit applied, no bench re-run. The implementation PR (post-G0) lands
 the §5 amendment text, the P-O discharges, and the G1-G5 evidence
 together, or not at all.
+
+## 8. Implementation postscript (2026-11-29): the §3 sketch reconciled to the no-re-anchoring law
+
+The implementation PR (L6 lane, this date) realizes §5's contract text
+with ONE structural correction to §3's sketch, witnessed here because
+the reconciliation is a design fact, not trivia:
+
+§3 sketched the W step's `wparts`/`hrow` as **per-block partials
+combined once, in ascending block order**. That combine tree,
+`(Σ_b0 + Σ_b1) + … + Σ_blast`, is NOT the committed flat ascending-j
+sequence in general floating point (a 1e16+1×63-then-+64 counterexample
+moves bits), so the sketch as written would have CHANGED the committed
+numerics — forcing the re-anchoring the user ruling declined
+(2026-11-27) and contradicting this memo's own G4 ("no tolerance
+re-anchoring is requested or needed"). The realized structure keeps the
+committed tree EXACTLY and parallelizes around it:
+
+* **W step — the row i is the parallel unit.** A row's whole work is
+  self-contained: its per-block wh GEMMs (per-worker L1-local buffer),
+  its ratio row (per-worker slice of the scratch's rrow pool), its
+  (i, s) `wparts` chains (ascending-j, whole rows owned by one worker),
+  its deferred update (elementwise, after the wave's join). The
+  `hrow[s]` sums are i-independent k chains (ascending-j) riding the
+  same wave. No cross-worker reduction exists; every cell's arithmetic
+  sequence is the committed one for every thread count, so lane ON ≡
+  lane OFF bit-for-bit and no re-anchoring is owed.
+* **H step — the KL_BLOCK column block is the parallel unit** (as §3
+  had it): each block owns its `num[j, s]` accumulation (ascending-i,
+  wholly inside the block), its `h` column piece, and a per-worker
+  local `wh` buffer (the step's `wh` values are transient —
+  `kl_objective_core` recomputes its own GEMM). The `den` hoist stays
+  serial at the committed position.
+* The scratch carries the lane config
+  (`KlScratch::with_infit_threads`, defaults OFF = the committed walk,
+  inline, no thread machinery), extending the L4/L5 shaped-scratch
+  discipline; `rrow` becomes a per-worker pool sized `threads × n`.
+* Workers are scoped joins at the step boundary (P-O-3); no in-fit
+  cancel seam ships yet — `ms_extract`/`ms_fit` are declared
+  bounded-duration and non-interruptible (fit.rs), so contract 7's
+  cadence is unchanged and the amendment text states exactly that.
+* EU stays sequential (P-O-5's sanctioned alternative), pinned by the
+  gate suite.
+* The G1 gate (`engine/tests/infit_lane_bit_identity.rs`) pins
+  threads ∈ {1, 2, 3, 8} × {block-boundary classes: n = 128, 129, 64,
+  1, 1000, 257; the production 96×1000 shape; structural zeros;
+  terminals-vs-full-trace} against the committed sequential faces,
+  byte-exact; G2 is the 100-rep perturbation leg under a noisy sibling.
+  G3 rides the scratch (the per-call pool cap is the caller's budget);
+  G5 (the differential-twin microbench) stays post-G0 per the memo —
+  the m1s bench record updates only through the frozen protocol.
+
+The amendment texts landed with the implementation PR in the §5
+wording adapted to this structure (replicates.rs module docs;
+vignettes/articles/architecture.qmd contracts 6+7); the "per-block
+partials" phrase of §3 is superseded by the chain-ownership structure
+this postscript records. The R-face opt-in (the per-call argument on
+the extraction faces) and the G5 microbench are the follow-up PR, gated
+on the campaign machine freeing this host.

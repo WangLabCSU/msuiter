@@ -141,27 +141,44 @@ const KL_BLOCK: usize = 64;
 /// retargets them when the shape moves), holds no fit values across calls,
 /// and every buffer is fully written before it is read. The reuse leg of
 /// `tests/kl_scratch_bit_exact.rs` is the guard that this promise keeps.
+///
+/// The scratch also carries the **L6 in-fit lane config** (T-2 design memo,
+/// 2026-11-28; implemented 2026-11-29): `infit_threads` is the per-call
+/// worker budget of the KL step's column-block/row lanes. `1` (the `new()`
+/// default) runs the certified sequential walk — the lane is opt-in per
+/// call by building the scratch with [`KlScratch::with_infit_threads`];
+/// every output byte is thread-count invariant either way (the lane
+/// redistributes only *which worker runs which disjoint cell set*, never a
+/// per-cell accumulation order — `tests/infit_lane_bit_identity.rs` pins
+/// it against the sequential faces at `threads ∈ {1, 2, 3, 8}`).
 #[derive(Debug, Clone)]
 pub struct KlScratch {
     m: usize,
     n: usize,
     k: usize,
-    // The shared GEMM out-buffer. The certified steps run strictly in
-    // sequence inside one fit, so the three consumers of `wh` never overlap.
+    // The objective observer's GEMM out-buffer (`kl_objective_core` fully
+    // rewrites it per call; the certified steps use per-block local buffers
+    // since L6 and never carry values through it).
     wh: Vec<f64>,
     num: Vec<f64>,
     lnv: Vec<f64>,
     hrow: Vec<f64>,
-    rrow: Vec<f64>,
+    // The W step's per-worker ratio-row pool: worker `t` owns
+    // `rrow_pool[t*n .. (t+1)*n]` (at one worker this is the committed
+    // single `rrow` reused across rows, same bytes).
+    rrow_pool: Vec<f64>,
     // den (length k) carries the H step's hoisted Wᵀ column sums; wparts
     // (m×k) carries the W step's deferred per-(i, s) numerators. `num`
     // holds the H step's scatter temporary in the L3 [j][s] layout.
     den: Vec<f64>,
     wparts: Vec<f64>,
+    // The L6 in-fit lane's per-call worker budget (1 = the certified
+    // sequential walk; the lane never exceeds the caller's pool cap).
+    infit_threads: usize,
 }
 
 impl KlScratch {
-    /// A scratch sized for one (m, n, k) lattice point.
+    /// A scratch sized for one (m, n, k) lattice point, lane OFF.
     pub fn new(m: usize, n: usize, k: usize) -> Self {
         // Shape fields start as a sentinel so `ensure` cannot mistake a
         // fresh zero-length buffer set for one already sized to (m, n, k).
@@ -173,18 +190,36 @@ impl KlScratch {
             num: Vec::new(),
             lnv: Vec::new(),
             hrow: Vec::new(),
-            rrow: Vec::new(),
+            rrow_pool: Vec::new(),
             den: Vec::new(),
             wparts: Vec::new(),
+            infit_threads: 1,
         };
         s.ensure(m, n, k);
         s
     }
 
+    /// Opt in to the L6 in-fit lane with a per-call worker budget. `0` is
+    /// read as the sequential face (`1`); the caller's value must respect
+    /// its own pool cap (`msuiter.threads`) — the lane never spawns more
+    /// workers than it is given, and output bytes are invariant to the
+    /// whole range (the lane moves work between workers, never between
+    /// accumulation orders).
+    pub fn with_infit_threads(mut self, threads: usize) -> Self {
+        self.infit_threads = threads.max(1);
+        self
+    }
+
+    /// The lane's current per-call worker budget (1 = lane OFF).
+    pub fn infit_threads(&self) -> usize {
+        self.infit_threads
+    }
+
     /// Grow or retarget the buffers for one lattice point. Contents are
     /// never trusted across a move: every buffer is written before read.
     fn ensure(&mut self, m: usize, n: usize, k: usize) {
-        if (self.m, self.n, self.k) != (m, n, k) {
+        let want_pool = self.infit_threads.max(1) * n;
+        if (self.m, self.n, self.k) != (m, n, k) || self.rrow_pool.len() != want_pool {
             self.m = m;
             self.n = n;
             self.k = k;
@@ -192,7 +227,7 @@ impl KlScratch {
             self.num = vec![0.0f64; k * n];
             self.lnv = vec![0.0f64; m * n];
             self.hrow = vec![0.0f64; k];
-            self.rrow = vec![0.0f64; n];
+            self.rrow_pool = vec![0.0f64; want_pool];
             self.den = vec![0.0f64; k];
             self.wparts = vec![0.0f64; m * k];
         }
@@ -451,8 +486,8 @@ fn fit_kl_core(
     });
     objective.push(kl_objective_core(v, &s.lnv, &w, &h, m, n, k, &mut s.wh));
     for _ in 0..max_iter {
-        kl_h_step_core(v, &w, &mut h, m, n, k, &mut s.wh, &mut s.num, &mut s.den);
-        kl_w_step_core(v, &mut w, &h, m, n, k, &mut s.wh, &mut s.hrow, &mut s.rrow, &mut s.wparts);
+        kl_h_step_core(v, &w, &mut h, m, n, k, s);
+        kl_w_step_core(v, &mut w, &h, m, n, k, s);
         if !endpoints {
             objective.push(kl_objective_core(v, &s.lnv, &w, &h, m, n, k, &mut s.wh));
         }
@@ -497,12 +532,91 @@ pub fn fit_eu_with_init(
 /// kernel verbatim instead of forking it.
 pub(crate) fn kl_h_step(v: &[f64], w: &[f64], h: &mut [f64], m: usize, n: usize, k: usize) {
     let mut s = KlScratch::new(m, n, k);
-    kl_h_step_core(v, w, h, m, n, k, &mut s.wh, &mut s.num, &mut s.den);
+    kl_h_step_core(v, w, h, m, n, k, &mut s);
 }
 
-/// The certified H step body (see [`kl_h_step`]). The temporaries arrive as
-/// disjoint field borrows of a [`KlScratch`]; every value and every
-/// per-accumulator accumulation order is the committed one.
+/// Split a contiguous mutable slice into the consecutive sub-slices named
+/// by `bounds` (each `(start, end)` must tile a prefix of the slice in
+/// ascending order). The L6 lane's borrow splitter: per-block `num`
+/// segments and per-block `h` column pieces, so each worker owns its
+/// blocks' pieces outright and the engine never touches `unsafe`.
+fn split_contiguous_mut<'a>(slice: &'a mut [f64], bounds: &[(usize, usize)]) -> Vec<&'a mut [f64]> {
+    let mut rest: &'a mut [f64] = slice;
+    let mut out: Vec<&'a mut [f64]> = Vec::with_capacity(bounds.len());
+    let mut cursor = 0usize;
+    for &(start, end) in bounds {
+        debug_assert_eq!(start, cursor, "bounds must tile the slice in ascending order");
+        let (head, tail): (&'a mut [f64], &'a mut [f64]) = rest.split_at_mut(end - start);
+        out.push(head);
+        rest = tail;
+        cursor = end;
+    }
+    out
+}
+
+/// One worker's share of the L6 H-step block wave: a contiguous set of
+/// KL_BLOCK blocks. Every buffer cell the body touches is block-disjoint —
+/// the per-block `num` segment ([j][s] layout, contiguous), the per-block
+/// `h` column piece per s row, and a per-worker stack `wh` buffer (the
+/// step's `wh` values are transient: [`kl_objective_core`] recomputes its
+/// own GEMM) — so the committed per-cell orders hold under any assignment.
+#[allow(clippy::too_many_arguments)] // repo convention: flat certified faces
+fn kl_h_block_set_body(
+    blocks: &[(usize, usize)],
+    mut num_pieces: Vec<&mut [f64]>,
+    mut h_pieces: Vec<Vec<&mut [f64]>>,
+    v: &[f64],
+    w: &[f64],
+    den: &[f64],
+    m: usize,
+    n: usize,
+    k: usize,
+) {
+    let mut wh_local = [0.0f64; KL_BLOCK];
+    for (b, &(jb, je)) in blocks.iter().enumerate() {
+        let len = je - jb;
+        let num_seg: &mut [f64] = num_pieces.get_mut(b).unwrap();
+        for i in 0..m {
+            let wrow = &w[i * k..i * k + k];
+            // Row i of WH restricted to the block columns, in the exact
+            // matmul_body per-cell order, then the fused ratio epilogue on
+            // the local slice while it is still L1-hot.
+            for x in wh_local[..len].iter_mut() {
+                *x = 0.0f64;
+            }
+            for (st, &ws) in wrow.iter().enumerate() {
+                if ws == 0.0 {
+                    continue;
+                }
+                let hsub: &[f64] = h_pieces[st][b];
+                for (j, &hvj) in hsub.iter().enumerate() {
+                    wh_local[j] += ws * hvj;
+                }
+            }
+            // num[j][s] = Σ_i W[i][s] · V[i][j]/max(WH[i][j], ε) — the L3
+            // [j][s] layout makes the scatter contiguous in s.
+            for j in 0..len {
+                let r = v[i * n + jb + j] / wh_local[j].max(KL_EPS);
+                if r != 0.0 {
+                    for (st, &ws) in wrow.iter().enumerate() {
+                        num_seg[j * k + st] += ws * r;
+                    }
+                }
+            }
+        }
+        // H update for the block's columns only; num/den bits per cell are
+        // the committed ones, so the product is too.
+        for j in 0..len {
+            for st in 0..k {
+                h_pieces[st][b][j] *= num_seg[j * k + st] / den[st];
+            }
+        }
+    }
+}
+
+/// The certified H step body (see [`kl_h_step`]). The temporaries arrive
+/// through a [`KlScratch`]; every value and every per-accumulator
+/// accumulation order is the committed one.
 ///
 /// L1 pass fusion: each row's GEMM (zero-fill, ascending s, `ws == 0` skip
 /// — the exact [`matmul_body`] per-cell order) is followed immediately by
@@ -511,18 +625,26 @@ pub(crate) fn kl_h_step(v: &[f64], w: &[f64], h: &mut [f64], m: usize, n: usize,
 /// and no per-cell accumulation order changes — pure fusion.
 ///
 /// L2 column blocking: the n axis walks in [`KL_BLOCK`]-column blocks, so
-/// the block slice of `wh` stays L1-resident across GEMM, ratio, scatter
-/// and H update. Safety: the block loop is over j only — every `num` cell
-/// still accumulates in ascending i; each block's GEMM reads only that
-/// block's h columns, which no earlier block's H update touched; the
-/// hoisted `den[s] = (Σ_i w[i*k+s]).max(ε)` has j-independent operands,
-/// so its f64s are the committed per-s column sums exactly.
+/// the block slice of the (per-worker local) `wh` stays L1-resident across
+/// GEMM, ratio, scatter and H update. Safety: the block loop is over j only
+/// — every `num` cell still accumulates in ascending i; each block's GEMM
+/// reads only that block's h columns, which no earlier block's H update
+/// touched; the hoisted `den[s] = (Σ_i w[i*k+s]).max(ε)` has j-independent
+/// operands, so its f64s are the committed per-s column sums exactly.
 /// L3 `num` layout: the scatter temporary is stored [j][s] (`num[j*k+s]`)
 /// instead of the committed [s][j]. It is an internal temporary never
 /// visible in any output, so its layout is not part of the certified
 /// contract; [j][s] turns the stride-n scatter and the H-update read into
 /// contiguous k-wide runs. Per-cell accumulation order (ascending i) and
 /// every f64 operand are unchanged — layout only.
+///
+/// L6 in-fit lane (T-2 memo; implemented 2026-11-29): the blocks are the
+/// parallel unit — every buffer cell a block touches is block-disjoint, so
+/// worker assignment moves *which worker runs a block*, never a per-cell
+/// sequence. One worker runs the exact committed block walk inline; N
+/// workers run disjoint contiguous block subsets through a scoped join (no
+/// free-running workers: the step returns with every write complete — the
+/// step boundary remains the only synchronization the fit loop sees).
 #[allow(clippy::too_many_arguments)] // repo convention: flat certified faces
 fn kl_h_step_core(
     v: &[f64],
@@ -531,61 +653,77 @@ fn kl_h_step_core(
     m: usize,
     n: usize,
     k: usize,
-    wh: &mut [f64],
-    num: &mut [f64],
-    den: &mut [f64],
+    s: &mut KlScratch,
 ) {
-    for x in num.iter_mut() {
+    s.ensure(m, n, k);
+    let infit = s.infit_threads.max(1);
+    for x in s.num.iter_mut() {
         *x = 0.0f64;
     }
     // den[s] = Σ_i W[i][s] (W column sums — independent of j), hoisted out
     // of the block loop with the committed ascending-i order.
-    for s in 0..k {
+    for st in 0..k {
         let mut col = 0.0f64;
         for i in 0..m {
-            col += w[i * k + s];
+            col += w[i * k + st];
         }
-        den[s] = col.max(KL_EPS);
+        s.den[st] = col.max(KL_EPS);
     }
-    for jb in (0..n).step_by(KL_BLOCK) {
-        let je = (jb + KL_BLOCK).min(n);
-        for i in 0..m {
-            let wrow = &w[i * k..i * k + k];
-            // Row i of WH restricted to the block columns, in the exact
-            // matmul_body per-cell order, then the fused ratio epilogue on
-            // the block slice while it is still L1-hot.
-            for x in wh[i * n + jb..i * n + je].iter_mut() {
-                *x = 0.0f64;
-            }
-            for (s, &ws) in wrow.iter().enumerate() {
-                if ws == 0.0 {
-                    continue;
-                }
-                let hrow = &h[s * n + jb..s * n + je];
-                for (j, &hvj) in hrow.iter().enumerate() {
-                    wh[i * n + jb + j] += ws * hvj;
-                }
-            }
-            // num[j][s] = Σ_i W[i][s] · V[i][j]/max(WH[i][j], ε) — the L3
-            // [j][s] layout makes the scatter contiguous in s.
-            for j in jb..je {
-                let r = v[i * n + j] / wh[i * n + j].max(KL_EPS);
-                if r != 0.0 {
-                    for (s, &ws) in wrow.iter().enumerate() {
-                        num[j * k + s] += ws * r;
-                    }
-                }
-            }
+    let bounds: Vec<(usize, usize)> = (0..n)
+        .step_by(KL_BLOCK)
+        .map(|jb| (jb, (jb + KL_BLOCK).min(n)))
+        .collect();
+    let workers = infit.min(bounds.len()).max(1);
+    // Per-block disjoint pieces: num's block segment is contiguous
+    // ([j][s] layout: [jb*k .. je*k]); h's block piece per s row is
+    // h[s*n+jb .. s*n+je]. Each piece is drained (std::mem::take) into
+    // exactly one worker's job.
+    let KlScratch { num, den, .. } = &mut *s;
+    let mut num_pieces = split_contiguous_mut(
+        num.as_mut_slice(),
+        &bounds.iter().map(|&(jb, je)| (jb * k, je * k)).collect::<Vec<_>>(),
+    );
+    let mut h_pieces: Vec<Vec<&mut [f64]>> = h
+        .chunks_mut(n)
+        .map(|row| split_contiguous_mut(row, &bounds))
+        .collect();
+    let den: &[f64] = den;
+    let chunk = (bounds.len() + workers - 1) / workers;
+    // One worker's H-wave job: its contiguous block bounds, its per-block
+    // num segments, its per-(s, block) h column pieces.
+    type HBlockJob<'a> = (
+        &'a [(usize, usize)],
+        Vec<&'a mut [f64]>,
+        Vec<Vec<&'a mut [f64]>>,
+    );
+    let mut jobs: Vec<HBlockJob<'_>> = Vec::with_capacity(workers);
+    for wid in 0..workers {
+        let start = wid * chunk;
+        let end = (start + chunk).min(bounds.len());
+        if start >= end {
+            break;
         }
-        // H update for the block's columns only; num/den bits per cell are
-        // the committed ones, so the product is too — read contiguously in
-        // the [j][s] layout.
-        for j in jb..je {
-            let nrow = &num[j * k..j * k + k];
-            for s in 0..k {
-                h[s * n + j] *= nrow[s] / den[s];
-            }
+        let my_num: Vec<&mut [f64]> = (start..end)
+            .map(|b| std::mem::take(&mut num_pieces[b]))
+            .collect();
+        let my_h: Vec<Vec<&mut [f64]>> = (0..k)
+            .map(|st| (start..end).map(|b| std::mem::take(&mut h_pieces[st][b])).collect())
+            .collect();
+        jobs.push((&bounds[start..end], my_num, my_h));
+    }
+    if jobs.len() <= 1 {
+        // Lane OFF (workers == 1): the committed block walk, inline.
+        for (blocks, my_num, my_h) in jobs {
+            kl_h_block_set_body(blocks, my_num, my_h, v, w, den, m, n, k);
         }
+    } else {
+        std::thread::scope(|scope| {
+            for (blocks, my_num, my_h) in jobs {
+                scope.spawn(move || {
+                    kl_h_block_set_body(blocks, my_num, my_h, v, w, den, m, n, k);
+                });
+            }
+        });
     }
 }
 
@@ -593,7 +731,7 @@ fn kl_h_step_core(
 /// Crate-visible for the SUITOR CV driver (see [`kl_h_step`]).
 pub(crate) fn kl_w_step(v: &[f64], w: &mut [f64], h: &[f64], m: usize, n: usize, k: usize) {
     let mut s = KlScratch::new(m, n, k);
-    kl_w_step_core(v, w, h, m, n, k, &mut s.wh, &mut s.hrow, &mut s.rrow, &mut s.wparts);
+    kl_w_step_core(v, w, h, m, n, k, &mut s);
 }
 
 /// Scratch-reusing H step for the CV driver's per-fit loop (P11 L4): the
@@ -609,8 +747,7 @@ pub(crate) fn kl_h_step_scratch(
     k: usize,
     s: &mut KlScratch,
 ) {
-    s.ensure(m, n, k);
-    kl_h_step_core(v, w, h, m, n, k, &mut s.wh, &mut s.num, &mut s.den);
+    kl_h_step_core(v, w, h, m, n, k, s);
 }
 
 /// Scratch-reusing W step; see [`kl_h_step_scratch`].
@@ -623,8 +760,73 @@ pub(crate) fn kl_w_step_scratch(
     k: usize,
     s: &mut KlScratch,
 ) {
-    s.ensure(m, n, k);
-    kl_w_step_core(v, w, h, m, n, k, &mut s.wh, &mut s.hrow, &mut s.rrow, &mut s.wparts);
+    kl_w_step_core(v, w, h, m, n, k, s);
+}
+
+/// One worker's share of the L6 W-step row wave: whole rows i. Every
+/// buffer cell the body touches is row-disjoint — the `wparts` chain of
+/// (i, s) accumulates ascending-j wholly inside its owning row, the
+/// worker's `rrow` pool slice is private, the deferred `w` update writes
+/// only its rows — and the `hrow[s]` chains (j-ascending, i-independent)
+/// ride the same wave as extra chains. The committed per-cell orders hold
+/// under any assignment; one worker reproduces the committed walk exactly.
+#[allow(clippy::too_many_arguments)] // repo convention: flat certified faces
+fn kl_w_row_set_body(
+    rows: &[usize],
+    mut wparts_rows: Vec<&mut [f64]>,
+    rrow_own: &mut [f64],
+    hrow_chains: Vec<(usize, &mut [f64])>,
+    v: &[f64],
+    w: &[f64],
+    h: &[f64],
+    n: usize,
+    k: usize,
+) {
+    let mut wh_local = [0.0f64; KL_BLOCK];
+    for (r, &i) in rows.iter().enumerate() {
+        let wrow = &w[i * k..i * k + k];
+        let wpr: &mut [f64] = wparts_rows.get_mut(r).unwrap();
+        for jb in (0..n).step_by(KL_BLOCK) {
+            let je = (jb + KL_BLOCK).min(n);
+            // Row i of WH restricted to the block columns, in the exact
+            // matmul_body per-cell order over the post-H-update h, then the
+            // fused ratio epilogue on the local slice while it is still
+            // L1-hot.
+            for x in wh_local[..je - jb].iter_mut() {
+                *x = 0.0f64;
+            }
+            for s in 0..k {
+                let ws = wrow[s];
+                if ws == 0.0 {
+                    continue;
+                }
+                let hsub: &[f64] = &h[s * n + jb..s * n + je];
+                for (j, &hvj) in hsub.iter().enumerate() {
+                    wh_local[j] += ws * hvj;
+                }
+            }
+            for j in jb..je {
+                rrow_own[j] = v[i * n + j] / wh_local[j - jb].max(KL_EPS);
+            }
+            // Per-(i, s) numerators land directly in the persistent
+            // wparts accumulator in ascending-j order — the committed
+            // sequence of every (i, s) chain, worker assignment aside.
+            for j in jb..je {
+                let rj = rrow_own[j];
+                for s in 0..k {
+                    wpr[s] += rj * h[s * n + j];
+                }
+            }
+        }
+    }
+    // The H row sums: raw ascending-j sums, the ε floor applied only at
+    // final use — the committed per-s sequence exactly (i-independent
+    // chains, so they ride the same wave as extra chains).
+    for (st, chain) in hrow_chains {
+        for j in 0..n {
+            chain[0] += h[st * n + j];
+        }
+    }
 }
 
 /// The certified W step body (see [`kl_w_step`]). Two recomputations of the
@@ -657,6 +859,19 @@ pub(crate) fn kl_w_step_scratch(
 /// final use, matching the committed f64s. The deferred update
 /// `w[i*k+s] *= wparts[i*k+s] / hrow[s]` then runs once per (i, s) as the
 /// committed single pass did.
+///
+/// L6 in-fit lane (T-2 memo; implemented 2026-11-29): the parallel unit is
+/// the ROW i — a row's whole work (its per-block wh GEMMs, its ratio row,
+/// its `wparts` chains, its deferred update) is self-contained, so worker
+/// assignment moves *which worker runs which rows*, never a per-cell
+/// sequence: the flat ascending-j accumulation tree of every (i, s) chain
+/// and every `hrow[s]` chain is the committed tree for every worker count —
+/// which is what keeps the lane bit-identical to the sequential face
+/// (`tests/infit_lane_bit_identity.rs`, gate G1) without any re-anchoring.
+/// The wave is one scoped join (rows + the `hrow` chains), then the
+/// deferred update runs as its own elementwise pass — no free-running
+/// workers, and the step boundary remains the only synchronization the fit
+/// loop sees.
 #[allow(clippy::too_many_arguments)] // repo convention: flat certified faces
 fn kl_w_step_core(
     v: &[f64],
@@ -665,60 +880,68 @@ fn kl_w_step_core(
     m: usize,
     n: usize,
     k: usize,
-    wh: &mut [f64],
-    hrow: &mut [f64],
-    rrow: &mut [f64],
-    wparts: &mut [f64],
+    s: &mut KlScratch,
 ) {
-    for x in hrow.iter_mut() {
+    s.ensure(m, n, k);
+    let infit = s.infit_threads.max(1);
+    for x in s.hrow.iter_mut() {
         *x = 0.0f64;
     }
-    for x in wparts.iter_mut() {
+    for x in s.wparts.iter_mut() {
         *x = 0.0f64;
     }
-    for jb in (0..n).step_by(KL_BLOCK) {
-        let je = (jb + KL_BLOCK).min(n);
-        for i in 0..m {
-            // Row i of WH restricted to the block columns, in the exact
-            // matmul_body per-cell order over the post-H-update h, then the
-            // fused ratio epilogue on the block slice while it is still
-            // L1-hot.
-            for x in wh[i * n + jb..i * n + je].iter_mut() {
-                *x = 0.0f64;
-            }
-            for s in 0..k {
-                let ws = w[i * k + s];
-                if ws == 0.0 {
-                    continue;
-                }
-                let hrow = &h[s * n + jb..s * n + je];
-                for (j, &hvj) in hrow.iter().enumerate() {
-                    wh[i * n + jb + j] += ws * hvj;
-                }
-            }
-            for j in jb..je {
-                rrow[j] = v[i * n + j] / wh[i * n + j].max(KL_EPS);
-            }
-            // Per-(i, s) numerators land directly in the persistent
-            // wparts accumulator in ascending-j order.
-            for j in jb..je {
-                let rj = rrow[j];
-                for s in 0..k {
-                    wparts[i * k + s] += rj * h[s * n + j];
-                }
-            }
-        }
-        // H row sums accumulate the raw ascending-j sum across blocks;
-        // the ε floor is applied only at final use.
-        for s in 0..k {
-            for j in jb..je {
-                hrow[s] += h[s * n + j];
-            }
-        }
+    let workers = infit.min(m).max(1);
+    let KlScratch { rrow_pool, wparts, hrow, .. } = &mut *s;
+    let mut rrow_slices: Vec<&mut [f64]> = rrow_pool.chunks_mut(n).collect();
+    let mut wparts_rows: Vec<&mut [f64]> = wparts.chunks_mut(k).collect();
+    let mut hrow_chains: Vec<(usize, &mut [f64])> =
+        hrow.chunks_mut(1).enumerate().collect();
+    // Per-worker jobs: disjoint rows (round-robin), each with its own
+    // wparts row slices and its own rrow pool slice; the hrow chains spread
+    // round-robin as extra chains on the same wave.
+    // One worker's W-wave job: its rows, their wparts row slices, its
+    // (s, chain-slice) hrow chains.
+    type WRowJob<'a> = (
+        Vec<usize>,
+        Vec<&'a mut [f64]>,
+        Vec<(usize, &'a mut [f64])>,
+    );
+    let mut jobs: Vec<WRowJob<'_>> = Vec::with_capacity(workers);
+    for wid in 0..workers {
+        let rows: Vec<usize> = (wid..m).step_by(workers).collect();
+        let my_wparts: Vec<&mut [f64]> = rows
+            .iter()
+            .map(|&i| std::mem::take(&mut wparts_rows[i]))
+            .collect();
+        let my_chains: Vec<(usize, &mut [f64])> = (wid..k)
+            .step_by(workers)
+            .map(|st| std::mem::take(&mut hrow_chains[st]))
+            .collect();
+        jobs.push((rows, my_wparts, my_chains));
     }
+    // Wave A: rows + hrow chains, one scoped join. workers == 1 runs the
+    // committed walk inline (no thread machinery on the default face). The
+    // wave reads w only — the deferred update below owns the write.
+    let w_ro: &[f64] = w;
+    if workers <= 1 {
+        let (rows, my_wparts, my_chains) = jobs.remove(0);
+        let rrow_own: &mut [f64] = std::mem::take(&mut rrow_slices[0]);
+        kl_w_row_set_body(&rows, my_wparts, rrow_own, my_chains, v, w_ro, h, n, k);
+    } else {
+        std::thread::scope(|scope| {
+            for (wid, (rows, my_wparts, my_chains)) in jobs.into_iter().enumerate() {
+                let rrow_own: &mut [f64] = std::mem::take(&mut rrow_slices[wid]);
+                scope.spawn(move || {
+                    kl_w_row_set_body(&rows, my_wparts, rrow_own, my_chains, v, w_ro, h, n, k);
+                });
+            }
+        });
+    }
+    // Wave B: the deferred update — elementwise, order-free, exactly the
+    // committed final pass (hrow is complete after wave A's join).
     for i in 0..m {
-        for s in 0..k {
-            w[i * k + s] *= wparts[i * k + s] / hrow[s].max(KL_EPS);
+        for st in 0..k {
+            w[i * k + st] *= wparts[i * k + st] / hrow[st].max(KL_EPS);
         }
     }
 }
