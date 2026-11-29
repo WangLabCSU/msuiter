@@ -299,16 +299,35 @@ test_that("shard filters select exactly their roster and nothing else", {
 test_that("the tier partition isolates the deep battery and the heavy class (issue #76)", {
   .ci_require_checkout()
   m <- .ci_parse_manifest(.ci_ci_locate("shard-manifest.tsv"))
-  # The xval campaign stands alone in its shard, so the PR-gate window
-  # must find that shard empty and the scheduled window must find it
-  # exactly there -- this is the de-duplication the ruling bought: the
-  # 948 s campaign no longer rides every per-push arm.
+  # The de-duplication the ruling bought lives in the TIER FILTER, not in
+  # shard geography: the campaign rides the scheduled window exactly once
+  # per arm and never the per-push arms, whatever shard the partitioner
+  # puts it in. Pinned through the PRODUCTION predicate (.ci_lane_plan --
+  # run-testthat-shard.R's own face), not through a manifest geometry
+  # read: the 2026-11-29 FILETIME re-seal re-measured the campaign at
+  # ~10 s across four arms (the 948 s seal was stale), the re-mint moved
+  # it into a mixed shard, and the guarantee that matters is the tier
+  # window's, which this unit now pins directly.
   xval.shard <- unique(m$rows$shard[m$rows$file == "test-xval-m2-extract.R"])
   expect_identical(length(xval.shard), 1L)
-  p0 <- .ci_tier_rows(m$rows[m$rows$shard == xval.shard, , drop = FALSE], "T0")
-  expect_identical(nrow(p0), 0L)
-  p01 <- .ci_tier_rows(m$rows[m$rows$shard == xval.shard, , drop = FALSE], c("T0", "T1"))
-  expect_identical(p01$file, "test-xval-m2-extract.R")
+  expect_identical(unique(m$rows$tier[m$rows$file == "test-xval-m2-extract.R"]), "T1")
+  # No PR-gate (T0) window anywhere in the manifest can reach a T1 or T2
+  # file: the campaign cannot ride a per-push arm through any shard.
+  for (s in seq_len(m$k)) {
+    plan0 <- .ci_lane_plan(m$rows, s, c("T0"))
+    if (isTRUE(plan0$skip)) next
+    expect_false("test-xval-m2-extract.R" %in% plan0$files,
+                 info = paste0("xval leaked into the T0 window of shard ", s))
+    expect_true(all(.ci_tier_rows(m$rows[m$rows$shard == s, , drop = FALSE],
+                                  c("T0"))$file %in% plan0$files),
+                info = paste0("T0 window of shard ", s, " drifted off the manifest"))
+  }
+  # The scheduled window runs the campaign exactly once across k shards.
+  scheduled_hits <- sum(vapply(seq_len(m$k), function(s) {
+    pl <- .ci_lane_plan(m$rows, s, c("T0", "T1"))
+    if (isTRUE(pl$skip)) 0L else sum(pl$files == "test-xval-m2-extract.R")
+  }, integer(1)))
+  expect_identical(scheduled_hits, 1L)
   # The two heavy files are visible ONLY through the T2 window.
   p2 <- .ci_tier_rows(m$rows, "T2")
   expect_identical(sort(p2$file),

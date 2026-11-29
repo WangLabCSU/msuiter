@@ -119,5 +119,5 @@
 # the re-seal (per-file FILETIME transcripts now uploaded on every fan-out
 # arm, 2026-11-29) re-mints both this seal and the manifest partition.
 key	value	note
-t0-measured	630	measured 2026-11-26 (integer manifest seconds, tier T0; 2026-11-26 CS-21 embed-witness row joins at 1 s, 629 -> 630)
-t0-ceiling	800	t0-measured + one drift class; re-seal deliberately with a witness
+t0-measured	6614	re-sealed 2026-11-29 from the FILETIME census (run 46274424321, ubuntu-release + ubuntu-oldrel-1 arms, median per file; supersedes the 630 s 2026-11-26 seal whose CS-10..21 rows were 1 s placeholders — the measured wave was 33.0 min, push-run 46213157518 job 141191472078)
+t0-ceiling	8600	t0-measured + one drift class (~30%); re-seal deliberately with a witness

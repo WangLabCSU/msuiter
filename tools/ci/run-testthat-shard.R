@@ -61,16 +61,6 @@ source(file.path(root, "tests", "testthat", "helper-ci-shard-census.R"))
 # by the CLI-face law); a shard reaching tier T2 is a DEFECT: the two
 # provisioning simulations live in tests/heavy and belong to
 # tools/test-heavy.R, never to the CI shard fleet.
-.ci_lane_plan <- function(rows, shard, tiers) {
-  sel <- rows[rows$shard == shard & rows$tier %in% tiers, , drop = FALSE]
-  if (!nrow(sel)) return(list(skip = TRUE, defect = NA_character_, files = character()))
-  if (any(sel$tier == "T2")) {
-    return(list(skip = TRUE, defect = "T2",
-                files = sel$file[sel$tier == "T2"]))
-  }
-  list(skip = FALSE, defect = NA_character_, files = sel$file)
-}
-
 is.self.test <- function() {
   hit <- grep("^--?self-test($|[=])", .args)
   if (!length(hit)) return(FALSE)

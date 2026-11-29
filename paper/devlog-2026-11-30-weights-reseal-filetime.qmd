@@ -1,0 +1,83 @@
+---
+title: "The FILETIME re-seal — the pricing model now prices the runtime: every weight row re-measured from the nightly's own transcripts"
+---
+
+Date: 2026-11-30. Tasks: review-06 §9 T-4's re-seal half (the 2026-11-29
+devlog `paper/devlog-2026-11-29-t4-pricing-blindspot-ratchet.qmd` §4
+promised it "after one nightly"); §4b's blind spot is now closed
+structurally. Method: the FILETIME census (landed in #146) read off the
+dispatched nightly run `46274424321` (2026-11-29T14:43Z, post-#146 main,
+FULLY GREEN — the first ubuntu cran-shape monolith completion since
+2026-11-14), then the committed sequence: budget re-seal → generator
+re-mint → law re-pin. Every number below names its transcript.
+
+## 1. The nightly that carried the instrument (run 46274424321)
+
+| face | verdict | witness |
+|------|---------|---------|
+| cran-shape-check ubuntu | ✓ GREEN **101m55s** | first ubuntu monolith green since 2026-11-14 (run 43590958442); the 180 timer held with 78m headroom |
+| cran-shape-check windows | ✓ GREEN **88m30s** | |
+| test-heavy | ✓ GREEN **127m27s** | job 141382454745: sentry `FILETIME` **3740.643 s**, stale **3745.282 s** (the sealed 1250 s / 1231 s rows aged 3.0x) |
+| coverage, site, sanitizers, valgrind, version fanout | ✓ all green | the full deep battery on the new timers |
+
+## 2. What the census found (ubuntu-release + ubuntu-oldrel-1 arms, median per file)
+
+- **T0: 6614 s measured against the 630 s seal (10.5x).** The giants the
+  placeholders hid: `test-treatment-report.R` **1871 s** (sealed 0 s),
+  `test-scenario-reconstruction.R` **1156 s** (CS-7, sealed 1 s),
+  `test-scenario-downsample.R` **635 s** (CS-6, sealed 1 s),
+  `test-scenario-cluster-witness.R` **479 s** (CS-8), `test-scenario-atlas.R`
+  **377 s**. The per-push PR gate has been carrying a ~33-minute T0 wave
+  (push-run 46213157518 job 141191472078) against a 630 s / 800 s
+  arithmetic.
+- **T1: 1038 s measured against the 1809 s seal** — the old seal was ALSO
+  wrong in the other direction: `test-xval-m2-extract.R` measures **~10 s**
+  (9.3 / 8.8 / 12.0 / 10.3 s across four arms, executed=1 pass=7, no skips
+  — four independent witnesses agree) against its 948 s row.
+- **T2: 7486 s against 2481 s (3.0x)** — the heavy face, measured directly.
+
+## 3. The committed sequence, in order
+
+1. **Budget first**: `pr-gate-budget.tsv` re-sealed (t0-measured 630 →
+   6614, ceiling 800 → 8600 = measured + one ~30% drift class), with the
+   measured-wave witness carried forward.
+2. **Then the re-mint**: `gen-shard-manifest.R` over the re-sealed
+   weights (k=6, 116 files, the generator accepted the deliberate
+   re-seal). The re-balanced partition: nightly T0+T1 wave poles
+   1826–2173 s (was a 58m43s = 3523 s wall) — a ~38% nightly-wave cut;
+   the PR-gate pole 2173 s sits near the packing floor (the 1871 s
+   single item bounds it).
+3. **The law re-pinned to the real contract**: the tier-isolation test's
+   "xval stands alone in its shard" assertion pinned a seal-era
+   implementation detail; the de-duplication the ruling bought lives in
+   the TIER FILTER (run-testthat-shard.R's `.ci_lane_plan` — a T0 window
+   cannot reach a T1/T2 file regardless of shard geography). The test now
+   pins the production predicate directly (no T0 window anywhere reaches
+   xval; the scheduled window runs it exactly once per arm across k
+   shards), and `.ci_lane_plan` moved verbatim into the shared census
+   helper so the runner window, the law test and the attestation face
+   speak one plan face. The T2-isolation assertions are unchanged.
+4. **The timer lines re-priced, ratchets kept**: test-heavy 180 (measured
+   floor 127m27s + one slowness class); cran-shape 180 (ubuntu floor
+   101m55s + one slowness class).
+
+## 4. The structural sentinel
+
+From this nightly forward, every fan-out arm and heavy run re-measures the
+weight table as a side effect of ordinary green runs (the FILETIME
+transcripts upload on every arm); any file whose elapsed drifts from its
+manifest seconds by more than a drift class is visible in every
+transcript. The pricing model cannot silently age again — the blind spot
+that grew the monolith past two timers while nothing saw it is closed by
+construction.
+
+## 5. Provenance attestation
+
+| figure | source |
+|--------|--------|
+| sentry 3740.643 s / stale 3745.282 s | `FILETIME[heavy#1/2]` lines, run 46274424321 job 141382454745 |
+| per-file T0/T1 medians | `shard-logs-version-fanout-{ubuntu-latest-release,ubuntu-latest-oldrel-1}` artifacts (114 FILETIME lines each) |
+| xval cross-arm agreement | ubuntu-release 9.318, ubuntu-oldrel-1 8.815/11.996/10.320, macos-oldrel-1, windows-oldrel-1 transcripts |
+| re-sealed sums | the committed `tools/ci/shard-weights.tsv` header (T0 6614, T1 1038, T2 7486) |
+| re-mint | `gen-shard-manifest.R` output line: k=6 files=116 t0-weight=6614s (ceiling 8600) |
+| nightly verdicts | run 46274424321 job table (all green) |

@@ -119,6 +119,24 @@
     ))
 }
 
+# The lane plan (moved verbatim out of tools/ci/run-testthat-shard.R,
+# 2026-11-29 -- the FILETIME re-seal's tier-isolation law needs the
+# PRODUCTION predicate in the shared helper, so an attestation line, a
+# runner window and a law test all speak one plan face): which files of one
+# manifest shard the requested tiers actually run. A shard whose tier
+# window is empty is skipped LOUDLY by the caller; a shard reaching tier T2
+# is a DEFECT: the two provisioning simulations live in tests/heavy and
+# belong to tools/test-heavy.R, never to the CI shard fleet.
+.ci_lane_plan <- function(rows, shard, tiers) {
+  sel <- rows[rows$shard == shard & rows$tier %in% tiers, , drop = FALSE]
+  if (!nrow(sel)) return(list(skip = TRUE, defect = NA_character_, files = character()))
+  if (any(sel$tier == "T2")) {
+    return(list(skip = TRUE, defect = "T2",
+                files = sel$file[sel$tier == "T2"]))
+  }
+  list(skip = FALSE, defect = NA_character_, files = sel$file)
+}
+
 # Parse a committed shard-manifest TSV (see tools/ci/gen-shard-manifest.R):
 # comment lines (#...), a '# k=' header, then tab-separated rows
 # shard<TAB>file<TAB>seconds<TAB>tier. The tier is a committed column of the

@@ -550,8 +550,10 @@ jobs:
       # (tools/ci/shard-weights.tsv) re-seals from here instead of aging
       # blind (the 1 s CS rows aged 3.2x against the 2026-11-28 nightly:
       # sentry 67m41s, job 140991861448; T0+T1 wave 58m43s, job
-      # 140991861520). Same rent note as the ci.yml twin: breadcrumb-scale
-      # on green, 14-day retention spans the reading window.
+      # 140991861520). PROVEN (same date): this upload is the re-seal
+      # basis -- run 46274424321's transcripts re-sealed every weight row.
+      # Same rent note as the ci.yml twin: breadcrumb-scale on green,
+      # 14-day retention spans the reading window.
       - name: Upload shard transcripts (always; FILETIME re-seal basis)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -795,7 +797,12 @@ jobs:
     # the serial T2 floor is >= 117m. 180 = that floor + one runner-slowness
     # class, the same sizing law the fan-out arms carry. The real fix is
     # the weights re-seal off the FILETIME census (2026-11-29), not a
-    # standing ratchet ladder; this line is re-priced when the manifest is.
+    # standing ratchet ladder. RE-SEALED (2026-11-29, run 46274424321):
+    # every weight row re-measured (T2 7486 s vs the sealed 2481 s; T0
+    # 6614 s vs 630 s) and this line re-priced against the measured serial
+    # floor -- the nightly's own heavy face ran GREEN in 127m27s (sentry
+    # 62.3m + stale 62.4m, job 141382454745), so 180 = floor + one
+    # runner-slowness class, kept.
     timeout-minutes: 180
     needs: [vendor-prep]
     runs-on: ubuntu-latest
@@ -885,10 +892,11 @@ jobs:
     # job 141191472078) + the serial suite under the installed-copy check
     # context (>= 99m55s witnessed). 180 = the witnessed >= 118m ubuntu
     # floor + one runner-slowness class -- the same sizing law the
-    # version-fanout arms carry (the 180 comment above). The weights
-    # re-seal that re-prices this line properly rides the FILETIME census
-    # (helper-ci-shard-census.R, 2026-11-29) once a nightly transcript
-    # lands.
+    # version-fanout arms carry (the 180 comment above). RE-SEALED
+    # (2026-11-29, run 46274424321): the first ubuntu monolith green since
+    # 2026-11-14 -- 101m55s total, windows 88m30s; 180 = floor + one
+    # runner-slowness class, kept, and the manifest re-minted on the
+    # measured weights (T0 6614 s vs the sealed 630 s).
     timeout-minutes: 180
     strategy:
       fail-fast: false
