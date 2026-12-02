@@ -201,7 +201,7 @@
 # the per-file digests stay in the manifest).
 .ms_refdb_object_digest <- function(files) {
   payload <- paste(paste(names(files), files, sep = ":"), collapse = "\n")
-  .ms_fit_sha256(charToRaw(paste0(payload, "\n")))
+  .ms_cc_sha256_raw(charToRaw(paste0(payload, "\n")))
 }
 
 # ---------------------------------------------------------------------------
