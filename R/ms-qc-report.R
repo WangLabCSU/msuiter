@@ -23,13 +23,13 @@
 # sync with the upstream page.
 .ms_qc_artifact_sbs <- c(
   "SBS27", "SBS43",
-  paste0("SBS", 45:60),
+  paste0("SBS", 45L:60L),
   "SBS95"
 )
 
 # Frozen initial-version constants (memo §3; declared divergence).
 .ms_qc_defaults <- list(
-  burden_low = 100, # mSigAct's fit floor, borrowed as the low-burden line
+  burden_low = 100L, # mSigAct's fit floor, borrowed as the low-burden line
   burden_high = 1e4,
   artifact_share_flag = 0.05,
   gt_share_flag = 0.30,
@@ -90,19 +90,19 @@
   ct <- colSums(counts[labels %in% ctx, , drop = FALSE])
   list(
     totals = totals,
-    gt_share = ifelse(totals > 0, gt / totals, NA_real_),
-    ct_share = ifelse(totals > 0, ct / totals, NA_real_)
+    gt_share = ifelse(totals > 0L, gt / totals, NA_real_),
+    ct_share = ifelse(totals > 0L, ct / totals, NA_real_)
   )
 }
 
 .ms_qc_log10 <- function(totals) {
-  ifelse(totals > 0, log10(totals), NA_real_)
+  ifelse(totals > 0L, log10(totals), NA_real_)
 }
 
 # The house-declared burden classes (memo §3: our constants, divergence
 # declared; mSigAct's <100 drop is a fit floor, not a QC tier).
 .ms_qc_burden_class <- function(totals) {
-  ifelse(totals == 0, "dead",
+  ifelse(totals == 0L, "dead",
     ifelse(totals < .ms_qc_defaults$burden_low, "low",
       ifelse(totals < .ms_qc_defaults$burden_high, "standard", "high")))
 }
@@ -189,14 +189,14 @@
   col_tot <- colSums(exposures)
   for (j in seq_len(ncol(exposures))) {
     tj <- col_tot[j]
-    if (!is.finite(tj) || tj <= 0) {
+    if (!is.finite(tj) || tj <= 0L) {
       next
     }
     a <- sum(exposures[is_artifact, j])
     artifact_share[j] <- a / tj
-    if (a > 0) {
+    if (a > 0L) {
       artifact_sigs[j] <- paste(sort(sig_names[is_artifact][
-        exposures[is_artifact, j] > 0]), collapse = ",")
+        exposures[is_artifact, j] > 0L]), collapse = ",")
     }
   }
   list(share = artifact_share, sigs = artifact_sigs, total = col_tot)
@@ -224,9 +224,9 @@
   recognized <- c("mode", "genome_path", "n_variants", "n_skipped",
                   "arm", "size", "seed", "burden", "exposure_scale")
   have <- recognized[!vapply(recognized,
-    function(k) is.null(prov[[k]]), logical(1))]
+    function(k) is.null(prov[[k]]), logical(1L))]
   key_text <- paste0(have, "=",
-    vapply(have, function(k) as.character(prov[[k]])[1L], character(1)),
+    vapply(have, function(k) as.character(prov[[k]])[1L], character(1L)),
     collapse = ", ")
   mf <- tryCatch(
     {
@@ -253,11 +253,11 @@
       if (genome_ok) "pass" else "fail",
       if (length(have)) "pass" else "na",
       if (!is.null(mf)) "pass" else "fail",
-      if (length(roster) == 19L && !any(duplicated(roster)) &&
+      if (length(roster) == 19L && !anyDuplicated(roster) > 0L &&
           all(nzchar(roster))) "pass" else "fail",
       if (identical(names(def), c("burden_low", "burden_high",
             "artifact_share_flag", "gt_share_flag", "ct_share_watch")) &&
-          all(vapply(def, is.numeric, logical(1)))) "pass" else "fail",
+          all(vapply(def, is.numeric, logical(1L)))) "pass" else "fail",
       "pass"
     ),
     value = c(
@@ -269,7 +269,7 @@
       else "(unavailable)",
       paste0(length(roster), " entries: ", paste0(roster, collapse = ",")),
       paste0(names(def), "=",
-        vapply(def, format, character(1)), collapse = ", "),
+        vapply(def, format, character(1L)), collapse = ", "),
       pkg_version
     ),
     stringsAsFactors = FALSE

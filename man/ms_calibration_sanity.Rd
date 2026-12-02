@@ -7,14 +7,14 @@
 ms_calibration_sanity(
   catalog_real,
   sigs_real,
-  n_boot = 200,
+  n_boot = 200L,
   bca = FALSE,
-  dilution_sizes = c(100, 1000, 10000),
-  n_dilutions = 100,
+  dilution_sizes = c(100L, 1000L, 10000L),
+  n_dilutions = 100L,
   synthetic = NULL,
   tolerance = .MS_SANITY_TOLERANCE,
-  seed = 1,
-  nb_size = 8,
+  seed = 1L,
+  nb_size = 8L,
   n_threads = NULL
 )
 }

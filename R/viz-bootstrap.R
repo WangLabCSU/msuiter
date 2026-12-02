@@ -55,12 +55,12 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
   )
   stab <- attr(fit@exposures, "support_stability")
   if (!is.null(stab)) df$stability <- stab[, idx]
-  if (!show_zero) df <- df[df$estimate > 0 | df$hi > 0, , drop = FALSE]
+  if (!show_zero) df <- df[df$estimate > 0L | df$hi > 0L, , drop = FALSE]
   df$signature <- factor(df$signature, levels = df$signature[order(-df$estimate)])
   n_boot <- attr(fit@exposures, "n_boot")
   level <- attr(fit@exposures, "ci_level")
   sub <- if (!is.null(level) && length(level) == 2L) {
-    sprintf(" (%.0f%% CI, %d boots)", 100 * (level[2] - level[1]), n_boot)
+    sprintf(" (%.0f%% CI, %d boots)", 100L * (level[2L] - level[1L]), n_boot)
   } else {
     ""
   }
@@ -75,8 +75,8 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
                      sub)
     ) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45,
-                                                       vjust = 1, hjust = 1))
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
+                                                       vjust = 1L, hjust = 1L))
 }
 
 #' Bootstrap exposure distributions for one sample
@@ -192,22 +192,22 @@ plot_boot_stability <- function(fit, sample = 1L) {
     ggplot2::geom_col(width = 0.7, fill = "#2166AC") +
     ggplot2::geom_hline(yintercept = 0.95, linetype = "dashed",
                         colour = "#E42926", linewidth = 0.4) +
-    ggplot2::annotate("text", x = 1, y = 0.95,
+    ggplot2::annotate("text", x = 1L, y = 0.95,
                       label = "stability floor 0.95", hjust = -0.05,
                       vjust = -0.4, size = 2.8, colour = "grey30") +
-    ggplot2::ylim(0, 1) +
+    ggplot2::ylim(0L, 1L) +
     ggplot2::labs(x = NULL, y = "Boot support stability",
                   title = paste0("Bootstrap stability: ",
                                  .ms_viz_sample_name(fit@exposures, idx))) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45,
-                                                       vjust = 1, hjust = 1))
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
+                                                       vjust = 1L, hjust = 1L))
 }
 
 # Sample resolution shared by the three faces.
 .ms_viz_resolve_sample <- function(exposures, sample) {
   n <- ncol(exposures)
-  if (is.numeric(sample) || is.integer(sample)) {
+  if (is.numeric(sample)) {
     idx <- as.integer(sample)
     if (length(idx) != 1L || idx < 1L || idx > n) {
       msuiter_abort(

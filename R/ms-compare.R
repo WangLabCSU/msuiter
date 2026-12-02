@@ -92,7 +92,7 @@
       for (i in seq_len(ncol(P))) {
         for (j in seq_len(ncol(Q))) {
           d <- sp[, i] - sq[, j]
-          out[i, j] <- sqrt(sum(d * d) / 2)
+          out[i, j] <- sqrt(sum(d * d) / 2L)
         }
       }
       out
@@ -112,7 +112,7 @@
 .ms_compare_jsd_bits <- function(p, q) {
   m <- 0.5 * (p + q)
   kl <- function(a, b) {
-    i <- a > 0
+    i <- a > 0L
     sum(a[i] * log2(a[i] / b[i]))
   }
   0.5 * kl(p, m) + 0.5 * kl(q, m)
@@ -126,10 +126,10 @@
 # adopted here as the calibrated anchor. Test-layer anchors only.
 .ms_null_analytic <- function(m) {
   list(
-    E_inner = 1 / m,
-    E_norm2 = 2 / (m + 1),
-    delta_mean = (m + 1) / (2 * m),
-    delta_mean_calibrated = (m + 1) / (2 * m) + 1 / (3 * m)
+    E_inner = 1L / m,
+    E_norm2 = 2L / (m + 1L),
+    delta_mean = (m + 1L) / (2L * m),
+    delta_mean_calibrated = (m + 1L) / (2L * m) + 1L / (3L * m)
   )
 }
 
@@ -183,7 +183,7 @@
 # "could this deviation arise from sampling noise alone at this shape
 # and burden?" Add-one rule, the audited R-twin convention.
 .ms_null_emp_pvalue_conditional <- function(observed, profile, burden,
-                                            n_draws = 5000L, seed = 1) {
+                                            n_draws = 5000L, seed = 1L) {
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
@@ -191,14 +191,14 @@
   u <- profile / total
   n_hit <- 0L
   for (r in seq_len(n_draws)) {
-    counts <- stats::rmultinom(1, size = burden, prob = u)
+    counts <- stats::rmultinom(1L, size = burden, prob = u)
     shares <- as.numeric(counts) / burden
-    nx <- sqrt(sum(shares^2))
-    nu <- sqrt(sum(u^2))
+    nx <- sqrt(sum(shares^2L))
+    nu <- sqrt(sum(u^2L))
     cos <- sum(shares * u) / (nx * nu)
     if (cos >= observed) n_hit <- n_hit + 1L
   }
-  (1 + n_hit) / (n_draws + 1)
+  (1L + n_hit) / (n_draws + 1L)
 }
 
 # ---------------------------------------------------------------------------
@@ -227,10 +227,10 @@
     tp <- raw$tp[i]
     fp <- raw$fp[i]
     fn <- raw$fn[i]
-    precision <- if (tp + fp > 0) tp / (tp + fp) else NA_real_
-    recall <- if (tp + fn > 0) tp / (tp + fn) else NA_real_
-    f1 <- if (is.finite(precision) && is.finite(recall) && precision + recall > 0) {
-      2 * precision * recall / (precision + recall)
+    precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
+    recall <- if (tp + fn > 0L) tp / (tp + fn) else NA_real_
+    f1 <- if (is.finite(precision) && is.finite(recall) && precision + recall > 0L) {
+      2L * precision * recall / (precision + recall)
     } else {
       NA_real_
     }
@@ -271,11 +271,11 @@
     # A truth whose every cosine is NaN (degenerate zero signature) can
     # never be claimed: it counts as FN, not NA in the tally.
     fn <- sum(is.na(claimed) | !(claimed >= tau))
-    precision <- if (tp + fp > 0) tp / (tp + fp) else NA_real_
-    sensitivity <- if (k_ref > 0) tp / k_ref else NA_real_
+    precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
+    sensitivity <- if (k_ref > 0L) tp / k_ref else NA_real_
     f1 <- if (is.finite(precision) && is.finite(sensitivity) &&
-              precision + sensitivity > 0) {
-      2 * precision * sensitivity / (precision + sensitivity)
+              precision + sensitivity > 0L) {
+      2L * precision * sensitivity / (precision + sensitivity)
     } else {
       NA_real_
     }
@@ -309,27 +309,27 @@
   }
   a <- rowSums(exposures_ref)
   a_hat <- rowSums(exposures_est)
-  truth_pos <- a > 0
-  est_pos <- a_hat > 0
+  truth_pos <- a > 0L
+  est_pos <- a_hat > 0L
   tp <- sum(truth_pos & est_pos)
   fp <- sum(!truth_pos & est_pos)
   fn <- sum(truth_pos & !est_pos)
   absent <- sum(!truth_pos)
-  specificity <- if (absent > 0) sum(!truth_pos & !est_pos) / absent else NA_real_
-  precision <- if (tp + fp > 0) tp / (tp + fp) else NA_real_
-  recall <- if (tp + fn > 0) tp / (tp + fn) else NA_real_
+  specificity <- if (absent > 0L) sum(!truth_pos & !est_pos) / absent else NA_real_
+  precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
+  recall <- if (tp + fn > 0L) tp / (tp + fn) else NA_real_
 
   total_n <- if (!is.null(catalogs)) colSums(catalogs) else colSums(exposures_ref)
-  keep <- total_n > 0
+  keep <- total_n > 0L
   n_skipped <- sum(!keep)
-  scaled_manhattan <- if (sum(keep) > 0) {
+  scaled_manhattan <- if (sum(keep) > 0L) {
     sum(abs(exposures_est[, keep, drop = FALSE] -
               exposures_ref[, keep, drop = FALSE])) / sum(total_n[keep])
   } else {
     NA_real_
   }
   combined_score <- if (is.finite(scaled_manhattan)) {
-    (1 - scaled_manhattan) + precision + recall
+    (1L - scaled_manhattan) + precision + recall
   } else {
     NA_real_
   }
@@ -359,7 +359,7 @@
 .ms_compare_cosine_scalar <- function(x, y) {
   nx <- sqrt(sum(x * x))
   ny <- sqrt(sum(y * y))
-  if (nx == 0 || ny == 0) {
+  if (nx == 0L || ny == 0L) {
     return(NA_real_)
   }
   sum(x * y) / (nx * ny)
@@ -372,7 +372,7 @@
 # tail fraction; generative model = the frozen uniform family; failure
 # mode = none (the add-one rule is always defined); precision scales as
 # 1/sqrt(n) and is reported through n_draws.
-.ms_null_emp_pvalue <- function(observed, m, n_draws = 5000L, seed = 1) {
+.ms_null_emp_pvalue <- function(observed, m, n_draws = 5000L, seed = 1L) {
   if (!is.numeric(observed) || length(observed) != 1L || !is.finite(observed)) {
     msuiter_abort(
       "input",
@@ -396,13 +396,13 @@
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
   # 2 draws per replicate: one pair per row.
-  x <- matrix(stats::rgamma(2 * n_draws * m, shape = 1), nrow = n_draws,
+  x <- matrix(stats::rgamma(2L * n_draws * m, shape = 1L), nrow = n_draws,
               ncol = 2L * m)
   x <- x / rowSums(x)
   a <- x[, seq_len(m), drop = FALSE]
   b <- x[, m + seq_len(m), drop = FALSE]
-  cosines <- rowSums(a * b) / sqrt(rowSums(a^2) * rowSums(b^2))
-  (1 + sum(cosines >= observed)) / (n_draws + 1)
+  cosines <- rowSums(a * b) / sqrt(rowSums(a^2L) * rowSums(b^2L))
+  (1L + sum(cosines >= observed)) / (n_draws + 1L)
 }
 
 # ---------------------------------------------------------------------------
@@ -495,10 +495,10 @@ ms_compare <- S7::new_generic(
         c = "pass m x k matrices with matching row counts"
       )
     }
-    if (anyNA(x) || any(!is.finite(x)) || any(x < 0)) {
+    if (anyNA(x) || !all(is.finite(x)) || any(x < 0L)) {
       msuiter_abort("input", sprintf("%s must be finite and non-negative", nm),
         i = "signatures are share vectors; NaN/negative entries are uninterpretable",
-        j = paste0("offending entries: ", sum(is.na(x) | !is.finite(x) | x < 0)),
+        j = paste0("offending entries: ", sum(is.na(x) | !is.finite(x) | x < 0L)),
         c = "re-fit or re-normalize the dictionary before comparing"
       )
     }
@@ -511,7 +511,7 @@ ms_compare <- S7::new_generic(
     )
   }
   m <- nrow(P)
-  if (m < 2) {
+  if (m < 2L) {
     msuiter_abort("input", "ms_compare needs at least 2 channels",
       i = paste0("m: ", m),
       j = "the null faces and the metrics are degenerate at m = 1",
@@ -535,7 +535,7 @@ ms_compare <- S7::new_generic(
     )
   }
   if (!is.numeric(thresholds) || length(thresholds) == 0L || anyNA(thresholds) ||
-      any(thresholds <= 0 | thresholds >= 1)) {
+      any(thresholds <= 0L | thresholds >= 1L)) {
     msuiter_abort("input", "thresholds must be non-empty numeric in (0, 1)",
       i = paste0("received: ", msuiter_quote_trunc(thresholds)),
       j = "the sweep thresholds are match lines on the cosine scale",
@@ -546,7 +546,7 @@ ms_compare <- S7::new_generic(
   # seed gate -- an NA/non-finite seed reached the wire coercion or the
   # RNG instead of a structured refusal (cf. the ms_simulate/ms_embed form).
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0) {
+      !is.finite(seed) || seed < 0L) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -655,11 +655,11 @@ ms_compare <- S7::new_generic(
     truth_n <- if (!is.null(catalogs)) colSums(catalogs) else {
       if (!is.null(exposures_ref)) colSums(exposures_ref) else NULL
     }
-    burden <- if (!is.null(truth_n) && any(truth_n > 0)) mean(truth_n[truth_n > 0]) else NULL
+    burden <- if (!is.null(truth_n) && any(truth_n > 0L)) mean(truth_n[truth_n > 0L]) else NULL
   }
   null <- list(
     signature = .ms_compare_null(
-      family = "signature_uniform", m = m, burden = 0, n_draws = null_n,
+      family = "signature_uniform", m = m, burden = 0L, n_draws = null_n,
       quantiles = null_quantiles, seed = seed
     )
   )

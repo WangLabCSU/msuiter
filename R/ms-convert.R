@@ -124,12 +124,12 @@ ms_convert <- S7::new_generic(
       c = "set names(opps) to the registry labels"
     )
   }
-  if (any(!is.finite(opps)) || any(opps <= 0)) {
+  if (!all(is.finite(opps)) || any(opps <= 0L)) {
     msuiter_abort(
       "input",
       sprintf("%s must be positive and finite", arg_nm),
       i = "an opportunity of 0 makes the division undefined",
-      j = sprintf("offending entries: %d", sum(!is.finite(opps) | opps <= 0)),
+      j = sprintf("offending entries: %d", sum(!is.finite(opps) | opps <= 0L)),
       c = "opportunity tables are strictly positive frequencies"
     )
   }
@@ -140,7 +140,7 @@ ms_convert <- S7::new_generic(
 .ms_convert_kernel <- function(sig, o_from, o_to) {
   out <- sig * (o_to / o_from)
   totals <- colSums(out)
-  keep <- totals > 0
+  keep <- totals > 0L
   out[, keep] <- sweep(out[, keep, drop = FALSE], 2L, totals[keep], "/")
   out
 }

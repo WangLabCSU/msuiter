@@ -52,7 +52,7 @@ plot_catalog_profile <- function(matrix, column = 1L,
     ggplot2::scale_x_continuous(
       breaks = seq_along(prep$labels),
       labels = prep$axis_labels,
-      expand = c(0.01, 0)
+      expand = c(0.01, 0L)
     ) +
     ggplot2::labs(
       x = NULL,
@@ -118,7 +118,7 @@ plot_signature_catalog <- function(matrix, columns = NULL,
     ggplot2::facet_wrap(~signature) +
     ggplot2::scale_x_continuous(breaks = seq_along(prep$labels),
                                 labels = prep$axis_labels,
-                                expand = c(0.01, 0)) +
+                                expand = c(0.01, 0L)) +
     ggplot2::labs(x = NULL,
                   y = if (mode == "share") "Fraction of mutations" else "Mutations") +
     .ms_viz_theme() +
@@ -153,7 +153,7 @@ plot_reference_comparison <- function(estimated, reference,
   }
   df <- rbind(
     data.frame(channel = pe$labels, x = seq_along(pe$labels) - 0.21,
-               value = pe$values, which = "estimated", alpha = 1),
+               value = pe$values, which = "estimated", alpha = 1L),
     data.frame(channel = pe$labels, x = seq_along(pe$labels) + 0.21,
                value = pr$values, which = "reference", alpha = 0.45)
   )
@@ -170,12 +170,12 @@ plot_reference_comparison <- function(estimated, reference,
     ggplot2::scale_alpha_identity() +
     ggplot2::scale_x_continuous(breaks = seq_along(pe$labels),
                                 labels = pe$axis_labels,
-                                expand = c(0.01, 0)) +
+                                expand = c(0.01, 0L)) +
     ggplot2::labs(x = NULL,
                   y = if (mode == "share") "Fraction of mutations" else "Mutations") +
-    ggplot2::annotate("text", x = 4, y = max(df$value) * 0.95,
+    ggplot2::annotate("text", x = 4L, y = max(df$value) * 0.95,
                       label = "dark: estimated | light: reference",
-                      hjust = 0, size = 3, colour = "grey30") +
+                      hjust = 0L, size = 3L, colour = "grey30") +
     .ms_viz_theme() +
     ggplot2::theme(legend.position = "none") + ggplot2::scale_fill_identity()
 }
@@ -252,18 +252,18 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
     ggplot2::scale_fill_identity() +
     ggplot2::geom_col(
       data = subset(df, which == "residual"),
-      ggplot2::aes(colour = .data$value >= 0), width = 0.8
+      ggplot2::aes(colour = .data$value >= 0L), width = 0.8
     ) +
     ggplot2::scale_colour_manual(values = c(`TRUE` = "#E42926",
                                             `FALSE` = "#03BDEF"),
                                  guide = "none") +
-    ggplot2::scale_alpha_manual(values = c(observed = 1,
+    ggplot2::scale_alpha_manual(values = c(observed = 1L,
                                            reconstructed = 0.45),
                                 guide = "none") +
     ggplot2::facet_grid(which ~ ., scales = "free_y", switch = "y") +
     ggplot2::scale_x_continuous(breaks = seq_along(pc$labels),
                                 labels = pc$axis_labels,
-                                expand = c(0.01, 0)) +
+                                expand = c(0.01, 0L)) +
     ggplot2::labs(x = NULL, y = if (mode == "share") "Fraction" else "Mutations") +
     .ms_viz_theme() +
     ggplot2::theme(legend.position = "none")
@@ -322,18 +322,18 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
   if (mode == "share") {
     if (!is.null(values)) {
       total <- sum(values)
-      if (total > 0) values <- values / total
+      if (total > 0L) values <- values / total
     }
     totals <- colSums(matrix)
-    matrix[, totals > 0] <- sweep(matrix[, totals > 0, drop = FALSE],
-                                  2L, totals[totals > 0], "/")
+    matrix[, totals > 0L] <- sweep(matrix[, totals > 0L, drop = FALSE],
+                                  2L, totals[totals > 0L], "/")
   }
   # The COSMIC axis label: the 5'-flank + 3'-flank context ("A__T" style
   # for SBS96: flank5 + flank3 around the bracketed substitution).
   axis_labels <- if (table_nm == "SBS96") {
     # "A[C>A]A": 5' flank at 1, 3' flank at 7 (the audited first draft
     # read character 6 — the closing bracket).
-    paste0(substr(labels, 1, 1), " ", substr(labels, 7, 7))
+    paste0(substr(labels, 1L, 1L), " ", substr(labels, 7L, 7L))
   } else {
     labels
   }
@@ -354,7 +354,7 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
 
 .ms_viz_resolve_columns <- function(matrix, columns) {
   cn <- colnames(matrix)
-  if (is.numeric(columns) || is.integer(columns)) {
+  if (is.numeric(columns)) {
     idx <- as.integer(columns)
     if (any(idx < 1L) || any(idx > ncol(matrix))) {
       msuiter_abort(

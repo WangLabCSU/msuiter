@@ -4,7 +4,7 @@
 \alias{ms_ard}
 \title{ms_ard(): ARD-NMF engine factory}
 \usage{
-ms_ard(a0 = 10, b0 = 5, tol = 1e-05, max_iter = 2000, seed = 1)
+ms_ard(a0 = 10L, b0 = 5L, tol = 1e-05, max_iter = 2000L, seed = 1L)
 }
 \arguments{
 \item{a0, b0}{ARD prior shape and rate (upstream defaults 10 / 5).}

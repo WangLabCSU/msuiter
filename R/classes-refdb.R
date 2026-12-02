@@ -42,7 +42,7 @@ msuiter_validate_refdb <- function(self) {
       c = "pass the reference matrices as a named list"
     )
   }
-  if (is.null(names(matrices)) || any(!nzchar(names(matrices)))) {
+  if (is.null(names(matrices)) || !all(nzchar(names(matrices)))) {
     msuiter_abort(
       "refdb",
       "every reference matrix must be named",
@@ -76,7 +76,7 @@ msuiter_validate_refdb <- function(self) {
         c = "set the matrix dimnames"
       )
     }
-    if (anyNA(m) || any(!is.finite(m))) {
+    if (anyNA(m) || !all(is.finite(m))) {
       msuiter_abort(
         "refdb",
         sprintf("reference matrix '%s' must not contain NA or non-finite values", nm),
@@ -85,12 +85,12 @@ msuiter_validate_refdb <- function(self) {
         c = "fix the reference matrix source"
       )
     }
-    if (any(m < 0)) {
+    if (any(m < 0L)) {
       msuiter_abort(
         "refdb",
         sprintf("reference matrix '%s' must be non-negative", nm),
         i = "reference signatures are non-negative by definition",
-        j = paste0("offending cells: ", msuiter_quote_trunc(which(m < 0))),
+        j = paste0("offending cells: ", msuiter_quote_trunc(which(m < 0L))),
         c = "check the reference matrix source"
       )
     }
@@ -115,7 +115,7 @@ msuiter_validate_refdb <- function(self) {
   required <- c("version", "class", "build", "schema_version", "sha256",
     "license", "build_independent", "availability")
   if (!is.list(metadata) || !is.character(names(metadata)) ||
-    any(!nzchar(names(metadata)))) {
+    !all(nzchar(names(metadata)))) {
     msuiter_abort(
       "refdb",
       "metadata must be a named list",

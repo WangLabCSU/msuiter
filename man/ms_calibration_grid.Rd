@@ -8,13 +8,13 @@ ms_calibration_grid(
   sigs,
   n_grid,
   shares,
-  m = 2000,
-  n_boot = 1000,
+  m = 2000L,
+  n_boot = 1000L,
   bca = FALSE,
   n_threads = NULL,
-  seed = 1,
-  n_samples = 1,
-  nb_size = 8,
+  seed = 1L,
+  n_samples = 1L,
+  nb_size = 8L,
   arm = "multinomial",
   window = .MS_CALIBRATION_WINDOW
 )

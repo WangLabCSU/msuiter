@@ -4,7 +4,7 @@
 \alias{ms_nmf}
 \title{Create an NMF engine specification}
 \usage{
-ms_nmf(engine = "kl", max_iter = 500, seed = 1)
+ms_nmf(engine = "kl", max_iter = 500L, seed = 1L)
 }
 \arguments{
 \item{engine}{one of `"kl"` (generalized KL divergence, the D6 default:

@@ -22,7 +22,7 @@
 # --- shared print furniture (the house idiom is print.MsHrdReport, ------
 # R/hrd-report.R:350-362; floor-safe: no above-floor operators) -------------
 # --------------------------------------------------------------------------
-.ms_qc_print_surface <- function(header, x, context = character(0)) {
+.ms_qc_print_surface <- function(header, x, context = character(0L)) {
   cat(sprintf("<%s>\n", header))
   for (line in context) {
     cat(sprintf("  %s\n", line))

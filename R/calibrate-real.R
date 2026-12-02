@@ -51,7 +51,7 @@
 #' @noRd
 .ms_sanity_monotonicity <- function(s, tolerance) {
   if (!is.numeric(s) || length(s) < 1L || anyNA(s) ||
-      any(!is.finite(s)) || any(s < 0) || any(s > 1)) {
+      !all(is.finite(s)) || any(s < 0L) || any(s > 1L)) {
     msuiter_abort(
       "input",
       "s must be a numeric vector of coverage fractions in [0, 1] without NA",
@@ -61,7 +61,7 @@
     )
   }
   if (!is.numeric(tolerance) || length(tolerance) != 1L || is.na(tolerance) ||
-      !is.finite(tolerance) || tolerance < 0 || tolerance > 1) {
+      !is.finite(tolerance) || tolerance < 0L || tolerance > 1L) {
     msuiter_abort(
       "input",
       "tolerance must be a single number in [0, 1]",
@@ -93,7 +93,7 @@
 #' @noRd
 .ms_sanity_window <- function(s, levels, synthetic, tolerance) {
   if (!is.numeric(tolerance) || length(tolerance) != 1L || is.na(tolerance) ||
-      !is.finite(tolerance) || tolerance < 0 || tolerance > 1) {
+      !is.finite(tolerance) || tolerance < 0L || tolerance > 1L) {
     msuiter_abort(
       "input",
       "tolerance must be a single number in [0, 1]",
@@ -241,12 +241,12 @@
 #'   [ms_fit_bootstrap()] for the interval face, and
 #'   \code{inst/sanity/README.md} for the data protocol.
 #' @export
-ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
+ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
                                   bca = FALSE,
-                                  dilution_sizes = c(100, 1000, 10000),
-                                  n_dilutions = 100, synthetic = NULL,
-                                  tolerance = .MS_SANITY_TOLERANCE, seed = 1,
-                                  nb_size = 8, n_threads = NULL) {
+                                  dilution_sizes = c(100L, 1000L, 10000L),
+                                  n_dilutions = 100L, synthetic = NULL,
+                                  tolerance = .MS_SANITY_TOLERANCE, seed = 1L,
+                                  nb_size = 8L, n_threads = NULL) {
   # --- shape gates ----------------------------------------------------------
   if (!S7::S7_inherits(catalog_real, MsCatalog)) {
     msuiter_abort(
@@ -268,8 +268,8 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
   }
   if (!is.numeric(n_dilutions) || length(n_dilutions) != 1L ||
       is.na(n_dilutions) || !is.finite(n_dilutions) ||
-      n_dilutions != floor(n_dilutions) || n_dilutions < 1 ||
-      n_dilutions > 4096) {
+      n_dilutions != floor(n_dilutions) || n_dilutions < 1L ||
+      n_dilutions > 4096L) {
     msuiter_abort(
       "input",
       "n_dilutions must be a single whole number in [1, 4096]",
@@ -279,7 +279,7 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
     )
   }
   if (!is.numeric(tolerance) || length(tolerance) != 1L || is.na(tolerance) ||
-      !is.finite(tolerance) || tolerance < 0 || tolerance > 1) {
+      !is.finite(tolerance) || tolerance < 0L || tolerance > 1L) {
     msuiter_abort(
       "input",
       "tolerance must be a single number in [0, 1]",
@@ -297,7 +297,7 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
   prep <- .ms_fit_prepare_dictionary(catalog_real, sigs_real)
   counts_full <- prep$counts
   totals_full <- colSums(counts_full)
-  live <- which(totals_full > 0)
+  live <- which(totals_full > 0L)
   dead <- setdiff(seq_along(totals_full), live)
   if (length(live) == 0L) {
     msuiter_abort(
@@ -325,8 +325,8 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
   h_hat <- point$exposures # k x n (count scale, rescale semantics)
   col_tot <- colSums(h_hat)
   # Pseudo-truth shares (zero-total fits degenerate to 0, never NaN).
-  shares <- matrix(0, nrow = nrow(h_hat), ncol = ncol(h_hat))
-  pos <- col_tot > 0
+  shares <- matrix(0L, nrow = nrow(h_hat), ncol = ncol(h_hat))
+  pos <- col_tot > 0L
   if (any(pos)) {
     shares[, pos] <- sweep(h_hat[, pos, drop = FALSE], 2L, col_tot[pos], `/`)
   }
@@ -344,7 +344,7 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
 
   # --- dilution draws (base RNG, fixed order, state restored on exit) ------
   boot_span <- length(dilution_sizes) * n_dilutions # double arithmetic
-  if (seed > 2147483647 - boot_span) {
+  if (seed > 2147483647L - boot_span) {
     msuiter_abort(
       "input",
       "seed + (levels x dilutions) must stay within [0, 2^31 - 1]",
@@ -370,10 +370,10 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
     truth_level <- h_hat[, live, drop = FALSE] *
       rep(n_level / totals_full[live], each = nrow(h_hat))
     for (d in seq_len(as.integer(n_dilutions))) {
-      dil <- matrix(0, nrow = nrow(counts_full), ncol = ncol(counts_full))
+      dil <- matrix(0L, nrow = nrow(counts_full), ncol = ncol(counts_full))
       for (j in live) {
         dil[, j] <- as.numeric(stats::rmultinom(
-          1, size = n_level, prob = counts_full[, j] / totals_full[[j]]
+          1L, size = n_level, prob = counts_full[, j] / totals_full[[j]]
         ))
       }
       boot_seed <- as.integer(seed + (i - 1L) * as.integer(n_dilutions) + d - 1L)
@@ -393,7 +393,7 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200,
   s_curve <- data.frame(
     n = as.numeric(dilution_sizes),
     s = covered / tallies,
-    se = sqrt((covered / tallies) * (1 - covered / tallies) / tallies),
+    se = sqrt((covered / tallies) * (1L - covered / tallies) / tallies),
     tallies = tallies,
     stringsAsFactors = FALSE
   )

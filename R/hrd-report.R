@@ -14,7 +14,7 @@
 # validated single caller label (or NA for the empty / derive-from-column
 # path); raises `msuiter_error_hrd-caller-whitelist` on a miss.
 .hrd_check_caller <- function(caller, segments) {
-  labels <- character(0)
+  labels <- character(0L)
   auto <- is.null(caller) ||
     (is.character(caller) && length(caller) == 1L && identical(tolower(caller[1L]), "auto"))
   if (auto) {
@@ -40,7 +40,7 @@
   }
 
   if (!auto) return(tolower(caller[1L]))
-  derived <- unique(if (is.character(col)) tolower(col[!is.na(col)]) else character(0))
+  derived <- unique(if (is.character(col)) tolower(col[!is.na(col)]) else character(0L))
   if (length(derived) <= 1L) {
     return(if (length(derived) == 1L) derived else NA_character_)
   }
@@ -66,7 +66,7 @@
   rm_black_arms <- isTRUE(opts$rm_black_arms)
 
   if (!is.null(chr_size) &&
-      (!is.numeric(chr_size) || length(chr_size) != 1L || is.na(chr_size) || chr_size <= 0)) {
+      (!is.numeric(chr_size) || length(chr_size) != 1L || is.na(chr_size) || chr_size <= 0L)) {
     msuiter_abort("input", "injected 'chr_size' must be a single positive number",
       i = "chr_size is the pLOH denominator over which LOH bases are normalised",
       j = paste0("received: ", msuiter_quote_trunc(chr_size)),
@@ -117,15 +117,15 @@
   n <- length(samples)
   if (n == 0L) {
     return(list(
-      sample = character(0), ploh_fraction = numeric(0),
-      aneuploidy_count = integer(0), n_windows_scored = integer(0),
+      sample = character(0L), ploh_fraction = numeric(0L),
+      aneuploidy_count = integer(0L), n_windows_scored = integer(0L),
       detail = .hrd_empty_detail()
     ))
   }
   ploh_fraction <- if (is.null(geom$chr_size)) rep(NA_real_, n) else
     vapply(samples, function(s)
       hrd_ploh_score(segments[segments$sample == s, , drop = FALSE], geom$chr_size),
-      numeric(1))
+      numeric(1L))
 
   if (is.null(geom$arms) || is.null(geom$ploidy)) {
     an <- list(count = integer(n), windows = integer(n), detail = .hrd_empty_detail())
@@ -138,8 +138,8 @@
 }
 
 .hrd_empty_detail <- function() {
-  data.frame(sample = character(0), chrom = character(0),
-    arms_covered = integer(0), fraction = numeric(0), flag = integer(0),
+  data.frame(sample = character(0L), chrom = character(0L),
+    arms_covered = integer(0L), fraction = numeric(0L), flag = integer(0L),
     stringsAsFactors = FALSE)
 }
 
@@ -243,7 +243,7 @@ ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
   }
   numeric_cols <- c("start", "end", "state", "minor_cn")
   non_numeric <- numeric_cols[!vapply(numeric_cols,
-    function(cn) is.numeric(segments[[cn]]), logical(1))]
+    function(cn) is.numeric(segments[[cn]]), logical(1L))]
   if (length(non_numeric)) {
     msuiter_abort(
       "input",

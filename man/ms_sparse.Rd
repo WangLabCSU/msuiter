@@ -6,12 +6,12 @@
 \usage{
 ms_sparse(
   variant = "l1",
-  lambda = 0,
-  mu = 0,
-  delta = 0,
+  lambda = 0L,
+  mu = 0L,
+  delta = 0L,
   tol = 1e-07,
-  max_iter = 2000,
-  seed = 1
+  max_iter = 2000L,
+  seed = 1L
 )
 }
 \arguments{

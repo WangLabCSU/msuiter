@@ -41,7 +41,7 @@
 #'
 #' @export
 ms_embed <- function(exposures, method = c("umap", "kmeans"),
-                     transform = c("share", "none"), seed = 1,
+                     transform = c("share", "none"), seed = 1L,
                      clusters = 3L) {
   if (S7::S7_inherits(exposures, MsSignature)) {
     exposures <- exposures@exposures
@@ -59,7 +59,7 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
   method <- match.arg(method)
   transform <- match.arg(transform)
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0) {
+      !is.finite(seed) || seed < 0L) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -75,7 +75,7 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
   X <- t(exposures) # samples x signatures
   if (transform == "share") {
     totals <- rowSums(X)
-    keep <- totals > 0
+    keep <- totals > 0L
     X[keep, ] <- X[keep, , drop = FALSE] / totals[keep]
   }
   if (method == "umap") {
@@ -89,11 +89,11 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
       )
     }
     emb <- uwot::umap(as.matrix(X),
-                      n_neighbors = min(15, max(2, min(nrow(X) - 1, ncol(X) - 1))),
-                      n_components = 2, verbose = FALSE, seed = seed)
+                      n_neighbors = min(15L, max(2L, min(nrow(X) - 1L, ncol(X) - 1L))),
+                      n_components = 2L, verbose = FALSE, seed = seed)
     out <- data.frame(
       sample = samples,
-      embed_1 = emb[, 1], embed_2 = emb[, 2],
+      embed_1 = emb[, 1L], embed_2 = emb[, 2L],
       cluster = NA_integer_,
       stringsAsFactors = FALSE
     )
@@ -126,11 +126,11 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
     on.exit(.ms_rng_restore(saved), add = TRUE)
     set.seed(seed)
     km <- stats::kmeans(X, centers = clusters, nstart = 10L)
-    centers_order <- order(km$centers[, 1])
+    centers_order <- order(km$centers[, 1L])
     relabel <- match(km$cluster, centers_order)
     out <- data.frame(
       sample = samples,
-      embed_1 = X[, 1], embed_2 = if (ncol(X) >= 2) X[, 2] else rep(0, nrow(X)),
+      embed_1 = X[, 1L], embed_2 = if (ncol(X) >= 2L) X[, 2L] else rep(0L, nrow(X)),
       cluster = as.integer(relabel),
       stringsAsFactors = FALSE
     )
@@ -208,7 +208,7 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
     )
   }
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) ||
-      !is.finite(alpha) || alpha <= 0 || alpha >= 1) {
+      !is.finite(alpha) || alpha <= 0L || alpha >= 1L) {
     msuiter_abort(
       "input",
       "alpha must be a single number in (0, 1)",
@@ -219,8 +219,8 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
   }
   sigs <- rownames(exposures)
   if (is.null(sigs)) sigs <- paste0("sig", seq_len(nrow(exposures)))
-  g1 <- groups == levels[1]
-  g2 <- groups == levels[2]
+  g1 <- groups == levels[1L]
+  g2 <- groups == levels[2L]
   rows <- lapply(seq_len(nrow(exposures)), function(a) {
     x <- exposures[a, g1]
     y <- exposures[a, g2]

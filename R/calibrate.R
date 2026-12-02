@@ -48,8 +48,8 @@
 # increasing N axis), each within the i32 wire range.
 .ms_calibration_gate_n_grid <- function(n_grid) {
   if (!is.numeric(n_grid) || length(n_grid) < 1L || anyNA(n_grid) ||
-      any(!is.finite(n_grid)) || any(n_grid != floor(n_grid)) ||
-      any(n_grid < 1) || any(n_grid > 2147483647)) {
+      !all(is.finite(n_grid)) || any(n_grid != floor(n_grid)) ||
+      any(n_grid < 1L) || any(n_grid > 2147483647L)) {
     msuiter_abort(
       "input",
       "n_grid must be a vector of whole numbers in [1, 2^31 - 1]",
@@ -58,7 +58,7 @@
       c = "pass positive whole catalog sizes, e.g. c(50, 100, 250, 500, 1000)"
     )
   }
-  if (length(n_grid) > 1L && any(diff(n_grid) <= 0)) {
+  if (length(n_grid) > 1L && any(diff(n_grid) <= 0L)) {
     msuiter_abort(
       "input",
       "n_grid must be strictly increasing",
@@ -75,7 +75,7 @@
 # zeroing anchor).
 .ms_calibration_gate_shares <- function(shares) {
   if (!is.numeric(shares) || length(shares) < 1L || anyNA(shares) ||
-      any(!is.finite(shares))) {
+      !all(is.finite(shares))) {
     msuiter_abort(
       "input",
       "shares must be a finite numeric vector without NA",
@@ -84,14 +84,14 @@
       c = "pass fractions in [0, 1], e.g. c(0.005, 0.01, 0.02, 0.05, 0.10, 0.25)"
     )
   }
-  bad <- which(shares < 0 | shares > 1)
+  bad <- which(shares < 0L | shares > 1L)
   if (length(bad) > 0L) {
     msuiter_abort(
       "input",
       "every share must lie in [0, 1]",
       i = "a share is the target signature's fraction of the true exposure spectrum",
-      j = sprintf("first offender at position %d: %s", bad[1],
-        format(shares[bad[1]])),
+      j = sprintf("first offender at position %d: %s", bad[1L],
+        format(shares[bad[1L]])),
       c = "pass fractions in [0, 1] (0 makes the target a decoy)"
     )
   }
@@ -102,7 +102,7 @@
 # grid cell) -- the window's 4SE width is derived at m = 2000.
 .ms_calibration_gate_m <- function(m) {
   if (!is.numeric(m) || length(m) != 1L || is.na(m) || !is.finite(m) ||
-      m != floor(m) || m < 1 || m > 2147483647) {
+      m != floor(m) || m < 1L || m > 2147483647L) {
     msuiter_abort(
       "input",
       "m must be a single whole number in [1, 2^31 - 1]",
@@ -119,7 +119,7 @@
 .ms_calibration_gate_n_samples <- function(n_samples) {
   if (!is.numeric(n_samples) || length(n_samples) != 1L || is.na(n_samples) ||
       !is.finite(n_samples) || n_samples != floor(n_samples) ||
-      n_samples < 1 || n_samples > 2147483647) {
+      n_samples < 1L || n_samples > 2147483647L) {
     msuiter_abort(
       "input",
       "n_samples must be a single whole number in [1, 2^31 - 1]",
@@ -149,8 +149,8 @@
   ok <- arm %in% .MS_CALIBRATION_ARMS ||
     (startsWith(arm, "nb:") && {
       size <- suppressWarnings(as.numeric(substr(arm, 4L, nchar(arm))))
-      length(size) == 1L && !is.na(size) && (is.finite(size) && size > 0 ||
-        is.infinite(size) && size > 0)
+      length(size) == 1L && !is.na(size) && (is.finite(size) && size > 0L ||
+        is.infinite(size) && size > 0L)
     })
   if (!ok) {
     msuiter_abort(
@@ -167,8 +167,8 @@
 # The acceptance window: two finite fractions in [0, 1], lo <= hi.
 .ms_calibration_gate_window <- function(window) {
   if (!is.numeric(window) || length(window) != 2L || anyNA(window) ||
-      any(!is.finite(window)) || any(window < 0) || any(window > 1) ||
-      window[[1]] > window[[2]]) {
+      !all(is.finite(window)) || any(window < 0L) || any(window > 1L) ||
+      window[[1L]] > window[[2L]]) {
     msuiter_abort(
       "input",
       "window must be c(lo, hi): two finite numbers in [0, 1] with lo <= hi",
@@ -280,9 +280,9 @@
 #'   [plot_calibration_curve()] for the curve,
 #'   [ms_fit_bootstrap()] for the interval face being measured.
 #' @export
-ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000,
-                                n_boot = 1000, bca = FALSE, n_threads = NULL,
-                                seed = 1, n_samples = 1, nb_size = 8,
+ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000L,
+                                n_boot = 1000L, bca = FALSE, n_threads = NULL,
+                                seed = 1L, n_samples = 1L, nb_size = 8L,
                                 arm = "multinomial",
                                 window = .MS_CALIBRATION_WINDOW) {
   # --- first-layer validation (R face) -------------------------------------
@@ -296,8 +296,8 @@ ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000,
       c = "pass a channels x signatures truth matrix with positive column masses"
     )
   }
-  if (any(sigs < 0)) {
-    bad <- which(sigs < 0)[1L]
+  if (any(sigs < 0L)) {
+    bad <- which(sigs < 0L)[1L]
     msuiter_abort(
       "input",
       "sigs must be non-negative",

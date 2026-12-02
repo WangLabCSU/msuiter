@@ -35,7 +35,7 @@ MsEngine <- S7::new_class(
     mode = S7::new_property(S7::class_character),
     params = S7::new_property(S7::class_list, default = list()),
     deterministic = S7::new_property(S7::class_logical),
-    packages = S7::new_property(S7::class_character, default = character(0)),
+    packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(S7::class_character, default = "")
   ),
   validator = function(self) msuiter_validate_engine(self)
@@ -66,7 +66,7 @@ msuiter_validate_engine <- function(self) {
     )
   }
   params <- self@params
-  if (!is.list(params) || (!is.null(names(params)) && any(!nzchar(names(params))))) {
+  if (!is.list(params) || (!is.null(names(params)) && !all(nzchar(names(params))))) {
     msuiter_abort(
       "engine",
       "engine params must be a (named) list",
@@ -86,7 +86,7 @@ msuiter_validate_engine <- function(self) {
     )
   }
   packages <- self@packages
-  if (!is.character(packages) || anyNA(packages) || any(!nzchar(packages))) {
+  if (!is.character(packages) || anyNA(packages) || !all(nzchar(packages))) {
     msuiter_abort(
       "engine",
       "packages must be a character vector of package names without NA",

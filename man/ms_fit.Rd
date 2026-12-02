@@ -8,7 +8,7 @@ ms_fit(
   catalog,
   signatures,
   method = "nnls",
-  nb_size = 8,
+  nb_size = 8L,
   zero_threshold = 0.01,
   connected = NULL,
   rescale = TRUE

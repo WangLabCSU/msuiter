@@ -8,7 +8,7 @@ ms_embed(
   exposures,
   method = c("umap", "kmeans"),
   transform = c("share", "none"),
-  seed = 1,
+  seed = 1L,
   clusters = 3L
 )
 }

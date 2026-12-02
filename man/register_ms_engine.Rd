@@ -9,8 +9,8 @@ register_ms_engine(
   mode,
   engine_class,
   fit_fn,
-  packages = character(0),
-  tags = character(0),
+  packages = character(0L),
+  tags = character(0L),
   engine_version = NULL,
   contract_version = NULL,
   certified = NULL

@@ -6,11 +6,11 @@
 \usage{
 ms_benchmark_grid(
   name = "scenario",
-  n_samples = 20,
-  burden = 3000,
-  k_active = 3,
+  n_samples = 20L,
+  burden = 3000L,
+  k_active = 3L,
   arm = "multinomial",
-  size = 8
+  size = 8L
 )
 }
 \arguments{

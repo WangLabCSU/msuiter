@@ -51,17 +51,17 @@ MsSparse <- S7::new_class(
     mode = S7::new_property(S7::class_character, default = "extract"),
     params = S7::new_property(S7::class_list, default = list()),
     deterministic = S7::new_property(S7::class_logical, default = TRUE),
-    packages = S7::new_property(S7::class_character, default = character(0)),
+    packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(
       S7::class_character, default = "penalized sparse NMF"
     ),
     variant = S7::new_property(S7::class_character, default = "l1"),
-    lambda = S7::new_property(S7::class_numeric, default = 0),
-    mu = S7::new_property(S7::class_numeric, default = 0),
-    delta = S7::new_property(S7::class_numeric, default = 0),
+    lambda = S7::new_property(S7::class_numeric, default = 0L),
+    mu = S7::new_property(S7::class_numeric, default = 0L),
+    delta = S7::new_property(S7::class_numeric, default = 0L),
     tol = S7::new_property(S7::class_numeric, default = 1e-7),
-    max_iter = S7::new_property(S7::class_numeric, default = 2000),
-    seed = S7::new_property(S7::class_numeric, default = 1)
+    max_iter = S7::new_property(S7::class_numeric, default = 2000L),
+    seed = S7::new_property(S7::class_numeric, default = 1L)
   ),
   validator = function(self) msuiter_validate_sparse(self)
 )
@@ -82,7 +82,7 @@ msuiter_validate_sparse <- function(self) {
       lambda = self@lambda, mu = self@mu,
       delta = self@delta, tol = self@tol
     )
-    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0) {
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0L) {
       msuiter_abort(
         "engine",
         sprintf("`%s` must be a single finite number >= 0", nm),
@@ -92,7 +92,7 @@ msuiter_validate_sparse <- function(self) {
       )
     }
   }
-  if (self@variant == "l1" && self@mu <= 0) {
+  if (self@variant == "l1" && self@mu <= 0L) {
     msuiter_abort(
       "engine",
       "the l1 variant requires mu > 0 (mu = 0 degenerates the exposure scale)",
@@ -102,7 +102,7 @@ msuiter_validate_sparse <- function(self) {
     )
   }
   v <- self@max_iter
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1 ||
+  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1L ||
     v != floor(v)) {
     msuiter_abort(
       "engine",
@@ -113,8 +113,8 @@ msuiter_validate_sparse <- function(self) {
     )
   }
   v <- self@seed
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0 ||
-    v != floor(v) || v > 2^31 - 1) {
+  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0L ||
+    v != floor(v) || v > 2L^31L - 1L) {
     msuiter_abort(
       "engine",
       "`seed` must be a single whole number in [0, 2^31 - 1]",
@@ -141,8 +141,8 @@ msuiter_validate_sparse <- function(self) {
 #'
 #' @return an [MsSparse] spec object.
 #' @export
-ms_sparse <- function(variant = "l1", lambda = 0, mu = 0,
-  delta = 0, tol = 1e-7, max_iter = 2000, seed = 1) {
+ms_sparse <- function(variant = "l1", lambda = 0L, mu = 0L,
+  delta = 0L, tol = 1e-7, max_iter = 2000L, seed = 1L) {
   # No match.arg(): an invalid variant must surface as msuiter_error_engine
   # (the class validator), not base R's selection error (error protocol,
   # ARCHITECTURE section 3.5).
@@ -168,7 +168,7 @@ ms_sparse <- function(variant = "l1", lambda = 0, mu = 0,
       c = "pass a channels x samples numeric matrix"
     )
   }
-  if (!is.numeric(k) || length(k) != 1L || is.na(k) || k < 1 ||
+  if (!is.numeric(k) || length(k) != 1L || is.na(k) || k < 1L ||
     k != floor(k)) {
     msuiter_abort(
       "input",
@@ -227,7 +227,7 @@ msuiter_register_sparse_engine <- function() {
     mode = "extract",
     engine_class = MsSparse,
     fit_fn = .ms_sparse_fit_fn,
-    packages = character(0),
+    packages = character(0L),
     tags = c("extract", "sparse", "volume", "l1"),
     engine_version = "0.0.0.9000",
     contract_version = "1",

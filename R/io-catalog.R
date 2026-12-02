@@ -242,13 +242,13 @@ ms_import <- function(file, format = "cosmic",
   }
   rownames(mat) <- labels
   if (kind == "catalog") {
-    if (any(!is.finite(mat)) || any(mat < 0) || any(mat != floor(mat))) {
+    if (!all(is.finite(mat)) || any(mat < 0L) || any(mat != floor(mat))) {
       msuiter_abort(
         "input",
         "catalog import needs finite non-negative whole-number counts",
         i = "a catalog is integer mutation counts",
         j = sprintf("offending entries: %d",
-                    sum(!is.finite(mat) | mat < 0 | mat != floor(mat))),
+                    sum(!is.finite(mat) | mat < 0L | mat != floor(mat))),
         c = "import probabilities with kind = \"signatures\""
       )
     }
@@ -273,7 +273,7 @@ ms_import <- function(file, format = "cosmic",
     sig_cols <- paste0("signature", seq_len(ncol(mat)))
   }
   colnames(mat) <- sig_cols
-  exposures <- matrix(0, nrow = ncol(mat), ncol = 0L,
+  exposures <- matrix(0L, nrow = ncol(mat), ncol = 0L,
     dimnames = list(sig_cols, character(0L)))
   ms_signature(
     signatures = mat,
@@ -281,7 +281,7 @@ ms_import <- function(file, format = "cosmic",
     stability = list(),
     k_evidence = data.frame(k = integer(0L), cv = numeric(0L)),
     engine = "imported",
-    seed = 0,
+    seed = 0L,
     catalog_summary = list(
       n_channels = nrow(mat), n_samples = 0L, channel_name = table_nm,
       channel_hash = msuiter_hash_labels(as.character(labels)),

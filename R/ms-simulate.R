@@ -37,7 +37,7 @@
 #'
 #' @export
 ms_simulate <- function(signatures, exposures, arm = "multinomial",
-                        size = 8, burden = 1000, seed = 1) {
+                        size = 8L, burden = 1000L, seed = 1L) {
   if (S7::S7_inherits(signatures, MsSignature)) {
     signatures <- signatures@signatures
   }
@@ -90,7 +90,7 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
     )
   }
   if (arm == "nb" && (!is.numeric(size) || length(size) != 1L ||
-                      !is.finite(size) || size <= 0)) {
+                      !is.finite(size) || size <= 0L)) {
     msuiter_abort(
       "input",
       "size (kappa) must be a single positive finite number",
@@ -100,7 +100,7 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
     )
   }
   if (!is.numeric(burden) || length(burden) != 1L || !is.finite(burden) ||
-      burden < 1 || burden != floor(burden)) {
+      burden < 1L || burden != floor(burden)) {
     msuiter_abort(
       "input",
       "burden must be a single positive whole number",
@@ -110,7 +110,7 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
     )
   }
   if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
-      seed < 0) {
+      seed < 0L) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -127,27 +127,27 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
   # mu per sample: the channel expectation vector. Share columns scale
   # to `burden`; count columns carry their own total.
   mu_list <- lapply(seq_len(n), function(j) {
-    scale <- if (is_share[j]) burden else 1
+    scale <- if (is_share[j]) burden else 1L
     as.numeric(signatures %*% (exposures[, j] * scale))
   })
 
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
-  counts <- matrix(0, nrow = nrow(signatures), ncol = n)
+  counts <- matrix(0L, nrow = nrow(signatures), ncol = n)
   for (j in seq_len(n)) {
     mu <- mu_list[[j]]
     if (arm == "multinomial") {
       p <- mu / sum(mu)
-      counts[, j] <- stats::rmultinom(1, size = round(sum(mu)), prob = p)
+      counts[, j] <- stats::rmultinom(1L, size = round(sum(mu)), prob = p)
     } else if (arm == "poisson") {
       counts[, j] <- stats::rpois(length(mu), mu)
     } else {
       counts[, j] <- vapply(mu, function(m) {
-        if (m <= 0) return(0)
-        lambda <- stats::rgamma(1, shape = size, scale = m / size)
-        stats::rpois(1, lambda)
-      }, numeric(1))
+        if (m <= 0L) return(0L)
+        lambda <- stats::rgamma(1L, shape = size, scale = m / size)
+        stats::rpois(1L, lambda)
+      }, numeric(1L))
     }
   }
   rownames(counts) <- labels

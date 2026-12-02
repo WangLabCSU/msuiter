@@ -4,7 +4,7 @@
 \alias{ms_test_presence}
 \title{Cohort presence test for signature exposures (BH-corrected LRT)}
 \usage{
-ms_test_presence(x, signatures = NULL, ..., nb_size = 8)
+ms_test_presence(x, signatures = NULL, ..., nb_size = 8L)
 }
 \arguments{
 \item{x}{An [MsCatalog] (together with `signatures`; the test runs in

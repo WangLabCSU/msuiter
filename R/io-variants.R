@@ -437,7 +437,7 @@ msuiter_read_vcf <- function(path, compressed) {
   }
 
   fields <- strsplit(body, "\t", fixed = TRUE)
-  width <- vapply(fields, length, integer(1L))
+  width <- lengths(fields)
   need <- max(c(vapply(req, at, integer(1L)), if (is.na(f_at)) 0L else f_at))
   short <- which(width < need)
   if (length(short) > 0L) {
@@ -463,7 +463,7 @@ msuiter_read_vcf <- function(path, compressed) {
   # Multiallelic expansion: one canonical record per ALT allele. Symbolic
   # (<...>, breakends), missing (.) and spanning (*) alleles are skipped
   # into the ledger (A11), never silently dropped.
-  row_of <- rep(seq_along(alts), vapply(alts, length, integer(1L)))
+  row_of <- rep(seq_along(alts), lengths(alts))
   allele <- unlist(alts, use.names = FALSE)
   ref_of <- ref[row_of]
   reason <- rep("", length(allele))
@@ -478,7 +478,7 @@ msuiter_read_vcf <- function(path, compressed) {
     format = "vcf",
     n_lines = length(body),
     n_records = sum(keep),
-    n_multiallelic_sites = sum(vapply(alts, length, integer(1L)) > 1L),
+    n_multiallelic_sites = sum(lengths(alts) > 1L),
     n_skipped = sum(!keep),
     skip_reasons = table(reason[!keep])
   )

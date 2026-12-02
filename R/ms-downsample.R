@@ -26,7 +26,7 @@
 #'   `downsample` provenance record.
 #'
 #' @export
-ms_downsample <- function(catalog, depth = "min", seed = 1) {
+ms_downsample <- function(catalog, depth = "min", seed = 1L) {
   if (!S7::S7_inherits(catalog, MsCatalog)) {
     msuiter_abort(
       "input",
@@ -38,7 +38,7 @@ ms_downsample <- function(catalog, depth = "min", seed = 1) {
   }
   counts <- catalog@counts
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) || !is.finite(seed) ||
-      seed < 0) {
+      seed < 0L) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -48,7 +48,7 @@ ms_downsample <- function(catalog, depth = "min", seed = 1) {
     )
   }
   totals <- colSums(counts)
-  live <- totals > 0
+  live <- totals > 0L
   depth_val <- if (is.character(depth) && length(depth) == 1L && depth == "min") {
     if (!any(live)) {
       msuiter_abort(
@@ -61,7 +61,7 @@ ms_downsample <- function(catalog, depth = "min", seed = 1) {
     }
     min(totals[live])
   } else if (is.numeric(depth) && length(depth) == 1L && is.finite(depth) &&
-             depth > 0 && depth == floor(depth)) {
+             depth > 0L && depth == floor(depth)) {
     as.numeric(depth)
   } else {
     msuiter_abort(

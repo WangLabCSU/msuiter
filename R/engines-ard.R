@@ -51,15 +51,15 @@ MsArd <- S7::new_class(
     mode = S7::new_property(S7::class_character, default = "extract"),
     params = S7::new_property(S7::class_list, default = list()),
     deterministic = S7::new_property(S7::class_logical, default = TRUE),
-    packages = S7::new_property(S7::class_character, default = character(0)),
+    packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(
       S7::class_character, default = "ARD-NMF (SignatureAnalyzer semantics)"
     ),
-    a0 = S7::new_property(S7::class_numeric, default = 10),
-    b0 = S7::new_property(S7::class_numeric, default = 5),
+    a0 = S7::new_property(S7::class_numeric, default = 10L),
+    b0 = S7::new_property(S7::class_numeric, default = 5L),
     tol = S7::new_property(S7::class_numeric, default = 1e-5),
-    max_iter = S7::new_property(S7::class_numeric, default = 2000),
-    seed = S7::new_property(S7::class_numeric, default = 1)
+    max_iter = S7::new_property(S7::class_numeric, default = 2000L),
+    seed = S7::new_property(S7::class_numeric, default = 1L)
   ),
   validator = function(self) msuiter_validate_ard(self)
 )
@@ -68,7 +68,7 @@ msuiter_validate_ard <- function(self) {
   msuiter_validate_engine(self)
   for (nm in c("a0", "b0")) {
     v <- switch(nm, a0 = self@a0, b0 = self@b0)
-    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0) {
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0L) {
       msuiter_abort(
         "engine",
         sprintf("`%s` must be a single finite number > 0", nm),
@@ -82,7 +82,7 @@ msuiter_validate_ard <- function(self) {
   # tol = 0 would pass the R validator but the KERNEL rejects tol <= 0
   # (upstream semantics: the relative-change criterion must be reachable);
   # align the R surface with the kernel domain (audited P2-b).
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0) {
+  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0L) {
     msuiter_abort(
       "engine",
       "`tol` must be a single finite number > 0",
@@ -92,7 +92,7 @@ msuiter_validate_ard <- function(self) {
     )
   }
   v <- self@max_iter
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1 ||
+  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1L ||
     v != floor(v)) {
     msuiter_abort(
       "engine",
@@ -103,8 +103,8 @@ msuiter_validate_ard <- function(self) {
     )
   }
   v <- self@seed
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0 ||
-    v != floor(v) || v > 2^31 - 1) {
+  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0L ||
+    v != floor(v) || v > 2L^31L - 1L) {
     msuiter_abort(
       "engine",
       "`seed` must be a single whole number in [0, 2^31 - 1]",
@@ -130,7 +130,7 @@ msuiter_validate_ard <- function(self) {
 #'
 #' @return an [MsArd] spec object.
 #' @export
-ms_ard <- function(a0 = 10, b0 = 5, tol = 1e-5, max_iter = 2000, seed = 1) {
+ms_ard <- function(a0 = 10L, b0 = 5L, tol = 1e-5, max_iter = 2000L, seed = 1L) {
   MsArd(a0 = a0, b0 = b0, tol = tol, max_iter = max_iter, seed = seed)
 }
 
@@ -149,7 +149,7 @@ ms_ard <- function(a0 = 10, b0 = 5, tol = 1e-5, max_iter = 2000, seed = 1) {
       c = "pass a channels x samples numeric matrix"
     )
   }
-  if (!is.numeric(k0) || length(k0) != 1L || is.na(k0) || k0 < 1 ||
+  if (!is.numeric(k0) || length(k0) != 1L || is.na(k0) || k0 < 1L ||
     k0 != floor(k0)) {
     msuiter_abort(
       "input",
@@ -204,7 +204,7 @@ msuiter_register_ard_engine <- function() {
     mode = "extract",
     engine_class = MsArd,
     fit_fn = .ms_ard_fit_fn,
-    packages = character(0),
+    packages = character(0L),
     tags = c("extract", "ard", "auto-rank"),
     engine_version = "0.0.0.9000",
     contract_version = "1",

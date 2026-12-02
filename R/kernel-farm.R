@@ -48,7 +48,7 @@
 # The RSS floor: available headroom one worker fan-out must clear before
 # the first contact (one GiB: the eight GB rig host's measured per-worker
 # kernel working set plus the R session).
-.KP_FARM_RSS_FLOOR <- 1024 * 1024 * 1024
+.KP_FARM_RSS_FLOOR <- 1024L * 1024L * 1024L
 
 # The adoption ledger is addressed through this environment variable for
 # the lifetime of the run: an unit registers the pid of anything it adopts.

@@ -55,7 +55,7 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
   # The signature identities are the COLUMN names (the row space is the
   # channel space and is not part of the clustering output).
   sig_names <- colnames(signatures)
-  if (is.null(sig_names) || anyNA(sig_names) || any(!nzchar(sig_names))) {
+  if (is.null(sig_names) || anyNA(sig_names) || !all(nzchar(sig_names))) {
     msuiter_abort(
       "input",
       "signatures must carry non-missing non-empty colnames",
@@ -75,7 +75,7 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
     )
   }
   if (!is.numeric(threshold) || length(threshold) != 1L || is.na(threshold) ||
-      !is.finite(threshold) || threshold <= 0 || threshold > 1) {
+      !is.finite(threshold) || threshold <= 0L || threshold > 1L) {
     msuiter_abort(
       "input",
       "threshold must be a single number in (0, 1]",
@@ -95,7 +95,7 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
     )
   }
   # Non-finite / negative channels would corrupt the cosine.
-  bad <- sum(!is.finite(signatures) | signatures < 0)
+  bad <- sum(!is.finite(signatures) | signatures < 0L)
   if (bad > 0L) {
     msuiter_abort(
       "input",
@@ -107,7 +107,7 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
   }
 
   # Pairwise cosines on share-normalized columns.
-  norms <- sqrt(colSums(signatures^2))
+  norms <- sqrt(colSums(signatures^2L))
   cos_mat <- crossprod(signatures, signatures) / outer(norms, norms)
   dimnames(cos_mat) <- list(sig_names, sig_names)
 
@@ -132,7 +132,7 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
       }
     }
   }
-  roots <- vapply(seq_len(k_est), find, integer(1))
+  roots <- vapply(seq_len(k_est), find, integer(1L))
 
   # Cluster label assignment: descending size, ties by smallest member
   # index (both computed on the roots, so the mapping is deterministic).

@@ -54,7 +54,7 @@
   starts <- gregexpr(open_pat, html, perl = TRUE)[[1L]]
   mlen <- attr(starts, "match.length")
   if (is.null(mlen)) {
-    mlen <- integer(0)
+    mlen <- integer(0L)
   }
   valid <- which(!is.na(starts) & starts >= 1L &
                    seq_along(starts) <= length(mlen) &
@@ -240,7 +240,7 @@
         n <- NA_real_
       }
       n <- suppressWarnings(as.numeric(n))
-      if (length(n) != 1L || is.na(n) || n < 0 || n > 1e5) {
+      if (length(n) != 1L || is.na(n) || n < 0L || n > 1e5) {
         .ms_cc_abort(
           sprintf("the availability document carries a malformed profile_count for '%s/%s'", cl, bd),
           i = "profile counts are the structural cells the official release publishes",

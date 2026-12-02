@@ -68,7 +68,7 @@ msuiter_validate_variants <- function(self) {
   }
 
   if (anyNA(table)) {
-    bad_cols <- vapply(table, anyNA, logical(1))
+    bad_cols <- vapply(table, anyNA, logical(1L))
     msuiter_abort(
       "variants",
       "the variant table must not contain NA values",
@@ -91,7 +91,7 @@ msuiter_validate_variants <- function(self) {
     )
   }
 
-  bad_coord <- which(table$start < 1 | table$end < table$start)
+  bad_coord <- which(table$start < 1L | table$end < table$start)
   if (length(bad_coord) > 0L) {
     msuiter_abort(
       "variants",
@@ -133,14 +133,14 @@ msuiter_validate_variants <- function(self) {
   }
 
   if ("vaf" %in% names(table)) {
-    if (!is.numeric(table$vaf) || any(table$vaf < 0 | table$vaf > 1)) {
+    if (!is.numeric(table$vaf) || any(table$vaf < 0L | table$vaf > 1L)) {
       msuiter_abort(
         "variants",
         "the optional 'vaf' column must be numeric in [0, 1]",
         i = "vaf is a somaticness signal passthrough",
         j = paste0("offending rows: ",
           msuiter_quote_trunc(which(!is.numeric(table$vaf) |
-            table$vaf < 0 | table$vaf > 1))),
+            table$vaf < 0L | table$vaf > 1L))),
         c = "recompute vaf or drop the column"
       )
     }
@@ -174,7 +174,7 @@ msuiter_validate_variants <- function(self) {
 # Somaticness signal fields (first ctDNA/CHIP failure-mode defense): caller
 # and matched-normal status are required, optional VAF floor.
 msuiter_validate_somaticness <- function(provenance) {
-  if (!is.list(provenance) || !is.character(names(provenance)) || any(!nzchar(names(provenance)))) {
+  if (!is.list(provenance) || !is.character(names(provenance)) || !all(nzchar(names(provenance)))) {
     msuiter_abort(
       "variants",
       "provenance must be a named list",
@@ -203,7 +203,7 @@ msuiter_validate_somaticness <- function(provenance) {
     )
   }
   caller <- provenance$caller
-  if (!is.character(caller) || anyNA(caller) || any(!nzchar(caller))) {
+  if (!is.character(caller) || anyNA(caller) || !all(nzchar(caller))) {
     msuiter_abort(
       "variants",
       "provenance$caller must be a non-empty character value",
@@ -225,7 +225,7 @@ msuiter_validate_somaticness <- function(provenance) {
   if ("vaf_floor" %in% names(provenance)) {
     floor1 <- provenance$vaf_floor
     if (!is.numeric(floor1) || length(floor1) != 1L || is.na(floor1) ||
-      floor1 < 0 || floor1 > 1) {
+      floor1 < 0L || floor1 > 1L) {
       msuiter_abort(
         "variants",
         "provenance$vaf_floor must be a single numeric in [0, 1]",

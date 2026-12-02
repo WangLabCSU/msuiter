@@ -172,7 +172,7 @@ msuiter_check_signature_matrix <- function(m, what, topic) {
       c = "de-duplicate or rename labels"
     )
   }
-  if (anyNA(m) || any(!is.finite(m))) {
+  if (anyNA(m) || !all(is.finite(m))) {
     msuiter_abort(
       topic,
       sprintf("%s must not contain NA or non-finite values", what),
@@ -181,12 +181,12 @@ msuiter_check_signature_matrix <- function(m, what, topic) {
       c = "fix the upstream computation"
     )
   }
-  if (any(m < 0)) {
+  if (any(m < 0L)) {
     msuiter_abort(
       topic,
       sprintf("%s must be non-negative", what),
       i = "signatures and exposures are non-negative by definition",
-      j = paste0("offending cells: ", msuiter_quote_trunc(which(m < 0))),
+      j = paste0("offending cells: ", msuiter_quote_trunc(which(m < 0L))),
       c = "check the engine output for sign errors"
     )
   }

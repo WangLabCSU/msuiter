@@ -50,7 +50,7 @@ msuiter_validate_benchmark <- function(self) {
   if (nrow(results) > 0L) {
     for (nm in c(".engine", ".scenario", ".metric")) {
       v <- results[[nm]]
-      if (!is.character(v) || anyNA(v) || any(!nzchar(v))) {
+      if (!is.character(v) || anyNA(v) || !all(nzchar(v))) {
         msuiter_abort(
           "benchmark",
           sprintf("column '%s' must be character without NA or empty strings", nm),
@@ -72,7 +72,7 @@ msuiter_validate_benchmark <- function(self) {
     }
   }
   settings <- self@settings
-  if (!is.list(settings) || (!is.null(names(settings)) && any(!nzchar(names(settings))))) {
+  if (!is.list(settings) || (!is.null(names(settings)) && !all(nzchar(names(settings))))) {
     msuiter_abort(
       "benchmark",
       "benchmark settings must be a (named) list",

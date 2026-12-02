@@ -45,9 +45,9 @@
 #' @return A validated scenario list.
 #'
 #' @export
-ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
-                              burden = 3000, k_active = 3,
-                              arm = "multinomial", size = 8) {
+ms_benchmark_grid <- function(name = "scenario", n_samples = 20L,
+                              burden = 3000L, k_active = 3L,
+                              arm = "multinomial", size = 8L) {
   if (!is.character(name) || length(name) != 1L || is.na(name) ||
       !nzchar(name)) {
     msuiter_abort(
@@ -61,7 +61,7 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
   for (nm in c("n_samples", "burden", "k_active")) {
     v <- get(nm)
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) ||
-        v < 0 || v != floor(v)) {
+        v < 0L || v != floor(v)) {
       msuiter_abort(
         "input",
         sprintf("%s must be a single non-negative whole number", nm),
@@ -71,7 +71,7 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
       )
     }
   }
-  if (n_samples < 4) {
+  if (n_samples < 4L) {
     msuiter_abort(
       "input",
       "n_samples must be at least 4",
@@ -80,7 +80,7 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
       c = "simulate at least 4 samples"
     )
   }
-  if (burden < 200) {
+  if (burden < 200L) {
     msuiter_abort(
       "input",
       "burden must be at least 200",
@@ -89,7 +89,7 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
       c = "raise the burden"
     )
   }
-  if (k_active < 2 || k_active > 20) {
+  if (k_active < 2L || k_active > 20L) {
     msuiter_abort(
       "input",
       "k_active must be in [2, 20]",
@@ -108,7 +108,7 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
     )
   }
   if (arm == "nb" && (!is.numeric(size) || length(size) != 1L ||
-                      is.na(size) || !is.finite(size) || size <= 0)) {
+                      is.na(size) || !is.finite(size) || size <= 0L)) {
     msuiter_abort(
       "input",
       "size (kappa) must be a single positive finite number for the nb arm",
@@ -157,9 +157,9 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20,
 #' @return An [MsBenchmark].
 #'
 #' @export
-ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
+ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
   if (!is.list(grid) || length(grid) == 0L ||
-      is.null(names(grid)) || any(!nzchar(names(grid)))) {
+      is.null(names(grid)) || !all(nzchar(names(grid)))) {
     msuiter_abort(
       "input",
       "grid must be a named list of ms_benchmark_grid() scenarios",
@@ -194,7 +194,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
     }
   }
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0) {
+      !is.finite(seed) || seed < 0L) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -230,7 +230,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
     }
   }
   if (!is.list(engines) || length(engines) == 0L ||
-      is.null(names(engines)) || any(!nzchar(names(engines)))) {
+      is.null(names(engines)) || !all(nzchar(names(engines)))) {
     msuiter_abort(
       "input",
       "engines must be a named list of engine specs",
@@ -242,7 +242,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
 
   # The truth dictionary: from the bundled reference (shipped material).
   refdb <- ms_refdb_bundled(build = "GRCh37")
-  sigmat <- refdb$SBS_GRCh37@matrices[[1]]
+  sigmat <- refdb$SBS_GRCh37@matrices[[1L]]
 
   rows <- list()
   saved <- .ms_rng_snapshot()
@@ -255,7 +255,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
     set.seed(seed + 1000L * (match(sc_name, names(grid)) - 1L))
     chosen <- sort(sample(colnames(sigmat), k))
     dict <- sigmat[, chosen, drop = FALSE]
-    shares <- matrix(stats::rgamma(k * sc$n_samples, shape = 2),
+    shares <- matrix(stats::rgamma(k * sc$n_samples, shape = 2L),
                      nrow = k)
     shares <- sweep(shares, 2L, colSums(shares), "/")
     rownames(shares) <- chosen
@@ -279,7 +279,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
       for (eng_name in names(engines)) {
         rows[[length(rows) + 1L]] <- data.frame(
           .engine = eng_name, .scenario = sc_name, .metric = "cell_error",
-          .estimate = 1, stringsAsFactors = FALSE
+          .estimate = 1L, stringsAsFactors = FALSE
         )
       }
       next
@@ -311,20 +311,20 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
         # at assembly): zero-TP cells score 0, degenerate empty cells
         # score 0 across the board.
         p90 <- sweep_res$tp[1L]
-        precision <- if (p90 + sweep_res$fp[1L] > 0) {
+        precision <- if (p90 + sweep_res$fp[1L] > 0L) {
           p90 / (p90 + sweep_res$fp[1L])
         } else {
-          0
+          0L
         }
-        recall <- if (p90 + sweep_res$fn[1L] > 0) {
+        recall <- if (p90 + sweep_res$fn[1L] > 0L) {
           p90 / (p90 + sweep_res$fn[1L])
         } else {
-          0
+          0L
         }
-        f1 <- if (p90 > 0) {
-          2 * p90 / (2 * p90 + sweep_res$fp[1L] + sweep_res$fn[1L])
+        f1 <- if (p90 > 0L) {
+          2L * p90 / (2L * p90 + sweep_res$fp[1L] + sweep_res$fn[1L])
         } else {
-          0
+          0L
         }
 
         # D2 paired L1 (frozen memo semantics): ONLY the pairs that
@@ -335,7 +335,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
         # The estimate_index filter was always-true (it is s+1 by
         # construction); the reference_index = 0 (Novel) filter is the
         # real one.
-        keep90 <- sweep_res$threshold == 0.90 & sweep_res$reference_index > 0
+        keep90 <- sweep_res$threshold == 0.90 & sweep_res$reference_index > 0L
         ests <- sweep_res$estimate_index[keep90]
         refs <- sweep_res$reference_index[keep90]
         l1a <- l1c <- NA_real_
@@ -344,11 +344,11 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
           for (p in seq_along(refs)) {
             a <- ests[p]
             r0 <- refs[p]
-            denom_r <- max(sum(truth_counts[r0, ]), 1)
+            denom_r <- max(sum(truth_counts[r0, ]), 1L)
             l1a_v[p] <- sum(abs(est_expo[a, ] - truth_counts[r0, ])) /
               denom_r
-            pe <- est_expo[a, ] / max(sum(est_expo[a, ]), 1)
-            pt <- truth_counts[r0, ] / max(sum(truth_counts[r0, ]), 1)
+            pe <- est_expo[a, ] / max(sum(est_expo[a, ]), 1L)
+            pt <- truth_counts[r0, ] / max(sum(truth_counts[r0, ]), 1L)
             l1c_v[p] <- sum(abs(pe - pt))
           }
           l1a <- mean(l1a_v)
@@ -369,7 +369,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1) {
         cat("ms_run_benchmark: cell ", eng_name, "/", sc_name,
             " errored: ", conditionMessage(e), "\n",
             sep = "", file = stderr())
-        c(cell_error = 1)
+        c(cell_error = 1L)
       })
 
       for (m in names(cell)) {

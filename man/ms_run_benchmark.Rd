@@ -4,7 +4,7 @@
 \alias{ms_run_benchmark}
 \title{Run the benchmark grid}
 \usage{
-ms_run_benchmark(grid, engines = NULL, seed = 1)
+ms_run_benchmark(grid, engines = NULL, seed = 1L)
 }
 \arguments{
 \item{grid}{A named list of [ms_benchmark_grid()] scenarios.}

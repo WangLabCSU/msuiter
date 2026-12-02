@@ -12,8 +12,8 @@ MsNmf(
   packages = character(0),
   label = "NMF multiplicative updates",
   variant = "kl",
-  max_iter = 500,
-  seed = 1
+  max_iter = 500L,
+  seed = 1L
 )
 }
 \arguments{

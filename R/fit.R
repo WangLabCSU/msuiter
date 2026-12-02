@@ -132,7 +132,7 @@
 
   # --- display normalization: columns to sum 1 (catalog convention) -------
   col_sums <- colSums(sig_mat)
-  if (any(!is.finite(col_sums)) || any(col_sums <= 0)) {
+  if (!all(is.finite(col_sums)) || any(col_sums <= 0L)) {
     msuiter_abort(
       "signature",
       "the dictionary degenerated: a signature column has no positive mass",
@@ -140,17 +140,17 @@
         "signature profiles must have strictly positive column sums for the",
         "catalog convention (exposures carry mutation mass)"
       ),
-      j = msuiter_quote_trunc(which(!is.finite(col_sums) | col_sums <= 0)),
+      j = msuiter_quote_trunc(which(!is.finite(col_sums) | col_sums <= 0L)),
       c = "remove or repair the degenerate signature column"
     )
   }
-  sig_norm <- sweep(sig_mat, 2, col_sums, `/`)
+  sig_norm <- sweep(sig_mat, 2L, col_sums, `/`)
 
   # --- signature labels ----------------------------------------------------
   sig_labels <- colnames(sig_norm)
   if (is.null(sig_labels)) {
     sig_labels <- sprintf("Sig%d", seq_len(ncol(sig_norm)))
-  } else if (anyNA(sig_labels) || any(!nzchar(sig_labels)) ||
+  } else if (anyNA(sig_labels) || !all(nzchar(sig_labels)) ||
              anyDuplicated(sig_labels) > 0L) {
     msuiter_abort(
       "input",
@@ -183,7 +183,7 @@
 # Scalar gates: the mSigAct nbinom.size.
 .ms_fit_gate_nb_size <- function(nb_size) {
   if (!is.numeric(nb_size) || length(nb_size) != 1L || is.na(nb_size) ||
-      !is.finite(nb_size) || nb_size <= 0) {
+      !is.finite(nb_size) || nb_size <= 0L) {
     msuiter_abort(
       "input",
       "nb_size must be a single positive number",
@@ -199,7 +199,7 @@
 .ms_fit_gate_zero_threshold <- function(zero_threshold) {
   if (!is.numeric(zero_threshold) || length(zero_threshold) != 1L ||
       is.na(zero_threshold) || !is.finite(zero_threshold) ||
-      zero_threshold < 0 || zero_threshold > 1) {
+      zero_threshold < 0L || zero_threshold > 1L) {
     msuiter_abort(
       "input",
       "zero_threshold must be a single number in [0, 1]",
@@ -221,7 +221,7 @@
     return(invisible(NULL))
   }
   bad_shape <- !is.numeric(connected) || anyNA(connected) ||
-    any(!is.finite(connected)) || any(connected != floor(connected)) ||
+    !all(is.finite(connected)) || any(connected != floor(connected)) ||
     length(connected) < 1L
   if (bad_shape) {
     msuiter_abort(
@@ -287,7 +287,7 @@
 .ms_fit_gate_boot <- function(n_boot, seed) {
   if (!is.numeric(n_boot) || length(n_boot) != 1L || is.na(n_boot) ||
       !is.finite(n_boot) || n_boot != floor(n_boot) ||
-      n_boot < 1 || n_boot > 2147483647) {
+      n_boot < 1L || n_boot > 2147483647L) {
     msuiter_abort(
       "input",
       "n_boot must be a single whole number in [1, 2^31 - 1]",
@@ -298,7 +298,7 @@
     )
   }
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed != floor(seed) || seed < 0 || seed > 2147483647) {
+      !is.finite(seed) || seed != floor(seed) || seed < 0L || seed > 2147483647L) {
     msuiter_abort(
       "input",
       "seed must be a single whole number in [0, 2^31 - 1]",
@@ -414,7 +414,7 @@
 ms_fit <- S7::new_generic(
   "ms_fit",
   "catalog",
-  function(catalog, signatures, method = "nnls", nb_size = 8,
+  function(catalog, signatures, method = "nnls", nb_size = 8L,
            zero_threshold = 0.01, connected = NULL, rescale = TRUE)
     S7::S7_dispatch()
 )
@@ -423,7 +423,7 @@ ms_fit <- S7::new_generic(
 # preparation (U-M3a-03 extraction; semantics unchanged), gates the scalars
 # and runs the kernel through the FFI wrapper.
 S7::method(ms_fit, MsCatalog) <- function(catalog, signatures, method = "nnls",
-                                          nb_size = 8, zero_threshold = 0.01,
+                                          nb_size = 8L, zero_threshold = 0.01,
                                           connected = NULL, rescale = TRUE) {
   prep <- .ms_fit_prepare_dictionary(catalog, signatures)
   counts <- prep$counts
@@ -456,7 +456,7 @@ S7::method(ms_fit, MsCatalog) <- function(catalog, signatures, method = "nnls",
   sample_col <- rep(samples, each = k)
   exposure_vec <- as.vector(exposures) # column-major: sample-major, then signature
   total_per_sample <- rep(colSums(exposures), each = k) # column-major: k rows per sample
-  share_vec <- ifelse(total_per_sample > 0, exposure_vec / total_per_sample, 0)
+  share_vec <- ifelse(total_per_sample > 0L, exposure_vec / total_per_sample, 0L)
   support <- data.frame(
     signature = signature_col,
     sample = sample_col,
@@ -497,7 +497,7 @@ S7::method(ms_fit, MsCatalog) <- function(catalog, signatures, method = "nnls",
 # Fallback: anything that is not an MsCatalog gets a project error instead
 # of the raw S7 dispatch failure.
 S7::method(ms_fit, S7::class_any) <- function(catalog, signatures, method = "nnls",
-                                              nb_size = 8, zero_threshold = 0.01,
+                                              nb_size = 8L, zero_threshold = 0.01,
                                               connected = NULL, rescale = TRUE) {
   msuiter_abort(
     "input",
@@ -605,8 +605,8 @@ S7::method(ms_fit, S7::class_any) <- function(catalog, signatures, method = "nnl
 ms_fit_bootstrap <- S7::new_generic(
   "ms_fit_bootstrap",
   "catalog",
-  function(catalog, signatures, method = "nnls", n_boot = 200, seed = 1,
-           nb_size = 8, zero_threshold = 0.01, n_threads = NULL,
+  function(catalog, signatures, method = "nnls", n_boot = 200L, seed = 1L,
+           nb_size = 8L, zero_threshold = 0.01, n_threads = NULL,
            bca = FALSE, return_draws = FALSE)
     S7::S7_dispatch()
 )
@@ -614,8 +614,8 @@ ms_fit_bootstrap <- S7::new_generic(
 # Method: MsCatalog -> MsFit (bootstrap-enriched). Point fit + bootstrap CI
 # through the two FFI faces; assembly reuses the ms_fit conventions.
 S7::method(ms_fit_bootstrap, MsCatalog) <- function(catalog, signatures,
-                                                    method = "nnls", n_boot = 200,
-                                                    seed = 1, nb_size = 8,
+                                                    method = "nnls", n_boot = 200L,
+                                                    seed = 1L, nb_size = 8L,
                                                     zero_threshold = 0.01,
                                                     n_threads = NULL,
                                                     bca = FALSE,
@@ -698,7 +698,7 @@ S7::method(ms_fit_bootstrap, MsCatalog) <- function(catalog, signatures,
   sample_col <- rep(samples, each = k)
   exposure_vec <- as.vector(exposures) # column-major: sample-major, then signature
   total_per_sample <- rep(colSums(exposures), each = k) # column-major: k rows per sample
-  share_vec <- ifelse(total_per_sample > 0, exposure_vec / total_per_sample, 0)
+  share_vec <- ifelse(total_per_sample > 0L, exposure_vec / total_per_sample, 0L)
   support <- data.frame(
     signature = signature_col,
     sample = sample_col,
@@ -742,8 +742,8 @@ S7::method(ms_fit_bootstrap, MsCatalog) <- function(catalog, signatures,
 
 # Fallback: dispatch error as a project condition.
 S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
-                                                        method = "nnls", n_boot = 200,
-                                                        seed = 1, nb_size = 8,
+                                                        method = "nnls", n_boot = 200L,
+                                                        seed = 1L, nb_size = 8L,
                                                         zero_threshold = 0.01,
                                                         n_threads = NULL,
                                                         bca = FALSE,
@@ -808,7 +808,7 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
     )
   }
   if (!is.numeric(nb_size) || length(nb_size) != 1L || is.na(nb_size) ||
-      !is.finite(nb_size) || nb_size <= 0) {
+      !is.finite(nb_size) || nb_size <= 0L) {
     msuiter_abort(
       "input",
       "`nb_size` must be a single positive number.",
@@ -819,7 +819,7 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
     )
   }
   if (!is.numeric(tol) || length(tol) != 1L || is.na(tol) ||
-      !is.finite(tol) || tol < 0) {
+      !is.finite(tol) || tol < 0L) {
     msuiter_abort(
       "input",
       "`tol` must be a single non-negative number.",
@@ -830,7 +830,7 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
     )
   }
   if (!is.numeric(max_iter) || length(max_iter) != 1L || is.na(max_iter) ||
-      !is.finite(max_iter) || max_iter != floor(max_iter) || max_iter < 1) {
+      !is.finite(max_iter) || max_iter != floor(max_iter) || max_iter < 1L) {
     msuiter_abort(
       "input",
       "`max_iter` must be a single whole number >= 1.",
@@ -842,7 +842,7 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
   }
   if (!is.numeric(zero_threshold) || length(zero_threshold) != 1L ||
       is.na(zero_threshold) || !is.finite(zero_threshold) ||
-      zero_threshold < 0 || zero_threshold > 1) {
+      zero_threshold < 0L || zero_threshold > 1L) {
     msuiter_abort(
       "input",
       "`zero_threshold` must be a single number in [0, 1].",
@@ -959,7 +959,7 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
     "90befffa", "a4506ceb", "bef9a3f7", "c67178f2"
   ),
   function(h) {
-    strtoi(substr(h, 1, 4), 16L) * 65536 + strtoi(substr(h, 5, 8), 16L)
+    as.numeric(strtoi(substr(h, 1L, 4L), 16L)) * 65536 + strtoi(substr(h, 5L, 8L), 16L)
   },
   numeric(1L)
 )
@@ -971,24 +971,26 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
     "510e527f", "9b05688c", "1f83d9ab", "5be0cd19"
   ),
   function(h) {
-    strtoi(substr(h, 1, 4), 16L) * 65536 + strtoi(substr(h, 5, 8), 16L)
+    as.numeric(strtoi(substr(h, 1L, 4L), 16L)) * 65536 + strtoi(substr(h, 5L, 8L), 16L)
   },
   numeric(1L)
 )
 
 # 32-bit bitwise helpers on exact doubles (all values < 2^32; the R-int
-# bitwXor family only sees 16-bit halves, so no overflow ever occurs).
+# bitwXor family only sees 16-bit halves, so no overflow ever occurs). The
+# high half is widened to double before the *65536 recombination because an
+# int * int product >= 2^31 would overflow to NA.
 .ms_fit_xor32 <- function(a, b) {
-  bitwXor(a %/% 65536L, b %/% 65536L) * 65536 +
-    bitwXor(as.integer(a %% 65536), as.integer(b %% 65536))
+  as.numeric(bitwXor(a %/% 65536L, b %/% 65536L)) * 65536 +
+    bitwXor(as.integer(a %% 65536L), as.integer(b %% 65536L))
 }
 .ms_fit_and32 <- function(a, b) {
-  bitwAnd(a %/% 65536L, b %/% 65536L) * 65536 +
-    bitwAnd(as.integer(a %% 65536), as.integer(b %% 65536))
+  as.numeric(bitwAnd(a %/% 65536L, b %/% 65536L)) * 65536 +
+    bitwAnd(as.integer(a %% 65536L), as.integer(b %% 65536L))
 }
 .ms_fit_not32 <- function(a) 4294967295 - a
 .ms_fit_rotr32 <- function(x, n) {
-  x %% 2^n * 2^(32 - n) + (x %/% 2^n)
+  x %% 2L^n * 2L^(32L - n) + (x %/% 2L^n)
 }
 .ms_fit_add32 <- function(a, b) (a + b) %% 4294967296
 
@@ -998,14 +1000,14 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
   stopifnot(is.raw(x))
   # Padding: 0x80, zero bytes to 56 mod 64, 64-bit big-endian bit length
   # (payload sizes here are far below the 2^53-exact double range).
-  bit_len <- length(x) * 8
-  x <- c(x, as.raw(0x80))
+  bit_len <- length(x) * 8L
+  x <- c(x, as.raw(0x80L))
   while (length(x) %% 64L != 56L) x <- c(x, as.raw(0L))
   len_bytes <- raw(8L)
   bl <- bit_len
   for (i in 8L:1L) {
-    len_bytes[i] <- as.raw(bl %% 256)
-    bl <- bl %/% 256
+    len_bytes[i] <- as.raw(bl %% 256L)
+    bl <- bl %/% 256L
   }
   words <- c(x, len_bytes)
 
@@ -1014,29 +1016,29 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
   for (b in seq_len(n_blocks)) {
     base <- (b - 1L) * 64L
     w <- vapply(0L:15L, function(j) {
-      as.numeric(words[base + 4L * j + 1L]) * 16777216 +
-        as.numeric(words[base + 4L * j + 2L]) * 65536 +
-        as.numeric(words[base + 4L * j + 3L]) * 256 +
+      as.numeric(words[base + 4L * j + 1L]) * 16777216L +
+        as.numeric(words[base + 4L * j + 2L]) * 65536L +
+        as.numeric(words[base + 4L * j + 3L]) * 256L +
         as.numeric(words[base + 4L * j + 4L])
     }, numeric(1L))
     for (j in 17L:64L) {
       s0 <- .ms_fit_xor32(
-        .ms_fit_xor32(.ms_fit_rotr32(w[j - 15L], 7), .ms_fit_rotr32(w[j - 15L], 18)),
-        w[j - 15L] %/% 8
+        .ms_fit_xor32(.ms_fit_rotr32(w[j - 15L], 7L), .ms_fit_rotr32(w[j - 15L], 18L)),
+        w[j - 15L] %/% 8L
       )
       s1 <- .ms_fit_xor32(
-        .ms_fit_xor32(.ms_fit_rotr32(w[j - 2L], 17), .ms_fit_rotr32(w[j - 2L], 19)),
-        w[j - 2L] %/% 1024
+        .ms_fit_xor32(.ms_fit_rotr32(w[j - 2L], 17L), .ms_fit_rotr32(w[j - 2L], 19L)),
+        w[j - 2L] %/% 1024L
       )
       w[j] <- .ms_fit_add32(.ms_fit_add32(.ms_fit_add32(w[j - 16L], s0), w[j - 7L]), s1)
     }
-    a <- h[1]; bb <- h[2]; cc <- h[3]; dd <- h[4]
-    e <- h[5]; f <- h[6]; g <- h[7]; hh <- h[8]
+    a <- h[1L]; bb <- h[2L]; cc <- h[3L]; dd <- h[4L]
+    e <- h[5L]; f <- h[6L]; g <- h[7L]; hh <- h[8L]
     for (j in 1L:64L) {
-      s1 <- .ms_fit_xor32(.ms_fit_xor32(.ms_fit_rotr32(e, 6), .ms_fit_rotr32(e, 11)), .ms_fit_rotr32(e, 25))
+      s1 <- .ms_fit_xor32(.ms_fit_xor32(.ms_fit_rotr32(e, 6L), .ms_fit_rotr32(e, 11L)), .ms_fit_rotr32(e, 25L))
       ch <- .ms_fit_xor32(.ms_fit_and32(e, f), .ms_fit_and32(.ms_fit_not32(e), g))
       t1 <- .ms_fit_add32(.ms_fit_add32(.ms_fit_add32(.ms_fit_add32(hh, s1), ch), .ms_fit_sha256_k[j]), w[j])
-      s0 <- .ms_fit_xor32(.ms_fit_xor32(.ms_fit_rotr32(a, 2), .ms_fit_rotr32(a, 13)), .ms_fit_rotr32(a, 22))
+      s0 <- .ms_fit_xor32(.ms_fit_xor32(.ms_fit_rotr32(a, 2L), .ms_fit_rotr32(a, 13L)), .ms_fit_rotr32(a, 22L))
       maj <- .ms_fit_xor32(.ms_fit_xor32(.ms_fit_and32(a, bb), .ms_fit_and32(a, cc)), .ms_fit_and32(bb, cc))
       t2 <- .ms_fit_add32(s0, maj)
       hh <- g; g <- f; f <- e
@@ -1044,15 +1046,15 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
       dd <- cc; cc <- bb; bb <- a
       a <- .ms_fit_add32(t1, t2)
     }
-    h[1] <- .ms_fit_add32(h[1], a); h[2] <- .ms_fit_add32(h[2], bb)
-    h[3] <- .ms_fit_add32(h[3], cc); h[4] <- .ms_fit_add32(h[4], dd)
-    h[5] <- .ms_fit_add32(h[5], e); h[6] <- .ms_fit_add32(h[6], f)
-    h[7] <- .ms_fit_add32(h[7], g); h[8] <- .ms_fit_add32(h[8], hh)
+    h[1L] <- .ms_fit_add32(h[1L], a); h[2L] <- .ms_fit_add32(h[2L], bb)
+    h[3L] <- .ms_fit_add32(h[3L], cc); h[4L] <- .ms_fit_add32(h[4L], dd)
+    h[5L] <- .ms_fit_add32(h[5L], e); h[6L] <- .ms_fit_add32(h[6L], f)
+    h[7L] <- .ms_fit_add32(h[7L], g); h[8L] <- .ms_fit_add32(h[8L], hh)
   }
   # 256-bit big-endian digest as lowercase hex.
   paste(
     vapply(h, function(v) {
-      parts <- c(v %/% 16777216 %% 256, v %/% 65536 %% 256, v %/% 256 %% 256, v %% 256)
+      parts <- c(v %/% 16777216L %% 256L, v %/% 65536L %% 256L, v %/% 256L %% 256L, v %% 256L)
       paste(sprintf("%02x", as.integer(parts)), collapse = "")
     }, character(1L)),
     collapse = ""
@@ -1171,12 +1173,12 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
 ms_test_presence <- S7::new_generic(
   "ms_test_presence",
   "x",
-  function(x, signatures = NULL, ..., nb_size = 8) S7::S7_dispatch()
+  function(x, signatures = NULL, ..., nb_size = 8L) S7::S7_dispatch()
 )
 
 # Method: MsCatalog -> kernel face.
 S7::method(ms_test_presence, MsCatalog) <- function(x, signatures = NULL,
-                                                    ..., nb_size = 8) {
+                                                    ..., nb_size = 8L) {
   prep <- .ms_fit_prepare_dictionary(x, signatures)
   .ms_fit_gate_nb_size(nb_size)
   res <- .ms_test_presence_rust(prep$counts, prep$signatures, nb_size)
@@ -1192,7 +1194,7 @@ S7::method(ms_test_presence, MsCatalog) <- function(x, signatures = NULL,
 
 # Method: MsFit -> aggregate the fit's evidence grid (k rows).
 S7::method(ms_test_presence, MsFit) <- function(x, signatures = NULL,
-                                                ..., nb_size = 8) {
+                                                ..., nb_size = 8L) {
   if (!is.null(signatures)) {
     msuiter_abort(
       "input",
@@ -1238,7 +1240,7 @@ S7::method(ms_test_presence, MsFit) <- function(x, signatures = NULL,
 
 # Fallback: dispatch error as a project condition.
 S7::method(ms_test_presence, S7::class_any) <- function(x, signatures = NULL,
-                                                        ..., nb_size = 8) {
+                                                        ..., nb_size = 8L) {
   msuiter_abort(
     "input",
     "x must be an MsCatalog or an MsFit object",
@@ -1328,11 +1330,11 @@ S7::method(ms_test_presence, S7::class_any) <- function(x, signatures = NULL,
       if (is.na(d)) {
         return(NA_real_)
       }
-      if (d < 0) {
-        return(1) # every mixture component exceeds a negative threshold
+      if (d < 0L) {
+        return(1L) # every mixture component exceeds a negative threshold
       }
       if (d == Inf) {
-        return(0)
+        return(0L)
       }
       sum(w * stats::pchisq(d, df = m[-1L], lower.tail = FALSE))
     },
@@ -1359,8 +1361,8 @@ S7::method(ms_test_presence, S7::class_any) <- function(x, signatures = NULL,
 # kernel's first-index tie-breaking; the op order (p * m / i, then the min
 # chain, then the cap) mirrors the Rust face bit-for-bit.
 .ms_bh_adjust <- function(p) {
-  if (!is.numeric(p) || length(p) < 1L || anyNA(p) || any(!is.finite(p)) ||
-      any(p < 0) || any(p > 1)) {
+  if (!is.numeric(p) || length(p) < 1L || anyNA(p) || !all(is.finite(p)) ||
+      any(p < 0L) || any(p > 1L)) {
     msuiter_abort(
       "input",
       "p-values must be a non-empty numeric vector in [0, 1] without NA",
@@ -1374,6 +1376,6 @@ S7::method(ms_test_presence, S7::class_any) <- function(x, signatures = NULL,
   scaled <- p[ord] * m / seq_len(m)
   adj <- rev(cummin(rev(scaled)))
   out <- numeric(m)
-  out[ord] <- pmin(1, adj)
+  out[ord] <- pmin(1L, adj)
   out
 }

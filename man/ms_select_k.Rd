@@ -9,7 +9,7 @@ ms_select_k(
   k_grid,
   replicates = 8L,
   max_iter = 200L,
-  seed = 1,
+  seed = 1L,
   k_folds = 10L,
   n_seeds = 10L,
   cv = TRUE,

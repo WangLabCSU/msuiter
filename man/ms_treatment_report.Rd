@@ -9,8 +9,8 @@ ms_treatment_report(
   treatments = NULL,
   clonality = NULL,
   exposure_map = NULL,
-  n_boot = 200,
-  seed = 1,
+  n_boot = 200L,
+  seed = 1L,
   build = "GRCh37",
   method = "nnls"
 )

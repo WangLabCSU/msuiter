@@ -58,13 +58,13 @@ MsNmf <- S7::new_class(
     mode = S7::new_property(S7::class_character, default = "extract"),
     params = S7::new_property(S7::class_list, default = list()),
     deterministic = S7::new_property(S7::class_logical, default = TRUE),
-    packages = S7::new_property(S7::class_character, default = character(0)),
+    packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(
       S7::class_character, default = "NMF multiplicative updates"
     ),
     variant = S7::new_property(S7::class_character, default = "kl"),
-    max_iter = S7::new_property(S7::class_numeric, default = 500),
-    seed = S7::new_property(S7::class_numeric, default = 1)
+    max_iter = S7::new_property(S7::class_numeric, default = 500L),
+    seed = S7::new_property(S7::class_numeric, default = 1L)
   ),
   validator = function(self) msuiter_validate_nmf(self)
 )
@@ -98,7 +98,7 @@ msuiter_validate_nmf <- function(self) {
 
   max_iter <- self@max_iter
   if (!is.numeric(max_iter) || length(max_iter) != 1L || is.na(max_iter) ||
-    !is.finite(max_iter) || max_iter != trunc(max_iter) || max_iter < 1) {
+    !is.finite(max_iter) || max_iter != trunc(max_iter) || max_iter < 1L) {
     msuiter_abort(
       "engine",
       "max_iter must be a single positive whole number",
@@ -110,7 +110,7 @@ msuiter_validate_nmf <- function(self) {
 
   seed <- self@seed
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-    !is.finite(seed) || seed != trunc(seed) || seed < 0 || seed > 2^31 - 1) {
+    !is.finite(seed) || seed != trunc(seed) || seed < 0L || seed > 2L^31L - 1L) {
     msuiter_abort(
       "engine",
       "seed must be a single whole number in [0, 2^31 - 1]",
@@ -144,7 +144,7 @@ msuiter_validate_nmf <- function(self) {
 #' ms_nmf()                       # D6 default: KL, 500 iterations, seed 1
 #' ms_nmf(engine = "eu", seed = 42)
 #' @export
-ms_nmf <- function(engine = "kl", max_iter = 500, seed = 1) {
+ms_nmf <- function(engine = "kl", max_iter = 500L, seed = 1L) {
   MsNmf(variant = engine, max_iter = max_iter, seed = seed)
 }
 
@@ -196,7 +196,7 @@ msuiter_register_nmf_engine <- function() {
     mode = "extract",
     engine_class = MsNmf,
     fit_fn = .ms_nmf_fit_fn,
-    packages = character(0),
+    packages = character(0L),
     tags = c("extract", "nmf", "kl"),
     engine_version = "0.0.0.9000",
     contract_version = "1",

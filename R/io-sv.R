@@ -492,14 +492,14 @@ msuiter_sv_from_table <- function(tab, src) {
     n_derived_svclass = sum(!provided),
     n_provided_svclass = sum(provided),
     n_translocation = sum(svclass == "translocation"),
-    n_below_1kb_non_trans = sum(svclass != "translocation" & size_bp < 1000)
+    n_below_1kb_non_trans = sum(svclass != "translocation" & size_bp < 1000L)
   )
   attr(out, "kat_stats") <- list(
     kmin = 10L,
     min_bps = 10L,
     genome_size = 3e9,
-    peak_factor = 10,
-    gamma_sdev = 25,
+    peak_factor = 10L,
+    gamma_sdev = 25L,
     n_kat_regions = n_kat_regions
   )
   out
@@ -513,7 +513,7 @@ msuiter_sv_from_table <- function(tab, src) {
 # window 25 that getMad uses (:349-356). The window centred on element i
 # is zero-padded at the boundaries and its median (13th of 25 sorted) is
 # the output.
-msuiter_medfilt <- function(x, k = 25) {
+msuiter_medfilt <- function(x, k = 25L) {
   n <- length(x)
   if (n == 0L) {
     return(numeric(0L))
@@ -529,11 +529,11 @@ msuiter_medfilt <- function(x, k = 25) {
 # getMad (:349-356): drop zero observations, subtract the running
 # median, take the median absolute deviation of the residuals.
 msuiter_kat_get_mad <- function(x) {
-  x <- x[x != 0]
+  x <- x[x != 0L]
   if (length(x) == 0L) {
-    return(0)
+    return(0L)
   }
-  dif <- x - msuiter_medfilt(x, 25)
+  dif <- x - msuiter_medfilt(x, 25L)
   med <- stats::median(dif)
   stats::median(abs(dif - med))
 }
@@ -542,7 +542,7 @@ msuiter_kat_get_mad <- function(x) {
 # builtin sum() over a numpy array; R's sum() may accumulate in extended
 # precision, which would change low-order bits.
 msuiter_seq_sum <- function(y) {
-  acc <- 0
+  acc <- 0L
   for (v in y) acc <- acc + v
   acc
 }
@@ -560,14 +560,14 @@ msuiter_seq_sum <- function(y) {
 # N < 2 * kmin branch returns the
 # mean fill (:366-378); np.mean's pairwise summation may differ from the
 # sequential sum by an ULP with the same practical conclusion.
-msuiter_exact_pcf <- function(y, kmin = 10, gamma = 0) {
+msuiter_exact_pcf <- function(y, kmin = 10L, gamma = 0L) {
   n <- length(y)
   yhat <- numeric(n)
-  if (n < 2 * kmin) {
+  if (n < 2L * kmin) {
     return(rep(msuiter_seq_sum(y) / n, n))
   }
   init_sum <- msuiter_seq_sum(y[seq_len(kmin)])
-  init_kvad <- msuiter_seq_sum(y[seq_len(kmin)]^2)
+  init_kvad <- msuiter_seq_sum(y[seq_len(kmin)]^2L)
   init_ave <- init_sum / kmin
   best_cost <- numeric(n)
   best_cost[kmin] <- init_kvad - init_sum * init_ave # :384
@@ -580,20 +580,20 @@ msuiter_exact_pcf <- function(y, kmin = 10, gamma = 0) {
   cost <- numeric(n)
   kmin_p1 <- kmin + 1L
   # Warm-up loop (:393-398): numpy slices [kminP1-1, k) -> R kminP1:k.
-  for (k in (kmin + 1L):(2 * kmin - 1L)) {
+  for (k in (kmin + 1L):(2L * kmin - 1L)) {
     sl <- kmin_p1:max(kmin_p1, k)
     sum_v[sl] <- sum_v[sl] + y[k]
     aver[sl] <- sum_v[sl] / rev(seq_len(k - kmin))
-    kvad[sl] <- kvad[sl] + y[k]^2
+    kvad[sl] <- kvad[sl] + y[k]^2L
     best_aver[k] <- (init_sum + sum_v[kmin_p1]) / k
-    best_cost[k] <- (init_kvad + kvad[kmin_p1]) - (k * best_aver[k]^2)
+    best_cost[k] <- (init_kvad + kvad[kmin_p1]) - (k * best_aver[k]^2L)
   }
   # Main dynamic program (:400-426).
-  for (nn in (2 * kmin):n) {
+  for (nn in (2L * kmin):n) {
     sl <- kmin_p1:nn
     sum_v[sl] <- sum_v[sl] + y[nn]
     aver[sl] <- sum_v[sl] / rev(seq_len(nn - kmin))
-    kvad[sl] <- kvad[sl] + y[nn]^2
+    kvad[sl] <- kvad[sl] + y[nn]^2L
     n_mkmin_p1 <- nn - kmin + 1L
     sl2 <- kmin_p1:n_mkmin_p1
     cost[sl2] <- best_cost[kmin:(nn - kmin)] +
@@ -640,7 +640,7 @@ msuiter_exact_pcf <- function(y, kmin = 10, gamma = 0) {
 #
 # `hot()` is hotspotInfo2 (:571-606) reduced to the fields the
 # clustering consumes (start_bp, end_bp, number_bps).
-msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10) {
+msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10L) {
   n <- length(yhat)
   if (n < 2L) {
     return(NULL) # unreachable behind the MIN_BPS gate; defensive only
@@ -654,19 +654,19 @@ msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10) {
   start_v <- (j - 1L)[kat[j] & (!kat[j - 1L] | (kat[j - 1L] & neq))]
   end_v <- (j - 2L)[(!kat[j] & kat[j - 1L]) |
     ((kat[j] & kat[j - 1L]) & neq)]
-  if (kat[1L]) start_v <- c(0, start_v) # :656-657
+  if (kat[1L]) start_v <- c(0L, start_v) # :656-657
   if (kat[n]) end_v <- c(end_v, n - 1L) # :667-668
   if (length(end_v) + length(start_v) > 0L) {
     if (length(end_v) == 1L && length(start_v) == 0L) {
-      start_v <- 0
+      start_v <- 0L
     } else if (length(end_v) == 0L && length(start_v) == 1L) {
       end_v <- n - 1L
     } else if (end_v[1L] < start_v[1L] &&
       start_v[length(start_v)] > end_v[length(end_v)]) {
-      start_v <- c(0, start_v)
+      start_v <- c(0L, start_v)
       end_v <- c(end_v, n - 1L)
     } else if (end_v[1L] < start_v[1L]) {
-      start_v <- c(0, start_v)
+      start_v <- c(0L, start_v)
     } else if (start_v[length(start_v)] > end_v[length(end_v)]) {
       end_v <- c(end_v, n - 1L)
     }
@@ -706,7 +706,7 @@ msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10) {
   bp_rate <- length(pos) / (max(pos) - min(pos))
   d_seg <- h$number_bps / (h$end_bp - h$start_bp)
   rate_factor <- d_seg / bp_rate
-  keep <- !is.na(rate_factor) & rate_factor >= 1
+  keep <- !is.na(rate_factor) & rate_factor >= 1L
   if (!any(keep)) {
     return(NULL)
   }
@@ -716,7 +716,7 @@ msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10) {
   m <- length(first_bp)
   if (m > 1L) {
     for (r in 2L:m) {
-      if (!is.na(last_bp[r - 1L]) && last_bp[r - 1L] == first_bp[r] - 1) {
+      if (!is.na(last_bp[r - 1L]) && last_bp[r - 1L] == first_bp[r] - 1L) {
         first_bp[r] <- first_bp[r - 1L]
         first_bp[r - 1L] <- NaN
         last_bp[r - 1L] <- NaN
@@ -766,19 +766,19 @@ msuiter_annotate_bedpe <- function(chrom1, start1, chrom2, start2) {
     idx <- which(bp$chrom == cc)
     dist[idx] <- c(bp$pos[idx[1L]], diff(bp$pos[idx]))
   }
-  dist[dist == 0] <- 1
+  dist[dist == 0L] <- 1L
   # Threshold and penalty over the FULL breakpoint list (:824-851).
-  thresh <- (3 * 10^9) / n / 10 # exp_dist / PEAK_FACTOR (:829, :845)
-  gamma <- 25 * msuiter_kat_get_mad(dist) # gamma_sdev * getMad (:830, :847-851)
+  thresh <- (3L * 10L^9L) / n / 10L # exp_dist / PEAK_FACTOR (:829, :845)
+  gamma <- 25L * msuiter_kat_get_mad(dist) # gamma_sdev * getMad (:830, :847-851)
   flag <- logical(n)
   n_kat_regions <- 0L
   for (cc in chrom_order) {
     idx <- which(bp$chrom == cc)
-    if (length(idx) <= 10) { # MIN_BPS gate (:825-827, :860-862)
+    if (length(idx) <= 10L) { # MIN_BPS gate (:825-827, :860-862)
       next
     }
-    yhat <- msuiter_exact_pcf(dist[idx], 10, gamma) # kmin = 10 (:864-866)
-    reg <- msuiter_kat_regions(yhat, thresh, bp$pos[idx], 10) # :872-890
+    yhat <- msuiter_exact_pcf(dist[idx], 10L, gamma) # kmin = 10 (:864-866)
+    reg <- msuiter_kat_regions(yhat, thresh, bp$pos[idx], 10L) # :872-890
     if (is.null(reg)) {
       next
     }

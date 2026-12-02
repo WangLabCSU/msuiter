@@ -11,7 +11,7 @@ plot_cosmic_scatter(
   null_p = TRUE,
   null_n_draws = 5000L,
   null_family = c("uniform", "shape_conditional"),
-  burden = 1000
+  burden = 1000L
 )
 }
 \arguments{

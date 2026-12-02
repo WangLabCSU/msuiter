@@ -159,7 +159,7 @@
 #' }
 #' @export
 register_ms_engine <- function(name, mode, engine_class, fit_fn,
-                               packages = character(0), tags = character(0),
+                               packages = character(0L), tags = character(0L),
                                engine_version = NULL, contract_version = NULL,
                                certified = NULL) {
   if (!.ms_registry_scalar(name) || !grepl("^[a-z][a-z0-9_]*$", name)) {
@@ -220,7 +220,7 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
       c = "pass the engine implementation function"
     )
   }
-  if (!is.character(packages) || anyNA(packages) || any(!nzchar(packages))) {
+  if (!is.character(packages) || anyNA(packages) || !all(nzchar(packages))) {
     msuiter_abort(
       "registry",
       "packages must be a character vector of package names without NA",
@@ -229,7 +229,7 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
       c = "list package names, or pass character(0)"
     )
   }
-  if (!is.character(tags) || anyNA(tags) || any(!nzchar(tags))) {
+  if (!is.character(tags) || anyNA(tags) || !all(nzchar(tags))) {
     msuiter_abort(
       "registry",
       "tags must be a character vector of non-empty tags without NA",
@@ -415,14 +415,14 @@ ms_engines <- function() {
   nms <- .ms_registry_names()
   df <- data.frame(
     name = nms,
-    mode = vapply(nms, function(nm) .ms_registry[[nm]]$mode, character(1)),
+    mode = vapply(nms, function(nm) .ms_registry[[nm]]$mode, character(1L)),
     engine_version = vapply(
-      nms, function(nm) .ms_registry[[nm]]$engine_version, character(1)
+      nms, function(nm) .ms_registry[[nm]]$engine_version, character(1L)
     ),
     contract_version = vapply(
-      nms, function(nm) .ms_registry[[nm]]$contract_version, character(1)
+      nms, function(nm) .ms_registry[[nm]]$contract_version, character(1L)
     ),
-    certified = vapply(nms, function(nm) .ms_registry[[nm]]$certified, character(1)),
+    certified = vapply(nms, function(nm) .ms_registry[[nm]]$certified, character(1L)),
     stringsAsFactors = FALSE
   )
   rownames(df) <- NULL

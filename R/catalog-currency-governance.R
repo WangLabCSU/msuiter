@@ -104,7 +104,7 @@
 
 .ms_cc_version_key <- function(v) {
   parts <- strsplit(v, ".", fixed = TRUE)[[1L]]
-  key <- rep(0, 3L)
+  key <- rep(0L, 3L)
   key[seq_along(parts)] <- as.numeric(parts)
   key
 }
@@ -114,8 +114,8 @@
   ka <- .ms_cc_version_key(a)
   kb <- .ms_cc_version_key(b)
   diff <- ka - kb
-  hit <- which(diff != 0)[1L]
-  if (is.na(hit)) 0L else if (diff[hit] > 0) 1L else -1L
+  hit <- which(diff != 0L)[1L]
+  if (is.na(hit)) 0L else if (diff[hit] > 0L) 1L else -1L
 }
 
 .ms_cc_latest_version <- function(versions) {
@@ -303,7 +303,7 @@
                           "the SHA-256 digests of the measured document bytes",
                           regex = .MS_CC_SHA256_RE)
     if (!is.numeric(d$bytes) || length(d$bytes) != 1L || is.na(d$bytes) ||
-        d$bytes <= 0 || d$bytes > .MS_CC_MAX_SOURCE_BYTES) {
+        d$bytes <= 0L || d$bytes > .MS_CC_MAX_SOURCE_BYTES) {
       .ms_cc_abort(
         sprintf("official$documents$%s$bytes is malformed", k),
         i = "the sidecar records the measured size of the canonical payload",
@@ -371,7 +371,7 @@
     }
     for (bd in names(cell)) {
       n <- cell[[bd]]
-      if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 0 || n > 1e5) {
+      if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 0L || n > 1e5) {
         .ms_cc_abort(
           sprintf("%s$%s$%s is not a bounded scalar profile count", what, cl, bd),
           i = "profile counts are structural (how many profiles the class publishes), never content",

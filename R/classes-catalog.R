@@ -85,7 +85,7 @@ msuiter_validate_catalog <- function(self) {
     )
   }
 
-  if (anyNA(counts) || any(!is.finite(counts))) {
+  if (anyNA(counts) || !all(is.finite(counts))) {
     msuiter_abort(
       "catalog",
       "counts must not contain NA or non-finite values",
@@ -95,12 +95,12 @@ msuiter_validate_catalog <- function(self) {
     )
   }
 
-  if (any(counts < 0)) {
+  if (any(counts < 0L)) {
     msuiter_abort(
       "catalog",
       "counts must be non-negative",
       i = "negative mutation counts are impossible",
-      j = paste0("offending cells: ", msuiter_quote_trunc(which(counts < 0))),
+      j = paste0("offending cells: ", msuiter_quote_trunc(which(counts < 0L))),
       c = "check the tally pipeline for subtraction errors"
     )
   }
@@ -127,7 +127,7 @@ msuiter_validate_catalog <- function(self) {
     )
   }
   labels <- channels$labels
-  if (!is.character(labels) || anyNA(labels) || any(!nzchar(labels))) {
+  if (!is.character(labels) || anyNA(labels) || !all(nzchar(labels))) {
     msuiter_abort(
       "catalog",
       "channel labels in the snapshot must be a character vector without NA",
@@ -217,7 +217,7 @@ msuiter_validate_catalog <- function(self) {
 
   provenance <- self@provenance
   if (!is.list(provenance) || !is.character(names(provenance)) ||
-    any(!nzchar(names(provenance)))) {
+    !all(nzchar(names(provenance)))) {
     msuiter_abort(
       "catalog",
       "catalog provenance must be a named list",
@@ -258,7 +258,7 @@ ms_catalog <- function(counts, channels, samples, provenance) {
   # attached to the registry table (decomposition metadata, ...) stays out.
   labels <- channels$labels
   if (is.null(labels)) {
-    labels <- character(0)
+    labels <- character(0L)
   }
   snapshot <- list(
     name = channels$name,

@@ -8,9 +8,9 @@ ms_simulate(
   signatures,
   exposures,
   arm = "multinomial",
-  size = 8,
-  burden = 1000,
-  seed = 1
+  size = 8L,
+  burden = 1000L,
+  seed = 1L
 )
 }
 \arguments{

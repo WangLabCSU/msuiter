@@ -47,7 +47,7 @@
 
 .kp_count <- function(x, name, allow.zero = FALSE) {
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) ||
-      x != floor(x) || x < (if (allow.zero) 0 else 1)) {
+      x != floor(x) || x < (if (allow.zero) 0L else 1L)) {
     stop("'", name, "' must be a single ",
          if (allow.zero) "non-negative " else "positive ",
          "whole number, got: ", paste(as.character(x), collapse = ","),
@@ -66,7 +66,7 @@
 kp_status <- function(res) {
   st <- attr(res, "status")
   val <- if (is.atomic(res) && length(res) == 1L &&
-              (is.numeric(res) || is.integer(res)))
+              (is.numeric(res)))
     suppressWarnings(as.integer(res)) else NA_integer_
   if (is.na(val)) {
     if (!is.null(st)) {
@@ -102,7 +102,7 @@ kp_exec <- function(bin, args) {
     stop("kernel binary not found: ", bin, domain = NA)
   }
   args <- as.character(args)
-  if (length(args) && (any(is.na(args)) || any(grepl("[\n]", args)))) {
+  if (length(args) && (anyNA(args) || any(grepl("[\n]", args)))) {
     stop("kernel argv must be a character vector without NAs or newlines",
          domain = NA)
   }
@@ -158,7 +158,7 @@ kp_handshake <- function(bin) {
          .KP_PROTOCOL, ", line said: ", line, domain = NA)
   }
   kl.eps <- suppressWarnings(as.numeric(sub("^kl_eps=", "", eps.tok)))
-  if (!is.finite(kl.eps) || kl.eps < 0) {
+  if (!is.finite(kl.eps) || kl.eps < 0L) {
     stop("unreadable kl_eps in handshake line: ", line, domain = NA)
   }
   engine <- sub("^.*engine=\"", "", line)
@@ -315,8 +315,8 @@ kp_read_matrix_csv <- function(path, nrows, ncols, name) {
   if (!all(is.finite(vals))) {
     stop(name, " contains a non-finite value.", domain = NA)
   }
-  if (any(vals < 0)) {
-    hit <- which(vals < 0)[[1L]]
+  if (any(vals < 0L)) {
+    hit <- which(vals < 0L)[[1L]]
     stop(name, " contains a negative entry (flattened position ",
          hit, ").", domain = NA)
   }

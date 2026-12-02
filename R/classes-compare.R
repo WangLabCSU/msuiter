@@ -44,7 +44,7 @@ MsComparison <- S7::new_class(
 msuiter_validate_comparison <- function(self) {
   metrics <- self@metrics
   if (!is.list(metrics) || length(metrics) == 0L ||
-      (is.null(names(metrics)) || any(!nzchar(names(metrics))))) {
+      (is.null(names(metrics)) || !all(nzchar(names(metrics))))) {
     msuiter_abort(
       "comparison",
       "comparison metrics must be a named non-empty list",

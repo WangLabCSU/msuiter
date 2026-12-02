@@ -4,7 +4,7 @@
 \alias{ms_stratify_hypermutants}
 \title{Stratify hypermutated samples with the SigProfiler GMM cutoff}
 \usage{
-ms_stratify_hypermutants(catalog, manual_cutoff = NULL, seed = 1)
+ms_stratify_hypermutants(catalog, manual_cutoff = NULL, seed = 1L)
 }
 \arguments{
 \item{catalog}{an [MsCatalog] (totals are the catalog column sums) or a

@@ -18,7 +18,7 @@
       "input",
       paste0(what, " must be the data.frame returned by the backing face"),
       i = "backing faces return a plain data.frame; pass it through untouched",
-      j = paste0("received: ", class(x)[[1]]),
+      j = paste0("received: ", class(x)[[1L]]),
       c = "pass the certified frame unchanged",
       call = call
     )
@@ -105,7 +105,7 @@ plot_qc_dashboard <- function(qc) {
     ggplot2::geom_point(
       data = sentries,
       ggplot2::aes(x = .data$x, y = .data$y, colour = .data$colour),
-      size = 2
+      size = 2L
     ) +
     ggplot2::scale_colour_manual(
       name = "Flag",
@@ -114,7 +114,7 @@ plot_qc_dashboard <- function(qc) {
     ) +
     ggplot2::facet_grid(panel ~ ., scales = "free_y", switch = "y") +
     ggplot2::scale_x_continuous(breaks = seq_len(n), labels = qc$sample,
-                                expand = c(0.02, 0)) +
+                                expand = c(0.02, 0L)) +
     ggplot2::labs(x = NULL, y = NULL,
                   title = if (is.character(prov)) paste0("MSuiter QC | ", prov)
                           else "MSuiter QC") +
@@ -172,7 +172,7 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
     stringsAsFactors = FALSE
   )
   labels <- vapply(seq_len(n), function(i) {
-    sigs <- strsplit(qc_roster$artifact_sigs[ord[[i]]], "; ?")[[1]]
+    sigs <- strsplit(qc_roster$artifact_sigs[ord[[i]]], "; ?")[[1L]]
     sigs <- sigs[nzchar(sigs)]
     if (!length(sigs)) return("")
     extra <- max(0L, length(sigs) - top)
@@ -199,10 +199,10 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
     ggplot2::geom_text(
       data = texts,
       ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
-      size = 3, hjust = 0.5, colour = "grey25"
+      size = 3L, hjust = 0.5, colour = "grey25"
     ) +
     ggplot2::scale_x_continuous(breaks = seq_len(n), labels = lev,
-                                expand = c(0.02, 0)) +
+                                expand = c(0.02, 0L)) +
     ggplot2::labs(x = NULL, y = "Artifact share of exposure") +
     .ms_viz_theme() +
     ggplot2::theme(legend.position = "right")
@@ -232,7 +232,7 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
       "input",
       "strat must be an MsStratification from ms_stratify_hypermutants()",
       i = "the plot draws the stored partition and cutoff; it cannot rebuild them",
-      j = paste0("received: ", class(strat)[[1]]),
+      j = paste0("received: ", class(strat)[[1L]]),
       c = "pass the MsStratification object unchanged"
     )
   }
@@ -273,7 +273,7 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
     ggplot2::geom_histogram(
       data = df,
       ggplot2::aes(x = .data$total, fill = .data$fill),
-      boundary = 0, bins = 30L, colour = "grey90"
+      boundary = 0L, bins = 30L, colour = "grey90"
     ) +
     ggplot2::scale_fill_manual(
       name = "Hypermutator",
@@ -282,7 +282,7 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
     ggplot2::geom_vline(
       data = vdf,
       ggplot2::aes(xintercept = .data$xintercept),
-      colour = "#E42926", linetype = 2
+      colour = "#E42926", linetype = 2L
     ) +
     ggplot2::labs(x = "Sample burden", y = "Samples", subtitle = subtitle) +
     .ms_viz_theme()
@@ -332,7 +332,7 @@ plot_opportunity_distribution <- function(opps = NULL,
         "input",
         "opps must be a named numeric vector of 96 opportunities",
         i = "names = the SBS96 labels in canonical order",
-        j = sprintf("received: %s of length %d", class(opps)[[1]],
+        j = sprintf("received: %s of length %d", class(opps)[[1L]],
                     length(opps)),
         c = "use plot_opportunity_distribution(from = ...) for the bundled tables"
       )
@@ -360,7 +360,7 @@ plot_opportunity_distribution <- function(opps = NULL,
       values = .ms_viz_sbs_palette
     ) +
     ggplot2::scale_x_continuous(breaks = seq_len(96L), labels = ticks,
-                                expand = c(0.01, 0)) +
+                                expand = c(0.01, 0L)) +
     ggplot2::labs(x = NULL, y = "log10 opportunities") +
     .ms_viz_theme()
 }

@@ -56,8 +56,8 @@ plot_exposure_heatmap <- function(exposures, mode = c("share", "count"),
                                  name = if (mode == "share") "share" else "count") +
     ggplot2::labs(x = NULL, y = NULL) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45,
-                                                       vjust = 1, hjust = 1))
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
+                                                       vjust = 1L, hjust = 1L))
 }
 
 #' Similarity heatmap from an ms_compare result
@@ -94,11 +94,11 @@ plot_similarity_heatmap <- function(similarity, high = "#B2182B") {
     ggplot2::geom_tile(colour = "white", linewidth = 0.4) +
     ggplot2::scale_fill_gradient2(low = "#F5F5F5", mid = "#F4A582",
                                   high = high, midpoint = 0.75,
-                                  limits = c(NA, 1), name = "cosine") +
+                                  limits = c(NA, 1L), name = "cosine") +
     ggplot2::labs(x = NULL, y = NULL) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45,
-                                                       vjust = 1, hjust = 1))
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
+                                                       vjust = 1L, hjust = 1L))
 }
 
 #' Estimate vs COSMIC reference scatter
@@ -124,7 +124,7 @@ plot_similarity_heatmap <- function(similarity, high = "#B2182B") {
 plot_cosmic_scatter <- function(estimated, reference, label = NULL,
                                 null_p = TRUE, null_n_draws = 5000L,
                                 null_family = c("uniform", "shape_conditional"),
-                                burden = 1000) {
+                                burden = 1000L) {
   .ms_viz_require_ggplot()
   null_family <- match.arg(null_family)
   pe <- .ms_viz_prep_profile(estimated, NULL, "share")
@@ -152,11 +152,11 @@ plot_cosmic_scatter <- function(estimated, reference, label = NULL,
     )
   }
   cos <- sum(pe$values * pr$values) /
-    sqrt(sum(pe$values^2) * sum(pr$values^2))
+    sqrt(sum(pe$values^2L) * sum(pr$values^2L))
   note <- sprintf("cosine = %.3f", cos)
   if (isTRUE(null_p)) {
     if (!is.numeric(null_n_draws) || length(null_n_draws) != 1L ||
-        is.na(null_n_draws) || null_n_draws < 200) {
+        is.na(null_n_draws) || null_n_draws < 200L) {
       msuiter_abort(
         "input",
         "null_n_draws must be a single number >= 200",
@@ -167,12 +167,12 @@ plot_cosmic_scatter <- function(estimated, reference, label = NULL,
     }
     if (null_family == "shape_conditional") {
       pval <- .ms_null_emp_pvalue_conditional(cos, profile = pr$values,
-        burden = burden, n_draws = as.integer(null_n_draws), seed = 1)
+        burden = burden, n_draws = as.integer(null_n_draws), seed = 1L)
       note <- sprintf("%s (shape-null p = %.4g, %d draws, N = %g)", note,
                       pval, as.integer(null_n_draws), burden)
     } else {
       pval <- .ms_null_emp_pvalue(cos, m = nrow(pe$matrix),
-        n_draws = as.integer(null_n_draws), seed = 1)
+        n_draws = as.integer(null_n_draws), seed = 1L)
       note <- sprintf("%s (null p = %.4g, %d draws)", note, pval,
                       as.integer(null_n_draws))
     }
@@ -181,7 +181,7 @@ plot_cosmic_scatter <- function(estimated, reference, label = NULL,
   ttl <- if (is.null(label)) "" else paste0(label, " --  ")
   ggplot2::ggplot(df, ggplot2::aes(x = .data$reference, y = .data$estimated)) +
     ggplot2::geom_point(colour = "#2166AC", size = 1.6, alpha = 0.85) +
-    ggplot2::geom_abline(slope = 1, intercept = 0, colour = "grey40",
+    ggplot2::geom_abline(slope = 1L, intercept = 0L, colour = "grey40",
                          linewidth = 0.4, linetype = "dashed") +
     ggplot2::annotate("text", x = Inf, y = -Inf, hjust = 1.05, vjust = -0.5,
                       label = note, size = 3.2,
@@ -271,7 +271,7 @@ plot_exposure_riverplot <- function(exposures, mode = c("share", "count"),
   }
   if (mode == "share") {
     totals <- colSums(exposures)
-    keep <- totals > 0
+    keep <- totals > 0L
     exposures[, keep] <- sweep(exposures[, keep, drop = FALSE], 2L,
                                totals[keep], "/")
   }

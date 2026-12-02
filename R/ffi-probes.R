@@ -43,7 +43,7 @@
     return(0L)
   }
   if (!is.numeric(value) || length(value) != 1L || is.na(value) ||
-      !is.finite(value) || value < 0 || value != floor(value)) {
+      !is.finite(value) || value < 0L || value != floor(value)) {
     msuiter_abort(
       "option",
       "`msuiter.threads` must be NULL or a single non-negative integer.",
@@ -210,7 +210,7 @@
 .msffi_thread_probe <- function(n_items, seed, threads = NULL) {
   n_items <- .ms_validate_count(n_items, "n_items")
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0 || seed != floor(seed) || seed > 2^31 - 1) {
+      !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -264,7 +264,7 @@
     )
   }
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0 || seed != floor(seed) || seed > 2^31 - 1) {
+      !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -417,8 +417,8 @@
       )
     )
   }
-  if (any(pos < 1) || any(pos != floor(pos))) {
-    bad <- which(pos < 1 | pos != floor(pos))[1L]
+  if (any(pos < 1L) || any(pos != floor(pos))) {
+    bad <- which(pos < 1L | pos != floor(pos))[1L]
     msuiter_abort(
       "input",
       "`pos` must be integer-valued and 1-based.",
@@ -468,7 +468,7 @@
     m <- res[[nm]]
     # Disabled tables are table x 0: R requires dimnames lengths to match
     # the (zero) dimensions, so columns get character(0) there.
-    cols <- if (ncol(m) > 0L) samples else character(0)
+    cols <- if (ncol(m) > 0L) samples else character(0L)
     dimnames(m) <- list(tables[[tbl_of[[nm]]]]$labels, cols)
     res[[nm]] <- m
   }
@@ -476,7 +476,7 @@
   # ID83_CHANNELS order; the label vector lands in the R channel registry
   # with the registry unit, so only the sample columns get dimnames here.
   m83 <- res$id83
-  cols83 <- if (ncol(m83) > 0L) samples else character(0)
+  cols83 <- if (ncol(m83) > 0L) samples else character(0L)
   dimnames(m83) <- list(NULL, cols83)
   res$id83 <- m83
   res

@@ -4,7 +4,7 @@
 \alias{ms_downsample}
 \title{Downsample a catalog to a common depth}
 \usage{
-ms_downsample(catalog, depth = "min", seed = 1)
+ms_downsample(catalog, depth = "min", seed = 1L)
 }
 \arguments{
 \item{catalog}{An [MsCatalog].}

@@ -38,7 +38,7 @@ msuiter_abort <- function(topic, message, i, j, c, call = rlang::caller_call(),
   }
   if (!is.null(data)) {
     if (!is.list(data) || length(data) == 0L || !is.character(names(data)) ||
-        any(!nzchar(names(data)))) {
+        !all(nzchar(names(data)))) {
       rlang::abort(
         "msuiter_abort: 'data' must be NULL or a non-empty named list",
         class = "msuiter_error_internal"

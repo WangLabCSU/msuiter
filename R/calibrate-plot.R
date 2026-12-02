@@ -56,7 +56,7 @@
     )
   }
   if (!is.numeric(calibration_df$n) || anyNA(calibration_df$n) ||
-      any(calibration_df$n <= 0)) {
+      any(calibration_df$n <= 0L)) {
     msuiter_abort(
       "input",
       "calibration_df$n must be positive numeric catalog sizes",
@@ -128,8 +128,8 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
 
   df <- calibration_df
   df$share_f <- factor(
-    format(df$share, trim = TRUE, digits = 3),
-    levels = format(sort(unique(df$share)), trim = TRUE, digits = 3)
+    format(df$share, trim = TRUE, digits = 3L),
+    levels = format(sort(unique(df$share)), trim = TRUE, digits = 3L)
   )
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$n, y = .data$mean_coverage)) +
     # The shaded acceptance band spans the panel behind the data. The band
@@ -137,18 +137,18 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
     # x transform produces NaN warnings on +/-Inf inputs.
     ggplot2::annotate(
       "rect",
-      xmin = min(df$n) / 10, xmax = max(df$n) * 10,
-      ymin = pmax(0, lo), ymax = pmin(1, hi),
+      xmin = min(df$n) / 10L, xmax = max(df$n) * 10L,
+      ymin = pmax(0L, lo), ymax = pmin(1L, hi),
       fill = "grey60", alpha = 0.30
     ) +
     ggplot2::geom_hline(
-      yintercept = 0.95, linetype = 2, colour = "grey35", linewidth = 0.4
+      yintercept = 0.95, linetype = 2L, colour = "grey35", linewidth = 0.4
     )
   if (se) {
     p <- p + ggplot2::geom_errorbar(
       ggplot2::aes(
-        ymin = pmax(0, .data$mean_coverage - .data$se),
-        ymax = pmin(1, .data$mean_coverage + .data$se)
+        ymin = pmax(0L, .data$mean_coverage - .data$se),
+        ymax = pmin(1L, .data$mean_coverage + .data$se)
       ),
       width = 0.04, colour = "grey45"
     )
@@ -158,7 +158,7 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
     ggplot2::geom_point(size = 2.1, colour = "steelblue4") +
     ggplot2::scale_x_log10() +
     ggplot2::facet_wrap(~ share_f, dir = "v") +
-    ggplot2::coord_cartesian(ylim = c(0, 1))
+    ggplot2::coord_cartesian(ylim = c(0L, 1L))
 
   if (!is.logical(df$pass_window) || anyNA(df$pass_window)) {
     msuiter_abort(
@@ -185,7 +185,7 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
       data = fail,
       ggplot2::aes(x = .data$n, y = .data$mean_coverage),
       inherit.aes = FALSE,
-      colour = "firebrick", shape = 4, size = 3.4, stroke = 1.2
+      colour = "firebrick", shape = 4L, size = 3.4, stroke = 1.2
     )
   }
   # Caption echoes: NULL attributes (a hand-built table) degrade to NA/0.
@@ -208,7 +208,7 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
         as.integer(boot_echo), as.integer(seed_echo)
       )
     ) +
-    ggplot2::theme_bw(base_size = 10) +
+    ggplot2::theme_bw(base_size = 10L) +
     ggplot2::theme(legend.position = "none")
   p
 }

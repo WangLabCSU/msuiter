@@ -11,11 +11,11 @@ MsArd(
   deterministic = TRUE,
   packages = character(0),
   label = "ARD-NMF (SignatureAnalyzer semantics)",
-  a0 = 10,
-  b0 = 5,
+  a0 = 10L,
+  b0 = 5L,
   tol = 1e-05,
-  max_iter = 2000,
-  seed = 1
+  max_iter = 2000L,
+  seed = 1L
 )
 }
 \arguments{

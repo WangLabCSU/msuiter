@@ -42,7 +42,7 @@ plot_k_cv_curve <- function(k_evidence) {
     .ms_viz_theme()
   if (length(selected) == 1L && !is.na(selected)) {
     p <- p + ggplot2::geom_point(data = ev[ev$k == selected, ],
-                                 shape = 21, size = 4.2, stroke = 1.2,
+                                 shape = 21L, size = 4.2, stroke = 1.2,
                                  colour = "black", fill = NA)
   }
   p
@@ -82,7 +82,7 @@ plot_k_stability <- function(k_evidence) {
                       label = "min veto 0.20", hjust = -0.05, vjust = -0.4,
                       size = 2.8, colour = "grey30") +
     ggplot2::scale_x_continuous(breaks = ev$k) +
-    ggplot2::ylim(0, 1) +
+    ggplot2::ylim(0L, 1L) +
     ggplot2::labs(x = "Rank k", y = "Consensus stability",
                   colour = NULL,
                   title = .ms_viz_k_title(ev$k[ev$is_argmin],

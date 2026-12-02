@@ -52,7 +52,7 @@
     length(min_cluster_stability) != 1L || is.na(min_cluster_stability)) {
     return("stability statistics unavailable")
   }
-  reasons <- character(0)
+  reasons <- character(0L)
   if (avg_stability < .MS_VETO_AVG_MIN) {
     reasons <- c(reasons, sprintf("avg_stability %.4g < %.1f", avg_stability, .MS_VETO_AVG_MIN))
   }
@@ -112,7 +112,7 @@
     }
     # Layer-1 evidence: first minimum of the finite curve = lowest rank on
     # ties (upstream which.min semantics).
-    if (any(!is.na(curve))) {
+    if (!all(is.na(curve))) {
       ord <- order(curve, seq_along(curve), na.last = NA)
       argmin_rank <- ord[1L]
       is_argmin[grid == argmin_rank] <- TRUE
@@ -139,11 +139,11 @@
     # RAW NNLS refit (the reconstruction is conserved, so the residual is
     # well-defined). DIAGNOSTIC ONLY -- it never arbitrates.
     if (!is.null(counts)) {
-      resid <- sqrt(colSums((counts - res$consensus_W %*% res$nnls_exposures)^2))
+      resid <- sqrt(colSums((counts - res$consensus_W %*% res$nnls_exposures)^2L))
       wx_med[i] <- stats::median(resid)
       if (!is.null(prev_resid) && length(resid) == length(prev_resid)) {
         d <- resid - prev_resid
-        wx_p[i] <- if (all(d == 0)) NA_real_ else
+        wx_p[i] <- if (all(d == 0L)) NA_real_ else
           suppressWarnings(stats::wilcox.test(d, correct = FALSE,
             exact = FALSE)$p.value)
       }
@@ -307,7 +307,7 @@
 ms_select_k <- S7::new_generic(
   "ms_select_k",
   "catalog",
-  function(catalog, k_grid, replicates = 8L, max_iter = 200L, seed = 1,
+  function(catalog, k_grid, replicates = 8L, max_iter = 200L, seed = 1L,
            k_folds = 10L, n_seeds = 10L, cv = TRUE, threads = NULL, ...)
     S7::S7_dispatch()
 )
@@ -336,7 +336,7 @@ ms_select_k <- S7::new_generic(
 .ms_select_k_check_grid <- function(k_grid, counts) {
   label <- "k_grid must be positive whole numbers"
   if (!is.numeric(k_grid) || length(k_grid) < 1L || anyNA(k_grid) ||
-    any(!is.finite(k_grid)) || any(k_grid != trunc(k_grid)) || any(k_grid < 1)) {
+    !all(is.finite(k_grid)) || any(k_grid != trunc(k_grid)) || any(k_grid < 1L)) {
     msuiter_abort(
       "input",
       label,
@@ -360,7 +360,7 @@ ms_select_k <- S7::new_generic(
 }
 
 S7::method(ms_select_k, MsCatalog) <- function(catalog, k_grid, replicates = 8L,
-                                               max_iter = 200L, seed = 1,
+                                               max_iter = 200L, seed = 1L,
                                                k_folds = 10L, n_seeds = 10L,
                                                cv = TRUE, threads = NULL, ...) {
   .ms_select_k_abort_dots(list(...))
@@ -435,7 +435,7 @@ S7::method(ms_select_k, MsCatalog) <- function(catalog, k_grid, replicates = 8L,
 # of the raw S7 dispatch failure.
 S7::method(ms_select_k, S7::class_any) <- function(catalog, k_grid,
                                                    replicates = 8L, max_iter = 200L,
-                                                   seed = 1, k_folds = 10L,
+                                                   seed = 1L, k_folds = 10L,
                                                    n_seeds = 10L, cv = TRUE,
                                                    threads = NULL, ...) {
   msuiter_abort(

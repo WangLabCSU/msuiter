@@ -116,11 +116,11 @@
 # The minimal COSMIC-ish theme (fixed; customization goes through the
 # ggplot2 `+` operator upstream).
 .ms_viz_theme <- function() {
-  ggplot2::theme_minimal(base_size = 10) +
+  ggplot2::theme_minimal(base_size = 10L) +
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5,
-                                          hjust = 1),
+      axis.text.x = ggplot2::element_text(angle = 90L, vjust = 0.5,
+                                          hjust = 1L),
       strip.text = ggplot2::element_text(face = "bold"),
       legend.position = "right"
     )

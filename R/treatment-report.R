@@ -25,7 +25,7 @@
 # refit; a pure interval-excludes-zero rule would promote that artefact to
 # an association. The floor makes the call an effect-size claim, mirroring
 # the scale on which the recognition literature reports planted activities.
-.MS_TRT_ASSOC_FLOOR <- 50
+.MS_TRT_ASSOC_FLOOR <- 50L
 
 # Assemble one association row: point columns delegate to the fitted point
 # matrix; CI columns ride the bootstrap replicate group means.
@@ -38,7 +38,7 @@
   }
   prev <- function(sub) {
     if (!length(sub)) return(NA_real_)
-    mean(exposures[sig, sub, drop = TRUE] > 0)
+    mean(exposures[sig, sub, drop = TRUE] > 0L)
   }
   mean_e <- point(idx)
   mean_u <- point(other)
@@ -47,7 +47,7 @@
     if (!length(sub) || length(dim(draws)) != 3L) {
       return(NULL)
     }
-    apply(draws[sig, , , drop = TRUE][sub, , drop = FALSE], 2L, mean)
+    colMeans(draws[sig, , , drop = TRUE][sub, , drop = FALSE])
   }
   boot_e <- boot_means(idx)
   boot_u <- boot_means(other)
@@ -92,7 +92,7 @@
 # Bootstrap replicate mean of a weight-split exposure (w per exposed sample).
 .ms_trt_boot_split <- function(draws, sig, idx, w) {
   a <- draws[sig, , , drop = TRUE][idx, , drop = FALSE]
-  apply(a * matrix(w, nrow = length(idx), ncol = ncol(a)), 2L, mean)
+  colMeans(a * matrix(w, nrow = length(idx), ncol = ncol(a)))
 }
 
 # Timing table: clonal fraction attributes exposure pre-treatment, the
@@ -117,8 +117,8 @@
                         probs = .MS_TRT_CI_PROBS))
       }
       pre <- point(w * exposures[sig, samples[idx], drop = TRUE])
-      post <- point((1 - w) * exposures[sig, samples[idx], drop = TRUE])
-      ci_p <- split(w); ci_s <- split(1 - w)
+      post <- point((1L - w) * exposures[sig, samples[idx], drop = TRUE])
+      ci_p <- split(w); ci_s <- split(1L - w)
       rows[[length(rows) + 1L]] <- data.frame(
         treatment = trt, signature = sig, n_exposed = length(idx),
         exposure_pre = pre, exposure_post = post,
@@ -150,7 +150,7 @@
   ok <- is.list(map) && length(map) &&
     all(nzchar(if (is.null(names(map))) "" else names(map))) &&
     all(vapply(map, function(v) is.character(v) && length(v) &&
-                  all(nzchar(v)), logical(1)))
+                  all(nzchar(v)), logical(1L)))
   if (!ok) {
     msuiter_abort(
       "input",
@@ -253,7 +253,7 @@
   }
   fraction <- clonality$clonal_fraction
   if (!is.numeric(fraction) || anyNA(fraction) || !all(is.finite(fraction)) ||
-      any(fraction < 0) || any(fraction > 1)) {
+      any(fraction < 0L) || any(fraction > 1L)) {
     msuiter_abort(
       "input",
       "clonal_fraction must be finite numeric inside [0, 1]",
@@ -300,7 +300,7 @@
              msuiter_quote_trunc(unknown)),
       i = "therapy-signature identities are governed by the sealed reference database",
       j = paste0("nearest official labels: ",
-        msuiter_quote_trunc(grep(paste0("^", substr(unknown[[1L]], 1, 5)),
+        msuiter_quote_trunc(grep(paste0("^", substr(unknown[[1L]], 1L, 5L)),
           colnames(mat), value = TRUE))),
       c = "cite a bundled label such as SBS11, SBS31, SBS32 or SBS35"
     )
@@ -316,7 +316,7 @@
     "msuiter-treatment-dictionary-v1",
     paste0(dim(dict), collapse = "x"),
     rownames(dict), colnames(dict),
-    paste0(format(as.vector(dict), digits = 17, trim = TRUE), collapse = "\n"),
+    paste0(format(as.vector(dict), digits = 17L, trim = TRUE), collapse = "\n"),
     collapse = "\n")
   .ms_fit_sha256(charToRaw(payload))
 }
@@ -372,7 +372,7 @@
 #'
 #' @export
 ms_treatment_report <- function(catalog, treatments = NULL, clonality = NULL,
-                                exposure_map = NULL, n_boot = 200, seed = 1,
+                                exposure_map = NULL, n_boot = 200L, seed = 1L,
                                 build = "GRCh37", method = "nnls") {
   map <- .ms_trt_resolve_map(exposure_map)
   .ms_trt_check_catalog(catalog)

@@ -139,7 +139,7 @@ ms_extract <- S7::new_generic(
 # raw scalar; this is the structured, user-facing gate).
 .ms_extract_check_k <- function(k, counts) {
   if (!is.numeric(k) || length(k) != 1L || is.na(k) || !is.finite(k) ||
-    k != trunc(k) || k < 1) {
+    k != trunc(k) || k < 1L) {
     msuiter_abort(
       "input",
       "k must be a single positive whole number",
@@ -211,7 +211,7 @@ S7::method(ms_extract, MsCatalog) <- function(catalog, k, method = NULL, ...) {
   # --- display normalization: W columns to sum 1, H rows by the same
   #     factors (reconstruction preserved up to floating-point rounding).
   col_sums <- colSums(signatures)
-  if (any(!is.finite(col_sums)) || any(col_sums <= 0)) {
+  if (!all(is.finite(col_sums)) || any(col_sums <= 0L)) {
     msuiter_abort(
       "signature",
       "the fit degenerated: a signature column has no positive mass",
@@ -219,14 +219,14 @@ S7::method(ms_extract, MsCatalog) <- function(catalog, k, method = NULL, ...) {
         "kernel factors must have strictly positive column sums for the",
         "display normalization; a degenerate column means the fit collapsed"
       ),
-      j = msuiter_quote_trunc(which(!is.finite(col_sums) | col_sums <= 0)),
+      j = msuiter_quote_trunc(which(!is.finite(col_sums) | col_sums <= 0L)),
       c = paste(
         "retry with a different seed via ms_nmf(seed = ), or a smaller k"
       )
     )
   }
-  signatures <- sweep(signatures, 2, col_sums, `/`)
-  exposures <- sweep(exposures, 1, col_sums, `*`)
+  signatures <- sweep(signatures, 2L, col_sums, `/`)
+  exposures <- sweep(exposures, 1L, col_sums, `*`)
 
   # --- labels: strictly by position here (the kernel's row/column order
   #     IS the catalog's -- the layout contract of the FFI handoff), but
@@ -249,7 +249,7 @@ S7::method(ms_extract, MsCatalog) <- function(catalog, k, method = NULL, ...) {
         "engine spec has no `seed` property; defaulting to seed = 1",
         class = "msuiter_warning_registry"
       )
-      1
+      1L
     })
   )
 }
@@ -309,7 +309,7 @@ S7::method(ms_extract, S7::class_any) <- function(catalog, k, method = NULL, ...
   }
   max_iter <- .ms_validate_count(max_iter, "max_iter")
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0 || seed != floor(seed) || seed > 2^31 - 1) {
+      !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -353,7 +353,7 @@ S7::method(ms_extract, S7::class_any) <- function(catalog, k, method = NULL, ...
 .ms_pipeline_defaults <- list(
   replicates = 8L,
   max_iter = 200L,
-  seed = 1,
+  seed = 1L,
   k_folds = 10L,
   n_seeds = 10L
 )
@@ -379,7 +379,7 @@ S7::method(ms_extract, S7::class_any) <- function(catalog, k, method = NULL, ...
 # with an i32 master seed at the boundary).
 .ms_pipeline_check_seed <- function(seed) {
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-    !is.finite(seed) || seed < 0 || seed != floor(seed) || seed > 2^31 - 1) {
+    !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -477,7 +477,7 @@ S7::method(ms_extract, S7::class_any) <- function(catalog, k, method = NULL, ...
   # --- display normalization: identical convention to the single-method
   #     path (W columns to sum 1, H rows by the same factors).
   col_sums <- colSums(signatures)
-  if (any(!is.finite(col_sums)) || any(col_sums <= 0)) {
+  if (!all(is.finite(col_sums)) || any(col_sums <= 0L)) {
     msuiter_abort(
       "signature",
       "the fit degenerated: a signature column has no positive mass",
@@ -485,15 +485,15 @@ S7::method(ms_extract, S7::class_any) <- function(catalog, k, method = NULL, ...
         "consensus centroids must have strictly positive column sums for",
         "the display normalization; a degenerate column means the fit collapsed"
       ),
-      j = msuiter_quote_trunc(which(!is.finite(col_sums) | col_sums <= 0)),
+      j = msuiter_quote_trunc(which(!is.finite(col_sums) | col_sums <= 0L)),
       c = paste(
         "the catalog looks degenerate for this rank; fall back to a",
         "single fit with ms_nmf(seed = ) or inspect the counts"
       )
     )
   }
-  signatures <- sweep(signatures, 2, col_sums, `/`)
-  exposures <- sweep(exposures, 1, col_sums, `*`)
+  signatures <- sweep(signatures, 2L, col_sums, `/`)
+  exposures <- sweep(exposures, 1L, col_sums, `*`)
 
   # --- labels: strictly by position (the kernel's row/column order IS the
   #     catalog's -- the FFI layout contract).

@@ -49,11 +49,11 @@ kp_read_matrix_fast <- function(path, nrows, ncols, name) {
   }
   toks <- strsplit(paste(lines, collapse = ","), ",", fixed = TRUE)[[1L]]
   vals <- suppressWarnings(as.numeric(toks))
-  if (any(!is.finite(vals))) {
+  if (!all(is.finite(vals))) {
     stop(name, " contains a non-finite value.", domain = NA)
   }
-  if (any(vals < 0)) {
-    hit <- which(vals < 0)[[1L]]
+  if (any(vals < 0L)) {
+    hit <- which(vals < 0L)[[1L]]
     stop(name, " contains a negative entry (flattened position ",
          hit, ").", domain = NA)
   }
@@ -108,7 +108,7 @@ kp_read_trace_fast <- function(path, iters.expect, name,
          "' trace shape.", domain = NA)
   }
   obj <- suppressWarnings(as.numeric(o.tok))
-  if (any(!is.finite(obj))) {
+  if (!all(is.finite(obj))) {
     hit <- which(!is.finite(obj))[[1L]]
     stop(name, " row ", hit, " is unreadable: ", rows[[hit]], domain = NA)
   }

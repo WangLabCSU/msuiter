@@ -597,7 +597,7 @@ msuiter_segments_validate <- function(table, rows, src) {
 msuiter_segments_assemble <- function(sample, chrom, start, end, minor,
                                       major, rows) {
   to_int <- function(v, col) {
-    if (any(!is.finite(v)) || any(v > .Machine$integer.max)) {
+    if (!all(is.finite(v)) || any(v > .Machine$integer.max)) {
       msuiter_abort(
         "segments",
         paste0("column '", col, "' is out of the integer range"),
@@ -663,10 +663,10 @@ msuiter_segments_canonical <- function(x) {
     }
     v
   }
-  start <- parse_num(x$start, "start", 1)
-  end <- parse_num(x$end, "end", 1)
-  minor <- parse_num(x$minor, "minor", 0)
-  major <- parse_num(x$major, "major", 0)
+  start <- parse_num(x$start, "start", 1L)
+  end <- parse_num(x$end, "end", 1L)
+  minor <- parse_num(x$minor, "minor", 0L)
+  major <- parse_num(x$major, "major", 0L)
   rows <- seq_len(nrow(x))
   table <- msuiter_segments_assemble(sample, chrom, start, end, minor, major,
     rows = rows
@@ -758,13 +758,13 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
 
   if (caller == "ASCAT") {
     # nMajor/nMinor declared (:104-116, :196-204).
-    minor <- msuiter_segment_parse_int(tab$nMinor, "nMinor", src, 0)
-    major <- msuiter_segment_parse_int(tab$nMajor, "nMajor", src, 0)
+    minor <- msuiter_segment_parse_int(tab$nMinor, "nMinor", src, 0L)
+    major <- msuiter_segment_parse_int(tab$nMajor, "nMajor", src, 0L)
   } else if (caller == "ASCAT_NGS") {
     # minor allele = Tumour TCN - Tumour BCN (the "Tumour ACN", :215-221);
     # the pair is unordered upstream (zero-test :226-232) -> canonicalize.
-    tcn <- msuiter_segment_parse_int(tab[["Tumour TCN"]], "Tumour TCN", src, 0)
-    bcn <- msuiter_segment_parse_int(tab[["Tumour BCN"]], "Tumour BCN", src, 0)
+    tcn <- msuiter_segment_parse_int(tab[["Tumour TCN"]], "Tumour TCN", src, 0L)
+    bcn <- msuiter_segment_parse_int(tab[["Tumour BCN"]], "Tumour BCN", src, 0L)
     acn <- tcn - bcn
     neg <- which(acn < 0L)
     if (length(neg) > 0L) {
@@ -780,33 +780,33 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     major <- pmax(acn, bcn)
   } else if (caller == "ABSOLUTE") {
     # Modal_HSCN_1/2: unordered haploid allele states (:117-129, :234-242).
-    a <- msuiter_segment_parse_int(tab$Modal_HSCN_1, "Modal_HSCN_1", src, 0)
-    b <- msuiter_segment_parse_int(tab$Modal_HSCN_2, "Modal_HSCN_2", src, 0)
+    a <- msuiter_segment_parse_int(tab$Modal_HSCN_1, "Modal_HSCN_1", src, 0L)
+    b <- msuiter_segment_parse_int(tab$Modal_HSCN_2, "Modal_HSCN_2", src, 0L)
     minor <- pmin(a, b)
     major <- pmax(a, b)
   } else if (caller == "PCAWG") {
     # No allele split in the format: derive (minor, major) from
     # copy_number + mutation_type (:130-141, :243-258).
-    tcn <- msuiter_segment_parse_int(tab$copy_number, "copy_number", src, 0)
+    tcn <- msuiter_segment_parse_int(tab$copy_number, "copy_number", src, 0L)
     mtype <- trimws(tab$mutation_type)
     mtype[is.na(mtype)] <- "" # NA labels land in the unsupported-value error
     minor <- rep(NA_real_, length(tcn))
     major <- rep(NA_real_, length(tcn))
     loh <- mtype %in% c("copy neutral LOH", "amp LOH", "hemizygous del LOH")
-    zero <- !loh & mtype == "loss" & tcn == 0
-    one <- !loh & mtype == "loss" & tcn == 1
+    zero <- !loh & mtype == "loss" & tcn == 0L
+    one <- !loh & mtype == "loss" & tcn == 1L
     het <- mtype %in% c("copy neutral", "gain")
-    minor[loh] <- 0
+    minor[loh] <- 0L
     major[loh] <- tcn[loh]
-    minor[zero] <- 0
-    major[zero] <- 0
-    minor[one] <- 0
-    major[one] <- 1
-    minor[het] <- 1
-    major[het] <- tcn[het] - 1
-    bad_tcn_loh <- which(loh & tcn == 0)
-    bad_tcn_het <- which(het & tcn < 2)
-    bad_loss <- which(!loh & mtype == "loss" & tcn >= 2)
+    minor[zero] <- 0L
+    major[zero] <- 0L
+    minor[one] <- 0L
+    major[one] <- 1L
+    minor[het] <- 1L
+    major[het] <- tcn[het] - 1L
+    bad_tcn_loh <- which(loh & tcn == 0L)
+    bad_tcn_het <- which(het & tcn < 2L)
+    bad_loss <- which(!loh & mtype == "loss" & tcn >= 2L)
     bad_type <- which(!loh & !zero & !one & !het &
       mtype != "loss")
     problems <- list(
@@ -841,11 +841,11 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     # minor = lcn.em; a missing lcn.em is meaningful upstream (LOH,
     # :262-271) and maps to minor = 0. lcn.em above half of tcn.em
     # contradicts the "less-copy number" semantics and is rejected.
-    tcn <- msuiter_segment_parse_int(tab[["tcn.em"]], "tcn.em", src, 0)
-    lcn <- msuiter_segment_parse_int(tab[["lcn.em"]], "lcn.em", src, 0,
+    tcn <- msuiter_segment_parse_int(tab[["tcn.em"]], "tcn.em", src, 0L)
+    lcn <- msuiter_segment_parse_int(tab[["lcn.em"]], "lcn.em", src, 0L,
       na_allowed = TRUE
     )
-    lcn[is.na(lcn)] <- 0
+    lcn[is.na(lcn)] <- 0L
     minor <- lcn
     major <- tcn - lcn
   } else if (caller == "BATTENBERG") {
@@ -863,10 +863,10 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
         c = "export both subclonal columns, or neither"
       )
     }
-    maj1 <- msuiter_segment_parse_int(tab$nMaj1_A, "nMaj1_A", src, 0,
+    maj1 <- msuiter_segment_parse_int(tab$nMaj1_A, "nMaj1_A", src, 0L,
       na_allowed = TRUE
     )
-    min1 <- msuiter_segment_parse_int(tab$nMin1_A, "nMin1_A", src, 0,
+    min1 <- msuiter_segment_parse_int(tab$nMin1_A, "nMin1_A", src, 0L,
       na_allowed = TRUE
     )
     keep1 <- !(is.na(maj1) | is.na(min1))
@@ -875,10 +875,10 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     ))
     n_dropped <- sum(!keep1)
     if (all(c("nMaj2_A", "nMin2_A") %in% names(tab))) {
-      maj2 <- msuiter_segment_parse_int(tab$nMaj2_A, "nMaj2_A", src, 0,
+      maj2 <- msuiter_segment_parse_int(tab$nMaj2_A, "nMaj2_A", src, 0L,
         na_allowed = TRUE
       )
-      min2 <- msuiter_segment_parse_int(tab$nMin2_A, "nMin2_A", src, 0,
+      min2 <- msuiter_segment_parse_int(tab$nMin2_A, "nMin2_A", src, 0L,
         na_allowed = TRUE
       )
       keep2 <- !(is.na(maj2) | is.na(min2))
@@ -920,17 +920,17 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
   } else if (caller == "PURPLE") {
     # Declared roles (:167-183, :282-295): validate, do not reorder.
     minor <- msuiter_segment_parse_int(
-      tab[["minorAlleleCopyNumber"]], "minorAlleleCopyNumber", src, 0
+      tab[["minorAlleleCopyNumber"]], "minorAlleleCopyNumber", src, 0L
     )
     major <- msuiter_segment_parse_int(
-      tab[["majorAlleleCopyNumber"]], "majorAlleleCopyNumber", src, 0
+      tab[["majorAlleleCopyNumber"]], "majorAlleleCopyNumber", src, 0L
     )
   } else if (caller == "SEQUENZA") {
     # CNt total with alleles A, B (:92-103, :206-213); the pair is
     # unordered upstream (zero-test :207-213) -> canonicalize.
-    cnt <- msuiter_segment_parse_int(tab$CNt, "CNt", src, 0)
-    a <- msuiter_segment_parse_int(tab$A, "A", src, 0)
-    b <- msuiter_segment_parse_int(tab$B, "B", src, 0)
+    cnt <- msuiter_segment_parse_int(tab$CNt, "CNt", src, 0L)
+    a <- msuiter_segment_parse_int(tab$A, "A", src, 0L)
+    b <- msuiter_segment_parse_int(tab$B, "B", src, 0L)
     bad <- which(a + b != cnt)
     if (length(bad) > 0L) {
       msuiter_abort(

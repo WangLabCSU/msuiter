@@ -22,7 +22,7 @@
 # autosome-only filter: upstream `rm_chrs = c("chrX","chrY")`; HRD is defined
 # over the autosomes chr1..chr22 only.
 .HRD_RM_CHRS <- c("chrX", "chrY")
-.HRD_AUTOSOMES <- paste0("chr", 1:22)
+.HRD_AUTOSOMES <- paste0("chr", 1L:22L)
 
 # the five validated allele-specific callers (memo section 2 gate); the
 # whitelist is DATA here, not scattered conditionals (adjudication section 2,
@@ -106,11 +106,11 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
   n <- length(samples)
   count <- integer(n)
   windows <- integer(n)
-  det_sample <- character(0)
-  det_chrom <- character(0)
-  det_covered <- integer(0)
-  det_fraction <- numeric(0)
-  det_flag <- integer(0)
+  det_sample <- character(0L)
+  det_chrom <- character(0L)
+  det_covered <- integer(0L)
+  det_fraction <- numeric(0L)
+  det_flag <- integer(0L)
 
   for (idx in seq_len(n)) {
     s <- samples[[idx]]
@@ -128,8 +128,8 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
       p_start <- min(ca$arm_start[ca$location == "p"])
       q_end <- max(ca$arm_end[ca$location == "q"])
       is_whole <- any(cs$start <= p_start & cs$end >= q_end)
-      total <- 0
-      covered <- character(0)
+      total <- 0L
+      covered <- character(0L)
       for (i in seq_len(nrow(cs))) {
         for (j in seq_len(nrow(ca))) {
           loc <- ca$location[[j]]
