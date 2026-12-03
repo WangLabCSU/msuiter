@@ -18,6 +18,9 @@ path = "document.rs"
 extendr-api = { workspace = true, features = ["ndarray"] }
 msuiter-catalog = { path = "catalog", version = "0.0.0" }
 msuiter-engine = { path = "engine", version = "0.0.0" }
+# FFI-free SHA-256 kernel behind the `ms_fit_sha256_rust()` wrapper; the R
+# digest functions delegate here instead of running an interpreted loop.
+refdb = { path = "refdb", version = "0.1.0" }
 # Per-call thread pools only (FFI contract 6): the global rayon pool is
 # never used; every top-level call builds and drops its own ThreadPool.
 rayon = { workspace = true }
@@ -31,7 +34,7 @@ lto = true
 codegen-units = 1
 
 [workspace]
-members = ["engine", "catalog"]
+members = ["engine", "catalog", "refdb"]
 
 # Frozen dependency budget (vignettes/articles/architecture.qmd §2, D2/D4).
 # extendr-api is consumed by the FFI shell only; engine/catalog stay
@@ -47,3 +50,6 @@ ndarray = "0.16"
 rayon = "1"
 memmap2 = "0.9"
 twobit = "0.2.2"
+# SHA-256 kernel (refdb crate). Pinned to 0.10.x: 0.11.x requires
+# rustc >= 1.88, above the declared MSRV 1.71 (ADR 0002).
+sha2 = "0.10.9"

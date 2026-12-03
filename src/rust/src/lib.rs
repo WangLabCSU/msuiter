@@ -1734,6 +1734,20 @@ fn ms_compare_shape_null_rust(
     })())
 }
 
+// SHA-256 kernel (U-M3a-06): the R digest functions (`.ms_fit_sha256` and
+// its callers in refdb/fit/io-catalog) delegate here instead of interpreting
+// the FIPS 180-4 compression loop in R. Stateless per D12: raw bytes in,
+// lowercase 64-hex string out, no globals and no handles.
+#[extendr]
+fn ms_fit_sha256_rust(x: Robj) -> Robj {
+    condition::kernel_result_to_robj((|| -> Result<String, MsError> {
+        let bytes = x
+            .as_raw_slice()
+            .ok_or_else(|| MsError::new("argument", "expected a raw vector"))?;
+        Ok(refdb::ms_fit_sha256_rust(bytes))
+    })())
+}
+
 // Generates the R registration entry point (`R_init_msuiter_extendr`,
 // forwarded by `src/entrypoint.c`) and the wrapper metadata consumed by
 // the `document` binary.
@@ -1760,6 +1774,7 @@ extendr_module! {
     fn ms_match_solutions_rust;
     fn ms_compare_null_rust;
     fn ms_compare_shape_null_rust;
+    fn ms_fit_sha256_rust;
 }
 
 #[cfg(test)]

@@ -1,0 +1,12 @@
+[package]
+name = "refdb"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.71"
+license = "Apache-2.0"
+publish = false
+
+# SHA-256 for refdb/fit/catalog-currency digests. FFI-free, unsafe-free;
+# pinned to 0.10.x for the rustc >= 1.71 floor (0.11.x needs >= 1.88).
+[dependencies]
+sha2 = { workspace = true }

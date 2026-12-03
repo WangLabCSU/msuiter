@@ -47,4 +47,6 @@ ms_compare_null_rust <- function(family, m, burden, n_draws, quantiles, seed) .C
 
 ms_compare_shape_null_rust <- function(profile, burden, n_draws, quantiles, seed) .Call(wrap__ms_compare_shape_null_rust, profile, burden, n_draws, quantiles, seed)
 
+ms_fit_sha256_rust <- function(x) .Call(wrap__ms_fit_sha256_rust, x)
+
 # nolint end

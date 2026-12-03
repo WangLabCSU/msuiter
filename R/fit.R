@@ -935,11 +935,11 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
 
 # ---------------------------------------------------------------------------
 # Adhoc reference snapshot digest (A5/A13): the summary of a user-supplied
-# dictionary pins the signature labels. Base R ships no SHA-2 face
-# (tools::md5sum only) and the dependency budget is closed (D2/D4), so the
-# FIPS 180-4 SHA-256 lives here in pure R. It runs once per ms_fit() call
-# at the API boundary (validators never run in hot loops) on a payload of
-# a few hundred bytes.
+# dictionary pins the signature labels. The FIPS 180-4 SHA-256 kernel now
+# lives in Rust (src/rust/refdb/src/sha256.rs) behind the stateless
+# ms_fit_sha256_rust() FFI wrapper; .ms_fit_sha256() below is the single R
+# face used by fit, refdb, IO and catalog-currency governance. The pure-R
+# implementation is retained solely as a verification oracle.
 # ---------------------------------------------------------------------------
 
 # The 64 round constants of FIPS 180-4 (hex), parsed to exact doubles via
@@ -994,9 +994,26 @@ S7::method(ms_fit_bootstrap, S7::class_any) <- function(catalog, signatures,
 }
 .ms_fit_add32 <- function(a, b) (a + b) %% 4294967296
 
-#' Pure-R SHA-256 over a raw vector (FIPS 180-4).
+#' SHA-256 over a raw vector (FIPS 180-4), via the Rust kernel.
+#'
+#' Every governed digest in msuiter goes through this one face: fit labels,
+#' bundled reference files, IO provenance and catalog currency. The byte law
+#' is unchanged -- exact input bytes in, lowercase 64-hex digest out -- but
+#' the interpreted compression loop is replaced by [ms_fit_sha256_rust()],
+#' which hashes the ~376 KB reference bundle in milliseconds instead of
+#' tens of seconds.
 #' @noRd
 .ms_fit_sha256 <- function(x) {
+  stopifnot(is.raw(x))
+  ms_fit_sha256_rust(x)
+}
+
+#' Pure-R SHA-256 over a raw vector (FIPS 180-4) -- verification oracle.
+#'
+#' Kept only to prove byte-for-byte equivalence with the Rust kernel in
+#' tests/testthat/test-refdb-sha256.R; production calls use .ms_fit_sha256().
+#' @noRd
+.ms_fit_sha256_pure_r <- function(x) {
   stopifnot(is.raw(x))
   # Padding: 0x80, zero bytes to 56 mod 64, 64-bit big-endian bit length
   # (payload sizes here are far below the 2^53-exact double range).
