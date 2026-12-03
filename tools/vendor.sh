@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Regenerate the offline vendor tarball and report its byte budget.
-# Baseline: vignettes/articles/adr-0002-vendor-budget.qmd §2 (33 crates current; effective baseline
-# = 2026-10-31 memmap2 0.9.12 patch bump row).
+# Baseline: vignettes/articles/adr-0002-vendor-budget.qmd §2 (39 crates current; effective baseline
+# = 2026-12-02 refdb SHA-256 kernel / sha2 0.10.9 row).
 #
 # The tarball is NOT committed: CRAN submission (U-M8-01) attaches a freshly
 # generated one to the source package. CI (U-M0-07) runs `--check` to catch
