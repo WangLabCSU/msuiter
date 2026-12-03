@@ -1,0 +1,203 @@
+---
+title: "The PR-149 independent audit and the output-channel discipline (CONTRIBUTING §8)"
+---
+
+Date: 2026-12-03. Scope: the maintainer-side review of the inbound
+cross-repo fork PR #149 (`Exceret:main` -> `main`), plus the governance
+response it forced. No ROADMAP unit: this is review/hygiene, not a
+feature. Both the review verdict and the rule change are recorded here
+per CONTRIBUTING §7 (one devlog per work unit; the audit REVISE/PASS
+verdict goes into the period's devlog).
+
+## The PR under audit
+
+#149 bundles four unrelated things under an integer-literal/lint subject:
+(i) `1` -> `1L` literal fixes; (ii) refdb object digests routed through
+the governed `.ms_cc_sha256_raw()`; (iii) `ms_fit_sha256` ported to a Rust
+`sha2` 0.10.9 kernel (`.ms_fit_sha256_rust()`, FFI) with the pure-R form
+kept as a verification oracle; (iv) a wholesale `cat()` -> `message()`
+sweep over `print`/report surfaces. Two independent passes were run: a
+local diff inspection against the tree, and an independent audit
+sub-agent. They agree.
+
+## Verdict: REVISE (not mergeable as-is)
+
+**Sound and genuinely valuable.** (c) The Rust SHA-256 port is correct:
+`tests/testthat/test-refdb-sha256.R` asserts `.ms_fit_sha256(x)` is
+byte-identical to the pure-R oracle on empty/`abc`/all-256-bytes/55/56/63/
+64/65-byte padding-boundary/1024-byte payloads *and* against the pinned
+refdb manifest digests, plus the raw-input contract (`expect_error(..., "is.raw")`).
+`sha2` is pinned 0.10.9 and the vendored budget + ADR-0002 row are
+re-anchored, with the rejection of `sha2` 0.11.x recorded (it needs
+rustc >= 1.88 > the MSRV 1.71). (a) The literal/`anyNA`/`is.finite`
+lint fixes are behavior-preserving. (b) The digest routing produces
+identical bytes, though it now silently depends on the optional `digest`
+package and its docstring still names the old canonical helper -- a
+governance smell to clean, not a correctness bug.
+
+**Two blocking defects.**
+
+1. **`R/refdb.R` `._ms_refdb_load_bundle` drops member names (severity:
+   high).** The loop `for (nm in names(files)) { ...; data[[nm]] <- ... }`
+   was replaced by `data <- lapply(X = names(files), FUN = ...)`.
+   `lapply` takes names from `names(X)`, and `names(files)` is itself
+   unnamed, so `bundle$data` loses its names. The exported
+   `ms_refdb_bundled()` then iterates `for (nm in names(target))` (now
+   zero times) and aborts at the `length(out) == 0L` guard: the public
+   function is broken outright. Only the T1-tier `test-refdb.R` catches
+   it, and that suite is not in the PR's CI lane. Fix: restore the loop or
+   `stats::setNames(lapply(...), names(files))`.
+
+2. **`cat()` -> `message()` over `print`/report surfaces (severity:
+   high).** `classes-*.R` (8 S7 methods), `print.MsHrdReport`,
+   `print.MsTreatmentReport`, `print.ms_calibration_sanity`, `.ms_qc_print_surface`,
+   and `sitrep.R` moved their surfaces from stdout to stderr. This is not
+   behavior-preserving: `capture.output()` and `expect_output()` capture
+   only stdout, so the change silently breaks the existing assertions in
+   `test-classes-*.R`, `test-hrd-report.R`, `test-scenario-hrd.R`,
+   `test-treatment-report.R`, `test-calibrate-real.R`,
+   `test-ms-qc-sentries.R`, and `test-sitrep.R` -- none of which the PR
+   updated. Reproduction (local R probe): a `cat()`-based `print` yields
+   `capture.output` length 1 and passes `expect_length(..., 1)`; a
+   `message()`-based `print` yields length 0 and fails. It also breaks the
+   CRAN convention that `print` writes to stdout.
+
+**Governance gap.** §7 requires one devlog per work unit recording the
+change and its independent REVISE/PASS verdict, and a Conventional-Commits
+scope keyed to the milestone/unit id. #149 supplies neither; its own body
+admits no devlog and no audit record was added.
+
+**Why CI did not catch the defects.** `guard-prep` fails first --
+`weights roster drifts from disk: missing=test-refdb-sha256.R` (the new
+test file has no `tools/ci/shard-weights.tsv` row) -- so `guards`,
+`guards-shards`, and `R-CMD-check-fanout` are all skipped and the two
+regressions are masked.
+
+## The rule this forced: CONTRIBUTING §8
+
+The `cat`/`message` issue is a class error, not a one-off, so it was
+written down. New **§8 The output-channel discipline (stdout vs stderr)**:
+the choice is *by channel, not by function*. User-facing surfaces
+(`print`/`show` methods, report surfaces) write to **stdout** via
+`cat()`/`print()`, because `capture.output()`/`expect_output()`/`knitr`
+and the CRAN convention all bind to stdout; diagnostic side-channels
+(progress, breadcrumbs, non-blocking notices) write to **stderr** via
+`message()`, suppressible and unbuffered. Moving a surface to stderr is
+not "cleaning it up" -- it changes the observable contract and must
+either keep the surface on stdout (the default) or update every affected
+assertion in the same PR.
+
+Precision matters here, and it cuts both ways: `cat` is *not* always
+better than `message`. `R/refdb.R`'s "no official reference set ...
+serving the declared build-independent set" notice is a genuine
+diagnostic and correctly stays on `message()`. In #149 the mistake is
+uniform -- every converted point is a surface, so every one of them
+should return to stdout.
+
+## Disposition
+
+No merge, comment, or push was performed; the maintainer controls
+merge for a cross-repo fork and no such instruction was given. The
+contributor-facing REVISE list is: (1) fix `R/refdb.R` member names and
+run T1 `test-refdb.R` green; (2) revert the surface `cat`->`message`
+change (or update every affected assertion); (3) register
+`test-refdb-sha256.R` in `tools/ci/shard-weights.tsv`; (4) add the §7
+devlog/audit record. The SHA-256 port, the literal fixes, and the
+vendored-budget/ADR update are worth taking once those are resolved.
+
+## Independent re-verification at the PR head (2026-12-03)
+
+The PR head was re-fetched and re-checked against the recorded verdict
+before any merge decision. Head `4b822ec6` (`refs/pull/149/head`),
+87 files / +1732 / -709; `maintainerCanModify = false` (cross-repo fork,
+`Exceret:msuiter`), so the maintainer cannot push a fix onto the branch.
+
+Both blockers still stand at the head, re-confirmed by falsification:
+
+- `git show tmp-pr149:R/refdb.R` still carries `data <- lapply(X = names(files), FUN = ...)`
+  at line 155. A minimal reproduction confirms the mechanism:
+  `names(files)` is `A,B`, the loop form yields `names(data) == c("A","B")`
+  (length 2), the `lapply` form yields `is.null(names(data)) == TRUE`
+  (length 0), so `ms_refdb_bundled()`'s `for (nm in names(target))` runs
+  zero times and the `length(out) == 0L` guard aborts. The exported
+  function is broken.
+- The surface `cat()`->`message()` change is unchanged.
+
+`tools/ci/shard-weights.tsv` at the head still has zero
+`test-refdb-sha256` rows, so `guard-prep` fails and masks both defects.
+CI at the head: `guard-prep` fail; `guards` / `guards-shards` /
+`R-CMD-check-fanout` skipped; `rust` / `msrv` (ubuntu + windows) pass.
+
+**Disposition: do not merge.** The regressions are real, the fork branch
+cannot be patched in place, and a merge would land two behavior
+regressions onto `main` under a lint-only subject. Path forward: the
+contributor REVISE list above, or the maintainer re-lands the sound parts
+(the Rust SHA-256 kernel + the behavior-preserving literal fixes + the
+ADR-0002/vendor re-anchor) on a maintainer-owned branch that also
+registers `test-refdb-sha256.R` in `shard-weights.tsv`.
+
+## The salvage: `fix/pr149-salvage` (maintainer branch, 2026-12-03)
+
+The sound parts were re-landed on a maintainer-owned branch off
+`origin/main`, preserving the contributor's authorship (four cherry-picks
+of the PR's commits, minus the defective wholesale sweep):
+
+- `R/ms-simulate.R`, `R/ms-embed.R`, `R/calibrate-real.R`,
+  `R/io-catalog.R`, `R/stratify.R`, `R/ms-benchmark-driver.R` -- the
+  behavior-preserving literal/lint fixes, **plus one regression caught by
+  independent re-verification and reverted at its root.**
+- the refdb digest now routes through the governed `.ms_cc_sha256_raw()`.
+- `.ms_fit_sha256` ported to the Rust `sha2` kernel, the pure-R form
+  kept as the oracle (`tests/testthat/test-refdb-sha256.R`).
+- `tools/ci/shard-weights.tsv` + regenerated `tools/ci/shard-manifest.tsv`
+  registering the new test file.
+
+### The regression: `R/ms-simulate.R` count storage (severity: high)
+
+The literal sweep rewrote `counts <- matrix(0, ...)` to
+`counts <- matrix(0L, ...)` in `ms_simulate()`. `MsCatalog@counts` must
+be **double**: the Rust ARD kernel (`ms_ard_rust`) and the sparse kernels
+require a REALSXP matrix and refuse an integer one ("expected a double
+(REALSXP) matrix"); downstream `colSums(signatures)` then errors
+("'x' must be an array of at least two dimensions"). The NMF engine is
+unaffected, so the defect surfaced only on the `ard`/`sparse` arms -- the
+benchmark grid silently collapsed from 18 rows to 8 and emitted spurious
+`cell_error` rows.
+
+This was **not** in the recorded REVISE list; it was found by running the
+real CI T1 shard 5 under `--mode=installed`, which the original PR never
+reached (guard-prep failed first). Independent falsification: the same
+`pkgload::load_all()` harness on `main` shows the affected suites green,
+and shard 5 at the pre-fix salvage head shows the collapsed-18 failure.
+
+The collateral integer-literal sites audited and reverted to match
+`main`'s exact semantics: `ms-embed.R` (`rep(0L, ...)` -> `rep(0, ...)`),
+`calibrate-real.R` (`matrix(0L, ...)` -> `matrix(0, ...)` twice),
+`io-catalog.R` (empty k x 0 exposure face), `stratify.R`
+(`rep(0L, 8L)` -> `rep(0, 8)`), and `ms-benchmark-driver.R`'s result
+literals (`.estimate = 1L` -> `1`, `c(cell_error = 1L)` -> `1`).
+
+The Rust SHA-256 export `ms_fit_sha256_rust` was **not** in the frozen
+`vignettes/articles/ffi-surface.qmd` manifest, so the FFI-surface drift
+guard (`test-ffi-surface-drift.R`) went red at the salvage head; the
+manifest and the detail table were extended in the same commit (the
+kernel row, contracts 1/3/4/5).
+
+### Verification
+
+`pkgload::load_all()` + `test_file(load_helpers = TRUE)` on the touched
+suites: `test-ms-benchmark-driver.R` FAIL 0 PASS 72, `test-ms-embed.R`
+PASS 29, `test-ms-simulate.R` PASS 42, `test-scenario-embed-witness.R`
+PASS 275. The real CI shard runner, `--mode=installed --tier=T0,T1`:
+shard 5 `status=ok` (files=71 tests=521 executed=516 pass=6609 fail=0
+error=0), shard 6 includes `test-refdb.R` + `test-refdb-sha256.R` green.
+The lone remaining red that also reproduces on `main` --
+`test-calibrate-real.R:81` -- is a `pkgload`/S3-dispatch harness artifact
+(the `print.ms_calibration_sanity` method is not dispatched under
+`test_file()`, so `print()` dumps the list); it is not a salvage
+regression.
+
+The contributor's contributed code is fully incorporated (the SHA-256
+Rust kernel, the digest routing, the literal fixes); only the defective
+`cat()`->`message()` sweep and its `lapply` name-drop are excluded. Merge
+onto `main` authorized by the maintainer.

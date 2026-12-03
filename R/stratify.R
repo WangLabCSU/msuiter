@@ -319,7 +319,7 @@ msuiter_pcg_from_stream <- function(master_seed, replicate = 0L, rank = 0L, fold
   inc <- msuiter_lim_shl(c(initseq, 0L, 0L, 0L, 0L), 1L)
   inc[1L] <- msuiter_lim_or(inc[1L], 1L) # odd -> distinct LCG subsequence
 
-  state <- rep(0L, 8L) # pcg_basic seeding: two forced LCG steps
+  state <- rep(0, 8) # pcg_basic seeding: two forced LCG steps
   state <- msuiter_lim_add(msuiter_lim_mul(state, msuiter_pcg_mult), inc)
   state <- msuiter_lim_add(state, c(initstate, 0L, 0L, 0L, 0L))
   state <- msuiter_lim_add(msuiter_lim_mul(state, msuiter_pcg_mult), inc)

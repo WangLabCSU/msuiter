@@ -273,7 +273,7 @@ ms_import <- function(file, format = "cosmic",
     sig_cols <- paste0("signature", seq_len(ncol(mat)))
   }
   colnames(mat) <- sig_cols
-  exposures <- matrix(0L, nrow = ncol(mat), ncol = 0L,
+  exposures <- matrix(0, nrow = ncol(mat), ncol = 0L,
     dimnames = list(sig_cols, character(0L)))
   ms_signature(
     signatures = mat,

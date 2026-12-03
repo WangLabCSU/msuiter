@@ -279,7 +279,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
       for (eng_name in names(engines)) {
         rows[[length(rows) + 1L]] <- data.frame(
           .engine = eng_name, .scenario = sc_name, .metric = "cell_error",
-          .estimate = 1L, stringsAsFactors = FALSE
+          .estimate = 1, stringsAsFactors = FALSE
         )
       }
       next
@@ -369,7 +369,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
         cat("ms_run_benchmark: cell ", eng_name, "/", sc_name,
             " errored: ", conditionMessage(e), "\n",
             sep = "", file = stderr())
-        c(cell_error = 1L)
+        c(cell_error = 1)
       })
 
       for (m in names(cell)) {

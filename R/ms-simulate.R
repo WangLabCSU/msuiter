@@ -134,7 +134,7 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
-  counts <- matrix(0L, nrow = nrow(signatures), ncol = n)
+  counts <- matrix(0, nrow = nrow(signatures), ncol = n)
   for (j in seq_len(n)) {
     mu <- mu_list[[j]]
     if (arm == "multinomial") {

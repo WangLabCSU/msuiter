@@ -73,6 +73,7 @@ shard	file	seconds	tier
 5	test-pkgdown-coherence.R	0	T0
 5	test-pkgdown-reference-map.R	0	T0
 5	test-r-floor-ops.R	0	T0
+5	test-refdb-sha256.R	0	T0
 5	test-release-materials.R	0	T0
 5	test-reproduce-link.R	0	T0
 5	test-rng-hygiene.R	0	T0

@@ -130,7 +130,7 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
     relabel <- match(km$cluster, centers_order)
     out <- data.frame(
       sample = samples,
-      embed_1 = X[, 1L], embed_2 = if (ncol(X) >= 2L) X[, 2L] else rep(0L, nrow(X)),
+      embed_1 = X[, 1L], embed_2 = if (ncol(X) >= 2L) X[, 2L] else rep(0, nrow(X)),
       cluster = as.integer(relabel),
       stringsAsFactors = FALSE
     )
