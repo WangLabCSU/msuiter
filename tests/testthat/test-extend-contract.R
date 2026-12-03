@@ -231,5 +231,5 @@ test_that("spec classes without a seed property warn and default to seed = 1", {
     fit <- ms_extract(.make_extend_catalog(), 3, "tut_noseed"),
     class = "msuiter_warning_registry"
   )
-  expect_identical(fit@seed, 1)
+  expect_identical(fit@seed, 1L)
 })

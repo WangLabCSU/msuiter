@@ -18,7 +18,7 @@ test_that("the default ms_extract() path assembles the pipeline evidence", {
 
   expect_is_ms(sig, "MsSignature")
   expect_identical(sig@engine, "nmf-pipeline")
-  expect_identical(sig@seed, 1)
+  expect_identical(sig@seed, 1L)
 
   # reconstruction gate + display normalization (same convention as the
   # single-method path)

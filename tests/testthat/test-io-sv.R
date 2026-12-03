@@ -86,8 +86,8 @@ test_that("BEDPE strands derive all four svtype classes", {
   expect_identical(prov$kat$kmin, 10L)
   expect_identical(prov$kat$min_bps, 10L)
   expect_identical(prov$kat$genome_size, 3e9)
-  expect_identical(prov$kat$peak_factor, 10)
-  expect_identical(prov$kat$gamma_sdev, 25)
+  expect_identical(prov$kat$peak_factor, 10L)
+  expect_identical(prov$kat$gamma_sdev, 25L)
   expect_identical(prov$kat$n_kat_regions, 0L)
 })
 

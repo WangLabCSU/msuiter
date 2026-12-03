@@ -21,8 +21,8 @@ test_that("ms_nmf() builds a frozen, registry-compatible spec", {
   expect_identical(spec@mode, "extract")
   expect_true(spec@deterministic)
   expect_identical(spec@variant, "kl")
-  expect_identical(spec@max_iter, 500)
-  expect_identical(spec@seed, 1)
+  expect_identical(spec@max_iter, 500L)
+  expect_identical(spec@seed, 1L)
 
   eu <- ms_nmf(engine = "eu", max_iter = 100, seed = 7)
   expect_identical(eu@variant, "eu")
@@ -111,7 +111,7 @@ test_that("MsSignature fields, labels and the catalog snapshot are complete", {
 
   # method identity + empty M2 evidence slots
   expect_identical(sig@engine, "nmf")
-  expect_identical(sig@seed, 1)
+  expect_identical(sig@seed, 1L)
   expect_identical(sig@stability, list())
   expect_identical(nrow(sig@k_evidence), 0L)
   expect_match(format(sig), "nmf")
