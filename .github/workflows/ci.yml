@@ -485,6 +485,27 @@ jobs:
           pin <- as.character(utils::packageVersion("S7"))
           if (!identical(pin, "0.2.2")) stop("S7 pin not in effect: got ", pin)
 
+      # ggplot2-float hardening (2026-12-06, forensics of PR run 47627249409
+      # and scheduled run 145691373504): the RSPM-latest feed floated
+      # ggplot2 4.0.4 -> 4.0.5 on 2026-12-03. The green push CI of
+      # 2026-12-03 built every vignette on the attested pair S7 0.2.2 +
+      # ggplot2 4.0.4; the red PR/scheduled runs of 2026-12-06 ran the SAME
+      # S7 0.2.2 pin against ggplot2 4.0.5 and died in
+      # visualization-gallery.Rmd at plot@guides$assemble -> S7::`props<-`
+      # -> S7::validate -> class@properties on NULL ("no applicable method
+      # for `@`"). ggplot2 4.0.5 is itself a hotfix for S7 >= 1.0.0 (its own
+      # NEWS), so under the enforced S7 0.2.2 pin it is the sole new
+      # variable -- pin the attested-good ggplot2 4.0.4 beside it. The
+      # `pkg@version` form is the same downgrade pak already delivers for
+      # S7@0.2.2 (a source build from the CRAN archive). Fail-closed: a feed
+      # that stops serving 4.0.4 reddens this step at once, never hiding
+      # downstream in the vignette build.
+      - name: Pin ggplot2 to the attested-good 4.0.4 (fail-closed)
+        shell: Rscript {0}
+        run: |
+          pak::pkg_install("ggplot2@4.0.4", ask = FALSE)
+          pin <- as.character(utils::packageVersion("ggplot2"))
+          if (!identical(pin, "4.0.4")) stop("ggplot2 pin not in effect: got ", pin)
 
       # The displaced serial test phase returns below as K attested shards;
       # the Rd-examples leg rides the check phase of this call and the
