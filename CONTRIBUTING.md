@@ -94,3 +94,29 @@ On every `extendr-api` upgrade (any minor/patch):
 - **TDD first**: write the test (red) before the implementation (green); the error-path tests assert the condition rather than a crash.
 - **The review flow**: the PR → ticking the template check items one by one → at least one round of independent audit (the REVISE/PASS verdict of the AI-agent audit round is recorded into the period's devlog) → the local acceptance battery + CI fully green → squash or per-unit merge. One devlog per work unit (`paper/devlog-*.qmd`); major architectural adjudications go through ADRs (`vignettes/articles/adr-*.qmd`).
 - **lifecycle** (ARCHITECTURE §3.5): before v1.0 the API is marked `@experimental`; deprecation goes through `lifecycle::deprecate_warn`; NEWS.md is the changelog; the error classes follow the `msuiter_error_<topic>` convention, a bare `stop()` is forbidden.
+
+## 8. The output-channel discipline (stdout vs stderr)
+
+The choice is **by channel, not by function** -- the two streams are not
+interchangeable, and R's own convention binds them.
+
+- **User-facing surfaces write to stdout.** An S7 `print`/`show` method, or a
+  report surface (`MsHrdReport`, `MsTreatmentReport`, `ms_calibration_sanity`,
+  `ms_qc_print_surface`, the situation report), is an object the caller asked to
+  see: it goes to **stdout** via `cat()`/`print()`. The CRAN convention (`print`
+  writes to stdout) and every downstream consumer -- `capture.output()`,
+  `expect_output()`, `knitr` -- depend on it; a `print` that writes to stderr is
+  unreachable by all of them.
+- **Diagnostic side-channels write to stderr.** Progress lines, breadcrumbs, and
+  non-blocking notices the caller did not ask for go to **stderr** via
+  `message()` -- suppressible with `suppressMessages()`, and unbuffered so they
+  reach the console live (see the shard-breadcrumb precedent,
+  `paper/devlog-2026-10-21-ci-shard-parallel.qmd`). A diagnostic that must
+  interrupt uses `warning()`/`rlang::abort()`, never a bare `cat()` to stderr.
+- **A surface is not "cleaned up" by moving it to stderr.** Converting a `print`
+  method's `cat()` to `message()` changes the observable contract and silently
+  breaks every test that asserts the surface; it is not behavior-preserving.
+  Such a change must either (a) keep the surface on stdout, or (b) update every
+  affected assertion in the same PR -- and (a) is the default. When a refactor
+  touches `print`/report output, run the class/print tests (`test-classes-*.R`,
+  `test-hrd-report.R`, `test-ms-qc-sentries.R`, `test-sitrep.R`) before pushing.

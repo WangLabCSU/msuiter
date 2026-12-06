@@ -201,3 +201,36 @@ The contributor's contributed code is fully incorporated (the SHA-256
 Rust kernel, the digest routing, the literal fixes); only the defective
 `cat()`->`message()` sweep and its `lapply` name-drop are excluded. Merge
 onto `main` authorized by the maintainer.
+
+## Outcome (2026-12-03)
+
+The salvage reached `main`. The maintainer-branch PR is
+WangLabCSU/msuiter#151, "feat(port): re-land the sound parts of PR #149
+on a maintainer branch (salvage)", merged by squash as
+`b31fe0b` (2026-12-03T10:11:13Z) after the full CI fan-out turned
+green: R-CMD-check-fanout {macos, ubuntu, windows}, msrv {ubuntu,
+windows}, rust, guard-prep, guards, guards-shards all `pass`,
+`mergeStateStatus=CLEAN`. PR #149 itself was closed as superseded
+(not merged); a closing comment names the two excluded defects
+(the `lapply` name-drop at `R/refdb.R` and the `cat()`->`message()`
+sweep) and invites a follow-up to rework them.
+
+### The vendor-gate law re-pin (a second cross-file defect)
+
+The first CI pass on #151 was red in shard 4 (ubuntu + macos fan-out),
+not from the salvage logic but from a **stale law pin**: the refdb
+SHA-256 kernel added the `sha2` 0.10.9 tree (+1,682,070 B
+uncompressed; 33 -> 39 vendored crates), so `tools/vendor.sh` was
+re-anchored to `18610848 / 20142080`, but `test-vendor-gate-law.R`
+still pinned the pre-sha2 `16928778 / 18339840` literals in its
+"production defaults are preserved" unit -- three assertions red.
+Re-pinning the two `expect_match` constants, the live-law
+"baseline N B" assertion, and the `vendor.sh` header comment
+(33 -> 39 crates) turned the unit green (`FAIL 0 PASS 33`) and the
+fan-out green. This is the same class of defect as the count-storage
+regression: a change in one file (the vendored budget) that a
+cross-file law (the gate-witness test) had
+frozen a literal copy of. It is recorded here because it is the
+second time this PR forced a law-literal reconciliation, and the
+first time CI (not the local battery) surfaced it -- the T0 unit
+lives in shard 4, whose lane the local pre-push battery did not run.
