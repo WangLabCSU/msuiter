@@ -104,9 +104,13 @@ Findings.
   25 min. The pricing model has a blind spot the shard tables cannot
   see.
 
-Tasks: T-4 (add the monolith door to the pricing story when T-2 lands:
-either the ratcheted timer carries a dated note, or the monolith's
-test-phase cost gets its own measured line), no other open items.
+Tasks: T-4 **CLOSED 2026-11-29** (the monolith door priced by
+measurement -- the nightly 120-kill adjudication: the weights table
+under-priced the serial suite 3.2x, the gate ceiling guarded
+manifest-sum consistency not runtime; repaired by the FILETIME census +
+ratchet 120->180 at f317b5e;
+paper/devlog-2026-11-29-t4-pricing-blindspot-ratchet.qmd), no other open
+items.
 
 ## 5. CI and governance (`.github/workflows`, `tools/ci`)
 
