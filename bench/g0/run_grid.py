@@ -61,6 +61,20 @@ def build_docker_cmd(ind: Path, outd: Path, image: str, runner: str,
     for cap in ("OMP_NUM_THREADS", "OMP_THREAD_LIMIT",
                 "STAN_OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
         cmd += ["-e", f"{cap}=1"]
+    # ── G0 protocol amendment A-1 (2026-12-02): the per-container memory ceiling ──
+    # Scope: the frozen "stock defaults" law (paper/devlog-2026-09-28-G0-protocol-memo.qmd:42) governs TOOL
+    # parameters, not the container runtime envelope; capping the cgroup does not tune any fit. The exit-137
+    # record (paper/devlog-2026-12-01-g0-primary-oom-record.qmd) measured one sigfit fit + its rstan children at
+    # 11.96 GiB peak against a 16.54 GiB / zero-swap colima VM, so a fan-out of intrinsically-large fits met a
+    # VM-level global OOM (constraint=CONSTRAINT_NONE) and SIGKILLed 88/100 sigfit cells. With G0_DOCKER_MEMORY
+    # set (e.g. "13g") a runaway fit is OOM-killed INSIDE its own cgroup — attributed, host-safe — instead of
+    # taking the VM down; --memory-swap pins equal to the ceiling because the VM has no swap to fall back on.
+    # The ceiling MUST exceed the intrinsic fit footprint (>= ~12 GiB measured) or the fit itself is the victim,
+    # and the caller MUST lower fan-out so the sum of live ceilings stays under MemTotal (one 13g container fits
+    # a 16.54 GiB VM; two do not). Unset = the frozen uncapped path, byte-identical cmd.
+    mem = os.environ.get("G0_DOCKER_MEMORY", "").strip()
+    if mem:
+        cmd += ["--memory", mem, "--memory-swap", mem]
     ind, outd = Path(ind).resolve(), Path(outd).resolve()
     if cat_mount:
         cat_mount = Path(cat_mount).resolve()

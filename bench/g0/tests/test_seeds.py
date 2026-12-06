@@ -147,6 +147,54 @@ def test_docker_cmd_caps_blas_threads():
     assert cmd.index("-e") < len(cmd) - cmd[::-1].index("g0-sigfit") - 1
 
 
+def test_docker_cmd_memory_cap_defaults_to_uncapped():
+    """Protocol amendment A-1 (2026-12-02, the exit-137 record). The frozen law covers TOOL parameters, not the
+    container runtime envelope — so the cap is opt-in: with G0_DOCKER_MEMORY unset the assembled cmd stays
+    byte-identical to the frozen uncapped path (no --memory/--memory-swap anywhere)."""
+    # Arrange
+    import os
+    saved = os.environ.pop("G0_DOCKER_MEMORY", None)
+    try:
+        # Act
+        cmd = run_grid.build_docker_cmd(Path("/work/cell/in"), Path("/work/cell/out"),
+                                        "g0-sigfit", "run_sigfit.R")
+    finally:
+        if saved is not None:
+            os.environ["G0_DOCKER_MEMORY"] = saved
+    # Assert
+    assert "--memory" not in cmd
+    assert "--memory-swap" not in cmd
+
+
+def test_docker_cmd_memory_cap_pins_swap_to_ceiling_and_sits_before_image():
+    """When set, the cap and its --memory-swap pin must both land BEFORE the image name (docker run syntax
+    boundary: after the image name comes container argv) and --memory-swap must equal --memory — the colima VM
+    has zero swap, so a swap allowance above the ceiling would let a runaway fit spill rather than be cgroup-
+    killed, defeating the attribution the amendment exists to provide."""
+    # Arrange
+    import os
+    saved = os.environ.get("G0_DOCKER_MEMORY")
+    os.environ["G0_DOCKER_MEMORY"] = "13g"
+    try:
+        # Act
+        cmd = run_grid.build_docker_cmd(Path("/work/cell/in"), Path("/work/cell/out"),
+                                        "g0-sigfit", "run_sigfit.R")
+    finally:
+        if saved is None:
+            os.environ.pop("G0_DOCKER_MEMORY", None)
+        else:
+            os.environ["G0_DOCKER_MEMORY"] = saved
+    # Assert
+    assert cmd[cmd.index("--memory") + 1] == "13g"
+    assert cmd[cmd.index("--memory-swap") + 1] == "13g"
+    # both flags precede the image name, like the -e thread caps
+    img = cmd.index("g0-sigfit")
+    assert cmd.index("--memory") < img
+    assert cmd.index("--memory-swap") < img
+    # the cap is a runtime flag, never smuggled into container argv after the image
+    assert "--memory" not in cmd[img:]
+
+
 def test_docker_cmd_mount_sources_are_absolute():
     """A relative --cachedir fed straight into docker -v is treated as a named volume (invalid characters for
     a local volume name, the 2026-10-07 smoke's second root cause) — the assembly boundary must resolve."""

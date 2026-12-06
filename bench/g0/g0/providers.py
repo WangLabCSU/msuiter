@@ -340,6 +340,20 @@ class CosmicFileProvider:
                 f"frozen composition axis (grid.COMPOSITIONS) requires it; "
                 f"F3 catalog = COSMIC v3.6 SBS96 GRCh37 full signature set") from None
 
+    def catalog_matrix(self, names=None) -> tuple:
+        """(names, W 96×K); the column order of W matches names and every column sums to 1.
+
+        Mirrors SyntheticProvider.catalog_matrix so the LRT-diagnostic stage
+        (run_grid.py:stage_lrt_diagnostic) is provider-agnostic. The catalog
+        vectors are normalized to sum 1 on load (_load), so the column stack
+        needs no further scaling. Without this method the authoritative
+        primary run crashed at the final --with-lrt-diagnostic pass
+        (AttributeError: 'CosmicFileProvider' object has no attribute
+        'catalog_matrix', resume-cap-20261202-022602.ignition.log:26).
+        """
+        names = list(self.catalog) if names is None else list(names)
+        return names, np.column_stack([self.catalog[k] for k in names])
+
     def _validate_channels(self, labels):
         if len(labels) != 96:
             raise ProviderError(
