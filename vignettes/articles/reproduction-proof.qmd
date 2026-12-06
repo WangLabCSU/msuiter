@@ -123,8 +123,9 @@ docker-adapter dir; Face 8 refuses if any goes missing.
 
 ## 5. What this face deliberately does not claim
 
-* No real-data result anywhere (G0-PRIMARY gated; the draft prints no
-  "first coverage-measured" claim outside its gate block).
+* No real-data result anywhere: this face is synthetic-only by law; the
+  real-data coverage claim lives in the paper lane (G0 primary run, verdict A
+  2026-12-06, closure record `paper/devlog-2026-12-06-g0-primary-close.qmd`).
 * No <=2x peer-parity row: the O5 census is quoted AS A CENSUS (168/168
   breach @ `b1ce0f176cec2633` vs the compiled yardstick); the parity headline
   stays behind CAMPAIGN-R exactly as the commit bytes of 2296f49 state it.
