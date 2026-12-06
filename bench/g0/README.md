@@ -8,7 +8,9 @@
 > Status: the harness initial build is complete and passed the independent-audit repairs (2026-09-28: the NB-branch EM-mathematics error P0-1, the sensitivity-arm leakage P0-2, the frozen-space shrinkage P0-3 and the P1/P2 batches all landed);
 > the self-check tests take the whole-table green as the condition (`python3 -m tests.run_all`); the degraded lane has been closed-looped — the authoritative degraded run
 > 2026-10-08 verdict=A (the evidence `bench/results/docker_degraded_pi_20261007-212438/`, see the vignettes/articles/roadmap.qmd
-> G0 row); the primary lane (primary × docker × cosmic-file) **has not been started**, waiting for the F5 execution environment to land.
+> G0 row); the primary lane (primary × docker × cosmic-file) **landed and adjudicated verdict A on 2026-12-06** — the authoritative
+> outdir is `results/docker_primary_pi_20261127-224154/`, the closure record is
+> [devlog-2026-12-06-g0-primary-close](../../paper/devlog-2026-12-06-g0-primary-close.qmd), and §5 below carries the bench-side counterpart.
 
 ## 1. The frozen-protocol essentials (the implementation basis of this harness)
 
