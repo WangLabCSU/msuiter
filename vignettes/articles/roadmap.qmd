@@ -32,7 +32,9 @@ benchmark completeness** (editorial review #3).
   actual coverage of 2 competing tools x the TMB grid. **Kill-criterion
   gate**: the outcome decides whether the paper headline runs Framing A
   (calibrated statistics) or Framing B (ecosystem). Precedes all paper
-  narrative writing.
+  narrative writing. **LANDED 2026-12-06 -- verdict A (Framing A holds)**;
+  the milestone-level record is the checked item below and
+  `paper/devlog-2026-12-06-g0-primary-close.qmd`.
 - **G1 (before M1s)**: find a co-maintainer (needed threefold: bus factor +
   CRAN + reviewers).
 - **G2 (during / before close of M3b)**: statistics co-author (conformal /
