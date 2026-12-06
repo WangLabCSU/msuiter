@@ -354,6 +354,11 @@ def stage_lrt_diagnostic(provider, arms, cachedir: Path, outdir: Path):
     run as twin columns — the latter's size inflation under NB truth is exactly the quantity to measure.
     The H0 set = the provider's designated absent slots (ABS*, no constructive collinearity with the truth),
     and the composition-axis extension slots are kept out (they may be near-duplicates of the truth and would pollute the size reading).
+    A provider with no designated absent slots (e.g. CosmicFileProvider, whose catalog is the
+    user-supplied COSMIC file and carries no constructive ABS* slots) has an empty H0 set: the
+    empirical-size column is then the *undefined* rate 0/0, reported as the literal sentinel
+    ``NA`` with n_tests_per_rate = 0 -- never a bare ``nan`` (which reads as a numerical failure
+    rather than a designated empty denominator). The present-signature power column is unaffected.
     """
     from g0 import lrt
     nb_arms = [a for a in arms if a.name == "nb"]
@@ -373,13 +378,17 @@ def stage_lrt_diagnostic(provider, arms, cachedir: Path, outdir: Path):
             r = list(csv.reader(fh))
         X = np.array([[float(x) for x in row[1:]] for row in r[1:]], dtype=float)
         for tag, size in (("nb(size=8)", 8.0), ("poisson(misspec)", None)):
-            res = lrt.presence_lrt_scan(X, W, absent_idx, size=size)
-            size_rate = np.mean([res_["reject"] for res_ in res])
+            if absent_idx:
+                res = lrt.presence_lrt_scan(X, W, absent_idx, size=size)
+                size_rate = round(float(np.mean([res_["reject"] for res_ in res])), 4)
+            else:
+                # designated empty denominator: 0/0 is undefined, not zero and not a failure
+                size_rate = "NA"
             present_idx = [i for i, k in enumerate(names) if k in truth_names]
             res_p = lrt.presence_lrt_scan(X, W, present_idx, size=size)
             power_rate = np.mean([res_["reject"] for res_ in res_p])
             rows_out.append({"arm": arm.name, "n": n, "lrt_semantics": tag,
-                             "empirical_size_absent": round(float(size_rate), 4),
+                             "empirical_size_absent": size_rate,
                              "power_present": round(float(power_rate), 4),
                              "n_tests_per_rate": int(X.shape[0] * len(absent_idx))})
     path = outdir / "diagnostic_lrt_nb.csv"

@@ -128,6 +128,38 @@ def test_run_grid_end_to_end_smoke_mock():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_lrt_diagnostic_absent_empty_denominator_is_sentinel():
+    """P3: a provider with no designated absent slots (like CosmicFileProvider) reports the
+    empirical-size column as the 'NA' sentinel with n_tests_per_rate = 0 -- never a bare nan."""
+    import csv as _csv
+    import types
+    import run_grid
+    tmp = Path(tempfile.mkdtemp(prefix="g0na_"))
+    (tmp / "cache" / "counts").mkdir(parents=True)
+    (tmp / "results").mkdir(parents=True)
+    # a minimal catalog: 2 present (truth) + 1 non-truth; NO provider.absent attribute
+    names = ["SBS1", "SBS5", "SBS99"]
+    W = np.array([[0.5, 0.5, 0.0], [0.5, 0.5, 0.0], [0.3, 0.4, 0.3]], dtype=float)
+    prov = types.SimpleNamespace(
+        catalog_matrix=lambda: (names, W),
+        truth={"SBS1": 0.5, "SBS5": 0.5},
+    )
+    n = 10
+    with (tmp / "cache" / "counts" / f"nb__N{n}.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = _csv.writer(fh)
+        w.writerow(["sample_id", *names])
+        for i in range(4):
+            w.writerow([f"s{i}", 100 + i, 100, 10])
+    arm = types.SimpleNamespace(name="nb", n_list=[n])
+    rows = run_grid.stage_lrt_diagnostic(prov, [arm], tmp / "cache", tmp / "results")
+    assert rows, "diagnostic rows empty"
+    for row in rows:
+        assert row["empirical_size_absent"] == "NA", row
+        assert row["n_tests_per_rate"] == 0, row
+        assert isinstance(row["power_present"], float)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_undercoverage_scale_drives_verdict_A():
     """Test hook: intervals too narrow (coverage_scale=0.3) → under-coverage → the judgment takes the A branch."""
     import run_grid

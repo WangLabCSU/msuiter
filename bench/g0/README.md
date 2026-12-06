@@ -147,6 +147,16 @@ manuscript's filled slots (ARCH §5 MSU-Fit row, §10/D14).
   the 15% share) power = 1.0; the flat near-duplicate pair (SBS5/40 @ 30/25%) per-signature power
   ≈ 0.085/0.015 (measured on the current seeds) — the 3% spectral difference is drowned in the NB over-dispersion variance, which is an honest annotation of the identifiability limit
   (what the G0 measures on the flat signatures is the interval coverage rate, not the presence power); the power plausibility floor (the easy per-signature ≥0.5, the pooled ≥0.5) has entered tests/test_lrt.py against regressions.
+- **The empty-H0 sentinel (the P3 report-column caliber, 2026-12-06)**: the
+  empirical-size column requires a designated absent-slot set (the synthetic
+  provider's `ABS*`). `CosmicFileProvider` carries no constructive absent
+  slots (its catalog is the user-supplied COSMIC file, never checked in), so
+  the H0 set is empty and the rate is the undefined 0/0 — reported as the
+  literal sentinel `NA` with `n_tests_per_rate = 0`, **not** a bare `nan`
+  (which reads as a numerical failure rather than a designated empty
+  denominator). The present-signature power column is unaffected. Guarded by
+  `tests/test_adapter.py::test_lrt_diagnostic_absent_empty_denominator_is_sentinel`.
+  This resolves the devlog-2026-12-06 §8 "P3 size-calibration nan" residual.
 - **The clock-mixing-arm estimand caliber (a pending annotation)**: what the current implementation outputs as the ground truth
   h_k = f_k·N is the **undiluted** tumour composition (the diagnostic caliber); the diluted "observable ground truth of the tool"
   (how the normal-clock share counts into the absolute-exposure estimand) involves

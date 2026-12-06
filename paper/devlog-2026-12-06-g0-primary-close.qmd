@@ -226,15 +226,25 @@ gate; now **measured**. The named-methods MSU-Fit row (`:278`) drops the
 §10 (`:333`) records the primary outcome. `vignettes/articles/roadmap.qmd`
 G0 row (`:188-191`) flips from the degraded-pilot adjudication to the primary
 run's witnesses. `bench/g0/README.md` §5 carries the bench-side counterpart
-(D9) and §6 the known boundaries (D13) — the LRT nan size-calibration gap
-(`diagnostic_lrt_nb.csv`: `empirical_size_absent = nan`; `CosmicFileProvider`
-has no `self.absent`) remains an open P3 item.
+(D9) and §6 the known boundaries (D13) — the LRT size-calibration column
+(`diagnostic_lrt_nb.csv`: `empirical_size_absent`; `CosmicFileProvider`
+has no `self.absent`, so the H0 set is empty) was a bare `nan` P3 item;
+**resolved same-day**: an empty H0 set now reports the literal sentinel
+`NA` with `n_tests_per_rate = 0` (a designated 0/0 denominator, never a
+bare `nan`), guarded by a regression test.
 
 ## 8. Residuals
 
-- **P3 size-calibration nan** — `CosmicFileProvider.absent` unpopulated;
-  `diagnostic_lrt_nb.csv` records `nan` for `nb(size=8)` and
-  `poisson(misspec)`. Not blocking the headline.
+- **P3 size-calibration column — RESOLVED 2026-12-06 (same day).** The bare
+  `nan` for `nb(size=8)` / `poisson(misspec)` was a designated empty
+  denominator (`np.mean([])` over the empty H0 set: `CosmicFileProvider`
+  has no `self.absent`), not a numerical failure. `stage_lrt_diagnostic`
+  now reports the literal sentinel `NA` with `n_tests_per_rate = 0` and a
+  named reason in the docstring, so the column reads as an undefined rate
+  rather than a failure; the present-signature power column is unaffected.
+  Guarded by `test_lrt_diagnostic_absent_empty_denominator_is_sentinel`.
+  The sealed primary-campaign artifacts are untouched (the fix changes only
+  how a future run would render an empty H0 set; no `ok` cell re-recorded).
 - **T-10 (partial)** — submission-time items: Morrill 2025 re-check,
   `TODO(paper)` citation pins, novelty rescan.
 - **14 cached cells** — complete and consumed; recorded above; no
