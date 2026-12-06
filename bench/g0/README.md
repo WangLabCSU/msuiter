@@ -90,7 +90,9 @@ python3 run_grid.py --profile primary --adapter docker --provider cosmic-file --
 # ④ the degraded tier (the protocol §6/§7-R7: the 3-point grid × 100 reps; the degradation is automatically noted in the judgment table head)
 python3 run_grid.py --profile degraded --adapter docker --provider cosmic-file
 
-# ⑤ the formal G0 (to be executed by the author after the harness passes the audit + the F5 lands)
+# ⑤ the formal G0 (the F5 execution environment's operator-gated primary lane; LANDS + adjudicates
+#    the Framing A/B outcome -- ran under commit b85a545, verdict A on 2026-12-06, the authoritative
+#    outdir is results/docker_primary_pi_20261127-224154/ (gitignored). A re-run is a fresh ignition.)
 python3 run_grid.py --profile primary --adapter docker --provider cosmic-file \
     --tools sigfit,stl --with-lrt-diagnostic
 

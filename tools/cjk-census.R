@@ -315,7 +315,7 @@ if ("--self-test" %in% .args) quit(status = 0L)
     ms <- gregexpr(paste0("<!-- census-exempt ", kind, ": [^>]*-->"), txt,
                    perl = TRUE)[[1]]
     ml <- attr(ms, "match.length")
-    ok <- !is.na(ms) && ms > 0L
+    ok <- !is.na(ms) & ms > 0L
     if (!any(ok)) return(character(0))
     vapply(which(ok), function(r) {
       z <- substring(txt, ms[r], ms[r] + ml[r] - 1L)
