@@ -1,0 +1,83 @@
+---
+title: "T-9 — the performance chapter, integrated: T-2/L6 and T-3 folded into §3.3, and the dossier reconciled"
+---
+
+Date: 2026-12-01. Task: review-06 §9 T-9 (P2, "performance chapter
+rewrite per T-1/T-2/T-3 outcomes"). T-1 landed its decomposition on
+2026-11-28 (Table 3 in §3.3: K × T × W). This pass lands the two
+remaining fold-ins that were still owed — T-2/L6 and T-3 — and reconciles
+the companion dossier so the corpus carries one story, not two.
+
+## What was already in place
+
+`paper/paper-draft.qmd` §3.3 already carried the T-1 spine: Table 1
+(sealed verdicts), Table 2 (the O5 census, 168/168 BREACH), the
+`[GATED: CAMPAIGN-R]` block, and Table 3 (the K/T/W identity,
+`breach_R ÷ K ÷ T ≡ W`, exact by construction). The T-8 session devlog
+recorded T-9 as "landed to its pre-G0 extent" on that basis.
+
+## What this pass adds
+
+1. **T-2/L6 folded into the CAMPAIGN-R block.** A new postscript states
+   the L6 disjoint-j in-fit lane (commit object 92192c8) as the engine
+   program's remaining concurrency lever — and states its scope *off*
+   this row: L6 buys nothing on the 96×1 O5 grid (no j to split) and
+   nothing against the ≤2x parity row, which T-1 shows is owned by
+   protocol work volume. Its honest target is msuiter's own wide-catalog
+   workload (n ≥ hundreds): 2-3x at 4 threads on the step core for
+   n ≥ 1000, ~1.1-1.2x end-to-end, ~1x below n ≈ 256. The lane is
+   bit-identity-gated (`engine/tests/infit_lane_bit_identity.rs`), opt-in,
+   default OFF. Pointer:
+   paper/devlog-2026-11-28-t2-l6-infit-parallelism-design.qmd (§8 is the
+   realized-structure postscript).
+
+2. **T-3 folded into the CAMPAIGN-R block.** A new postscript states the
+   work-volume lane as scoped to the protocol (three contract-classified
+   shelves: inside-fit budgets → user-gated on the declined re-anchoring
+   ruling of 2026-11-27; initialization quality → same class + the seed
+   law; protocol volume → a NEW pre-registered arm, never a silent
+   widening of the frozen 147/168 rows), and names the lane's scientific
+   product — the **work-vs-accuracy frontier** — plus the ≤2x row's
+   definition question as a user-owned ruling. Pointer:
+   paper/devlog-2026-11-28-t3-work-volume-lane-scoping.qmd.
+
+3. **Dossier reconciliation.** `vignettes/articles/performance.qmd` (the
+   normative "single entry point for every speed claim") previously
+   stopped at the M1s acceptance-gate rows + the bootstrap MEASURED-false
+   adjudication + the pinned-host caveat; it did not mention the O5 parity
+   census, the T-1 decomposition, L6, or T-3, so a reader of the dossier
+   alone would see only the pre-T-1 picture. A new section — "The O5
+   parity census and its decomposition (the sealed ledger, not this
+   dossier)" — quotes the census and the K/T/W identity by path (no
+   retyped timing, honoring the dossier's own no-retype law), restates the
+   arithmetic-excluded kernel route, scopes L6 off the parity row, and
+   points to the T-3 lane and the open definition ruling. The
+   `[GATED: CAMPAIGN-R]` guardrail is restated so the dossier and the
+   manuscript agree verbatim on what may and may not be claimed.
+
+## Numeric-preservation note (translation law rule 3)
+
+The dossier section adds digit-run tokens but removes none from the
+existing body; the cjk-census numeric-preservation guard compares against
+the baseline blob and only fails on *loss*. The new tokens (2.602, 1.435,
+10.959, 40.9041, etc.) are duplicates of tokens already present in the
+manuscript corpus, not new claims — every one re-reads a path-pinned
+committed record. No `census-exempt` directive is owed.
+
+## What T-9 still defers to the campaign
+
+Two items remain legitimately gated on G0/the campaign, not on prose:
+(i) the CAMPAIGN-R block itself stays closed (all-BREACH row unchanged);
+(ii) the RTX-R1 real-data arm and the ≤2x row's re-scope are user-gated.
+Neither is a T-9 prose gap. T-9 is therefore closed **to its pre-G0
+extent** — the fullest honest statement the committed bytes support.
+
+## Provenance
+
+| Figure | Source (committed bytes) |
+|--------|--------------------------|
+| census 168/168 BREACH | `bench/results/p6_regen_20261111-095635/census_regen_20261115.txt`; paper-draft.qmd Table 2 |
+| K 2.602x / T 1.435x / W 10.959x | paper/devlog-2026-11-28-t1-o5-gap-decomposition.qmd §3 |
+| kernel ceiling ≤1.31x | review-06 §1a; paper/devlog-2026-11-09-p11-engine-kl-design.qmd |
+| L6 lane 92192c8 | git commit object; paper/devlog-2026-11-28-t2-l6-infit-parallelism-design.qmd |
+| T-3 shelves | paper/devlog-2026-11-28-t3-work-volume-lane-scoping.qmd |

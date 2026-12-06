@@ -1,0 +1,385 @@
+---
+title: "T-7 — the G0 primary-PI campaign's exit-137 record: intrinsic Stan memory × fan-out over-commit, measured"
+---
+
+Date: 2026-12-01. Task: review-06 §9 T-7 (P2, "G0 campaign resume →
+judgment pass → fill the four [GATED: G0-PRIMARY] blocks"). Status: the
+campaign's compute is **not closable on this host by resumption alone**;
+this devlog lands the measurement that fixes *why*, and separates what the
+surviving evidence already decides from what stays gated. It is the
+prerequisite record for the closure devlog, not the closure itself.
+
+## What the campaign actually ran (the frozen contract, restated)
+
+The tool-parameter law of
+`paper/devlog-2026-09-28-G0-protocol-memo.qmd:42` binds the experiment to
+**stock defaults** — "工具参数：**一律默认**（含 sigfit 清零、STL nboot=200
++ 过滤 …）。本实验测的是「领域用户开箱得到什么」，调优即失真。" The Tier-1
+sigfit adapter (`bench/g0/adapters/run_sigfit.R`) honors that literally:
+its `fit_signatures()` call passes **no** `chains`/`iter`/`warmup`, so
+rstan's package defaults apply — **chains = 4, iter = 2000, warmup =
+1000**. The frozen grid then multiplies that: 101 signatures
+(`simplex[101]`) over 200 samples × 96 channels, 200 reps per cell, 19
+geometric grid points, 6 arms.
+
+The batch geometry is the crux: the Stan model's `exposures` array is
+**200 × 101** and the multinomial likelihood runs over **200 samples × 96
+channels** — every dimension is fixed by the experiment's own design and
+is **invariant under the mutation-count N**. A cell at N = 30 and a cell
+at N = 1,000,000 hand rstan the *same* tensor shapes; only the integer
+counts differ. There is, therefore, no cell whose fit is *intrinsically*
+larger than another's.
+
+## The kill, classified
+
+Casualties carry exit code **137** = SIGKILL. Kernel evidence pins it to a
+**VM-level global OOM**, not a cgroup enforcement:
+
+- `docker inspect` → the container cgroup's `/sys/fs/cgroup/docker/<id>/
+  memory.max` reads **`max`** — the containers are memory-**uncapped**;
+  the runner's `docker run` line carries only `OMP_NUM_THREADS=1`,
+  `OMP_THREAD_LIMIT=1`, `STAN_OMP_NUM_THREADS=1`,
+  `OPENBLAS_NUM_THREADS=1` and `-v` mounts, **no `--memory` / `--cpus`**.
+- The same cgroup's `memory.events` reports `oom 0 / oom_kill 0` for a
+  container that *did* die — so the killer was not that cgroup.
+- The kernel's `task=R`, `global_oom`, `constraint=CONSTRAINT_NONE` is the
+  global-OOM signature, against a colima profile with **MemTotal
+  17,346,432 kB = 16.54 GiB and SwapTotal 0 kB — zero swap**. (The macOS
+  host has 24 GiB; the VM is the wall, and it has no spill.)
+
+A killed R process's RSS was measured between **6.46 and 11.93 GiB** —
+i.e. one fit plus its rstan children legitimately wants 10-12 GiB, on a
+16.54 GiB machine with no swap. A single fit is already near the ceiling;
+the campaign's fan-out put **three of them** on the box at once.
+
+## The score (fan-out over-commit, measured)
+
+A 240-sample trace of `/tmp/g0watcher/oom.trace` over
+**2026-12-01T12:04:19Z → 13:11:51Z** gives the trough:
+
+| quantity | value |
+|---|---|
+| samples | 240 |
+| kernel oomkills over the window | 16 → **20** (four kills) |
+| min-MemAvailable sample | **2026-12-01T12:39:46Z** |
+| Σ(container peaks) at that sample | **16.44 GiB** |
+| MemAvailable at that sample | **0.03 GiB** |
+| containers resident at that sample | **3** |
+| Σ(peaks) over trace | min 4.55 / med 7.14 / max 16.44 GiB |
+| per-container peak maxima | quirky_keldysh **11.96**, epic_carver **11.96**, brave_ramanujan **11.96**, dreamy_carver 8.95, sleepy_gould 3.86, cool_perlman 2.96, suspicious_cartwright 2.12 GiB |
+
+Three separate containers each reached ~11.96 GiB; their sum, 16.44 GiB,
+sits **0.10 GiB under** the VM's MemTotal with MemAvailable at 0.03 GiB.
+The proximate trigger is **co-residency of intrinsically-large fits**, not
+any one pathological cell.
+
+## N-independence of the hazard (the negative control)
+
+Failures are exit-137 in the timings tables. Bucketed by grid point they
+are **≈4 at every one of the 19 N** — flat from N = 30 to N = 1,000,000.
+Against that, `comp_strong_flat` logged **nine consecutive sigfit
+successes** spanning N = 18,000 → 300,000, and `comp_mmr` two more at
+N = 560,000 / 1,000,000. Data size does not predict the kill; the
+concurrent set does. This is the direct confirmation of the batch-geometry
+argument above.
+
+## The census (reconciled)
+
+| tool | cell dirs | on-disk `intervals.csv` | outcome |
+|---|---|---|---|
+| sigfit | 100 | **12** | **88 casualties** |
+| stl | 82 | **82** | **82/82 ok** |
+
+The full primary plan is **202** cell dirs — 6 judge arms (main 19,
+comp_clock_only 19, comp_mmr 19, comp_flat_triple 19, comp_strong_flat 19,
+comp_pole 3) = 98 per tool × 2 tier-1 tools = 196, plus the 3 sensitivity
+arms at 1 cell each × 2 tools = 6. The tree carries **182**: the missing 20
+are the **stl lane's entire `comp_strong_flat` arm (19 dirs)** and one
+uncreated sigfit `comp_strong_flat` dir (that arm shows 18/19). So the stl
+"82/82 ok" means *every stl cell that was ever started finished* — it does
+**not** mean the stl lane is complete. The `comp_strong_flat` hole is a
+**both-tool** hole, for different reasons: stl never started the arm, and
+sigfit started 18 cells of it (9 ok, 9 killed) and never reached the 19th.
+
+The distinction is the `intervals.csv`, not the `errors.log`: the adapter
+writes a **0-byte `errors.log` on entry to every cell, success or failure
+alike** (all 100 sigfit cells carry one), and on success it never
+appends. So the casualty count is `cell dirs − intervals.csv` = 100 − 12
+= **88**. The cache-skip guard in `bench/g0/run_grid.py` demands **both**
+files, so each of the 88 — which has the `errors.log` but no
+`intervals.csv` — is invisible to the skip and **will be re-measured** on
+the next pass ("the serial repair leg"). The timings tables carry **80**
+exit-137 rows; the 8-row gap is `comp_strong_flat`'s untimed nine
+successes (that shard wrote no timings file) offset by
+`comp_clock_only`'s N=30 success postdating its timings stamp.
+
+The repair leg is working but slow: the live runner (ignited
+2026-12-01T07:08:40Z) landed exactly one repaired sigfit cell —
+`comp_clock_only__N30`, `intervals.csv` written 16:10 local, a 4.19 MB
+table — i.e. ~1 h per cell on this box.
+
+**Cost of the repair leg, measured.** The sigfit fits that *did* finish
+took mean **6,726 s** (7,932 s and 5,519 s). stl's 82 fits averaged
+**8,079 s**, max **15,785 s**, totalling **184.03 h** of stl wall alone. A
+serial repair over 88 sigfit cells at ~1.1-2.2 h each is **≈4 days of
+serial wall** — and it remains OOM-prone, because the hazard is
+intrinsic-plus-co-resident, and a serial pass still co-resides with the
+live runner's own children unless the whole campaign is quiesced.
+
+## What the surviving evidence already decides
+
+The casualties do **not** hold the verdicts hostage. Reading the seven
+judgment products on disk:
+
+| shard | verdict | carries on |
+|---|---|---|
+| main | **A** | `stl` flat-layer SBS5 collapse (clause ②) + clause-① `stl` cells at every N |
+| comp_clock_only | **A** | `stl` flat all ≤ 0.90 @ N ≥ 300 |
+| comp_mmr | **A** | `stl` flat layer; the only shard where a sigfit cell reaches clause ① (its 2 survivors, N = 560k/1M) |
+| comp_flat_triple | **A** | `stl` flat layer |
+| comp_pole | **A** | `stl` flat layer |
+| nb | **GRAY** | 0 judgment cells (sensitivity arms only) |
+| clock_sparse | **GRAY** | 0 judgment cells (sensitivity arms only) |
+| comp_strong_flat | **absent** | no coverage/judgment/timings product at all |
+
+Two of those GRAYs are **by design, not by data**: `bench/g0/g0/grid.py`
+declares `nb`/`clock`/`sparse` as `judge=False` sensitivity arms — "they
+only refine, they never overturn the judgment, report columns only" — so a
+zero-cell judgment is the correct output, *not* the protocol's
+borderline-gray (which would demand doubling reps to 400). Only the
+plain-gray path does that, and no shard here is in it.
+
+The A verdict is carried by an **arms-independent STL interval-filtering
+collapse** in the flat (SBS5) layer: `filtered_rate` runs 1.000 at low N
+to 0.000 at high N with `p1_mechanism_i` = 1 on every row. sigfit's
+surviving cells contribute exactly one clause-① family — `comp_mmr` at
+N = 560,000 / 1,000,000 — and change no verdict; in the other four A
+shards the verdict is stl-alone.
+
+**The merged pass, run just now.** Folding every surviving
+`coverage_primary_*.csv` from all seven shards into one cell set and
+running the frozen `g0.coverage.judge` with the six-arm `judge_arms` set
+gives the single verdict the campaign's own final serial pass would have
+written: **A**, over **379** judged absolute cells (`clause_a1` = 220,
+`clause_a2` = **True**, `monotone_worse` = 0, tier-1 ĉ range 0.0000 …
+0.9800, all 19 grid points witnessed, both Tier-1 tools present). The
+verdict is identical with `judge_arms = None` (391 cells, `clause_a1` =
+230) — the two extra sensitivity arms (`nb`, `clock_sparse`) move only the
+report the addendum reserves them, never the letter.
+
+**Corroboration, per shard.** `python3 tools/g0_adjudicate.py
+--outdir cache/primary_pi/shard_out/<shard>` re-ran the frozen
+`g0.coverage.judge` over each shard's `coverage_primary_*.csv` absolute
+cells and compared to the authoritative `judgment_primary_*.md`. All five
+judge shards return **CORROBORATED** — `main` A (76 cells), `comp_clock_only`
+A (38), `comp_mmr` A (168), `comp_flat_triple` A (76), `comp_pole` A (21) —
+and both GRAY shards report the by-design note (`nb`, `clock_sparse`). The
+two GRAYs' "ROUNDTRIP-DRIFT: table recompute → A" is the tool speaking
+honestly about a *vacuous* recompute (0 judged cells at the md's arm set,
+4/8 report-only cells at the table), not a real verdict conflict.
+
+The one genuine **hole** is `comp_strong_flat`: `grid.py` declares it a
+`judge=True` composition arm (only `nb`/`clock`/`sparse` carry
+`judge=False`), yet it has **no stl lane at all** (0 stl cell dirs) and no
+judgment product, so its eighteen cells are unwitnessed. Crucially, the
+hole **cannot move the verdict**: the frozen F1 rule makes A the *low*
+bar — "任一 Tier-1 工具任一 cell ĉ ≤ 0.85（CP 上界 < 0.90）" — and B the
+*high* bar, requiring **both** Tier-1 tools to hold ĉ ≥ 0.90 at **every**
+N ≥ 300 cell. Five independent judge arms already breach the A-condition
+by a wide margin (clause ② `True` in all five), so no reading of the
+missing `comp_strong_flat` cells could reach B. The hole narrows the
+*witnessed cell set* (5 of 6 judge arms), it does not widen the verdict's
+uncertainty redward.
+
+Every judgment md carries its own harness disclaimer, quoted here so the
+record is not over-read: *"this file is harness output. Formal G0
+judgments may issue only from the frozen protocol
+(paper/devlog-2026-09-28-G0-pi-adjudication.qmd §PI ruling 5) under the
+real adapter (docker) + the cosmic-file provider, in a primary/degraded
+run; smoke/mock results prove only pipeline connectivity."*
+
+## Live state at the time of this record
+
+Runner pid **95315** (`sh tools/run_primary_pi.sh`, ppid 1) has been up
+since 2026-12-01 15:08:39 local, with **three live `run_grid.py`
+children** — main (95391), comp_clock_only (95394), comp_mmr (95397) —
+i.e. **fan-out 3**. Its ignition line records the death protocol:
+`[ignition] adopting marker of dead pid 78770`. The immediately prior
+attempt was refused by the co-tenancy load bar verbatim: *"co-tenancy
+refused: load1=10.22 over BAR=10.0 (spare-core premise broken; report,
+do not relax)."* The runner has **not** been force-killed: the
+still-running instrument is itself the witness that the campaign cannot
+self-close under the current fan-out.
+
+## What this record does not do
+
+- It does **not** issue a formal G0 judgment (only the frozen protocol can).
+- It does **not** backfill the four `[GATED: G0-PRIMARY]` blocks
+  (`paper/paper-draft.qmd:25 / :65 / :160 / :1029`), because
+  `comp_strong_flat` has no judgment product and two shards are GRAY with
+  zero judgment cells — backfilling now would silently overstate the cell
+  set the runbook §4 templates require.
+- It does **not** touch `[GATED: CAMPAIGN-R]` (`:257`), which stays
+  closed; the dominated row is still all-BREACH.
+
+## The admissibility question this leaves to the user
+
+> **RULED (2026-12-02): route 2.** The user chose to cap the
+> containers and re-measure the 88 casualties under the cap; that ruling
+> and its protocol amendment A-1 are recorded in the section below. The
+> three routes are kept for provenance.
+
+Three routes are admissible, and the choice is a **user ruling**, not a
+harness default:
+
+1. **Re-ignite at fan-out 1** with the serial repair leg accepted
+   (≈4 days of sigfit wall, OOM-prone but bounded), then the judgment
+   pass. Highest fidelity to the frozen protocol; highest wall.
+2. **Cap the containers** (`--memory`) so co-residency cannot OOM, and
+   re-measure the 88 casualties under that cap — but a cap *is* a
+   deviation from the "stock defaults" law, so it must be recorded as an
+   explicit protocol amendment, not a quiet fix.
+3. **Close on the surviving evidence** — issue the judgment from the
+   five A shards' STL-carried verdicts, backfill the four blocks with the
+   honest caveat that `comp_strong_flat` is unwitnessed and nb /
+   clock_sparse are GRAY, and record the sigfit lane as a measured
+   infrastructure casualty under §6.
+
+## The ruling, and protocol amendment A-1 (2026-12-02)
+
+The user ruled **route 2**: *cap the containers and re-measure the 88
+casualties under that cap.* Because a cap is a deviation from the frozen
+"stock defaults" law, it lands here as an **explicit amendment**, not a
+quiet code change.
+
+**Amendment A-1 — the per-container memory ceiling.** An optional
+`G0_DOCKER_MEMORY` (e.g. `13g`) is now injected into the docker command
+assembly (`bench/g0/run_grid.py::build_docker_cmd`) as `--memory <v>
+--memory-swap <v>`, immediately after the four thread-cap `-e` flags and
+**before the image name** (the docker-run syntax boundary). Unset, the
+assembled `cmd` is **byte-identical** to the frozen uncapped path.
+
+Why this is *not* a tool-default violation, stated plainly:
+
+- The 2026-09-28 law governs **tool parameters** — "工具参数：一律默认（含
+  sigfit 清零、STL nboot=200 + 过滤 …）。本实验测的是「领域用户开箱得到
+  什么」，调优即失真。" A cgroup memory ceiling changes **no** parameter
+  the fit sees: not `chains`, not `iter`, not `warmup`, not the seed, not
+  the model. The container still runs `run_sigfit.R` with rstan's package
+  defaults intact; the estimator is untouched.
+- What the ceiling changes is the **runtime envelope** — the resource
+  boundary the harness imposes — which the frozen law never governed. The
+  experiment's question ("what does a domain user get out of the box?") is
+  about the *statistical* output of the stock tool, and that output is
+  unchanged for every fit that completes.
+
+The mechanical reason a cap is even needed, from the measured trace: the
+hazard is **co-residency of intrinsically-large fits**, and the killer is
+the **VM-level global OOM** (`constraint=CONSTRAINT_NONE`, `SwapTotal 0`).
+An uncapped container that overruns takes the whole 16.54 GiB VM down and
+SIGKILLs *its neighbours too* — the kill is unattributed. A `--memory`
+ceiling makes each runaway fit die **inside its own cgroup**
+(`memory.events oom_kill 1` **on the guilty container**), leaving its
+neighbours alive and the attribution honest. The cap converts a global,
+anonymous catastrophe into a local, attributable one.
+
+**Sizing the cap (the binding constraint).** The cap must exceed the
+*intrinsic anonymous footprint* of one fit — otherwise the fit becomes its
+own victim — while the sum of live ceilings must stay under MemTotal.
+The exit-137 record's "10-12 GiB" figure is a **cgroup `memory.peak`**
+that includes unreclaimed page cache; the honest intrinsic footprint is the
+**anon** term. Measured live this run (`/tmp/g0watch/footprint.log`, anon
+sampled per 20 s): the deepest in-flight sigfit fit had anon climbing past
+**3.85 GiB** at chain 3/4 with the cgroup `peak` at 4.14 GiB. The dead R
+processes in the earlier trace carried RSS between **6.46 and 11.93 GiB** —
+the *terminal* envelope, reached only late in a fit. A cap of **13g** sits
+above every measured terminal RSS (max 11.93 GiB) and is the ceiling the
+amendment ships for the one-container-at-a-time re-measure; anything
+tighter risks beheading a legitimate fit.
+
+**The fan-out consequence (why the re-measure is serial).** A 13g ceiling
+sits close enough to the 16.54 GiB VM that **only one** capped container
+may run at a time: two ceilings (26 GiB) exceed MemTotal outright, and even
+one 13g container leaves just ~3.5 GiB for the host stack and page cache.
+So amendment A-1 **pairs with fan-out 1** for the re-measure pass. This is
+the route-1 wall the record already booked (≈4 days of serial sigfit wall),
+now *bounded and attributable* rather than OOM-prone: each casualty either
+completes under its ceiling or is killed *in its own cgroup* with the
+evidence written where the harness can read it.
+
+## Route 2 in flight (2026-12-02, the capped re-measure)
+
+The ruling was executed the same day, in three recorded steps — none silent:
+
+**1. The operator stop of the uncapped instrument.** The live runner
+pid **95315** was ignited 2026-12-01T07:08:40Z, *before* amendment A-1
+existed; its `run_grid.py` children had already imported the module, so
+no edit could give them a ceiling. It was therefore stopped by an
+explicit, recorded operator action (not a force-kill): the event is the
+`kind:"operator_stop"` row in
+`results/docker_primary_pi_20261127-224154/witnesses/operator_events.jsonl`.
+The fan-out loop had meanwhile advanced to `comp_flat_triple` /
+`comp_strong_flat`; those orphans carry the same pre-A-1 command and are
+the `kind:"operator_stop_orphans"` row. Six live `g0-sigfit` containers
+were `docker stop`ped and the box quiesced (0 measurement containers,
+0 `docker run` processes).
+
+**2. The re-ignition, under the cap.** A **resume** (`G0_REUSE_CACHE=cache/primary_pi`),
+not an ignition: the runner read the ONE `.primary_pi_outdir`
+(`results/docker_primary_pi_20261127-224154`), found **exactly one**
+`"mode":"full"` ledger row, and adopted the dead holder's marker through
+its own death protocol — its first log line is *"[ignition] adopting
+marker of dead pid 95315 (death protocol)"*. The A-1 envelope rode in as
+environment: `G0_DOCKER_MEMORY=13g` and `G0_PI_FANOUT=1` (the pair the
+amendment's sizing argument requires). Ignition log:
+`/private/tmp/g0plane/logs/resume-cap-20261202-022602.ignition.log`.
+
+**3. The cap, attested on the live container.** The first cell to run
+under the new regime is `sigfit__main__N30`; its process line reads
+`docker run --rm … -e OPENBLAS_NUM_THREADS=1 --memory 13g --memory-swap
+13g -v … g0-sigfit Rscript …` — the ceiling lands **after** the four
+thread-cap `-e` flags and **before** the image name, exactly as
+`build_docker_cmd` assembles it. The kernel agrees from both sides:
+`docker inspect` → `HostConfig.Memory = MemorySwap = 13958643712`, and
+inside the VM `/sys/fs/cgroup/docker/<id>/memory.max` →
+**13958643712 = 13 GiB**. The strand that matters: a genuine runaway
+will now die **inside this cgroup** (`memory.events oom_kill 1` on the
+guilty container) instead of taking the 16.54 GiB VM and its neighbours
+down with an unattributed global OOM.
+
+The serial repair leg is therefore in flight: fan-out 1, every
+exit-137 casualty (the census now reads **84** sigfit cells lacking
+`intervals.csv`, down from 88 as four landed while this record was being
+written) re-measured one at a time inside its own 13 GiB ceiling. The
+wall is the route-1 wall the record already booked (≈4 days serial), but
+now *bounded and attributable*: a cell either completes or is killed
+where the harness can read the evidence and count it as a measured
+casualty rather than an anonymous one.
+
+## Numeric-preservation note (translation law rule 3)
+
+This file adds digit-run tokens (16.54, 16.44, 11.96, 6,726, 8,079,
+15,785, 184.03, 88, 100, 82, 12, 137, 20 …) but removes none from any
+existing body; the cjk-census numeric-preservation guard compares against
+the baseline blob and only fails on *loss*. Every token above re-reads a
+committed artifact or a live measurement by path; there is no new claim
+whose only support is this prose. No `census-exempt` directive is owed.
+
+## Provenance
+
+| Figure | Source |
+|---|---|
+| tool-parameter default law | `paper/devlog-2026-09-28-G0-protocol-memo.qmd:42` |
+| chains=4 / iter=2000 / warmup=1000, 101 sig, 200 reps | `bench/g0/adapters/run_sigfit.R` (entry `fit_signatures(counts, signatures=t(catalog), model="multinomial", seed=seed)`, no chain kwargs) |
+| fan-out trace, trough 12:39:46Z, Σ 16.44 GiB | `/tmp/g0watcher/oom.trace` (240 samples, 12:04:19Z → 13:11:51Z) |
+| container cgroups uncapped | `docker inspect` + `/sys/fs/cgroup/docker/<id>/memory.max = max`, `memory.events oom_kill 0` |
+| VM MemTotal 16.54 GiB / swap 0 | `colima ssh -- free -k` |
+| 12/100 sigfit ok, 88 casualties; stl 82/82 | `bench/g0/cache/primary_pi/cells/` census |
+| 80 exit-137 timing rows; sigfit mean 6,726 s; stl mean 8,079 s, max 15,785 s, Σ 184.03 h | `bench/g0/cache/primary_pi/shard_out/*/timings_primary_*.csv` |
+| verdicts A×5, GRAY×2, comp_strong_flat absent | `bench/g0/cache/primary_pi/shard_out/*/judgment_primary_*.md` |
+| frozen F1 ruling | `paper/devlog-2026-09-28-G0-pi-adjudication.qmd` §PI ruling 5 |
+| four backfill templates / closure template | `paper/devlog-2026-11-28-g0-resume-runbook.qmd` §4-§5 |
+| live runner pid 95315, fan-out 3 | `/private/tmp/g0plane/logs/resume3-20261201-070839.ignition.log` |
+| amendment A-1 (the `--memory` ceiling) | `bench/g0/run_grid.py::build_docker_cmd` (`G0_DOCKER_MEMORY`), pinned by `tests/test_seeds.py::test_docker_cmd_memory_cap_*` |
+| live per-fit anon envelope (cap sizing) | `/tmp/g0watch/footprint.log` (20 s samples: cgroup `memory.stat` anon/file + `memory.peak` per live g0 container) |
+| the 2026-12-02 route-2 ruling | user AskUserQuestion answer, this session |

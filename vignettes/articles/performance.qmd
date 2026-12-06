@@ -110,6 +110,46 @@ one order of magnitude short. The row above is kept because ARCHITECTURE
 is the target registry, not an achievements registry; this document is now
 the place that records what the target actually measured.
 
+## The O5 parity census and its decomposition (the sealed ledger, not this dossier)
+
+The M1s rows above are the *acceptance-gate* caliber. The **peer-parity**
+story is separate and lives in the sealed campaign ledger, quoted here by
+path so this dossier carries no independently retyped timing:
+
+- The Phase-7 O5 census (`bench/m7/tools/parity_recompute.py`) re-reads
+  every R-family face of the sealed floor table against the compiled
+  sigprofiler yardstick: **faces=8 classes=21 lines=168 breaches=168
+  bar<=2.0x** — all 168 R-face × class cells breach the hard <=2x bar
+  (per-face cpu-basis ranges 9.4409–77.6890). Committed bytes:
+  `bench/results/p6_regen_20261111-095635/census_regen_20261115.txt`;
+  manuscript Table 2 in `paper/paper-draft.qmd` §3.3.
+- The breach is **decomposed** into an exact log-additive identity
+  (paper/devlog-2026-11-28-t1-o5-gap-decomposition.qmd; paper-draft.qmd
+  Table 3): **K** — R interpreter → certified kernel = **2.602x bought**;
+  **T** — spawn-per-fit → batch-bridge transport = **1.435x bought**;
+  **W** — protocol work volume = **10.959x REMAINING**. The identity is
+  `breach_R ÷ K ÷ T ≡ W` (40.9041 / 2.6016 / 1.4347 = 10.9589 at full
+  precision), exact by construction over the same committed cells.
+- The consequence, stated plainly: with K and T banked and the
+  kernel-time lever measured at ≤ 1.31x (the faer probe), the <=2x row is
+  **unreachable by engine optimization** — W is protocol-inherited work
+  (4000 documented-default NMF fits per rep vs one NNLS assignment solve).
+- The engine program's own remaining lever, the **L6 disjoint-j in-fit
+  lane** (commit object 92192c8), is scoped *off* the parity row: it
+  buys nothing on the 96×1 O5 grid. Its honest target is msuiter's
+  wide-catalog workload (n ≥ hundreds; 2-3x at 4 threads on the step core
+  for n ≥ 1000, ~1.1-1.2x end-to-end), bit-identity-gated
+  (`engine/tests/infit_lane_bit_identity.rs`). Design:
+  paper/devlog-2026-11-28-t2-l6-infit-parallelism-design.qmd.
+- The work-volume lane (n_bootstrap / n_nmf_run / range, early stopping,
+  initialization) and its three contract-scoped shelves — and the
+  ≤2x row's *definition* question (a user-owned ruling) — are scoped in
+  paper/devlog-2026-11-28-t3-work-volume-lane-scoping.qmd.
+
+Until that ruling lands, no parity or Rust-headline sentence may enter the
+manuscript (the `[GATED: CAMPAIGN-R]` guardrail, `paper/paper-draft.qmd`
+§3.3); the committed bytes say BREACH verbatim.
+
 ## Pinned-host caveat
 
 Every number above is a single-session measurement on one pinned,

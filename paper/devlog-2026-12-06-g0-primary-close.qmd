@@ -1,0 +1,241 @@
+---
+title: "G0 primary run — closure record"
+date: 2026-12-06
+---
+
+# G0 primary run — closure record
+
+This devlog closes the operator-gated G0 primary campaign (review-06 §9
+**T-7**): the resume completed, the judgment pass ran under the frozen F1
+rule, and the four `[GATED: G0-PRIMARY]` backfill sites now carry measured
+values. It is the closing record for the review-06 lineage and the
+adjudication entry for `vignettes/articles/architecture.qmd` §10 / D14.
+
+The authority path is `bench/g0/results/docker_primary_pi_20261127-224154/`
+(gitignored, regenerated artifact); the committed witnesses are
+`witnesses/host_census.jsonl`, `witnesses/operator_events.jsonl`, and
+`campaign_launches.jsonl`. No raw outdir file is committed — the D3 red line
+holds (COSMIC-derived inputs live in `bench/g0/cache/`, never checked in).
+
+## 1. Ignition / resume ledger
+
+Single-ignition ledger law: exactly one `"mode":"full"` row, a resume appends
+none. `campaign_launches.jsonl` (60 B) holds precisely:
+
+```
+{"kind":"launch","mode":"full","ts":"2026-11-27T22:41:54Z"}
+```
+
+One full ignition row (2026-11-27T22:41:54Z) and **no resume rows** — every
+subsequent re-entry was a `G0_REUSE_CACHE` resume, which by law appends no
+ledger row and preserves the witnessed shard tables. The resume leg was
+governed by amendment A-1 (2026-12-02): `G0_DOCKER_MEMORY=13g` +
+`--memory-swap 13g` pinned equal, paired with `G0_PI_FANOUT=1`, injected in
+`bench/g0/run_grid.py::build_docker_cmd`; unset reproduces the byte-identical
+uncapped path.
+
+## 2. Shard table
+
+Master census `timings_sharded_master.csv` (header
+`cell,tool,arm,n,seconds,status,cpu_seconds,host,hw_profile`): **202 rows =
+188 `ok` + 14 `cached`**; `ok` wall sum **1,032,904.4 s = 286.92 h**, min
+1264.74 s / max 15785.04 s; host `shixiangwangdeiMac.local`.
+
+Per-arm geometry (`ok`/`cached`):
+
+| arm | ok | cached | role |
+|---|---|---|---|
+| main | 37 | 1 | judged |
+| comp_mmr | 38 | 0 | judged |
+| comp_flat_triple | 38 | 0 | judged |
+| comp_strong_flat | 29 | 9 | judged |
+| comp_clock_only | 34 | 4 | judged |
+| comp_pole | 6 | 0 | judged |
+| clock_sparse | 2 | 0 | sensitivity (judge=False) |
+| nb | 2 | 0 | sensitivity (judge=False) |
+| sparse | 2 | 0 | sensitivity (judge=False) |
+
+The witnessed per-shard tables (`bench/g0/cache/primary_pi/shard_out/<shard>/`)
+show the resume history honestly: each shard's earliest table carries the
+2026-11-30/12-01 `fail137` (exit-137 OOM) rows alongside its `ok` rows, the
+middle tables show `ok`+`cached` mixes, and the **latest table for every
+shard (2026-12-06 15:10) is entirely `cached`** — the final resume pass found
+every cell already complete and re-ran none.
+
+### The 14 `cached` cells (honest record)
+
+`stage_adapter`'s cache-skip guard records status `cached` with seconds 0.0
+whenever `out/intervals.csv` and `out/errors.log` already exist and
+`--force-rerun` is absent. The 14 cells:
+
+```
+sigfit__comp_clock_only__N30      sigfit__comp_strong_flat__N100000
+sigfit__comp_clock_only__N5600    sigfit__comp_strong_flat__N180000
+sigfit__comp_clock_only__N18000   sigfit__comp_strong_flat__N300000
+sigfit__comp_clock_only__N300000  sigfit__main__N10000
+sigfit__comp_strong_flat__N60     sigfit__comp_strong_flat__N100
+sigfit__comp_strong_flat__N180    sigfit__comp_strong_flat__N18000
+sigfit__comp_strong_flat__N30000  sigfit__comp_strong_flat__N56000
+```
+
+Five of these (the four `comp_clock_only` cells and `main__N10000`) carry a
+prior exit-137 OOM record in their shard's early table. All 14 are **complete
+on disk and consumed** by the coverage and judgment passes; none was
+re-recorded `ok` on a resume. The `286.92 h` figure is the wall sum of the
+188 `ok` rows only.
+
+## 3. Hardware pin verdict
+
+`witnesses/host_census.jsonl` (5 rows, `hw_profile` =
+`Apple M3 / 8 vCPU / 24 GB (colima 6 vCPU class)`, bar = 10.0 throughout):
+
+| ts | load1 | fanout |
+|---|---|---|
+| 2026-11-27T22:41:54Z | 3.89 | 4 |
+| 2026-12-01T07:04:34Z | 5.23 | 4 |
+| 2026-12-01T07:08:40Z | 8.44 | 3 |
+| 2026-12-02T02:26:02Z | 5.13 | 1 |
+| 2026-12-06T07:10:11Z | 3.68 | 1 |
+
+The co-tenancy BAR (10.0) was never crossed and never exported
+(`G0_PI_LOAD_BAR` is not an operator knob). Fan-out was lowered via
+`G0_PI_FANOUT` from 4 → 3 → 1 under amendment A-1 and **never raised** — the
+`FANOUT_CAP=4` law holds (operator may lower, never raise).
+
+`witnesses/operator_events.jsonl` (2 rows) records the A-1 transition:
+
+- `operator_stop` (2026-12-02T02:23:24Z, runner_pid 95315): "apply amendment
+  A-1 (G0_DOCKER_MEMORY=13g + fan-out 1) to the repair leg; live children
+  predate the A-1 edit and cannot be capped in place", authority "user
+  route-2 ruling 2026-12-02".
+- `operator_stop_orphans` (2026-12-02T02:25:07Z): "fan-out loop advanced to
+  comp_flat_triple/comp_strong_flat as the older children were TERMed; these
+  carry the pre-A-1 uncapped cmd and must not run the repair leg".
+
+Gate-check closure: the authoritative path is fail-closed on
+`G0_SIGNATURES_PATH`, `G0_CATALOG_PATH`, `G0_HW_PROFILE`; the preflight read
+`PREFLIGHT-PASS gates=env,digests,pin,identity,ledger,marker,images,tenancy
+fanout=4 outpath=…`; the run terminated at
+`PRIMARY-AUTHORITATIVE-RUN-COMPLETE outdir=… cachedir=…`.
+
+## 4. Judgment pass
+
+Frozen inputs: `commit b85a54586d9bcdc8e8a45ccd040e5c90c3a31338`,
+`Repetitions 200`; judgment issues only from the frozen protocol
+(`paper/devlog-2026-09-28-G0-pi-adjudication.qmd` §PI ruling 5) under the
+real adapter (docker) + cosmic-file provider.
+
+**Judgment set:** 802 cells, `estimand=absolute`, arms
+∈ {comp_clock_only, comp_flat_triple, comp_mmr, comp_pole, comp_strong_flat,
+main}; sensitivity arms clock/nb/sparse held out (frozen supplemental clause
+b, report-column only, `judge=False`). Secondary estimand `raw` = 413 cells,
+**not judged**.
+
+Grid: **19 N-points** — 30, 60, 100, 180, 300, 560, 1000, 1800, 3000, 5600,
+10000, 18000, 30000, 56000, 100000, 180000, 300000, 560000, 1000000 — ×
+tools {sigfit, stl}, all `n_reps=200`.
+
+### F1 rule outcome — verdict A
+
+- **Clause① (Tier-1 ĉ ≤ 0.85 with CP-95 upper < 0.90): 528 cells.** Per
+  tool × arm:
+
+  | tool | comp_clock_only | comp_flat_triple | comp_mmr | comp_pole | comp_strong_flat | main |
+  |---|---|---|---|---|---|---|
+  | sigfit | 27 | 54 | 103 | 9 | 38 | 49 |
+  | stl | 20 | 26 | 121 | 12 | 38 | 31 |
+
+- **Clause② (flat layer, N ≥ 300, all ĉ ≤ 0.90): True.** The flat layer at
+  N ≥ 300 holds 156 cells, max ĉ = 0.165.
+- Either clause suffices for Framing A; both hold.
+
+**Kill conditions met: False.**
+
+### ĉ ranges
+
+- N ≥ 300 judged: n = 642, ĉ ∈ [0.0000, 1.0000]; excluding the known-zero
+  column, n = 456, ĉ ∈ [0.0050, 1.0000].
+- N ≤ 180 judged: n = 160, ĉ ∈ [0.0000, 1.0000].
+- Per layer at N ≥ 300: easy n=246 [0–0.985]; flat n=156 [0–0.165]; mmr
+  n=180 [0–1.0]; pole n=30 [0–0.98]; strong n=30 [0–0.335].
+- The two judged flat-family arms at N ≥ 300: `comp_flat_triple` n=120 max
+  0.98; `comp_strong_flat` n=60 max 0.335.
+
+### Monotone-worsening list
+
+29 material steps (ĉ drop > 0.05 across a series), spanning 13 distinct
+(tool, arm, signature) series. Worst exemplars:
+
+- `stl main SBS1`: 3000 (0.960) → 5600 (0.890)
+- `sigfit comp_mmr SBS6`: 1000 (0.975) → 1800 (0.715)
+- `stl comp_flat_triple SBS1`: 100000 (0.955) → 180000 (0.865)
+
+No series shows uniform monotone worsening across all N; the drops are
+localized. This is why kill condition 3 (monotone worsening) is **not** met.
+
+### The SBS5 column
+
+`sigfit main SBS5` is ĉ = 0.000 at **every** N, `cp=[0.000, 0.018]`, `k=0` —
+a structurally-zero column (no recovered count at all). `stl main SBS5`
+climbs: N=3000 ĉ=0.020 k=4 → 30000 ĉ=0.115 k=23 → 1000000 ĉ=0.015 k=3. The
+two tools disagree structurally on SBS5 recovery, and the disagreement is
+inside the layer structure, not a monotone miscalibration.
+
+## 5. Verdict
+
+**Verdict A** — Framing A holds: the competing tools' nominal-95% exposure
+intervals are under-covering at the judged tier, with CP exact intervals
+excluding 0.90, and the flat layer converging to ≤ 0.165. The primary run
+**upgrades** the degraded-authority pilot's verdict=A
+(`bench/results/docker_degraded_pi_20261007-212438/judgment_degraded_20261008-013750.md:10`)
+to authoritative, operator-gated, full-grid standing. Tool parameter law and
+the Stan 200×101 invariance under N are recorded in
+`paper/devlog-2026-12-01-g0-primary-oom-record.qmd`.
+
+## 6. The four backfill diffs
+
+All four `[GATED: G0-PRIMARY]` sites in `paper/paper-draft.qmd` now carry
+measured values (see the same commit):
+
+1. **Title slot** (`:25`). A-vs-B resolves to the Framing A headline
+   "Calibrated inference of mutational signature exposures: the
+   coverage-measured claim", with the primary run's cell set and witness
+   paths (`coverage_primary_20261206-151157.csv`,
+   `judgment_primary_20261206-151157.md`, the single full ledger row).
+2. **Abstract** (`:65`). Headline sentence filled from the measured 19-point
+   TMB grid × {sigfit, stl}: verdict **A**, frozen F1 rule, CP exact
+   intervals, ĉ ranges above.
+3. **Figure 1 data panel** (`:160`). Built from
+   `coverage_primary_20261206-151157.csv` only (per-tool × per-N ×
+   per-signature ĉ with CP bounds; axes nominal-vs-actual); the panel script
+   reads the committed table — **no retyped numbers**. Mechanism face stays.
+4. **Fig-roster status cell** (`:1029`). `data FILLED §3.1 (verdict A,
+   primary run docker_primary_pi_20261127-224154)`. The CS-1..CS-21 roster
+   is unchanged (21/21); `tools/manuscript-fig5-roster.R` re-verified in the
+   same commit.
+
+Gate register row `:1137` and the gate blockquotes are removed/retired as
+the gate resolves.
+
+## 7. Adjudication entry for ARCH §10 / D14
+
+`vignettes/articles/architecture.qmd`: D14 (`:28`) stands — headline =
+Framing A + B support, the leading coverage experiment is the kill-criterion
+gate; now **measured**. The named-methods MSU-Fit row (`:278`) drops the
+"GATED: the G0 primary run has not landed" phrasing and carries the verdict.
+§10 (`:333`) records the primary outcome. `vignettes/articles/roadmap.qmd`
+G0 row (`:188-191`) flips from the degraded-pilot adjudication to the primary
+run's witnesses. `bench/g0/README.md` §5 carries the bench-side counterpart
+(D9) and §6 the known boundaries (D13) — the LRT nan size-calibration gap
+(`diagnostic_lrt_nb.csv`: `empirical_size_absent = nan`; `CosmicFileProvider`
+has no `self.absent`) remains an open P3 item.
+
+## 8. Residuals
+
+- **P3 size-calibration nan** — `CosmicFileProvider.absent` unpopulated;
+  `diagnostic_lrt_nb.csv` records `nan` for `nb(size=8)` and
+  `poisson(misspec)`. Not blocking the headline.
+- **T-10 (partial)** — submission-time items: Morrill 2025 re-check,
+  `TODO(paper)` citation pins, novelty rescan.
+- **14 cached cells** — complete and consumed; recorded above; no
+  re-measurement owed (the law forbids re-recording `ok` on a resume).

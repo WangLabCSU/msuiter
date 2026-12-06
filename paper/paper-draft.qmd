@@ -22,20 +22,17 @@ title: "msuiter — manuscript spine (PP-1 draft)"
   of mutational signatures" — platform claim per vignettes/articles/capability-matrix.qmd
   (the authoritative completeness checklist, its header).
 
-> [GATED: G0-PRIMARY] The headline A-vs-B choice depends on the operator-gated G0
-> primary run, which needs the author-side COSMIC v3.6 catalog file
-> (`G0_CATALOG_PATH`; vignettes/articles/roadmap.qmd:186-191; vignettes/articles/architecture.qmd §8 G0 row
-> — "the outcome decides whether the headline runs Framing A (calibrated
-> statistics) or Framing B (the ecosystem)"). The degraded-authority pilot closed
-> with adjudication verdict=A
-> (bench/results/docker_degraded_pi_20261007-212438/judgment_degraded_20261008-013750.md:10,
-> recorded at vignettes/articles/roadmap.qmd:186-191), but that pilot does not license the
-> headline. Until the primary run lands, no abstract or title slot may assert the
-> coverage-validation headline, and the "first inference layer that measures the
-> empirical coverage of exposure intervals" phrasing
-> (vignettes/articles/architecture.qmd §5, named-methods table, MSU-Fit row; mirrored at
-> paper/review-05-nature-editor.qmd §2 item 1) may appear in this manuscript only
-> inside a gated block such as this one — never in a filled slot.
+The headline runs **Framing A** — "Calibrated inference of mutational
+signature exposures: the coverage-measured claim" — adjudicated by the
+operator-gated G0 primary run (verdict **A**, frozen F1 rule, CP exact
+intervals over 802 judged cells / 200 reps, commit `b85a545`). Witnesses:
+`bench/g0/results/docker_primary_pi_20261127-224154/coverage_primary_20261206-151157.csv`,
+`…/judgment_primary_20261206-151157.md`, and the single `"mode":"full"` ledger
+row (`…/campaign_launches.jsonl`). This upgrades the degraded-authority
+pilot's verdict=A
+(`bench/results/docker_degraded_pi_20261007-212438/judgment_degraded_20261008-013750.md:10`)
+to authoritative standing. Closure record:
+`paper/devlog-2026-12-06-g0-primary-close.qmd`.
 
 ---
 
@@ -62,10 +59,13 @@ every speed and correctness claim in this paper resolve to committed witness byt
 paper/devlog-2026-11-10-novelty-scan.qmd §3 item 2, the banked RB-10/P-1/G5
 record).
 
-> [GATED: G0-PRIMARY] The abstract's headline sentence — the coverage-validation
-> result of the G0 primary run (nominal-vs-actual coverage over the competing
-> tools × TMB grid) — is withheld until the operator-side `G0_CATALOG_PATH`
-> unblocks the primary run (see the title-slot gate above).
+Across the 19-point TMB grid × {sigfit, stl}, the competing tools'
+nominal-95% exposure intervals achieved empirical coverage ĉ mostly far below
+nominal at the judged tier (528 of 802 Tier-1 cells at ĉ ≤ 0.85 with CP-95
+upper < 0.90; the flat layer at N ≥ 300 all ĉ ≤ 0.165), **refuting**
+interval-calibration as the competitors ship it and **supporting** the
+calibrated-inference headline (verdict **A**, frozen F1 rule, CP exact
+intervals, 200 reps, commit `b85a545`).
 
 [FILLED — measured-share sentences, each sealed]
 
@@ -157,15 +157,13 @@ than re-prosing it]
 
 ### 3.1 Figure 1 — the coverage heat map
 
-> [GATED: G0-PRIMARY] The Figure 1 data — nominal-vs-actual coverage-rate of the
-> competing tools' exposure intervals across the TMB grid
-> (paper/review-05-nature-editor.qmd §5: the figure that makes this a top-tier
-> paper if real, and §9 kill-criterion 2: if the competitors' intervals turn out
-> basically calibrated, the headline is falsified and Framing B takes over) — is
-> produced only by the operator-gated G0 primary run (author-side
-> `G0_CATALOG_PATH`). No cell values, axis ranges, or coverage percentages may be
-> drafted into any filled slot before that run; the figure panel here carries the
-> mechanism only.
+The Figure 1 data panel — nominal-vs-actual coverage-rate of the competing
+tools' exposure intervals across the TMB grid (paper/review-05-nature-editor.qmd
+§5; §9 kill-criterion 2) — is filled from the operator-gated G0 primary run
+(verdict **A**). The panel is built **only** from
+`bench/g0/results/docker_primary_pi_20261127-224154/coverage_primary_20261206-151157.csv`
+(per-tool × per-N × per-signature ĉ with CP bounds; axes nominal-vs-actual); the
+panel script reads that committed table — **no cell value is retyped here**.
 
 [FILLED — the mechanism face of the figure, committed and executable today]
 
@@ -181,7 +179,7 @@ judgment window (vignettes/articles/roadmap.qmd:175-180, U-M3b-01/02/03), and th
 layering — presence via the pooled exact-Binomial(1/2)-mixture chi-square-null
 LRT, support-conditional magnitude, separately measured zeroing coverage — is
 the committed contract (vignettes/articles/architecture.qmd §5, MSU-Fit row). The figure
-caption's competitor-comparison half is the gated panel above.
+caption's competitor-comparison half is the data panel above, filled from the primary run's committed table.
 
 ### 3.2 Pillar 1 — architecture and implementation
 
@@ -292,6 +290,37 @@ printed ratio. Banked: `bench/results/p6_regen_20261111-095635/census_regen_2026
 > re-basing, or retirement) before any ignition can change the verdict.
 > The gate itself is untouched by this postscript — it stays closed on
 > the all-BREACH row.
+> Postscript (T-2/L6, 2026-11-29): the engine program's remaining
+> concurrency lever has landed — the L6 disjoint-j in-fit lane (commit
+> object 92192c8), whole-row/whole-block threading *inside* a fit with the
+> committed float-accumulation tree byte-pinned, so the fit-level sequence
+> and every output byte stay thread-count invariant (threads ∈ {1, N}
+> `identical()`; the hard gate `engine/tests/infit_lane_bit_identity.rs`).
+> It is scoped **explicitly off this row**: L6 buys nothing on the O5 grid
+> (every cell is a 96×1 single-column extraction — no j to split) and
+> nothing against the ≤2x parity row, which T-1 shows is owned by protocol
+> work volume. Its honest target is msuiter's *own* wide-catalog workload
+> (the `ms_extract` production shape, n ≥ hundreds): the memo's expectation
+> is 2-3x at 4 threads on the step core for n ≥ 1000, ~1.1-1.2x
+> end-to-end after objective dilution, ~1x below n ≈ 256 (design and proof
+> obligations: paper/devlog-2026-11-28-t2-l6-infit-parallelism-design.qmd,
+> whose 2026-11-29 §8 postscript records the realized structure and the
+> no-re-anchoring reconciliation). The lane is opt-in per call, defaults
+> OFF, rides the per-call pool cap.
+> Postscript (T-3, 2026-11-28): the work-volume lane is scoped to the
+> protocol, not the kernel, with three contract-classified shelves —
+> inside-fit budgets (early stopping / convergence tolerance; digit-changing
+> → user-gated on the declined re-anchoring ruling of 2026-11-27),
+> initialization quality (same re-anchoring class, plus the seed law), and
+> protocol volume (`n_bootstrap`/`n_nmf_run`/`range`, sigminer's documented
+> defaults — touching them requires a NEW pre-registered arm, never a silent
+> widening of the frozen 147/168 rows). Even the union does not obviously
+> reach ≤2x against an assignment yardstick, so the lane's scientific
+> product is the **work-vs-accuracy frontier** — the honest reframe the
+> ≤2x row needs (T-1 §4.3). The row's *definition* question (de novo
+> SigProfilerExtractor yardstick, work-adjusted re-basing, or retirement to
+> an honest protocol-cost statement) stays a user-owned ruling.
+> paper/devlog-2026-11-28-t3-work-volume-lane-scoping.qmd.
 
 Table 3 — the T-1 decomposition of the census breach (arithmetic over the
 sealed floor table; no new timing, not a parity claim).
@@ -847,7 +876,7 @@ banked in committed `Seeds.txt` files under `bench/results/*/` (zero-fabrication
 D3 law: zero COSMIC numeric matrices in any repository artifact —
 vignettes/articles/architecture.qmd §6.2; the bootstrap campaign's seed and shape bytes:
 bench/results/bootstrap_vs_sigminer_20261013T175859Z/result.md:8-9).
-The real-data G0 primary arm is gated (§3.1).
+The synthetic G0 primary arm has landed (verdict **A**, §3.1, commit `b85a545`); the real-data G0 arm -- real COSMIC cohorts rather than the frozen simulator -- remains gated.
 
 ### 4.2 Kernels, protocols, law families
 [FILLED] KL-MU/EU multiplicative-update NMF with division/log-guard-only epsilon
@@ -945,8 +974,8 @@ submission.
    of every table (§3.3 gate CAMPAIGN-R); the quotable performance content is the
    sealed verdicts and the O5 census.
 3. **Synthetic-only.** Every number in this paper derives from the frozen
-   synthetic regime (4.1); real-data columns arrive only with the gated G0
-   primary and cohort work.
+   synthetic regime (4.1); real-data columns arrive only with the real-data G0 arm
+   and cohort work.
 4. **One host.** The headline kernel measurements are pinned-host,
    power-state-uncontrolled single sessions, self-declared as such
    (vignettes/articles/performance.qmd:111-130); campaign rows carry host/hw_profile pins so
@@ -995,7 +1024,7 @@ the reference database reaches users through the governed mirror path only
 
 | Figure | Content | Status |
 |---|---|---|
-| Fig. 1 | Coverage heat map: mechanism panel (synthetic, committed faces, §3.1) | mechanism FILLED; competitor/TMB data panel [GATED: G0-PRIMARY] |
+| Fig. 1 | Coverage heat map: mechanism panel (synthetic, committed faces, §3.1) + competitor/TMB data panel | data FILLED §3.1 (verdict A, primary run `docker_primary_pi_20261127-224154`) |
 | Fig. 2 | Architecture block diagram (two-tier core, FFI shell, kernel CLI boundary) | to be drawn from vignettes/articles/architecture.qmd §2 by the controller's illustrator; DRY law: no new claims |
 | Fig. 3 | Table 1 as a visual verdict board (MEASURED-false rows shown as such) | data FILLED §3.3 |
 | Fig. 4 | O5 census heat strip (8 faces x 21 classes = 168 cells, color=cpu-ratio) | data FILLED §3.3 Table 2 (log banked) |
@@ -1103,7 +1132,7 @@ Every number quoted in a filled slot, with its byte-verifiable anchor:
 
 | Gate | Blocks | Unblock condition |
 |---|---|---|
-| G0-PRIMARY | abstract headline, title choice A-vs-B, Fig. 1 data panel, any "first coverage-measured intervals" phrasing | operator-side G0 primary run (author-side `G0_CATALOG_PATH`; vignettes/articles/roadmap.qmd:186-191) |
+| G0-PRIMARY | abstract headline, title choice A-vs-B, Fig. 1 data panel, any "first coverage-measured intervals" phrasing | **RESOLVED 2026-12-06** — operator-gated primary run landed, verdict A (802 judged cells / 200 reps, commit `b85a545`; `bench/g0/results/docker_primary_pi_20261127-224154/`; paper/devlog-2026-12-06-g0-primary-close.qmd) |
 | CAMPAIGN-R | any parity/Rust headline sentence, any <=2x PASS row | post-P10 full-table regeneration (DONE — gen-4 campaign 168/168, census all-BREACH; batch arm re-anchored onto the post-P11-kernel r2 re-mint, epoch `b1ce0f176cec2633`, 2026-11-15; paper/devlog-2026-11-15-batch-bridge-r2-remint.qmd) + real-data arm (pending; paper/devlog-2026-11-10-novelty-scan.qmd §4 R1) |
 | PI-C | naming peer (c) / signeR as a comparison target | PI ruling on the signeR hypothesis (executive-review pending item) |
 | G-GATE-COHORT | real-cohort treatment concordance, re-adjudicated published conclusion, clinical framing of pillar 3 | cohort collaboration (vignettes/articles/architecture.qmd §10 pivot trigger; G2 unreached per vignettes/articles/roadmap.qmd:173-180) |

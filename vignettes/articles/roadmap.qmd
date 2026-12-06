@@ -185,12 +185,14 @@ build_independent declaration, fully offline tests).
   sanity protocol (U-M3b-02/04/05/06: calibrate.rs + the full
   ms_calibration_grid/verdict/plot/sanity chain, the final-review +
   confirmation-round audit closed at cf0751e)
-- [x] **the G0 pilot experiment outcome written into the narrative decision**
-  (Framing A vs B) -- blocked on the author-side COSMIC v3.6 catalog file
-  (G0_CATALOG_PATH) -- the degraded-authority run closed out and recorded
-  with adjudication verdict=A
-  (bench/results/docker_degraded_pi_20261007-212438/judgment_degraded_20261008-013750.md:10;
-  main@1dd50d1 #7)
+- [x] **the G0 primary experiment outcome written into the narrative decision**
+  (Framing A vs B) -- the operator-gated G0 primary run (author-side
+  COSMIC v3.6 catalog) LANDED and adjudicated **verdict A** (Framing A holds): 19-point TMB grid x {sigfit, stl},
+  528 of 802 Tier-1 cells at ĉ ≤ 0.85 with CP-95 upper < 0.90, flat layer
+  N ≥ 300 all ĉ ≤ 0.165, kill conditions not met, 200 reps, commit b85a545
+  (bench/g0/results/docker_primary_pi_20261127-224154/judgment_primary_20261206-151157.md;
+  paper/devlog-2026-12-06-g0-primary-close.qmd). Prior degraded-authority pilot:
+  verdict=A (bench/results/docker_degraded_pi_20261007-212438/judgment_degraded_20261008-013750.md:10; main@1dd50d1 #7)
 
 ### M4 -- similarity calibration library + viz (3 weeks)
 

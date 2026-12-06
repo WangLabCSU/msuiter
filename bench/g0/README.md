@@ -111,6 +111,26 @@ do not import package code (`R/`, `src/`), and the package code does not depend 
 (the Framing A/B) enter the mainline through the devlog and the ARCH §10/D14, rather than through code coupling.
 The own presence LRT (`g0/lrt.py`) is the reference implementation of the P3 addendum column; should it ever enter the package, it must be rewritten per the package discipline and independently tested — no direct porting.
 
+**The G0 primary adjudication (2026-12-06, the entry point into ARCH
+§10/D14).** The operator-gated G0 primary campaign landed and adjudicated
+**verdict A** under the frozen F1 rule: over a 19-point TMB grid x {sigfit,
+stl}, 528 of 802 Tier-1 cells fall at c-hat <= 0.85 with CP-95 upper < 0.90
+(clause 1), the flat layer at N >= 300 is all c-hat <= 0.165 (clause 2), and
+the kill conditions are not met. Frozen inputs: commit `b85a545`, 200 reps;
+judgment issues only from the frozen protocol
+(`paper/devlog-2026-09-28-G0-pi-adjudication.qmd` PI ruling 5) under the real
+adapter (docker) + cosmic-file provider. The authoritative outdir is
+`results/docker_primary_pi_20261127-224154/` (gitignored, regenerated
+artifact); the committed witnesses are `campaign_launches.jsonl` (exactly one
+`"mode":"full"` row -- the single-ignition law) and
+`witnesses/{host_census,operator_events}.jsonl`. Framing A therefore holds;
+the closure record is `paper/devlog-2026-12-06-g0-primary-close.qmd`. This
+upgrades the degraded-authority pilot's verdict A
+(`bench/results/docker_degraded_pi_20261007-212438/judgment_degraded_20261008-013750.md:10`)
+to authoritative standing, and the "first inference layer that measures the
+empirical coverage of exposure intervals" phrasing is now licensed in the
+manuscript's filled slots (ARCH §5 MSU-Fit row, §10/D14).
+
 ## 6. The known boundaries (the honest annotations, the D13)
 
 - The R runners were written per the sigfit/STL documented semantics, and the **API-level reconciliation points** are listed in
