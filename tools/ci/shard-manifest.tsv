@@ -51,6 +51,7 @@ shard	file	seconds	tier
 5	test-fit-constants-sync.R	0	T0
 5	test-fit.R	1	T0
 5	test-gitignore-hygiene.R	0	T0
+5	test-gmm-constants-sync.R	0	T0
 5	test-hrd-independent.R	0	T0
 5	test-hrd-reference.R	0	T0
 5	test-hrd-report.R	0	T0
