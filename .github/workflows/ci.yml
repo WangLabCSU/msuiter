@@ -156,12 +156,13 @@ jobs:
       # (push-run 39864490318 adjudication). Every scanner ships controls that
       # must fire; a scanner without a firing control is refused -- so the
       # proof runs pre-flight here, where a silent vacuity reddens cheaply.
-      - name: CI tool self-tests (covr extras, dep-declaration, R-version attest)
+      - name: CI tool self-tests (covr extras, dep-declaration, R-version attest, no-bare-stop)
         shell: bash
         run: |
           Rscript tools/ci/run-covr-extras.R --selftest
           Rscript tools/ci/check-dep-declaration.R --selftest
           Rscript tools/ci/attest-r-version.R --selftest
+          Rscript tools/ci/check-no-bare-stop.R --selftest
       - name: Attest the R version banner (fail-closed)
         shell: bash
         run: Rscript tools/ci/attest-r-version.R --label=release
@@ -188,6 +189,13 @@ jobs:
 
       - name: docs-sync guard (API surface drift)
         run: Rscript tools/docs-sync.R
+
+      # architecture.qmd §3.5 error convention: "the lint bans the raw
+      # stop()". The law was documentation only until this gate (issue #172
+      # measured the gap); AST-exact over R/, with the FFI/process boundary
+      # (R/ffi-probes.R, R/kernel-*.R) exempt per §2 contracts 3/5.
+      - name: No-bare-stop() gate (error contract, fail-closed)
+        run: Rscript tools/ci/check-no-bare-stop.R
 
       # CAPABILITY-MATRIX.md legend law: checkmark = delivered. The CLI face
       # of the gate runs here over the source tree (tarball checks have no
