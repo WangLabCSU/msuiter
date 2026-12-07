@@ -100,7 +100,9 @@ src/rust/
 ├── Cargo.toml        # the dependency budget (the v2.1 contraction):
                       #   extendr-api(default-features=false, the ndarray
                       #   feature only), ndarray, rayon, memmap2,
-                      #   twobit (pending the spike).
+                      #   twobit (ADR 0001: adopted over Cursor<Mmap>,
+                      #   pinned 0.2.2), sha2 (the refdb crate's SHA-256
+                      #   digest kernel, pinned 0.10.9).
                       #   ★ no rand -- the randomness is self-developed
                       #   (see below). The MSRV target 1.71 (the extendr
                       #   0.9 official).

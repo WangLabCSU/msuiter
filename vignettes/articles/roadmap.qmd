@@ -165,7 +165,9 @@ delivered (bench/jiang, 4b3c8b4: the multinomial arm PASS -- CS min 2.72 >=
 2.3 and aggregate specificity 0.864 >= 0.85; the nb8 stress arm passes CS at
 2.41 while spec 0.743 does not pass -- attribution of the kappa=8 stress
 value vs the bbaf042 per-tool calibration plus the two PI options are written
-into result.md, **pending PI endorsement of the judgment basis**); refdb v1
+into result.md, and the PI adjudicated them **Option A adopted: CS is the
+primary gate, both arms pass; specificity is reported as a diagnostic column**
+(bench/jiang/result.md:108-110)); refdb v1
 delivered (U-M3a-06: the COSMIC v3.6 BSD-2 mirror pin ff61b0f
 byte-verified bundled + precedence/schema_version/manifest governance + the
 build_independent declaration, fully offline tests).
@@ -205,7 +207,9 @@ build_independent declaration, fully offline tests).
   ca69806+cd67c71; the adversarial audit P1 stream-band collision + P2x6
   all fixed -- calibration anchor +1/(3m), type-7 <=2ulp, correlation guard;
   the Islam dual-caliber benchmarking proper = a PI adjudication item,
-  recorded in memo section 8; the bench/jiang benchmarking pending)
+  recorded in memo section 8; the bench/jiang benchmarking CLOSED --
+  Option A adopted, CS the primary gate, both arms pass
+  (bench/jiang/result.md:108-110))
 - [x] sample QC report `ms_qc_report()` (burden-distribution / pseudosignature
   contribution first version -- mechanism sentinels gt/ct + the COSMIC
   pseudosignature name roster, 19 entries' share; amber/red faithful
