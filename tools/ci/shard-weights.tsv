@@ -72,6 +72,7 @@ test-io-variants.R	1	226	T0
 test-islam-xval.R	0	12	T0
 test-kernel-attest-route.R	3	20	T0
 test-kernel-cli.R	1	42	T0
+test-kernel-constants-sync.R	0	4	T0
 test-kernel-gate-evidence.R	0	44	T0
 test-kernel-pipeline-batch.R	1	177	T0
 test-kernel-pipeline-farm.R	6	117	T0

@@ -57,6 +57,7 @@ shard	file	seconds	tier
 5	test-io-sv.R	0	T0
 5	test-islam-xval.R	0	T0
 5	test-kernel-cli.R	1	T0
+5	test-kernel-constants-sync.R	0	T0
 5	test-kernel-gate-evidence.R	0	T0
 5	test-kernel-pipeline-parse.R	0	T0
 5	test-kernel-pipeline-status.R	0	T0
