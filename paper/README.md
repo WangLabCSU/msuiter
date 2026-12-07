@@ -13,7 +13,7 @@ Fig. 5 panel list against the witness scripts it cites.
 | Class | Files | What it is |
 |---|---|---|
 | Manuscript | `paper-draft.qmd` | The manuscript spine (PP-1). Every number carries a `file:line` or commit anchor into committed evidence; undecided claims sit in explicit `[GATED: ...]` blocks. |
-| Campaign devlogs | `devlog-*.qmd` (101) | The dated decision and delivery records of the whole campaign, oldest first. Each records what was done, the decisions taken (with their D-clause citations), the review rounds, and what was left open. |
+| Campaign devlogs | `devlog-*.qmd` (106) | The dated decision and delivery records of the whole campaign, oldest first. Each records what was done, the decisions taken (with their D-clause citations), the review rounds, and what was left open. |
 | Research dossiers | `research-*.qmd` (10) | The pre-implementation survey corpus: method panoramas, fitting/inference semantics, source audits, standards and licensing, the algorithm zoo. |
 | Independent reviews | `review-*.qmd` (7) | The five-expert adversarial review round, its synthesis, and the full-stack architecture audit (review-06 — the source of the consolidated task ledger §9) — the "why" evidence behind the architecture. |
 | Release record | `release-v0.1-checklist.qmd` | The v0.1 release-engineering preparation checklist. |
