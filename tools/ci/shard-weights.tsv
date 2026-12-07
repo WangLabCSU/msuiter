@@ -97,6 +97,7 @@ test-pkgdown-citation.R	0	23	T0
 test-pkgdown-msu-map.R	4	23	T0
 test-pkgdown-reference-map.R	0	17	T0
 test-r-floor-ops.R	0	1	T0
+test-s3-method-registration.R	0	16	T0
 test-refdb.R	436	138	T1
 test-refdb-sha256.R	0	38	T0
 test-release-materials.R	0	12	T0
