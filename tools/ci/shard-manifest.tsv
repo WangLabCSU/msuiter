@@ -48,6 +48,7 @@ shard	file	seconds	tier
 5	test-ffi-probes.R	0	T0
 5	test-ffi-surface-drift.R	0	T0
 5	test-ffi-tally.R	0	T0
+5	test-fit-constants-sync.R	0	T0
 5	test-fit.R	1	T0
 5	test-gitignore-hygiene.R	0	T0
 5	test-hrd-independent.R	0	T0

@@ -50,6 +50,12 @@
   max_iter = 1000L
 )
 
+# Frozen percentile levels of the bootstrap CI (development kernel
+# fit::BOOTSTRAP_CI_LEVELS, the classic percentile method); a re-freeze moves
+# both sides together. Named so the pair has a single frozen spelling on the R
+# face (as .MS_CALIBRATION_WINDOW does for the acceptance band).
+.MS_FIT_CI_LEVELS <- c(lower = 0.025, upper = 0.975)
+
 .ms_fit_methods <- c("nnls", "likelihood_bidirectional", "lrt")
 
 # ---------------------------------------------------------------------------
@@ -664,7 +670,7 @@ S7::method(ms_fit_bootstrap, MsCatalog) <- function(catalog, signatures,
   attr(exposures, "support_stability") <- labelled(boot$support_stability)
   attr(exposures, "n_boot") <- boot$n_boot
   attr(exposures, "seed") <- as.integer(seed)
-  attr(exposures, "ci_level") <- c(lower = 0.025, upper = 0.975)
+  attr(exposures, "ci_level") <- .MS_FIT_CI_LEVELS
   # U-M3b-02: the BCa face rides along as ADDITIONAL attributes (the
   # percentile attributes above are unchanged -- compatibility first);
   # fallback = 1 marks cells on the flagged percentile path, whose BCa

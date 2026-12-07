@@ -60,6 +60,7 @@ test-ffi-probes.R	0	69	T0
 test-ffi-surface-drift.R	0	3	T0
 test-ffi-tally.R	0	96	T0
 test-fit-bootstrap.R	2	204	T0
+test-fit-constants-sync.R	0	4	T0
 test-fit.R	1	180	T0
 test-gitignore-hygiene.R	0	14	T0
 test-hrd-reference.R	0	51	T0
