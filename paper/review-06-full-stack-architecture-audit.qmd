@@ -41,16 +41,17 @@ Findings.
   Seq/rayon(4) — but 1.3x does not buy the wall's removal).
 - (1b, performance, decisive) With the library swap refuted and the
   GEMM-microkernel door closed at bit-identity (p11 probe: hand-SIMD
-  1.02x), the ONLY remaining levers are (i) in-fit parallelism (L6,
-  user-blessed 2026-11-27, unimplemented) and (ii) work-volume reduction
-  in the iteration protocol itself. Which of these holds the ~6.7x is an
-  OPEN empirical question — the O5 gap decomposition (kernel time vs
-  work volume vs shape mix) is the single most valuable missing number
-  in the project.
-- (1c, engineering) L6 requires amending the concurrency law
+  1.02x), the two remaining levers were (i) in-fit parallelism (L6,
+  user-blessed 2026-11-27) and (ii) work-volume reduction in the
+  iteration protocol itself. Both are now closed by measurement: the L6
+  disjoint lane landed (92192c8, bit-identity-gated), and the O5 gap
+  decomposition answered the empirical question — the breach is protocol
+  work volume, 10.96x, not kernel time
+  (paper/devlog-2026-11-28-t1-o5-gap-decomposition.qmd; §3.3 Table 3).
+- (1c, engineering) The L6 landing carried the concurrency-law amendment
   (replicates.rs module docs + architecture.qmd contracts 6+7). The p11
   proof sketch (j-disjoint accumulation) is NOT automatically
-  transferable to j-splitting; the deciding evidence is the
+  transferable to j-splitting; the deciding evidence was the
   thread-count bit-identity gate on all guarded workloads, not the
   sketch.
 - (1d, accuracy) Accuracy posture is sound: accuracy non-regression
