@@ -689,7 +689,7 @@ jobs:
 
       - name: cargo clippy (deny warnings)
         working-directory: src/rust
-        run: cargo clippy --workspace -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Install cargo-deny
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2

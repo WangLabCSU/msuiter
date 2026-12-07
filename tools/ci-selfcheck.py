@@ -654,8 +654,8 @@ def main():
     # ---- rust job ---------------------------------------------------------
     rs = job_script(ci, "rust")
     check("cargo test --workspace", "cargo test --workspace" in rs)
-    check("clippy --workspace -- -D warnings",
-          "cargo clippy --workspace -- -D warnings" in rs)
+    check("clippy --workspace --all-targets -- -D warnings",
+          "cargo clippy --workspace --all-targets -- -D warnings" in rs)
     check("cargo deny check (all four sections)", "cargo deny check" in rs)
     check("cargo-deny installed via taiki-e/install-action",
           any(u.startswith("taiki-e/install-action@") and "cargo-deny" in str(d)

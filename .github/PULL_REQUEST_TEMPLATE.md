@@ -42,7 +42,8 @@
 <!-- The full CONTRIBUTING.md section 2 checklist; paste the key output
      summaries. -->
 
-- [ ] Rust: `cargo test` / `cargo clippy -- -D warnings` / `cargo deny check`
+- [ ] Rust: `cargo test` / `cargo clippy --all-targets -- -D warnings` /
+      `cargo deny check`
       / `tools/check-dep-direction.sh` / `tools/vendor.sh --check` /
       `tools/rng-kat.py` all green
 - [ ] R: `devtools::test()` all green; `R CMD check --no-manual` no

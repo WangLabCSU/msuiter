@@ -125,9 +125,8 @@ fn expected_table() -> Vec<String> {
     // Microhomology blocks (Func:1122-1138 Del half): key4 upper bound is
     // key1-1 (MH homology length <= L-1), except key1=5 which also carries
     // L>5 events with key4 capped at 5.
-    for s in ["2:Del:M:1"] {
-        t.push(String::from(s));
-    }
+    // key1=2 carries a single MH block (key4 upper bound key1-1 = 1).
+    t.push(String::from("2:Del:M:1"));
     for s in ["3:Del:M:1", "3:Del:M:2"] {
         t.push(String::from(s));
     }
