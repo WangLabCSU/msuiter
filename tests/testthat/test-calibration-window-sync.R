@@ -1,10 +1,11 @@
 # Sync tests: the R-side frozen calibration protocol constants (R/calibrate.R)
 # vs the Rust sources they mirror (src/rust/src/calibrate.rs):
 #
-#   .MS_CALIBRATION_WINDOW  <->  CALIBRATION_WINDOW   (the 4SE acceptance band)
-#   .MS_CALIBRATION_ARMS    <->  GenerativeArm::parse  (the bare arm names)
+#   .MS_CALIBRATION_WINDOW           <->  CALIBRATION_WINDOW          (the 4SE band)
+#   .MS_CALIBRATION_ARMS             <->  GenerativeArm::parse        (bare arm names)
+#   .MS_CALIBRATION_STABILITY_FLOOR  <->  CALIBRATION_STABILITY_FLOOR (zeroing gate)
 #
-# Both are one frozen protocol pair (memo section 1.3; the R/calibrate.R
+# All three are one frozen protocol family (memo section 1.3; the R/calibrate.R
 # comment promises "re-freezing moves both sides together"). The FFI takes the
 # window explicitly, so the R side is the live default and the Rust constant is
 # the "single source both sides reference" anchor (dead_code in the kernel,
@@ -47,6 +48,21 @@
   gsub('"', "", regmatches(hits, regexpr('"[a-z]+"', hits)), fixed = TRUE)
 }
 
+.ms_rust_calibration_stability_floor <- function() {
+  path <- testthat::test_path("../../src/rust/src/calibrate.rs")
+  if (!file.exists(path)) {
+    skip("Rust source tree not available (R CMD check context)")
+  }
+  lines <- readLines(path, warn = FALSE)
+  decl <- grep("pub const CALIBRATION_STABILITY_FLOOR", lines, fixed = TRUE)
+  stopifnot("CALIBRATION_STABILITY_FLOOR declaration not found" =
+              length(decl) == 1L)
+  nums <- regmatches(lines[[decl]], gregexpr("[0-9]+[.][0-9]+", lines[[decl]]))[[1L]]
+  stopifnot("expected one decimal literal in CALIBRATION_STABILITY_FLOOR" =
+              length(nums) == 1L)
+  as.numeric(nums)
+}
+
 test_that("R .MS_CALIBRATION_WINDOW matches the Rust CALIBRATION_WINDOW", {
   rust <- .ms_rust_calibration_window()
   # The R mirror carries lo/hi names; the Rust tuple does not. Compare the
@@ -56,4 +72,9 @@ test_that("R .MS_CALIBRATION_WINDOW matches the Rust CALIBRATION_WINDOW", {
 
 test_that("R .MS_CALIBRATION_ARMS matches the Rust bare wire arm names", {
   expect_identical(.MS_CALIBRATION_ARMS, .ms_rust_calibration_arms())
+})
+
+test_that("R .MS_CALIBRATION_STABILITY_FLOOR matches the Rust floor", {
+  expect_identical(.MS_CALIBRATION_STABILITY_FLOOR,
+                   .ms_rust_calibration_stability_floor())
 })

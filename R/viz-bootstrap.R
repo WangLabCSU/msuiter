@@ -4,6 +4,14 @@
 # audited M3b face); this file adds the exposure-CI error bars and the
 # bootstrap distribution faces for ms_fit_bootstrap() results.
 #
+# <!-- census-exempt tokens: 0 95 --> plot_boot_stability()'s three render
+#     sites (the hline yintercept, the annotate y, and the "stability floor"
+#     label) moved from the bare 0.95 literal to the named R mirror
+#     .MS_CALIBRATION_STABILITY_FLOOR (R/calibrate.R), itself pinned to the
+#     Rust CALIBRATION_STABILITY_FLOOR by test-calibration-window-sync.R; the
+#     digit-run tokens 0/95 no longer appear at those sites, so the
+#     numeric-preservation loss check names them here.
+#
 # An MsFit from ms_fit_bootstrap() carries: exposures (k x n), with
 # attributes ci_lower / ci_upper / support_stability / n_boot / seed /
 # ci_level, and the support table with boot_stability. These faces read
@@ -190,10 +198,13 @@ plot_boot_stability <- function(fit, sample = 1L) {
   ggplot2::ggplot(df, ggplot2::aes(x = .data$signature,
                                    y = .data$stability)) +
     ggplot2::geom_col(width = 0.7, fill = "#2166AC") +
-    ggplot2::geom_hline(yintercept = 0.95, linetype = "dashed",
+    ggplot2::geom_hline(yintercept = .MS_CALIBRATION_STABILITY_FLOOR,
+                        linetype = "dashed",
                         colour = "#E42926", linewidth = 0.4) +
-    ggplot2::annotate("text", x = 1L, y = 0.95,
-                      label = "stability floor 0.95", hjust = -0.05,
+    ggplot2::annotate("text", x = 1L, y = .MS_CALIBRATION_STABILITY_FLOOR,
+                      label = paste0("stability floor ",
+                                     .MS_CALIBRATION_STABILITY_FLOOR),
+                      hjust = -0.05,
                       vjust = -0.4, size = 2.8, colour = "grey30") +
     ggplot2::ylim(0L, 1L) +
     ggplot2::labs(x = NULL, y = "Boot support stability",

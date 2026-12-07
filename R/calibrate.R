@@ -39,6 +39,12 @@
 # strings select the negative-binomial arm with an explicit size.
 .MS_CALIBRATION_ARMS <- c("multinomial", "poisson")
 
+# Frozen support-stability floor of the compound zeroing rule's second clause
+# (kernel calibrate.rs CALIBRATION_STABILITY_FLOOR; memo section 3:
+# `support_stability < 0.95` -- the boot support is unstable). The only R
+# consumer is the plot_boot_stability() floor line/annotation.
+.MS_CALIBRATION_STABILITY_FLOOR <- 0.95
+
 # ---------------------------------------------------------------------------
 # Scalar gates (first layer; the kernel re-checks every domain)
 # ---------------------------------------------------------------------------
