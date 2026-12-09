@@ -303,7 +303,7 @@
       }
       # A truth whose every cosine is NaN (degenerate zero signature) can
       # never be claimed: it counts as FN, not NA in the tally.
-      fn <- sum(is.na(claimed) | !(claimed >= tau))
+      fn <- sum(is.na(claimed) | claimed < tau)
       precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
       sensitivity <- if (k_ref > 0L) tp / k_ref else NA_real_
       f1 <- if (
