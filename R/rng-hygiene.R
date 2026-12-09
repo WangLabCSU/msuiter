@@ -12,17 +12,25 @@
 #   on.exit(.ms_rng_restore(saved), add = TRUE)
 #   set.seed(seed)
 
-.ms_rng_state_keys <- c(".Random.seed", ".Random.kind", ".Random.number.type",
-                        ".Random.sample.kind", ".Random.normal.kind")
+.ms_rng_state_keys <- c(
+  ".Random.seed",
+  ".Random.kind",
+  ".Random.number.type",
+  ".Random.sample.kind",
+  ".Random.normal.kind"
+)
 
 #' Capture the user-visible base-RNG state from the global environment.
 #' @noRd
 .ms_rng_snapshot <- function() {
   g <- globalenv()
   present <- .ms_rng_state_keys[
-    vapply(.ms_rng_state_keys, function(k) exists(k, envir = g,
-                                                  inherits = FALSE),
-           logical(1L))]
+    vapply(
+      .ms_rng_state_keys,
+      function(k) exists(k, envir = g, inherits = FALSE),
+      logical(1L)
+    )
+  ]
   stats <- mget(present, envir = g)
   attr(stats, "absent") <- setdiff(.ms_rng_state_keys, present)
   stats

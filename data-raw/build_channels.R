@@ -101,10 +101,14 @@
 }
 
 .assert_labels <- function(labels, n, pattern, what) {
-  .assert(is.character(labels) && length(labels) == n,
-          sprintf("%s: expected %d labels, got %d", what, n, length(labels)))
-  .assert(!anyNA(labels) && all(nzchar(labels)),
-          sprintf("%s: empty or NA labels", what))
+  .assert(
+    is.character(labels) && length(labels) == n,
+    sprintf("%s: expected %d labels, got %d", what, n, length(labels))
+  )
+  .assert(
+    !anyNA(labels) && all(nzchar(labels)),
+    sprintf("%s: empty or NA labels", what)
+  )
   .assert(anyDuplicated(labels) == 0L, sprintf("%s: duplicate labels", what))
   .assert(all(grepl(pattern, labels)), sprintf("%s: pattern mismatch", what))
 }
@@ -113,15 +117,21 @@
 # SBS96 (flank-major, ASCII lexicographic == flank5 x class x flank3)
 # ---------------------------------------------------------------------------
 .build_sbs96 <- function() {
-  grid <- expand.grid(flank3 = .bases, class = .sbs_classes, flank5 = .bases,
-                      stringsAsFactors = FALSE)
+  grid <- expand.grid(
+    flank3 = .bases,
+    class = .sbs_classes,
+    flank5 = .bases,
+    stringsAsFactors = FALSE
+  )
   grid <- grid[order(grid$flank5, grid$class, grid$flank3), ]
   labels <- with(grid, paste0(flank5, "[", class, "]", flank3))
   labels <- sort(labels) # canonical order == ASCII lexicographic of label
 
   .assert_labels(labels, 96L, "^[ACGT]\\[[ACGT]>[ACGT]\\][ACGT]$", "SBS96")
-  .assert(labels[1] == "A[C>A]A" && labels[96] == "T[T>G]T",
-          "SBS96 anchor labels drifted")
+  .assert(
+    labels[1] == "A[C>A]A" && labels[96] == "T[T>G]T",
+    "SBS96 anchor labels drifted"
+  )
 
   dec <- data.frame(
     label = labels,
@@ -132,11 +142,18 @@
     stringsAsFactors = FALSE
   )
   .assert(all(dec$ref %in% c("C", "T")), "SBS96: non-pyrimidine reference")
-  .assert(all(table(paste(dec$flank5, dec$ref, dec$alt, sep = "|")) == 4L),
-          "SBS96: expected 4 flank3 per (flank5, class)")
-  list(name = "SBS96", labels = labels, n = 96L,
-       pattern = "^[ACGT]\\[[ACGT]>[ACGT]\\][ACGT]$",
-       strand_states = NULL, decomposition = dec)
+  .assert(
+    all(table(paste(dec$flank5, dec$ref, dec$alt, sep = "|")) == 4L),
+    "SBS96: expected 4 flank3 per (flank5, class)"
+  )
+  list(
+    name = "SBS96",
+    labels = labels,
+    n = 96L,
+    pattern = "^[ACGT]\\[[ACGT]>[ACGT]\\][ACGT]$",
+    strand_states = NULL,
+    decomposition = dec
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -144,8 +161,10 @@
 # ---------------------------------------------------------------------------
 .build_sbs_tsb <- function(strands, what) {
   sbs96 <- .build_sbs96()
-  labels <- unlist(lapply(strands, function(s) paste0(s, ":", sbs96$labels)),
-                   use.names = FALSE)
+  labels <- unlist(
+    lapply(strands, function(s) paste0(s, ":", sbs96$labels)),
+    use.names = FALSE
+  )
   n <- 96L * length(strands)
   pattern <- "^[TUNB]:[ACGT]\\[[ACGT]>[ACGT]\\][ACGT]$"
   .assert_labels(labels, n, pattern, what)
@@ -161,31 +180,61 @@
     stringsAsFactors = FALSE
   )
   .assert(all(dec$strand %in% strands), sprintf("%s: strand block drift", what))
-  .assert(all(vapply(strands, function(s) {
-    idx <- dec$strand == s
-    identical(substr(dec$label[idx], 3L, nchar(dec$label[idx])), sbs96$labels)
-  }, logical(1))), sprintf("%s: strand blocks must repeat SBS96 order", what))
+  .assert(
+    all(vapply(
+      strands,
+      function(s) {
+        idx <- dec$strand == s
+        identical(
+          substr(dec$label[idx], 3L, nchar(dec$label[idx])),
+          sbs96$labels
+        )
+      },
+      logical(1)
+    )),
+    sprintf("%s: strand blocks must repeat SBS96 order", what)
+  )
 
-  list(name = what, labels = labels, n = n, pattern = pattern,
-       strand_states = unname(.strand_states[strands]), decomposition = dec)
+  list(
+    name = what,
+    labels = labels,
+    n = n,
+    pattern = pattern,
+    strand_states = unname(.strand_states[strands]),
+    decomposition = dec
+  )
 }
 
 # ---------------------------------------------------------------------------
 # SBS1536 (pentanucleotide, ASCII lexicographic; projects onto SBS96)
 # ---------------------------------------------------------------------------
 .build_sbs1536 <- function() {
-  grid <- expand.grid(outer3 = .bases, inner3 = .bases, alt = .bases,
-                      ref = c("C", "T"), inner5 = .bases, outer5 = .bases,
-                      stringsAsFactors = FALSE)
+  grid <- expand.grid(
+    outer3 = .bases,
+    inner3 = .bases,
+    alt = .bases,
+    ref = c("C", "T"),
+    inner5 = .bases,
+    outer5 = .bases,
+    stringsAsFactors = FALSE
+  )
   grid <- grid[grid$alt != grid$ref, ]
-  labels <- with(grid, paste0(outer5, inner5, "[", ref, ">", alt, "]",
-                              inner3, outer3))
+  labels <- with(
+    grid,
+    paste0(outer5, inner5, "[", ref, ">", alt, "]", inner3, outer3)
+  )
   labels <- sort(labels) # canonical order == ASCII lexicographic of label
 
-  .assert_labels(labels, 1536L,
-                 "^[ACGT]{2}\\[[ACGT]>[ACGT]\\][ACGT]{2}$", "SBS1536")
-  .assert(labels[1] == "AA[C>A]AA" && labels[1536] == "TT[T>G]TT",
-          "SBS1536 anchor labels drifted")
+  .assert_labels(
+    labels,
+    1536L,
+    "^[ACGT]{2}\\[[ACGT]>[ACGT]\\][ACGT]{2}$",
+    "SBS1536"
+  )
+  .assert(
+    labels[1] == "AA[C>A]AA" && labels[1536] == "TT[T>G]TT",
+    "SBS1536 anchor labels drifted"
+  )
 
   dec <- data.frame(
     label = labels,
@@ -199,11 +248,18 @@
   )
   # Lossless coarse-graining: dropping the outer bases recovers SBS96.
   projection <- sort(unique(substr(labels, 2L, 8L)))
-  .assert(identical(projection, .build_sbs96()$labels),
-          "SBS1536: projection onto SBS96 is not the SBS96 label set")
-  list(name = "SBS1536", labels = labels, n = 1536L,
-       pattern = "^[ACGT]{2}\\[[ACGT]>[ACGT]\\][ACGT]{2}$",
-       strand_states = NULL, decomposition = dec)
+  .assert(
+    identical(projection, .build_sbs96()$labels),
+    "SBS1536: projection onto SBS96 is not the SBS96 label set"
+  )
+  list(
+    name = "SBS1536",
+    labels = labels,
+    n = 1536L,
+    pattern = "^[ACGT]{2}\\[[ACGT]>[ACGT]\\][ACGT]{2}$",
+    strand_states = NULL,
+    decomposition = dec
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -231,16 +287,84 @@
 # mutation_types + mutation_types_non_tsb). Used only as an assertion target
 # for the derivation below; not the generation source.
 .dbs78_upstream_expected <- c(
-  "CC>AA", "CC>AG", "CC>AT", "CC>GA", "CC>GG", "CC>GT", "CC>TA", "CC>TG", "CC>TT",
-  "CT>AA", "CT>AC", "CT>AG", "CT>GA", "CT>GC", "CT>GG", "CT>TA", "CT>TC", "CT>TG",
-  "TC>AA", "TC>AG", "TC>AT", "TC>CA", "TC>CG", "TC>CT", "TC>GA", "TC>GG", "TC>GT",
-  "TT>AA", "TT>AC", "TT>AG", "TT>CA", "TT>CC", "TT>CG", "TT>GA", "TT>GC", "TT>GG",
-  "AC>CA", "AC>CG", "AC>CT", "AC>GA", "AC>GG", "AC>GT", "AC>TA", "AC>TG", "AC>TT",
-  "AT>CA", "AT>CC", "AT>CG", "AT>GA", "AT>GC", "AT>TA",
-  "CG>AT", "CG>GC", "CG>GT", "CG>TA", "CG>TC", "CG>TT",
-  "GC>AA", "GC>AG", "GC>AT", "GC>CA", "GC>CG", "GC>TA",
-  "TA>AT", "TA>CG", "TA>CT", "TA>GC", "TA>GG", "TA>GT",
-  "TG>AA", "TG>AC", "TG>AT", "TG>CA", "TG>CC", "TG>CT", "TG>GA", "TG>GC", "TG>GT"
+  "CC>AA",
+  "CC>AG",
+  "CC>AT",
+  "CC>GA",
+  "CC>GG",
+  "CC>GT",
+  "CC>TA",
+  "CC>TG",
+  "CC>TT",
+  "CT>AA",
+  "CT>AC",
+  "CT>AG",
+  "CT>GA",
+  "CT>GC",
+  "CT>GG",
+  "CT>TA",
+  "CT>TC",
+  "CT>TG",
+  "TC>AA",
+  "TC>AG",
+  "TC>AT",
+  "TC>CA",
+  "TC>CG",
+  "TC>CT",
+  "TC>GA",
+  "TC>GG",
+  "TC>GT",
+  "TT>AA",
+  "TT>AC",
+  "TT>AG",
+  "TT>CA",
+  "TT>CC",
+  "TT>CG",
+  "TT>GA",
+  "TT>GC",
+  "TT>GG",
+  "AC>CA",
+  "AC>CG",
+  "AC>CT",
+  "AC>GA",
+  "AC>GG",
+  "AC>GT",
+  "AC>TA",
+  "AC>TG",
+  "AC>TT",
+  "AT>CA",
+  "AT>CC",
+  "AT>CG",
+  "AT>GA",
+  "AT>GC",
+  "AT>TA",
+  "CG>AT",
+  "CG>GC",
+  "CG>GT",
+  "CG>TA",
+  "CG>TC",
+  "CG>TT",
+  "GC>AA",
+  "GC>AG",
+  "GC>AT",
+  "GC>CA",
+  "GC>CG",
+  "GC>TA",
+  "TA>AT",
+  "TA>CG",
+  "TA>CT",
+  "TA>GC",
+  "TA>GG",
+  "TA>GT",
+  "TG>AA",
+  "TG>AC",
+  "TG>AT",
+  "TG>CA",
+  "TG>CC",
+  "TG>CT",
+  "TG>GA",
+  "TG>GC",
+  "TG>GT"
 )
 
 .build_dbs78 <- function() {
@@ -256,34 +380,49 @@
       keep <- .dbs_fold_keep[[ref]]
       .assert(!is.null(keep), sprintf("DBS78: no fold table for ref %s", ref))
       alts <- alts[alts %in% keep | .revcompl_dinuc(alts) == alts]
-      .assert(length(alts) == 6L,
-              sprintf("DBS78: ref %s must fold to 6 alts", ref))
+      .assert(
+        length(alts) == 6L,
+        sprintf("DBS78: ref %s must fold to 6 alts", ref)
+      )
     } else {
-      .assert(length(alts) == 9L,
-              sprintf("DBS78: ref %s must have 9 alts", ref))
+      .assert(
+        length(alts) == 9L,
+        sprintf("DBS78: ref %s must have 9 alts", ref)
+      )
     }
     labels <- c(labels, paste0(ref, ">", alts))
   }
   labels <- sort(labels) # canonical order == ASCII lexicographic of label
 
   .assert_labels(labels, 78L, "^[ACGT]{2}>[ACGT]{2}$", "DBS78")
-  .assert(labels[1] == "AC>CA" && labels[78] == "TT>GG",
-          "DBS78 anchor labels drifted")
+  .assert(
+    labels[1] == "AC>CA" && labels[78] == "TT>GG",
+    "DBS78 anchor labels drifted"
+  )
   # Derivation must reproduce the audited upstream constant list exactly.
-  .assert(setequal(labels, .dbs78_upstream_expected),
-          "DBS78 derivation diverges from the SPMG constant list")
+  .assert(
+    setequal(labels, .dbs78_upstream_expected),
+    "DBS78 derivation diverges from the SPMG constant list"
+  )
 
   dec <- data.frame(
     label = labels,
     ref = substr(labels, 1L, 2L),
     alt = substr(labels, 4L, 5L),
-    ref_group = ifelse(.revcompl_dinuc(substr(labels, 1L, 2L)) ==
-                         substr(labels, 1L, 2L), "q", "tsb"),
+    ref_group = ifelse(
+      .revcompl_dinuc(substr(labels, 1L, 2L)) == substr(labels, 1L, 2L),
+      "q",
+      "tsb"
+    ),
     stringsAsFactors = FALSE
   )
-  .assert(all(substr(dec$alt, 1L, 1L) != substr(dec$ref, 1L, 1L) &
-                substr(dec$alt, 2L, 2L) != substr(dec$ref, 2L, 2L)),
-          "DBS78: channel with an unchanged position")
+  .assert(
+    all(
+      substr(dec$alt, 1L, 1L) != substr(dec$ref, 1L, 1L) &
+        substr(dec$alt, 2L, 2L) != substr(dec$ref, 2L, 2L)
+    ),
+    "DBS78: channel with an unchanged position"
+  )
 
   # Coverage contract: over the 144 doublet mutations where both positions
   # change, exactly one of each revcompl pair is a channel.
@@ -292,21 +431,34 @@
   alts_g <- expand.grid(z = .bases, n = .bases, stringsAsFactors = FALSE)
   alts_g$alt <- paste0(alts_g$n, alts_g$z)
   uni <- merge(refs_g["ref"], alts_g["alt"], by = NULL)
-  uni <- uni[substr(uni$alt, 1L, 1L) != substr(uni$ref, 1L, 1L) &
-               substr(uni$alt, 2L, 2L) != substr(uni$ref, 2L, 2L), ]
+  uni <- uni[
+    substr(uni$alt, 1L, 1L) != substr(uni$ref, 1L, 1L) &
+      substr(uni$alt, 2L, 2L) != substr(uni$ref, 2L, 2L),
+  ]
   muts <- paste0(uni$ref, ">", uni$alt)
   .assert(length(muts) == 144L, "DBS78: expected 144 doublet mutations")
   hit <- muts %in% labels
-  mirror <- paste0(.revcompl_dinuc(uni$ref), ">", .revcompl_dinuc(uni$alt)) %in% labels
-  selfeq <- muts == paste0(.revcompl_dinuc(uni$ref), ">", .revcompl_dinuc(uni$alt))
-  .assert(all(hit[selfeq]),
-          "DBS78: self-revcompl mutation missing from the channel set")
-  .assert(all(xor(hit[!selfeq], mirror[!selfeq])),
-          "DBS78: revcompl-pair coverage contract violated")
+  mirror <- paste0(.revcompl_dinuc(uni$ref), ">", .revcompl_dinuc(uni$alt)) %in%
+    labels
+  selfeq <- muts ==
+    paste0(.revcompl_dinuc(uni$ref), ">", .revcompl_dinuc(uni$alt))
+  .assert(
+    all(hit[selfeq]),
+    "DBS78: self-revcompl mutation missing from the channel set"
+  )
+  .assert(
+    all(xor(hit[!selfeq], mirror[!selfeq])),
+    "DBS78: revcompl-pair coverage contract violated"
+  )
 
-  list(name = "DBS78", labels = labels, n = 78L,
-       pattern = "^[ACGT]{2}>[ACGT]{2}$",
-       strand_states = NULL, decomposition = dec)
+  list(
+    name = "DBS78",
+    labels = labels,
+    n = 78L,
+    pattern = "^[ACGT]{2}>[ACGT]{2}$",
+    strand_states = NULL,
+    decomposition = dec
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -348,10 +500,17 @@ attr(channel_tables, "provenance") <- list(
   fmt <- function(labels, name, n, doc) {
     body <- paste0('    "', labels, '",', collapse = "\n")
     paste0(
-      "/// ", doc, "\n",
+      "/// ",
+      doc,
+      "\n",
       "#[rustfmt::skip]\n",
-      "pub static ", name, "_CHANNELS: [&str; ", n, "] = [\n",
-      body, "\n",
+      "pub static ",
+      name,
+      "_CHANNELS: [&str; ",
+      n,
+      "] = [\n",
+      body,
+      "\n",
       "];\n"
     )
   }
@@ -392,10 +551,14 @@ attr(channel_tables, "provenance") <- list(
     "//! (clippy::large_const_arrays); `#[rustfmt::skip]` keeps the\n",
     "//! one-label-per-line layout stable across regenerations.\n\n"
   )
-  parts <- vapply(names(channel_tables), function(nm) {
-    tbl <- channel_tables[[nm]]
-    fmt(tbl$labels, nm, tbl$n, docs[[nm]])
-  }, character(1))
+  parts <- vapply(
+    names(channel_tables),
+    function(nm) {
+      tbl <- channel_tables[[nm]]
+      fmt(tbl$labels, nm, tbl$n, docs[[nm]])
+    },
+    character(1)
+  )
   out <- file.path(.repo_root, "src", "rust", "catalog", "src", "channels.rs")
   content <- paste0(header, paste(parts, collapse = "\n"))
   # writeLines appends one final newline; drop the trailing one from `content`
@@ -408,7 +571,14 @@ sysdata_file <- .write_sysdata()
 channels_rs_file <- .write_channels_rs()
 message("wrote: ", sysdata_file)
 message("wrote: ", channels_rs_file)
-message("tables: ", paste(
-  vapply(channel_tables, function(x) sprintf("%s=%d", x$name, x$n), character(1)),
-  collapse = " "
-))
+message(
+  "tables: ",
+  paste(
+    vapply(
+      channel_tables,
+      function(x) sprintf("%s=%d", x$name, x$n),
+      character(1)
+    ),
+    collapse = " "
+  )
+)

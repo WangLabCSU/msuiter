@@ -66,7 +66,7 @@
     "TA" = "#FFB266", # [255, 178, 102]/256
     "TC" = "#FF8001", # [255, 128, 1]/256
     "TG" = "#CC99FF", # [204, 153, 255]/256
-    "TT" = "#4C0199"  # [76, 1, 153]/256
+    "TT" = "#4C0199" # [76, 1, 153]/256
   )
 }
 
@@ -90,7 +90,7 @@
     "2DelM" = "#E2E2EF", # [226, 226, 239]/256
     "3DelM" = "#B6B6D8", # [182, 182, 216]/256
     "4DelM" = "#8683BD", # [134, 131, 189]/256
-    "5DelM" = "#62409B"  # [98, 64, 155]/256
+    "5DelM" = "#62409B" # [98, 64, 155]/256
   )
 }
 
@@ -107,8 +107,11 @@
     "input",
     "matrix rownames must equal a supported channel table in canonical order",
     i = paste0("supported: ", paste(tables, collapse = ", ")),
-    j = sprintf("rows: %d; first label: %s", length(labels),
-                if (length(labels) >= 1L) labels[1L] else "(none)"),
+    j = sprintf(
+      "rows: %d; first label: %s",
+      length(labels),
+      if (length(labels) >= 1L) labels[1L] else "(none)"
+    ),
     c = "order the matrix with the registry labels (viz never reorders silently)"
   )
 }
@@ -119,8 +122,7 @@
   ggplot2::theme_minimal(base_size = 10L) +
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(angle = 90L, vjust = 0.5,
-                                          hjust = 1L),
+      axis.text.x = ggplot2::element_text(angle = 90L, vjust = 0.5, hjust = 1L),
       strip.text = ggplot2::element_text(face = "bold"),
       legend.position = "right"
     )

@@ -16,7 +16,9 @@
 .hrd_check_caller <- function(caller, segments) {
   labels <- character(0L)
   auto <- is.null(caller) ||
-    (is.character(caller) && length(caller) == 1L && identical(tolower(caller[1L]), "auto"))
+    (is.character(caller) &&
+      length(caller) == 1L &&
+      identical(tolower(caller[1L]), "auto"))
   if (auto) {
     # derive from the segment table's caller column
   } else if (is.character(caller)) {
@@ -25,22 +27,31 @@
     labels <- c(labels, paste0(as.character(caller)))
   }
   col <- segments$caller
-  if (is.character(col)) labels <- c(labels, tolower(col[!is.na(col)]))
+  if (is.character(col)) {
+    labels <- c(labels, tolower(col[!is.na(col)]))
+  }
 
   offenders <- unique(setdiff(labels, .HRD_CALLERS))
   if (length(offenders)) {
     msuiter_abort(
       "hrd-caller-whitelist",
-      paste0("caller ", msuiter_quote_trunc(offenders),
-             " is not on the HRD caller whitelist"),
+      paste0(
+        "caller ",
+        msuiter_quote_trunc(offenders),
+        " is not on the HRD caller whitelist"
+      ),
       i = "the HRD report accepts only the five validated allele-specific callers",
       j = paste0("whitelist: ", msuiter_quote_trunc(.HRD_CALLERS)),
       c = "score the sample with a validated caller, or omit 'caller' to derive it from the segment table"
     )
   }
 
-  if (!auto) return(tolower(caller[1L]))
-  derived <- unique(if (is.character(col)) tolower(col[!is.na(col)]) else character(0L))
+  if (!auto) {
+    return(tolower(caller[1L]))
+  }
+  derived <- unique(
+    if (is.character(col)) tolower(col[!is.na(col)]) else character(0L)
+  )
   if (length(derived) <= 1L) {
     return(if (length(derived) == 1L) derived else NA_character_)
   }
@@ -65,33 +76,65 @@
   ploidy <- opts$ploidy
   rm_black_arms <- isTRUE(opts$rm_black_arms)
 
-  if (!is.null(chr_size) &&
-      (!is.numeric(chr_size) || length(chr_size) != 1L || is.na(chr_size) || chr_size <= 0L)) {
-    msuiter_abort("input", "injected 'chr_size' must be a single positive number",
+  if (
+    !is.null(chr_size) &&
+      (!is.numeric(chr_size) ||
+        length(chr_size) != 1L ||
+        is.na(chr_size) ||
+        chr_size <= 0L)
+  ) {
+    msuiter_abort(
+      "input",
+      "injected 'chr_size' must be a single positive number",
       i = "chr_size is the pLOH denominator over which LOH bases are normalised",
       j = paste0("received: ", msuiter_quote_trunc(chr_size)),
-      c = "pass a single positive chromosome-length scalar (e.g. 1e6)")
+      c = "pass a single positive chromosome-length scalar (e.g. 1e6)"
+    )
   }
   if (!is.null(arms)) {
     need <- c("chrom", "location", "arm_start", "arm_end")
-    if (!is.data.frame(arms) || !all(need %in% names(arms)) ||
-        !is.numeric(arms$arm_start) || !is.numeric(arms$arm_end) ||
-        !is.character(arms$location)) {
-      msuiter_abort("input", "injected 'arms' must be a data.frame(chrom, location, arm_start, arm_end)",
+    if (
+      !is.data.frame(arms) ||
+        !all(need %in% names(arms)) ||
+        !is.numeric(arms$arm_start) ||
+        !is.numeric(arms$arm_end) ||
+        !is.character(arms$location)
+    ) {
+      msuiter_abort(
+        "input",
+        "injected 'arms' must be a data.frame(chrom, location, arm_start, arm_end)",
         i = "the arm table drives the per-arm aneuploidy weighting",
-        j = paste0("received: ", if (is.data.frame(arms)) paste0(names(arms), collapse = ", ") else class(arms)[1L]),
-        c = "pass a data.frame with columns chrom, location (p/q), arm_start, arm_end")
-      }
+        j = paste0(
+          "received: ",
+          if (is.data.frame(arms)) {
+            paste0(names(arms), collapse = ", ")
+          } else {
+            class(arms)[1L]
+          }
+        ),
+        c = "pass a data.frame with columns chrom, location (p/q), arm_start, arm_end"
+      )
+    }
   }
-  if (!is.null(ploidy) && (!is.numeric(ploidy) || length(ploidy) < 1L || all(is.na(ploidy)))) {
-    msuiter_abort("input", "injected 'ploidy' must be a numeric vector with a non-NA first element",
+  if (
+    !is.null(ploidy) &&
+      (!is.numeric(ploidy) || length(ploidy) < 1L || all(is.na(ploidy)))
+  ) {
+    msuiter_abort(
+      "input",
+      "injected 'ploidy' must be a numeric vector with a non-NA first element",
       i = "the aneuploidy flag subtracts ploidy[1] from the arm-weighted copy number",
       j = paste0("received: ", msuiter_quote_trunc(ploidy)),
-      c = "pass the caller ploidy (e.g. 2), or omit it to mark the row ploidy-derived")
+      c = "pass the caller ploidy (e.g. 2), or omit it to mark the row ploidy-derived"
+    )
   }
-  list(chr_size = chr_size, arms = arms, ploidy = ploidy,
-       rm_black_arms = rm_black_arms,
-       ploidy_source = if (!is.null(ploidy)) "caller" else "derived")
+  list(
+    chr_size = chr_size,
+    arms = arms,
+    ploidy = ploidy,
+    rm_black_arms = rm_black_arms,
+    ploidy_source = if (!is.null(ploidy)) "caller" else "derived"
+  )
 }
 
 # Composite HRD classifier (adjudication section 4; provenance Cortes-Castro
@@ -101,7 +144,9 @@
   n <- length(ploh_fraction)
   out <- integer(n)
   known <- !is.na(ploh_fraction) & !is.na(aneuploidy_count)
-  pos <- known & ploh_fraction >= .HRD_PLOH_CUTOFF & aneuploidy_count >= .HRD_ANEU_CUTOFF
+  pos <- known &
+    ploh_fraction >= .HRD_PLOH_CUTOFF &
+    aneuploidy_count >= .HRD_ANEU_CUTOFF
   out[pos] <- 1L
   out[known & !pos] <- 0L
   out[!known] <- NA_integer_
@@ -117,36 +162,70 @@
   n <- length(samples)
   if (n == 0L) {
     return(list(
-      sample = character(0L), ploh_fraction = numeric(0L),
-      aneuploidy_count = integer(0L), n_windows_scored = integer(0L),
+      sample = character(0L),
+      ploh_fraction = numeric(0L),
+      aneuploidy_count = integer(0L),
+      n_windows_scored = integer(0L),
       detail = .hrd_empty_detail()
     ))
   }
-  ploh_fraction <- if (is.null(geom$chr_size)) rep(NA_real_, n) else
-    vapply(samples, function(s)
-      hrd_ploh_score(segments[segments$sample == s, , drop = FALSE], geom$chr_size),
-      numeric(1L))
+  ploh_fraction <- if (is.null(geom$chr_size)) {
+    rep(NA_real_, n)
+  } else {
+    vapply(
+      samples,
+      function(s) {
+        hrd_ploh_score(
+          segments[segments$sample == s, , drop = FALSE],
+          geom$chr_size
+        )
+      },
+      numeric(1L)
+    )
+  }
 
   if (is.null(geom$arms) || is.null(geom$ploidy)) {
-    an <- list(count = integer(n), windows = integer(n), detail = .hrd_empty_detail())
+    an <- list(
+      count = integer(n),
+      windows = integer(n),
+      detail = .hrd_empty_detail()
+    )
   } else {
     an <- hrd_aneuploidy(segments, geom$arms, geom$ploidy, geom$rm_black_arms)
   }
-  list(sample = samples, ploh_fraction = unname(ploh_fraction),
-       aneuploidy_count = as.integer(an$count),
-       n_windows_scored = as.integer(an$windows), detail = an$detail)
+  list(
+    sample = samples,
+    ploh_fraction = unname(ploh_fraction),
+    aneuploidy_count = as.integer(an$count),
+    n_windows_scored = as.integer(an$windows),
+    detail = an$detail
+  )
 }
 
 .hrd_empty_detail <- function() {
-  data.frame(sample = character(0L), chrom = character(0L),
-    arms_covered = integer(0L), fraction = numeric(0L), flag = integer(0L),
-    stringsAsFactors = FALSE)
+  data.frame(
+    sample = character(0L),
+    chrom = character(0L),
+    arms_covered = integer(0L),
+    fraction = numeric(0L),
+    flag = integer(0L),
+    stringsAsFactors = FALSE
+  )
 }
 
 .hrd_coverage_note <- function(geom) {
-  den <- if (is.null(geom$chr_size)) "denominator=absent" else "denominator=injected"
-  aneu <- if (!is.null(geom$arms) && !is.null(geom$ploidy)) "aneuploidy=scored" else
-    if (is.null(geom$arms)) "aneuploidy=no-arm-table" else "aneuploidy=no-ploidy"
+  den <- if (is.null(geom$chr_size)) {
+    "denominator=absent"
+  } else {
+    "denominator=injected"
+  }
+  aneu <- if (!is.null(geom$arms) && !is.null(geom$ploidy)) {
+    "aneuploidy=scored"
+  } else if (is.null(geom$arms)) {
+    "aneuploidy=no-arm-table"
+  } else {
+    "aneuploidy=no-ploidy"
+  }
   paste0("ploidy-source=", geom$ploidy_source, "; ", den, "; ", aneu)
 }
 
@@ -219,8 +298,14 @@
 #' )
 #' as.data.frame(rep1)
 #' @export
-ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
-                          experimental = FALSE, ...) {
+ms_hrd_report <- function(
+  segments,
+  genome,
+  caller,
+  assay = c("wgs", "wes"),
+  experimental = FALSE,
+  ...
+) {
   # -- structural input gate (topic: input) --------------------------------
   if (!is.data.frame(segments)) {
     msuiter_abort(
@@ -235,19 +320,26 @@ ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
   if (length(missing_cols)) {
     msuiter_abort(
       "input",
-      paste0("segments is missing required column(s): ", msuiter_quote_trunc(missing_cols)),
+      paste0(
+        "segments is missing required column(s): ",
+        msuiter_quote_trunc(missing_cols)
+      ),
       i = "the verbatim scorers need the full segment column contract",
       j = paste0("required: ", msuiter_quote_trunc(.HRD_REQUIRED_COLS)),
       c = "add the missing column(s) before calling ms_hrd_report()"
     )
   }
   numeric_cols <- c("start", "end", "state", "minor_cn")
-  non_numeric <- numeric_cols[!vapply(numeric_cols,
-    function(cn) is.numeric(segments[[cn]]), logical(1L))]
+  non_numeric <- numeric_cols[
+    !vapply(numeric_cols, function(cn) is.numeric(segments[[cn]]), logical(1L))
+  ]
   if (length(non_numeric)) {
     msuiter_abort(
       "input",
-      paste0("coordinate/state column(s) must be numeric: ", msuiter_quote_trunc(non_numeric)),
+      paste0(
+        "coordinate/state column(s) must be numeric: ",
+        msuiter_quote_trunc(non_numeric)
+      ),
       i = "start/end/state/minor_cn are read as numbers by the scorers",
       j = paste0("non-numeric: ", msuiter_quote_trunc(non_numeric)),
       c = "coerce the coordinate/state columns to numeric/integer"
@@ -255,8 +347,12 @@ ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
   }
 
   # -- genome gate (topic: genome) -----------------------------------------
-  if (!is.character(genome) || length(genome) != 1L || is.na(genome) ||
-      !genome %in% .HRD_SUPPORTED_BUILDS) {
+  if (
+    !is.character(genome) ||
+      length(genome) != 1L ||
+      is.na(genome) ||
+      !genome %in% .HRD_SUPPORTED_BUILDS
+  ) {
     msuiter_abort(
       "genome",
       paste0("unsupported genome build: ", msuiter_quote_trunc(genome)),
@@ -267,9 +363,15 @@ ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
   }
 
   # -- assay scalar + choices ----------------------------------------------
-  if (length(assay) > 1L) assay <- assay[[1L]] # collapse the choices-style default
-  if (!is.character(assay) || length(assay) != 1L || is.na(assay) ||
-      !assay %in% .HRD_SUPPORTED_ASSAYS) {
+  if (length(assay) > 1L) {
+    assay <- assay[[1L]]
+  } # collapse the choices-style default
+  if (
+    !is.character(assay) ||
+      length(assay) != 1L ||
+      is.na(assay) ||
+      !assay %in% .HRD_SUPPORTED_ASSAYS
+  ) {
     msuiter_abort(
       "input",
       paste0("assay must be \"wgs\" or \"wes\""),
@@ -300,7 +402,11 @@ ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
   # -- per-sample scoring + assembly ---------------------------------------
   scored <- .hrd_score_samples(segments, geom)
   n <- length(scored$sample)
-  evidence_tier <- if (identical(assay, "wes") && experimental) "experimental" else "standard"
+  evidence_tier <- if (identical(assay, "wes") && experimental) {
+    "experimental"
+  } else {
+    "standard"
+  }
   coverage_note <- .hrd_coverage_note(geom)
 
   rows <- data.frame(
@@ -318,8 +424,13 @@ ms_hrd_report <- function(segments, genome, caller, assay = c("wgs", "wes"),
     stringsAsFactors = FALSE
   )
 
-  out <- list(rows = rows, genome = genome, caller = caller_label,
-              assay = assay, experimental = experimental)
+  out <- list(
+    rows = rows,
+    genome = genome,
+    caller = caller_label,
+    assay = assay,
+    experimental = experimental
+  )
   attr(out, "aneuploidy_detail") <- scored$detail
   class(out) <- "MsHrdReport"
   out
@@ -350,8 +461,12 @@ as.data.frame.MsHrdReport <- function(x, ...) x$rows
 print.MsHrdReport <- function(x, ...) {
   rows <- x$rows
   cat("<msuiter HRD report>\n")
-  cat(sprintf("  genome=%s  caller=%s  assay=%s\n", x$genome,
-              if (is.null(x$caller)) "(none)" else x$caller, x$assay))
+  cat(sprintf(
+    "  genome=%s  caller=%s  assay=%s\n",
+    x$genome,
+    if (is.null(x$caller)) "(none)" else x$caller,
+    x$assay
+  ))
   cat(sprintf("  samples=%d\n", nrow(rows)))
   if (nrow(rows)) {
     print(rows, row.names = FALSE)

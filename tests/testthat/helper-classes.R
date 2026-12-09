@@ -23,7 +23,11 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   parts <- cnd$msuiter_error
   expect_false(is.null(parts), info = "condition must carry the i/j/c payload")
   expect_named(parts, c("topic", "i", "j", "c"))
-  expect_true(all(vapply(parts, function(p) is.character(p) && nzchar(p), logical(1))))
+  expect_true(all(vapply(
+    parts,
+    function(p) is.character(p) && nzchar(p),
+    logical(1)
+  )))
   if (!is.null(regexp)) {
     expect_match(conditionMessage(cnd), regexp, all = FALSE)
   }
@@ -50,10 +54,14 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   sprintf("CH%02d", seq_len(n))
 }
 
-.make_counts <- function(labels = .make_catalog_labels(), samples = c("S1", "S2", "S3")) {
+.make_counts <- function(
+  labels = .make_catalog_labels(),
+  samples = c("S1", "S2", "S3")
+) {
   counts <- matrix(
     as.numeric(rep(seq_along(labels), times = length(samples))),
-    nrow = length(labels), ncol = length(samples),
+    nrow = length(labels),
+    ncol = length(samples),
     dimnames = list(labels, samples)
   )
   counts[1, 1] <- 0 # make sure zero counts are exercised
@@ -73,19 +81,27 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   )
 }
 
-.make_signatures <- function(labels = .make_catalog_labels(), sigs = c("SIG1", "SIG2")) {
+.make_signatures <- function(
+  labels = .make_catalog_labels(),
+  sigs = c("SIG1", "SIG2")
+) {
   m <- matrix(
     as.numeric(seq_len(length(labels) * length(sigs))),
-    nrow = length(labels), ncol = length(sigs),
+    nrow = length(labels),
+    ncol = length(sigs),
     dimnames = list(labels, sigs)
   )
   m
 }
 
-.make_exposures <- function(sigs = c("SIG1", "SIG2"), samples = c("S1", "S2", "S3")) {
+.make_exposures <- function(
+  sigs = c("SIG1", "SIG2"),
+  samples = c("S1", "S2", "S3")
+) {
   m <- matrix(
     as.numeric(seq_len(length(sigs) * length(samples))),
-    nrow = length(sigs), ncol = length(samples),
+    nrow = length(sigs),
+    ncol = length(samples),
     dimnames = list(sigs, samples)
   )
   m
@@ -107,7 +123,8 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   matrices <- list(
     ref_a = matrix(
       as.numeric(seq_len(length(labels) * 2L)),
-      nrow = length(labels), ncol = 2L,
+      nrow = length(labels),
+      ncol = 2L,
       dimnames = list(labels, c("REF1", "REF2"))
     )
   )

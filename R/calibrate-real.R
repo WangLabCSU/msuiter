@@ -35,9 +35,9 @@
 
 # Frozen sanity constants (memo section 4; re-freezing moves the protocol
 # docs and tests together):
-.MS_SANITY_TOLERANCE <- 0.05           # |S(N) - synthetic| band half-width
-.MS_SANITY_FLOOR <- c(lo = 0.90, hi = 1.00)  # the "or" floor band (memo: "take the wider one" [rendered])
-.MS_SANITY_SHARE_FLOOR <- 0.05         # pseudo-truth share kept for S(N)
+.MS_SANITY_TOLERANCE <- 0.05 # |S(N) - synthetic| band half-width
+.MS_SANITY_FLOOR <- c(lo = 0.90, hi = 1.00) # the "or" floor band (memo: "take the wider one" [rendered])
+.MS_SANITY_SHARE_FLOOR <- 0.05 # pseudo-truth share kept for S(N)
 
 # ---------------------------------------------------------------------------
 # Pure criteria helpers (unit-tested directly; called from the gated
@@ -50,8 +50,14 @@
 # inside the noise slack by construction.
 #' @noRd
 .ms_sanity_monotonicity <- function(s, tolerance) {
-  if (!is.numeric(s) || length(s) < 1L || anyNA(s) ||
-      !all(is.finite(s)) || any(s < 0L) || any(s > 1L)) {
+  if (
+    !is.numeric(s) ||
+      length(s) < 1L ||
+      anyNA(s) ||
+      !all(is.finite(s)) ||
+      any(s < 0L) ||
+      any(s > 1L)
+  ) {
     msuiter_abort(
       "input",
       "s must be a numeric vector of coverage fractions in [0, 1] without NA",
@@ -60,8 +66,14 @@
       c = "pass the s column of the harness S(N) curve"
     )
   }
-  if (!is.numeric(tolerance) || length(tolerance) != 1L || is.na(tolerance) ||
-      !is.finite(tolerance) || tolerance < 0L || tolerance > 1L) {
+  if (
+    !is.numeric(tolerance) ||
+      length(tolerance) != 1L ||
+      is.na(tolerance) ||
+      !is.finite(tolerance) ||
+      tolerance < 0L ||
+      tolerance > 1L
+  ) {
     msuiter_abort(
       "input",
       "tolerance must be a single number in [0, 1]",
@@ -92,8 +104,14 @@
 # curve the floor band alone is the criterion (recorded as such).
 #' @noRd
 .ms_sanity_window <- function(s, levels, synthetic, tolerance) {
-  if (!is.numeric(tolerance) || length(tolerance) != 1L || is.na(tolerance) ||
-      !is.finite(tolerance) || tolerance < 0L || tolerance > 1L) {
+  if (
+    !is.numeric(tolerance) ||
+      length(tolerance) != 1L ||
+      is.na(tolerance) ||
+      !is.finite(tolerance) ||
+      tolerance < 0L ||
+      tolerance > 1L
+  ) {
     msuiter_abort(
       "input",
       "tolerance must be a single number in [0, 1]",
@@ -119,9 +137,14 @@
       within = unname(floor_ok)
     ))
   }
-  if (!is.data.frame(synthetic) || !is.numeric(synthetic$n) ||
-      !is.numeric(synthetic$coverage) || anyNA(synthetic$n) ||
-      anyNA(synthetic$coverage) || anyDuplicated(synthetic$n) > 0L) {
+  if (
+    !is.data.frame(synthetic) ||
+      !is.numeric(synthetic$n) ||
+      !is.numeric(synthetic$coverage) ||
+      anyNA(synthetic$n) ||
+      anyNA(synthetic$coverage) ||
+      anyDuplicated(synthetic$n) > 0L
+  ) {
     msuiter_abort(
       "input",
       "synthetic must be a data.frame with unique numeric columns n and coverage",
@@ -136,8 +159,10 @@
       "input",
       "the synthetic curve must cover every dilution size of the harness",
       i = "the memo criterion compares S(N) against the synthetic main-arm curve at the SAME N",
-      j = paste0("dilution sizes missing from synthetic: ",
-        msuiter_quote_trunc(levels[is.na(matched)])),
+      j = paste0(
+        "dilution sizes missing from synthetic: ",
+        msuiter_quote_trunc(levels[is.na(matched)])
+      ),
       c = "run ms_calibration_grid() over the harness N axis and subset it to (n, coverage)"
     )
   }
@@ -241,12 +266,19 @@
 #'   [ms_fit_bootstrap()] for the interval face, and
 #'   \code{inst/sanity/README.md} for the data protocol.
 #' @export
-ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
-                                  bca = FALSE,
-                                  dilution_sizes = c(100L, 1000L, 10000L),
-                                  n_dilutions = 100L, synthetic = NULL,
-                                  tolerance = .MS_SANITY_TOLERANCE, seed = 1L,
-                                  nb_size = 8L, n_threads = NULL) {
+ms_calibration_sanity <- function(
+  catalog_real,
+  sigs_real,
+  n_boot = 200L,
+  bca = FALSE,
+  dilution_sizes = c(100L, 1000L, 10000L),
+  n_dilutions = 100L,
+  synthetic = NULL,
+  tolerance = .MS_SANITY_TOLERANCE,
+  seed = 1L,
+  nb_size = 8L,
+  n_threads = NULL
+) {
   # --- shape gates ----------------------------------------------------------
   if (!S7::S7_inherits(catalog_real, MsCatalog)) {
     msuiter_abort(
@@ -266,10 +298,15 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
       c = "leave the default FALSE for the percentile face"
     )
   }
-  if (!is.numeric(n_dilutions) || length(n_dilutions) != 1L ||
-      is.na(n_dilutions) || !is.finite(n_dilutions) ||
-      n_dilutions != floor(n_dilutions) || n_dilutions < 1L ||
-      n_dilutions > 4096L) {
+  if (
+    !is.numeric(n_dilutions) ||
+      length(n_dilutions) != 1L ||
+      is.na(n_dilutions) ||
+      !is.finite(n_dilutions) ||
+      n_dilutions != floor(n_dilutions) ||
+      n_dilutions < 1L ||
+      n_dilutions > 4096L
+  ) {
     msuiter_abort(
       "input",
       "n_dilutions must be a single whole number in [1, 4096]",
@@ -278,8 +315,14 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
       c = "pass 100 (protocol), or fewer for smoke runs"
     )
   }
-  if (!is.numeric(tolerance) || length(tolerance) != 1L || is.na(tolerance) ||
-      !is.finite(tolerance) || tolerance < 0L || tolerance > 1L) {
+  if (
+    !is.numeric(tolerance) ||
+      length(tolerance) != 1L ||
+      is.na(tolerance) ||
+      !is.finite(tolerance) ||
+      tolerance < 0L ||
+      tolerance > 1L
+  ) {
     msuiter_abort(
       "input",
       "tolerance must be a single number in [0, 1]",
@@ -315,13 +358,23 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
       "input",
       "every dilution size must downsample every live sample",
       i = "the protocol dilutes high-TMB catalogs (level <= smallest live sample total)",
-      j = sprintf("smallest live total: %.0f; requested levels: %s",
-        min(totals_full[live]), msuiter_quote_trunc(dilution_sizes)),
+      j = sprintf(
+        "smallest live total: %.0f; requested levels: %s",
+        min(totals_full[live]),
+        msuiter_quote_trunc(dilution_sizes)
+      ),
       c = "lower the dilution axis, or restrict the catalog to higher-TMB samples"
     )
   }
-  point <- .ms_fit_rust(counts_full, prep$signatures, "likelihood_bidirectional",
-    nb_size, .ms_fit_defaults$eps, .ms_fit_defaults$max_iter, 0.01)
+  point <- .ms_fit_rust(
+    counts_full,
+    prep$signatures,
+    "likelihood_bidirectional",
+    nb_size,
+    .ms_fit_defaults$eps,
+    .ms_fit_defaults$max_iter,
+    0.01
+  )
   h_hat <- point$exposures # k x n (count scale, rescale semantics)
   col_tot <- colSums(h_hat)
   # Pseudo-truth shares (zero-total fits degenerate to 0, never NaN).
@@ -335,8 +388,10 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
     msuiter_abort(
       "fit",
       "no pseudo-truth entry reaches the share floor",
-      i = sprintf("S(N) is measured over pseudo-truth entries with share >= %s",
-        format(.MS_SANITY_SHARE_FLOOR)),
+      i = sprintf(
+        "S(N) is measured over pseudo-truth entries with share >= %s",
+        format(.MS_SANITY_SHARE_FLOOR)
+      ),
       j = "the full-catalog production fit kept no entry above the floor",
       c = "fit a dictionary that actually describes the catalog, or lower the protocol floor (re-freeze both sides)"
     )
@@ -373,13 +428,25 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
       dil <- matrix(0, nrow = nrow(counts_full), ncol = ncol(counts_full))
       for (j in live) {
         dil[, j] <- as.numeric(stats::rmultinom(
-          1L, size = n_level, prob = counts_full[, j] / totals_full[[j]]
+          1L,
+          size = n_level,
+          prob = counts_full[, j] / totals_full[[j]]
         ))
       }
-      boot_seed <- as.integer(seed + (i - 1L) * as.integer(n_dilutions) + d - 1L)
-      boots <- .ms_fit_bootstrap_rust(dil, prep$signatures,
-        "likelihood_bidirectional", n_boot, nb_size, 0.01, boot_seed,
-        n_threads_resolved, bca)
+      boot_seed <- as.integer(
+        seed + (i - 1L) * as.integer(n_dilutions) + d - 1L
+      )
+      boots <- .ms_fit_bootstrap_rust(
+        dil,
+        prep$signatures,
+        "likelihood_bidirectional",
+        n_boot,
+        nb_size,
+        0.01,
+        boot_seed,
+        n_threads_resolved,
+        bca
+      )
       lo <- if (isTRUE(bca)) boots$bca_lower else boots$ci_lower
       hi <- if (isTRUE(bca)) boots$bca_upper else boots$ci_upper
       lo <- lo[, live, drop = FALSE]
@@ -413,7 +480,8 @@ ms_calibration_sanity <- function(catalog_real, sigs_real, n_boot = 200L,
   res <- list(
     pass = all(s_curve$within) && !mono$systematic_inversion,
     s_curve = s_curve,
-    synthetic_used = crit$synthetic_used,    n_inversions = mono$n_inversions,
+    synthetic_used = crit$synthetic_used,
+    n_inversions = mono$n_inversions,
     inverted_at = mono$inverted_at,
     systematic_inversion = mono$systematic_inversion,
     tolerance = as.numeric(tolerance),
@@ -449,14 +517,17 @@ print.ms_calibration_sanity <- function(x, ...) {
   cat(sprintf("ms_calibration_sanity: %s\n", verdict))
   cat(sprintf(
     "  S(N) over levels %s | %d dilutions/level | kept entries: %d | synthetic: %s\n",
-    msuiter_quote_trunc(x$dilution_sizes), x$n_dilutions, nrow(x$kept),
+    msuiter_quote_trunc(x$dilution_sizes),
+    x$n_dilutions,
+    nrow(x$kept),
     if (x$synthetic_used) "supplied" else "floor band only"
   ))
   print(x$s_curve[, c("n", "s", "se", "within")], row.names = FALSE)
   if (x$systematic_inversion) {
     cat(sprintf(
       "  systematic inversion along N (%d inverted steps at levels %s)\n",
-      x$n_inversions, msuiter_quote_trunc(x$inverted_at)
+      x$n_inversions,
+      msuiter_quote_trunc(x$inverted_at)
     ))
   }
   invisible(x)

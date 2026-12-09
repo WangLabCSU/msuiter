@@ -29,15 +29,21 @@ test_that("SBS96 catalog is cell-identical to sigminer (label-aligned xval)", {
   # -- toy patch genome: one real hg19 window, verified ACGT-only ------------
   WIN_START <- 1000001L
   WIN_END <- 1050000L
-  seq1 <- strsplit(as.character(getSeq(Hsapiens, "chr1",
-    WIN_START, WIN_END)), "")[[1L]]
-  skip_if_not(all(seq1 %in% c("A", "C", "G", "T")),
-    message = "hg19 window contains non-ACGT bases")
+  seq1 <- strsplit(
+    as.character(getSeq(Hsapiens, "chr1", WIN_START, WIN_END)),
+    ""
+  )[[1L]]
+  skip_if_not(
+    all(seq1 %in% c("A", "C", "G", "T")),
+    message = "hg19 window contains non-ACGT bases"
+  )
 
   # 2bit writer: same packing contract as helper-tally.R (T=0 C=1 A=2 G=3,
   # first base in the high bits), parameterized; N runs declared as N blocks.
   .write_2bit_xval <- function(path, seqs) {
-    u32 <- function(v) writeBin(as.integer(v), raw(), size = 4L, endian = "little")
+    u32 <- function(v) {
+      writeBin(as.integer(v), raw(), size = 4L, endian = "little")
+    }
     code <- c(T = 0L, C = 1L, A = 2L, G = 3L)
     pack <- function(bases) {
       b <- code[bases]
@@ -56,7 +62,9 @@ test_that("SBS96 catalog is cell-identical to sigminer (label-aligned xval)", {
           filled <- 0L
         }
       }
-      if (filled > 0L) out[k + 1L] <- as.raw(bitwShiftL(acc, 2L * (4L - filled)))
+      if (filled > 0L) {
+        out[k + 1L] <- as.raw(bitwShiftL(acc, 2L * (4L - filled)))
+      }
       out
     }
     recs <- lapply(names(seqs), function(nm) {
@@ -77,15 +85,24 @@ test_that("SBS96 catalog is cell-identical to sigminer (label-aligned xval)", {
     body <- raw()
     for (r in recs) {
       index <- c(index, as.raw(nchar(r$name)), charToRaw(r$name), u32(off))
-      rec <- c(u32(r$size), u32(length(r$nb)), u32(r$nb), u32(r$nl),
-        u32(0L), u32(0L), r$dna)
+      rec <- c(
+        u32(r$size),
+        u32(length(r$nb)),
+        u32(r$nb),
+        u32(r$nl),
+        u32(0L),
+        u32(0L),
+        r$dna
+      )
       body <- c(body, rec)
       off <- off + length(rec)
     }
     con <- file(path, "wb")
     on.exit(close(con), add = TRUE)
-    writeBin(c(u32(0x1A412743), u32(0L), u32(length(recs)), u32(0L), index, body),
-      con)
+    writeBin(
+      c(u32(0x1A412743), u32(0L), u32(length(recs)), u32(0L), index, body),
+      con
+    )
     invisible(path)
   }
 
@@ -111,15 +128,20 @@ test_that("SBS96 catalog is cell-identical to sigminer (label-aligned xval)", {
     r <- substr(ch, 3L, 3L)
     a <- substr(ch, 5L, 5L)
     f3 <- substr(ch, 7L, 7L)
-    cand <- which(seq1[1:(L - 2L)] == f5 & seq1[2:(L - 1L)] == r &
-      seq1[3:L] == f3) + 1L
+    cand <- which(
+      seq1[1:(L - 2L)] == f5 & seq1[2:(L - 1L)] == r & seq1[3:L] == f3
+    ) +
+      1L
     cand <- cand[cand >= 3L & cand <= L - 2L]
     cand <- cand[!vapply(cand, function(p) any(abs(used - p) < 3L), logical(1))]
     # Hard failure, not a skip: the window and the pinned BSgenome version are
     # deterministic — a missing context here is a regression (genome/label
     # drift), and skipping would silently disarm the acceptance-gate xval.
     if (length(cand) == 0L) {
-      stop(sprintf("context %s not found in the pinned hg19 window (BSgenome drift?)", ch))
+      stop(sprintf(
+        "context %s not found in the pinned hg19 window (BSgenome drift?)",
+        ch
+      ))
     }
     used <- c(used, cand[1L])
     pos <- c(pos, cand[1L])
@@ -147,7 +169,8 @@ test_that("SBS96 catalog is cell-identical to sigminer (label-aligned xval)", {
       sample = sample_col,
       stringsAsFactors = FALSE
     ),
-    genome = "hg19-patch(test-xval)", caller = "test-xval",
+    genome = "hg19-patch(test-xval)",
+    caller = "test-xval",
     matched_normal = "none"
   )
   ms_cat <- ms_tally(ms_var, genome = two_bit, mode = "SBS96")
@@ -155,30 +178,48 @@ test_that("SBS96 catalog is cell-identical to sigminer (label-aligned xval)", {
   labs_ms <- as.character(ms_cat@channels$labels)
 
   # -- naive base-R recomputation (third opinion, from first principles) ------
-  mat_nv <- matrix(0L, nrow = 96L, ncol = 3L,
-    dimnames = list(CANON, c("S1", "S2", "S3")))
+  mat_nv <- matrix(
+    0L,
+    nrow = 96L,
+    ncol = 3L,
+    dimnames = list(CANON, c("S1", "S2", "S3"))
+  )
   for (i in seq_along(pos)) {
-    lab <- paste0(seq1[pos[i] - 1L], "[", ref[i], ">", alt[i], "]",
-      seq1[pos[i] + 1L])
+    lab <- paste0(
+      seq1[pos[i] - 1L],
+      "[",
+      ref[i],
+      ">",
+      alt[i],
+      "]",
+      seq1[pos[i] + 1L]
+    )
     mat_nv[lab, sample_col[i]] <- mat_nv[lab, sample_col[i]] + 1L
   }
 
   # -- sigminer side ----------------------------------------------------------
-  maf <- read_maf(data.frame(
-    Hugo_Symbol = "SYN",
-    Tumor_Sample_Barcode = sample_col,
-    Chromosome = "chr1",
-    Start_Position = WIN_START + pos - 1L,
-    End_Position = WIN_START + pos - 1L,
-    Reference_Allele = ref,
-    Tumor_Seq_Allele2 = alt,
-    Variant_Type = "SNP",
-    Variant_Classification = "Missense_Mutation",
-    stringsAsFactors = FALSE
-  ), verbose = FALSE)
-  tb <- suppressMessages(sig_tally(maf, mode = "SBS",
-    ref_genome = "BSgenome.Hsapiens.UCSC.hg19", genome_build = "hg19",
-    keep_only_matrix = TRUE))
+  maf <- read_maf(
+    data.frame(
+      Hugo_Symbol = "SYN",
+      Tumor_Sample_Barcode = sample_col,
+      Chromosome = "chr1",
+      Start_Position = WIN_START + pos - 1L,
+      End_Position = WIN_START + pos - 1L,
+      Reference_Allele = ref,
+      Tumor_Seq_Allele2 = alt,
+      Variant_Type = "SNP",
+      Variant_Classification = "Missense_Mutation",
+      stringsAsFactors = FALSE
+    ),
+    verbose = FALSE
+  )
+  tb <- suppressMessages(sig_tally(
+    maf,
+    mode = "SBS",
+    ref_genome = "BSgenome.Hsapiens.UCSC.hg19",
+    genome_build = "hg19",
+    keep_only_matrix = TRUE
+  ))
   mat_sg <- if (is.matrix(tb) || is.array(tb)) tb else tb$all_matrices$SBS96
   if (ncol(mat_sg) == 96L && nrow(mat_sg) == 3L) {
     mat_sg <- t(mat_sg) # normalize to channels x samples

@@ -89,8 +89,11 @@ ms_qc_burden <- function(catalog) {
 #' @return `x`, invisibly.
 #' @export
 print.MsQcBurden <- function(x, ...) {
-  .ms_qc_print_surface("msuiter QC burden", x,
-    sprintf("genome=%s  samples=%d", .ms_qc_attr_or(x, "genome"), nrow(x)))
+  .ms_qc_print_surface(
+    "msuiter QC burden",
+    x,
+    sprintf("genome=%s  samples=%d", .ms_qc_attr_or(x, "genome"), nrow(x))
+  )
 }
 
 # --- 2. the gt/ct mechanism sentries ------------------------------------------
@@ -130,12 +133,22 @@ ms_qc_sentries <- function(catalog) {
     sample = catalog@samples,
     gt_share = sh$gt_share,
     ct_share = sh$ct_share,
-    gt_verdict = .ms_qc_verdict(sh$gt_share,
-      .ms_qc_defaults$gt_share_flag, "hit"),
-    ct_verdict = .ms_qc_verdict(sh$ct_share,
-      .ms_qc_defaults$ct_share_watch, "watch"),
-    qc_flag = .ms_qc_flag(rep(NA_real_, core$n_samples),
-      sh$gt_share, sh$ct_share, core$burden_class),
+    gt_verdict = .ms_qc_verdict(
+      sh$gt_share,
+      .ms_qc_defaults$gt_share_flag,
+      "hit"
+    ),
+    ct_verdict = .ms_qc_verdict(
+      sh$ct_share,
+      .ms_qc_defaults$ct_share_watch,
+      "watch"
+    ),
+    qc_flag = .ms_qc_flag(
+      rep(NA_real_, core$n_samples),
+      sh$gt_share,
+      sh$ct_share,
+      core$burden_class
+    ),
     stringsAsFactors = FALSE
   )
   attr(out, "genome") <- core$genome
@@ -150,11 +163,17 @@ ms_qc_sentries <- function(catalog) {
 #' @return `x`, invisibly.
 #' @export
 print.MsQcSentries <- function(x, ...) {
-  .ms_qc_print_surface("msuiter QC sentries", x,
-    sprintf("genome=%s  samples=%d  gt_share_flag=%s  ct_share_watch=%s",
-      .ms_qc_attr_or(x, "genome"), nrow(x),
+  .ms_qc_print_surface(
+    "msuiter QC sentries",
+    x,
+    sprintf(
+      "genome=%s  samples=%d  gt_share_flag=%s  ct_share_watch=%s",
+      .ms_qc_attr_or(x, "genome"),
+      nrow(x),
       format(.ms_qc_defaults$gt_share_flag),
-      format(.ms_qc_defaults$ct_share_watch)))
+      format(.ms_qc_defaults$ct_share_watch)
+    )
+  )
 }
 
 # --- 3. the certified channel roster of the two mechanisms -------------------
@@ -191,9 +210,11 @@ ms_qc_mechanism_channels <- function() {
   out <- data.frame(
     label = lab,
     mechanism = ifelse(is_gt, "oxoG", "ffpe"),
-    citation = ifelse(is_gt,
+    citation = ifelse(
+      is_gt,
       "Costello et al., NAR 2013 (doi:10.1093/nar/gks1443)",
-      "Guo et al., Nat Commun 2022 (doi:10.1038/s41467-022-32041-5)"),
+      "Guo et al., Nat Commun 2022 (doi:10.1038/s41467-022-32041-5)"
+    ),
     stringsAsFactors = FALSE
   )
   class(out) <- c("MsQcMechanismChannels", "data.frame")
@@ -208,9 +229,15 @@ ms_qc_mechanism_channels <- function() {
 #' @return `x`, invisibly.
 #' @export
 print.MsQcMechanismChannels <- function(x, ...) {
-  .ms_qc_print_surface("msuiter QC mechanism channels", x,
-    sprintf("SBS96  oxoG=%d  ffpe=%d",
-      sum(x$mechanism == "oxoG"), sum(x$mechanism == "ffpe")))
+  .ms_qc_print_surface(
+    "msuiter QC mechanism channels",
+    x,
+    sprintf(
+      "SBS96  oxoG=%d  ffpe=%d",
+      sum(x$mechanism == "oxoG"),
+      sum(x$mechanism == "ffpe")
+    )
+  )
 }
 
 # --- 4. the COSMIC artifact roster surface -----------------------------------
@@ -247,9 +274,11 @@ ms_qc_artifact_roster <- function() {
 #' @return `x`, invisibly.
 #' @export
 print.MsQcArtifactRoster <- function(x, ...) {
-  .ms_qc_print_surface("msuiter QC artifact roster", x,
-    sprintf("%d COSMIC Artefact signatures (2026-10-04 verification)",
-      nrow(x)))
+  .ms_qc_print_surface(
+    "msuiter QC artifact roster",
+    x,
+    sprintf("%d COSMIC Artefact signatures (2026-10-04 verification)", nrow(x))
+  )
 }
 
 # --- 5. the artifact-roster exposure share surface ----------------------------
@@ -298,8 +327,12 @@ ms_qc_roster_share <- function(catalog, signatures, exposures) {
       "input",
       "ms_qc_roster_share() requires the fitted signatures and exposures",
       i = "the roster share is computed against a refit in this catalog's channel space",
-      j = paste0("signatures: ", if (sig_given) "given" else "missing",
-        "; exposures: ", if (exp_given) "given" else "missing"),
+      j = paste0(
+        "signatures: ",
+        if (sig_given) "given" else "missing",
+        "; exposures: ",
+        if (exp_given) "given" else "missing"
+      ),
       c = "pass the refit pair, or use ms_qc_report() for the optional share block"
     )
   }
@@ -308,15 +341,17 @@ ms_qc_roster_share <- function(catalog, signatures, exposures) {
   # fail-closed SBS96 channel-plan guard (msuiter_abort on any other
   # channel count); the report reads its own roster block below
   .ms_qc_channel_plan(labels, nrow(counts))
-  rb <- .ms_qc_roster_block(counts, labels, nrow(counts),
-                            signatures, exposures)
+  rb <- .ms_qc_roster_block(counts, labels, nrow(counts), signatures, exposures)
   out <- data.frame(
     sample = catalog@samples,
     exposure_total = rb$total,
     artifact_share = rb$share,
     artifact_sigs = rb$sigs,
-    artifact_flag = .ms_qc_verdict(rb$share,
-      .ms_qc_defaults$artifact_share_flag, "hit"),
+    artifact_flag = .ms_qc_verdict(
+      rb$share,
+      .ms_qc_defaults$artifact_share_flag,
+      "hit"
+    ),
     stringsAsFactors = FALSE
   )
   attr(out, "genome") <- catalog@provenance$genome
@@ -331,10 +366,16 @@ ms_qc_roster_share <- function(catalog, signatures, exposures) {
 #' @return `x`, invisibly.
 #' @export
 print.MsQcRosterShare <- function(x, ...) {
-  .ms_qc_print_surface("msuiter QC roster exposure share", x,
-    sprintf("genome=%s  samples=%d  artifact_share_flag=%s",
-      .ms_qc_attr_or(x, "genome"), nrow(x),
-      format(.ms_qc_defaults$artifact_share_flag)))
+  .ms_qc_print_surface(
+    "msuiter QC roster exposure share",
+    x,
+    sprintf(
+      "genome=%s  samples=%d  artifact_share_flag=%s",
+      .ms_qc_attr_or(x, "genome"),
+      nrow(x),
+      format(.ms_qc_defaults$artifact_share_flag)
+    )
+  )
 }
 
 # --- 6. the provenance checklist ----------------------------------------------
@@ -379,6 +420,9 @@ ms_qc_provenance <- function(catalog) {
 #' @return `x`, invisibly.
 #' @export
 print.MsQcProvenance <- function(x, ...) {
-  .ms_qc_print_surface("msuiter QC provenance", x,
-    sprintf("genome=%s  checks=%d", .ms_qc_attr_or(x, "genome"), nrow(x)))
+  .ms_qc_print_surface(
+    "msuiter QC provenance",
+    x,
+    sprintf("genome=%s  checks=%d", .ms_qc_attr_or(x, "genome"), nrow(x))
+  )
 }

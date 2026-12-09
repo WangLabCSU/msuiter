@@ -26,13 +26,13 @@
     lines[[hit]]
   }
   eps_line <- one("pub const FIT_EPS")
-  eps <- as.numeric(regmatches(eps_line,
-                               regexpr("[0-9]+[.][0-9]+", eps_line)))
+  eps <- as.numeric(regmatches(eps_line, regexpr("[0-9]+[.][0-9]+", eps_line)))
   iter_line <- one("pub const FIT_MAX_ITER")
   iter <- as.integer(regmatches(iter_line, regexpr("[0-9]+", iter_line)))
   ci_line <- one("pub const BOOTSTRAP_CI_LEVELS")
-  ci <- as.numeric(regmatches(ci_line,
-                              gregexpr("[0-9]+[.][0-9]+", ci_line))[[1L]])
+  ci <- as.numeric(regmatches(ci_line, gregexpr("[0-9]+[.][0-9]+", ci_line))[[
+    1L
+  ]])
   if (length(ci) != 2L) {
     stop("expected two decimals in BOOTSTRAP_CI_LEVELS", call. = FALSE)
   }

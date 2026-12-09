@@ -51,8 +51,14 @@ msuiter_validate_fit <- function(self) {
   }
 
   summary1 <- self@reference_summary
-  required <- c("version", "class", "build", "schema_version", "sha256",
-    "n_signatures")
+  required <- c(
+    "version",
+    "class",
+    "build",
+    "schema_version",
+    "sha256",
+    "n_signatures"
+  )
   if (!is.list(summary1) || !all(required %in% names(summary1))) {
     msuiter_abort(
       "fit",
@@ -67,7 +73,10 @@ msuiter_validate_fit <- function(self) {
     if (!is.character(v) || length(v) != 1L || is.na(v) || !nzchar(v)) {
       msuiter_abort(
         "fit",
-        sprintf("reference_summary field '%s' must be a single non-empty string", nm),
+        sprintf(
+          "reference_summary field '%s' must be a single non-empty string",
+          nm
+        ),
         i = "the summary pins the reference database identity",
         j = paste0("received: ", msuiter_quote_trunc(v)),
         c = "derive the summary from a validated MsRefDb"
@@ -76,7 +85,11 @@ msuiter_validate_fit <- function(self) {
   }
   # The build may legitimately be NA for build-independent reference sets.
   build <- summary1$build
-  if (!is.character(build) || length(build) != 1L || (!is.na(build) && !nzchar(build))) {
+  if (
+    !is.character(build) ||
+      length(build) != 1L ||
+      (!is.na(build) && !nzchar(build))
+  ) {
     msuiter_abort(
       "fit",
       "reference_summary field 'build' must be a single string (NA allowed)",
@@ -85,8 +98,12 @@ msuiter_validate_fit <- function(self) {
       c = "derive the summary from a validated MsRefDb"
     )
   }
-  if (!is.character(summary1$sha256) || length(summary1$sha256) != 1L ||
-    is.na(summary1$sha256) || !grepl("^[0-9a-f]{64}$", summary1$sha256)) {
+  if (
+    !is.character(summary1$sha256) ||
+      length(summary1$sha256) != 1L ||
+      is.na(summary1$sha256) ||
+      !grepl("^[0-9a-f]{64}$", summary1$sha256)
+  ) {
     msuiter_abort(
       "fit",
       "reference_summary field 'sha256' must be a sha256 hex digest",
@@ -96,7 +113,12 @@ msuiter_validate_fit <- function(self) {
     )
   }
   n_sig <- summary1$n_signatures
-  if (!is.numeric(n_sig) || length(n_sig) != 1L || is.na(n_sig) || n_sig != trunc(n_sig)) {
+  if (
+    !is.numeric(n_sig) ||
+      length(n_sig) != 1L ||
+      is.na(n_sig) ||
+      n_sig != trunc(n_sig)
+  ) {
     msuiter_abort(
       "fit",
       "reference_summary field 'n_signatures' must be a single whole number",
@@ -107,7 +129,12 @@ msuiter_validate_fit <- function(self) {
   }
 
   engine <- self@engine
-  if (!is.character(engine) || length(engine) != 1L || is.na(engine) || !nzchar(engine)) {
+  if (
+    !is.character(engine) ||
+      length(engine) != 1L ||
+      is.na(engine) ||
+      !nzchar(engine)
+  ) {
     msuiter_abort(
       "fit",
       "engine must be a single non-empty string",
@@ -127,7 +154,9 @@ msuiter_validate_fit <- function(self) {
 S7::`method<-`(format, MsFit, function(x, ...) {
   sprintf(
     "<MsFit> %d signatures x %d samples | engine: %s | refdb: %s",
-    nrow(x@exposures), ncol(x@exposures), x@engine,
+    nrow(x@exposures),
+    ncol(x@exposures),
+    x@engine,
     x@reference_summary$version
   )
 })

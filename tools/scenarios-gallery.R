@@ -16,8 +16,9 @@ scg_EXCERPT_ROWS <- 5L
 .scg_get <- function(pref, required = TRUE) {
   hit <- grepl(paste0("^", pref), .args)
   if (!any(hit)) {
-    if (required) stop("missing required argument ", pref, "<value>",
-                       domain = NA)
+    if (required) {
+      stop("missing required argument ", pref, "<value>", domain = NA)
+    }
     return("")
   }
   sub(pref, "", .args[which(hit)[1L]])
@@ -27,10 +28,14 @@ scg_EXCERPT_ROWS <- 5L
 
 scg_root <- function() {
   root <- .scg_get("--root=", required = FALSE)
-  if (nzchar(root)) return(normalizePath(root))
+  if (nzchar(root)) {
+    return(normalizePath(root))
+  }
   p <- normalizePath(getwd())
   repeat {
-    if (file.exists(file.path(p, "DESCRIPTION"))) return(p)
+    if (file.exists(file.path(p, "DESCRIPTION"))) {
+      return(p)
+    }
     up <- dirname(p)
     if (identical(up, p)) {
       .scg_stop("vacuous: no package root above the working directory")
@@ -50,8 +55,10 @@ scg_roster <- function(root) {
   # governs recursive listings); witnesses are files, so a gitignored scratch
   # directory under out/ must not enter the roster.
   cand <- list.files(wdir)
-  files <- sort(cand[!is.na(file.info(file.path(wdir, cand))$isdir) &
-                       !file.info(file.path(wdir, cand))$isdir])
+  files <- sort(cand[
+    !is.na(file.info(file.path(wdir, cand))$isdir) &
+      !file.info(file.path(wdir, cand))$isdir
+  ])
   if (!length(files)) {
     .scg_stop(paste0("vacuous: zero witness files under ", wdir))
   }
@@ -60,11 +67,16 @@ scg_roster <- function(root) {
 
 scg_sha <- function(f) {
   if (!requireNamespace("digest", quietly = TRUE)) {
-    .scg_stop("digest namespace unavailable: witness hashing is in-process by law")
+    .scg_stop(
+      "digest namespace unavailable: witness hashing is in-process by law"
+    )
   }
   h <- digest::digest(f, algo = "sha256", file = TRUE)
-  if (length(h) != 1L || nchar(h) != 64L ||
-      !all(strsplit(h, "")[[1L]] %in% strsplit("0123456789abcdef", "")[[1L]])) {
+  if (
+    length(h) != 1L ||
+      nchar(h) != 64L ||
+      !all(strsplit(h, "")[[1L]] %in% strsplit("0123456789abcdef", "")[[1L]])
+  ) {
     .scg_stop(paste0("digest desync: malformed sha256 for ", f))
   }
   h
@@ -115,18 +127,33 @@ scg_escape <- function(s) {
 scg_derive <- function(root) {
   wdir <- scg_witness_dir(root)
   files <- scg_roster(root)
-  sha <- vapply(files, function(f) scg_sha(file.path(wdir, f)), character(1),
-                USE.NAMES = FALSE)
-  lines <- lapply(files, function(f) readLines(file.path(wdir, f), warn = FALSE))
-  rows <- vapply(lines, function(l) as.character(length(l)), character(1),
-                 USE.NAMES = FALSE)
+  sha <- vapply(
+    files,
+    function(f) scg_sha(file.path(wdir, f)),
+    character(1),
+    USE.NAMES = FALSE
+  )
+  lines <- lapply(files, function(f) {
+    readLines(file.path(wdir, f), warn = FALSE)
+  })
+  rows <- vapply(
+    lines,
+    function(l) as.character(length(l)),
+    character(1),
+    USE.NAMES = FALSE
+  )
   cols <- character(length(files))
   for (i in seq_along(files)) {
     hd <- if (length(lines[[i]])) lines[[i]][1L] else ""
     cols[i] <- as.character(length(scg_cells(hd, scg_delim(files[i]))))
   }
-  data.frame(rel = files, sha256 = sha, rows = rows, cols = cols,
-             stringsAsFactors = FALSE)
+  data.frame(
+    rel = files,
+    sha256 = sha,
+    rows = rows,
+    cols = cols,
+    stringsAsFactors = FALSE
+  )
 }
 
 scg_cards <- function(der, root) {
@@ -136,20 +163,38 @@ scg_cards <- function(der, root) {
     rel <- der$rel[i]
     lines <- readLines(file.path(wdir, rel), warn = FALSE)
     cells <- lapply(lines, function(l) scg_cells(l, scg_delim(rel)))
-    out <- c(out,
-             paste0("<div class=\"witness-card\" data-witness=\"", rel, "\">"),
-             paste0("<h3>", scg_escape(rel), "</h3>"),
-             paste0("<p>sha256 <code class=\"witness-sha\">", der$sha256[i],
-                    "</code></p>"),
-             paste0("<p>rows=", der$rows[i], " cols=", der$cols[i], "</p>"))
+    out <- c(
+      out,
+      paste0("<div class=\"witness-card\" data-witness=\"", rel, "\">"),
+      paste0("<h3>", scg_escape(rel), "</h3>"),
+      paste0(
+        "<p>sha256 <code class=\"witness-sha\">",
+        der$sha256[i],
+        "</code></p>"
+      ),
+      paste0("<p>rows=", der$rows[i], " cols=", der$cols[i], "</p>")
+    )
     out <- c(out, "<table class=\"witness-excerpt\">")
     for (r in seq_len(min(1L + scg_EXCERPT_ROWS, length(lines)))) {
       tag <- if (r == 1L) "th" else "td"
-      out <- c(out, paste0("<tr>",
-                           paste0(vapply(cells[[r]], function(c0) {
-                             paste0("<", tag, ">", scg_escape(c0), "</", tag, ">")
-                           }, character(1), USE.NAMES = FALSE), collapse = ""),
-                           "</tr>"))
+      out <- c(
+        out,
+        paste0(
+          "<tr>",
+          paste0(
+            vapply(
+              cells[[r]],
+              function(c0) {
+                paste0("<", tag, ">", scg_escape(c0), "</", tag, ">")
+              },
+              character(1),
+              USE.NAMES = FALSE
+            ),
+            collapse = ""
+          ),
+          "</tr>"
+        )
+      )
     }
     out <- c(out, "</table>", "</div>")
   }
@@ -160,10 +205,17 @@ scg_render <- function(root) {
   der <- scg_derive(root)
   header <- c(
     "<div class=\"gallery-census\">",
-    paste0("<p>witnesses=", nrow(der),
-           " rows-total=", sum(as.integer(der$rows)),
-           " columns-total=", sum(as.integer(der$cols)), "</p>"),
-    "</div>")
+    paste0(
+      "<p>witnesses=",
+      nrow(der),
+      " rows-total=",
+      sum(as.integer(der$rows)),
+      " columns-total=",
+      sum(as.integer(der$cols)),
+      "</p>"
+    ),
+    "</div>"
+  )
   c(header, scg_cards(der, root))
 }
 
@@ -178,16 +230,21 @@ scg_render <- function(root) {
 
 .scg_digit_runs <- function(s) {
   ch <- strsplit(s, "")[[1L]]
-  out <- character(0); cur <- character(0)
+  out <- character(0)
+  cur <- character(0)
   for (c0 in ch) {
     if (c0 %in% .scg_DIGITS) {
       cur <- c(cur, c0)
     } else {
-      if (length(cur) >= 2L) out <- c(out, paste0(cur, collapse = ""))
+      if (length(cur) >= 2L) {
+        out <- c(out, paste0(cur, collapse = ""))
+      }
       cur <- character(0)
     }
   }
-  if (length(cur) >= 2L) out <- c(out, paste0(cur, collapse = ""))
+  if (length(cur) >= 2L) {
+    out <- c(out, paste0(cur, collapse = ""))
+  }
   out
 }
 
@@ -196,12 +253,16 @@ scg_render <- function(root) {
   ch <- strsplit(line, "")[[1L]]
   nd <- strsplit(paste0(key, "=\""), "")[[1L]]
   m <- length(nd)
-  if (length(ch) < m) return(NA_character_)
+  if (length(ch) < m) {
+    return(NA_character_)
+  }
   for (i in seq_len(length(ch) - m + 1L)) {
     if (all(ch[i + seq_len(m) - 1L] == nd)) {
-      j <- i + m; cur <- character(0)
+      j <- i + m
+      cur <- character(0)
       while (j <= length(ch) && !identical(ch[[j]], "\"")) {
-        cur <- c(cur, ch[[j]]); j <- j + 1L
+        cur <- c(cur, ch[[j]])
+        j <- j + 1L
       }
       return(paste0(cur, collapse = ""))
     }
@@ -210,24 +271,40 @@ scg_render <- function(root) {
 }
 
 scg_numset <- function(dir) {
-  if (!dir.exists(dir)) .scg_stop(paste0("vacuous: no witness directory at ", dir))
+  if (!dir.exists(dir)) {
+    .scg_stop(paste0("vacuous: no witness directory at ", dir))
+  }
   files <- sort(list.files(dir, pattern = "[.]csv$"))
-  if (!length(files)) .scg_stop(paste0("vacuous: zero csv witnesses under ", dir))
+  if (!length(files)) {
+    .scg_stop(paste0("vacuous: zero csv witnesses under ", dir))
+  }
   vals <- character(0)
   for (f in files) {
     ln <- readLines(file.path(dir, f), warn = FALSE)
-    if (!length(ln)) next
+    if (!length(ln)) {
+      next
+    }
     vals <- c(vals, as.character(length(ln)), as.character(length(ln) - 1L))
     hdr <- scg_cells(ln[[1L]], scg_delim(f))
-    vals <- c(vals, as.character(length(hdr)), as.character(max(length(hdr) - 1L, 0L)))
-    for (l in ln) vals <- c(vals, .scg_digit_runs(l))
+    vals <- c(
+      vals,
+      as.character(length(hdr)),
+      as.character(max(length(hdr) - 1L, 0L))
+    )
+    for (l in ln) {
+      vals <- c(vals, .scg_digit_runs(l))
+    }
   }
   sort(unique(vals[grepl("^[0-9][0-9]+$", vals)]))
 }
 
 scg_prose_audit <- function(page, numset) {
-  if (!file.exists(page)) .scg_stop(paste0("scenario page not readable: ", page))
-  if (!length(numset)) .scg_stop("vacuous: empty witness census")
+  if (!file.exists(page)) {
+    .scg_stop(paste0("scenario page not readable: ", page))
+  }
+  if (!length(numset)) {
+    .scg_stop("vacuous: empty witness census")
+  }
   lines <- readLines(page, warn = FALSE)
   prose <- rep(TRUE, length(lines))
   fence <- which(grepl("^```", lines))
@@ -238,30 +315,51 @@ scg_prose_audit <- function(page, numset) {
     prose[a:b] <- FALSE
     k <- k + 2L
   }
-  if (!sum(prose)) .scg_stop(paste0("vacuous: zero prose lines in ", page))
-  v <- character(0); bound <- 0L; marked <- 0L
+  if (!sum(prose)) {
+    .scg_stop(paste0("vacuous: zero prose lines in ", page))
+  }
+  v <- character(0)
+  bound <- 0L
+  marked <- 0L
   for (i in seq_along(lines)) {
-    if (!prose[i]) next
+    if (!prose[i]) {
+      next
+    }
     runs <- .scg_digit_runs(lines[i])
-    if (!length(runs)) next
+    if (!length(runs)) {
+      next
+    }
     if (grepl("<!-- ms-num", lines[i], fixed = TRUE)) {
       kind <- .scg_attr(lines[i], "kind")
       reason <- .scg_attr(lines[i], "reason")
-      ok <- !is.na(kind) && kind %in% c("illustrative", "citation") &&
-        !is.na(reason) && nzchar(reason) &&
-        ((identical(kind, "illustrative") && grepl("synthetic", reason, fixed = TRUE)) ||
-         (identical(kind, "citation") &&
-          (grepl("PMID", reason, fixed = TRUE) || grepl("doi", reason, fixed = TRUE) ||
-           grepl("external", reason, fixed = TRUE))))
+      ok <- !is.na(kind) &&
+        kind %in% c("illustrative", "citation") &&
+        !is.na(reason) &&
+        nzchar(reason) &&
+        ((identical(kind, "illustrative") &&
+          grepl("synthetic", reason, fixed = TRUE)) ||
+          (identical(kind, "citation") &&
+            (grepl("PMID", reason, fixed = TRUE) ||
+              grepl("doi", reason, fixed = TRUE) ||
+              grepl("external", reason, fixed = TRUE))))
       if (!ok) {
-        v <- c(v, paste0("ms-num marker malformed at line ", i, ": kind=",
-                        if (is.na(kind)) "<absent>" else kind))
+        v <- c(
+          v,
+          paste0(
+            "ms-num marker malformed at line ",
+            i,
+            ": kind=",
+            if (is.na(kind)) "<absent>" else kind
+          )
+        )
         # a marker that fails its contract launders nothing: the numerals
         # still owe the census their witness bytes
         for (tk in runs) {
           if (!(tk %in% numset)) {
-            v <- c(v, paste0("prose numeral not witness-bound: ", tk,
-                            " (line ", i, ")"))
+            v <- c(
+              v,
+              paste0("prose numeral not witness-bound: ", tk, " (line ", i, ")")
+            )
           }
         }
       } else {
@@ -269,8 +367,14 @@ scg_prose_audit <- function(page, numset) {
       }
     } else {
       for (tk in runs) {
-        if (tk %in% numset) bound <- bound + 1L
-        else v <- c(v, paste0("prose numeral not witness-bound: ", tk, " (line ", i, ")"))
+        if (tk %in% numset) {
+          bound <- bound + 1L
+        } else {
+          v <- c(
+            v,
+            paste0("prose numeral not witness-bound: ", tk, " (line ", i, ")")
+          )
+        }
       }
     }
   }
@@ -284,29 +388,62 @@ if (!identical(Sys.getenv("MSUITER_TOOL_NO_MAIN", ""), "1")) {
     wd <- .scg_get("--witness-dir=", required = FALSE)
     wdir <- if (nzchar(wd)) wd else scg_witness_dir(root)
     page <- .scg_get("--page=", required = FALSE)
-    if (!nzchar(page)) page <- file.path(root, "vignettes", "scenarios.Rmd")
+    if (!nzchar(page)) {
+      page <- file.path(root, "vignettes", "scenarios.Rmd")
+    }
     ns <- scg_numset(wdir)
     a <- scg_prose_audit(page, ns)
-    cat(paste0("PROSE CENSUS: page=", basename(page), " census-tokens=", length(ns),
-               " unmarked=", a$bound, " marked=", a$marked,
-               " violations=", length(a$violations), "\n", sep = ""))
-    for (v0 in a$violations) cat("VIOLATION: ", v0, "\n", sep = "")
+    cat(paste0(
+      "PROSE CENSUS: page=",
+      basename(page),
+      " census-tokens=",
+      length(ns),
+      " unmarked=",
+      a$bound,
+      " marked=",
+      a$marked,
+      " violations=",
+      length(a$violations),
+      "\n",
+      sep = ""
+    ))
+    for (v0 in a$violations) {
+      cat("VIOLATION: ", v0, "\n", sep = "")
+    }
     quit(status = if (length(a$violations)) 1L else 0L)
   }
   out <- .scg_get("--out=")
   root <- scg_root()
   der <- scg_derive(root)
-  if (!dir.exists(out)) dir.create(out, recursive = TRUE)
-  writeLines(paste0(der$rel, "\t", der$sha256, "\t", der$rows, "\t", der$cols),
-             file.path(out, "manifest.tsv"))
+  if (!dir.exists(out)) {
+    dir.create(out, recursive = TRUE)
+  }
+  writeLines(
+    paste0(der$rel, "\t", der$sha256, "\t", der$rows, "\t", der$cols),
+    file.path(out, "manifest.tsv")
+  )
   body <- scg_render(root)
-  page <- c("<!doctype html>", "<html lang=\"en\">", "<head>",
-            "<meta charset=\"utf-8\">",
-            "<title>msuiter scenario witness gallery</title>", "</head>",
-            "<body>", body, "</body>", "</html>")
+  page <- c(
+    "<!doctype html>",
+    "<html lang=\"en\">",
+    "<head>",
+    "<meta charset=\"utf-8\">",
+    "<title>msuiter scenario witness gallery</title>",
+    "</head>",
+    "<body>",
+    body,
+    "</body>",
+    "</html>"
+  )
   writeLines(page, file.path(out, "gallery.html"))
-  cat(paste0("GALLERY CENSUS: witnesses=", nrow(der),
-             " rows-total=", sum(as.integer(der$rows)),
-             " columns-total=", sum(as.integer(der$cols)),
-             " violations=0\n", sep = ""))
+  cat(paste0(
+    "GALLERY CENSUS: witnesses=",
+    nrow(der),
+    " rows-total=",
+    sum(as.integer(der$rows)),
+    " columns-total=",
+    sum(as.integer(der$cols)),
+    " violations=0\n",
+    sep = ""
+  ))
 }

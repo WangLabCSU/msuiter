@@ -22,7 +22,9 @@
 .roster_run <- function(script, manuscript = NULL) {
   out <- tempfile("fig5-roster-")
   args <- script
-  if (!is.null(manuscript)) args <- c(args, paste0("--manuscript=", manuscript))
+  if (!is.null(manuscript)) {
+    args <- c(args, paste0("--manuscript=", manuscript))
+  }
   rc <- system2(.ms_rscript(), args, stdout = out, stderr = FALSE)
   list(rc = rc, msgs = paste(readLines(out, warn = FALSE), collapse = "\n"))
 }
@@ -50,12 +52,19 @@ test_that("a Fig. 5 row that drops a narrated lane is DRIFT (CS-18 witness)", {
   src <- .ms_roster_file("paper/paper-draft.qmd")
   # Rewind the row to its pre-CS-18 state: strip the four appended clauses.
   tampered <- .roster_tamper(src, function(lines) {
-    sub(", CS-18 convert-witness, CS-19 compare-witness, CS-20 kselect-witness, CS-21 embed-witness\\)", ")", lines)
+    sub(
+      ", CS-18 convert-witness, CS-19 compare-witness, CS-20 kselect-witness, CS-21 embed-witness\\)",
+      ")",
+      lines
+    )
   })
   res <- .roster_run(script, tampered)
 
   expect_identical(res$rc, 1L)
-  expect_match(res$msgs, "missing from the Fig. 5 row: CS-18, CS-19, CS-20, CS-21")
+  expect_match(
+    res$msgs,
+    "missing from the Fig. 5 row: CS-18, CS-19, CS-20, CS-21"
+  )
 })
 
 test_that("a section-3.4 lane with no Fig. 5 panel is DRIFT (extra panel)", {
@@ -63,12 +72,19 @@ test_that("a section-3.4 lane with no Fig. 5 panel is DRIFT (extra panel)", {
   src <- .ms_roster_file("paper/paper-draft.qmd")
   # Append a phantom lane to the row that section 3.4 never narrates.
   tampered <- .roster_tamper(src, function(lines) {
-    sub("CS-21 embed-witness\\)", "CS-21 embed-witness, CS-22 phantom-witness)", lines)
+    sub(
+      "CS-21 embed-witness\\)",
+      "CS-21 embed-witness, CS-22 phantom-witness)",
+      lines
+    )
   })
   res <- .roster_run(script, tampered)
 
   expect_identical(res$rc, 1L)
-  expect_match(res$msgs, "in the Fig. 5 row but not narrated in section 3.4: CS-22")
+  expect_match(
+    res$msgs,
+    "in the Fig. 5 row but not narrated in section 3.4: CS-22"
+  )
 })
 
 test_that("a section-3.4 bullet citing an uncommitted witness script is DRIFT", {
@@ -76,12 +92,19 @@ test_that("a section-3.4 bullet citing an uncommitted witness script is DRIFT", 
   src <- .ms_roster_file("paper/paper-draft.qmd")
   # Point one citation at a script that is not in the tree.
   tampered <- .roster_tamper(src, function(lines) {
-    sub("bench/scenarios/run_kselect_witness\\.R", "bench/scenarios/run_no_such_witness.R", lines)
+    sub(
+      "bench/scenarios/run_kselect_witness\\.R",
+      "bench/scenarios/run_no_such_witness.R",
+      lines
+    )
   })
   res <- .roster_run(script, tampered)
 
   expect_identical(res$rc, 1L)
-  expect_match(res$msgs, "cites uncommitted witness script\\(s\\): bench/scenarios/run_no_such_witness\\.R")
+  expect_match(
+    res$msgs,
+    "cites uncommitted witness script\\(s\\): bench/scenarios/run_no_such_witness\\.R"
+  )
 })
 
 test_that("a manuscript with no Fig. 5 row is a structural error, not silent green", {

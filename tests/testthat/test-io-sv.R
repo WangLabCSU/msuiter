@@ -64,16 +64,31 @@ test_that("BEDPE strands derive all four svtype classes", {
   expect_identical(
     names(sv),
     c(
-      "chrom1", "start1", "end1", "chrom2", "start2", "end2",
-      "svtype", "size_bp", "clustered"
+      "chrom1",
+      "start1",
+      "end1",
+      "chrom2",
+      "start2",
+      "end2",
+      "svtype",
+      "size_bp",
+      "clustered"
     )
   )
   expect_identical(
     sv$svtype,
-    c("deletion", "tandem-duplication", "inversion", "inversion",
-      "translocation")
+    c(
+      "deletion",
+      "tandem-duplication",
+      "inversion",
+      "inversion",
+      "translocation"
+    )
   )
-  expect_identical(sv$size_bp, c(499900L, 1499000L, 2498000L, 3497000L, 4496000L))
+  expect_identical(
+    sv$size_bp,
+    c(499900L, 1499000L, 2498000L, 3497000L, 4496000L)
+  )
   # Sparse input: no chromosome crosses the MIN_BPS gate.
   expect_identical(sv$clustered, rep(FALSE, 5L))
   expect_false("sample" %in% names(sv))
@@ -205,7 +220,10 @@ test_that("multi-sample BEDPE annotates kat per sample group", {
   on.exit(unlink(path))
   sv <- ms_sv(path)
   expect_identical(sv$sample, c(rep("S1", 22L), rep("S2", 5L)))
-  expect_identical(sv$clustered, c(rep(c(TRUE, FALSE), c(9L, 13L)), rep(FALSE, 5L)))
+  expect_identical(
+    sv$clustered,
+    c(rep(c(TRUE, FALSE), c(9L, 13L)), rep(FALSE, 5L))
+  )
 })
 
 test_that("an input is_clustered column is ignored and recomputed", {
@@ -255,7 +273,8 @@ test_that("sub-kilobase non-translocation events are counted, not dropped", {
   expect_identical(nrow(sv), 2L)
   expect_identical(sv$size_bp, c(500L, 1499000L))
   expect_identical(
-    attr(sv, "provenance")$parse$n_below_1kb_non_trans, 1L
+    attr(sv, "provenance")$parse$n_below_1kb_non_trans,
+    1L
   )
 })
 
@@ -265,9 +284,14 @@ test_that("sub-kilobase non-translocation events are counted, not dropped", {
 
 test_that("BEDPE-like data.frames run the same pipeline directly", {
   sv <- ms_sv(data.frame(
-    chrom1 = "1", start1 = 100L, end1 = 200L,
-    chrom2 = "1", start2 = 500000L, end2 = 500100L,
-    strand1 = "+", strand2 = "+"
+    chrom1 = "1",
+    start1 = 100L,
+    end1 = 200L,
+    chrom2 = "1",
+    start2 = 500000L,
+    end2 = 500100L,
+    strand1 = "+",
+    strand2 = "+"
   ))
   expect_identical(sv$svtype, "deletion")
   expect_identical(sv$size_bp, 499900L)
@@ -281,7 +305,8 @@ test_that("BEDPE-like data.frames run the same pipeline directly", {
   on.exit(unlink(kat), add = TRUE)
   tab <- utils::read.delim(kat, stringsAsFactors = FALSE)
   expect_identical(
-    ms_sv(tab)$clustered, rep(c(TRUE, FALSE), c(9L, 13L))
+    ms_sv(tab)$clustered,
+    rep(c(TRUE, FALSE), c(9L, 13L))
   )
 })
 
@@ -313,7 +338,8 @@ test_that("BEDPE file-path errors follow the msuiter_error_* protocol", {
     "1\t100\t200\t1\t500000\t500100\t+\t+\tEXTRA"
   ))
   on.exit(unlink(ragged), add = TRUE)
-  expect_ms_error(ms_sv(ragged), "parse")})
+  expect_ms_error(ms_sv(ragged), "parse")
+})
 
 test_that("BEDPE coordinates must be non-negative integers with end >= start", {
   negative <- .sv_fixture(c(
@@ -355,10 +381,13 @@ test_that("BEDPE coordinates must be non-negative integers with end >= start", {
 })
 
 test_that("gzip-compressed BEDPE reads transparently", {
-  gz <- .sv_fixture(c(
-    .sv_header,
-    "1\t100\t200\t1\t500000\t500100\t+\t+"
-  ), gz = TRUE)
+  gz <- .sv_fixture(
+    c(
+      .sv_header,
+      "1\t100\t200\t1\t500000\t500100\t+\t+"
+    ),
+    gz = TRUE
+  )
   on.exit(unlink(gz))
   sv <- ms_sv(gz)
   expect_identical(sv$svtype, "deletion")

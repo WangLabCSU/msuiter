@@ -147,7 +147,10 @@ test_that("the eu variant runs on the same face and differs from kl", {
   expect_identical(eu@seed, 7)
   expect_false(identical(kl, eu))
   # deterministic on its own terms
-  expect_identical(eu, ms_extract(cat1, 3, ms_nmf(engine = "eu", max_iter = 300, seed = 7)))
+  expect_identical(
+    eu,
+    ms_extract(cat1, 3, ms_nmf(engine = "eu", max_iter = 300, seed = 7))
+  )
 })
 
 test_that("k at the min(channels, samples) boundary is legal", {
@@ -160,7 +163,10 @@ test_that("k at the min(channels, samples) boundary is legal", {
 test_that("fit_engine() exposes the raw kernel factors to the registry", {
   cat1 <- .ms_extract_fixture()
   raw <- fit_engine(ms_nmf(max_iter = 20), catalog = cat1, k = 3)
-  expect_setequal(names(raw), c("signatures", "exposures", "objective", "iterations"))
+  expect_setequal(
+    names(raw),
+    c("signatures", "exposures", "objective", "iterations")
+  )
   expect_identical(dim(raw$signatures), c(96L, 3L)) # channels x signatures
   expect_identical(dim(raw$exposures), c(3L, 12L)) # signatures x samples
   expect_length(raw$objective, 21L) # max_iter + 1 trace entries
@@ -175,7 +181,11 @@ test_that("fit_engine() exposes the raw kernel factors to the registry", {
 
 test_that("rank k is validated with structured input errors", {
   cat1 <- .ms_extract_fixture()
-  expect_ms_error(ms_extract(cat1, 13), "input", regexp = "min\\(channels, samples\\)")
+  expect_ms_error(
+    ms_extract(cat1, 13),
+    "input",
+    regexp = "min\\(channels, samples\\)"
+  )
   expect_ms_error(ms_extract(cat1, 0), "input", regexp = "k must be")
   expect_ms_error(ms_extract(cat1, 2.5), "input", regexp = "k must be")
   expect_ms_error(ms_extract(cat1, "3"), "input", regexp = "k must be")
@@ -200,7 +210,9 @@ test_that("fit-mode engines are rejected at the extract boundary", {
   cat1 <- .ms_extract_fixture()
   # register a synthetic fit-mode engine (third-party pattern, unique name)
   cls <- S7::new_class(
-    "SynthFitEngine_m1s", package = "msuiter.test", parent = MsEngine,
+    "SynthFitEngine_m1s",
+    package = "msuiter.test",
+    parent = MsEngine,
     properties = list(
       name = S7::new_property(S7::class_character, default = "synthfit_m1s"),
       mode = S7::new_property(S7::class_character, default = "fit"),
@@ -208,9 +220,14 @@ test_that("fit-mode engines are rejected at the extract boundary", {
     )
   )
   register_ms_engine(
-    name = "synthfit_m1s", mode = "fit", engine_class = cls,
-    fit_fn = function(engine, ...) NULL, packages = character(0),
-    tags = character(0), engine_version = "0.1.0", contract_version = "1",
+    name = "synthfit_m1s",
+    mode = "fit",
+    engine_class = cls,
+    fit_fn = function(engine, ...) NULL,
+    packages = character(0),
+    tags = character(0),
+    engine_version = "0.1.0",
+    contract_version = "1",
     certified = "certified"
   )
   expect_ms_error(
@@ -222,7 +239,11 @@ test_that("fit-mode engines are rejected at the extract boundary", {
 
 test_that("dots are rejected as argument-spelling errors", {
   cat1 <- .ms_extract_fixture()
-  expect_ms_error(ms_extract(cat1, 3, foo = 1), "input", regexp = "unknown argument")
+  expect_ms_error(
+    ms_extract(cat1, 3, foo = 1),
+    "input",
+    regexp = "unknown argument"
+  )
 })
 
 test_that("a degenerate all-zero catalog fails the single fit with a signature error", {
@@ -236,7 +257,11 @@ test_that("a degenerate all-zero catalog fails the single fit with a signature e
     samples = samples,
     provenance = list(genome = "SYN-true")
   )
-  expect_ms_error(ms_extract(zero, 3, ms_nmf(max_iter = 20)), "signature", regexp = "degenerated")
+  expect_ms_error(
+    ms_extract(zero, 3, ms_nmf(max_iter = 20)),
+    "signature",
+    regexp = "degenerated"
+  )
   # The default pipeline path fails the same display-normalization gate on
   # the same degenerate input (the min.value floor imputation lets the kernel
   # finish, but every consensus column has zero mass) -- the structured
@@ -265,16 +290,20 @@ test_that("kernel-level content errors surface as msuiter_error_rust", {
 test_that("the FFI wrapper validates scalars before crossing the boundary", {
   cat1 <- .ms_extract_fixture()
   counts <- cat1@counts
-  expect_error(.ms_extract_rust(counts, k = 0, max_iter = 5, seed = 1),
+  expect_error(
+    .ms_extract_rust(counts, k = 0, max_iter = 5, seed = 1),
     class = "msuiter_error_input"
   )
-  expect_error(.ms_extract_rust(counts, k = 3, max_iter = -1, seed = 1),
+  expect_error(
+    .ms_extract_rust(counts, k = 3, max_iter = -1, seed = 1),
     class = "msuiter_error_input"
   )
-  expect_error(.ms_extract_rust(counts, k = 3, max_iter = 5, seed = 2^31),
+  expect_error(
+    .ms_extract_rust(counts, k = 3, max_iter = 5, seed = 2^31),
     class = "msuiter_error_input"
   )
-  expect_error(.ms_extract_rust(counts * NA_real_, k = 3, max_iter = 5, seed = 1),
+  expect_error(
+    .ms_extract_rust(counts * NA_real_, k = 3, max_iter = 5, seed = 1),
     class = "msuiter_error_na"
   )
 })

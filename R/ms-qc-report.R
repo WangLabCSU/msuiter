@@ -22,7 +22,8 @@
 # "Artefact"). The test layer pins this vector literally -- keep it in
 # sync with the upstream page.
 .ms_qc_artifact_sbs <- c(
-  "SBS27", "SBS43",
+  "SBS27",
+  "SBS43",
   paste0("SBS", 45L:60L),
   "SBS95"
 )
@@ -74,8 +75,11 @@
       "input",
       "ms_qc_report() needs an SBS96 channel space",
       i = "the artifact sentinels and the COSMIC artifact roster are SBS96-native",
-      j = sprintf("G>T channels: %d; C>T channels: %d (need 16 each)",
-                  length(gtx), length(ctx)),
+      j = sprintf(
+        "G>T channels: %d; C>T channels: %d (need 16 each)",
+        length(gtx),
+        length(ctx)
+      ),
       c = "tally the catalog with mode = \"SBS96\""
     )
   }
@@ -102,9 +106,15 @@
 # The house-declared burden classes (memo §3: our constants, divergence
 # declared; mSigAct's <100 drop is a fit floor, not a QC tier).
 .ms_qc_burden_class <- function(totals) {
-  ifelse(totals == 0L, "dead",
-    ifelse(totals < .ms_qc_defaults$burden_low, "low",
-      ifelse(totals < .ms_qc_defaults$burden_high, "standard", "high")))
+  ifelse(
+    totals == 0L,
+    "dead",
+    ifelse(
+      totals < .ms_qc_defaults$burden_low,
+      "low",
+      ifelse(totals < .ms_qc_defaults$burden_high, "standard", "high")
+    )
+  )
 }
 
 # The declared initial-version flag (memo §3 / §4 acceptance rules):
@@ -113,20 +123,29 @@
 #   => watch;  otherwise ok.
 .ms_qc_flag <- function(artifact_share, gt_share, ct_share, burden_class) {
   ifelse(
-    (!is.na(artifact_share) & artifact_share >= .ms_qc_defaults$artifact_share_flag) |
+    (!is.na(artifact_share) &
+      artifact_share >= .ms_qc_defaults$artifact_share_flag) |
       (!is.na(gt_share) & gt_share >= .ms_qc_defaults$gt_share_flag),
     "artifact",
-    ifelse((!is.na(ct_share) & ct_share >= .ms_qc_defaults$ct_share_watch) |
-             burden_class == "low",
-           "watch", "ok")
+    ifelse(
+      (!is.na(ct_share) & ct_share >= .ms_qc_defaults$ct_share_watch) |
+        burden_class == "low",
+      "watch",
+      "ok"
+    )
   )
 }
 
 # The certified roster block (memo §1 roster + §3 share formula): the
 # full input-validation face plus the per-sample roster exposure share.
 # Returns the frozen column values plus the shared denominator.
-.ms_qc_roster_block <- function(counts, labels, n_channels, signatures,
-                                exposures) {
+.ms_qc_roster_block <- function(
+  counts,
+  labels,
+  n_channels,
+  signatures,
+  exposures
+) {
   n_samples <- ncol(counts)
   artifact_share <- rep(NA_real_, n_samples)
   artifact_sigs <- rep(NA_character_, n_samples)
@@ -137,19 +156,27 @@
       "input",
       "exposures must have one column per catalog sample",
       i = "the artifact share reads per-sample exposure columns",
-      j = sprintf("exposures columns: %d; samples: %d",
-                  ncol(exposures), n_samples),
+      j = sprintf(
+        "exposures columns: %d; samples: %d",
+        ncol(exposures),
+        n_samples
+      ),
       c = "pass the refit run on this very catalog"
     )
   }
-  if (nrow(signatures) != n_channels ||
-      !setequal(rownames(signatures), labels)) {
+  if (
+    nrow(signatures) != n_channels ||
+      !setequal(rownames(signatures), labels)
+  ) {
     msuiter_abort(
       "input",
       "signatures must live in the catalog's SBS96 channel space",
       i = "the COSMIC artifact roster is matched by signature NAME, the fit by channel labels",
-      j = sprintf("signature rows: %d; catalog channels: %d",
-                  nrow(signatures), n_channels),
+      j = sprintf(
+        "signature rows: %d; catalog channels: %d",
+        nrow(signatures),
+        n_channels
+      ),
       c = "pass the SBS96-space dictionary used for the refit"
     )
   }
@@ -158,22 +185,30 @@
       "input",
       "exposures rows must match the signature columns",
       i = "exposures are matched to signatures by label/position",
-      j = sprintf("exposures rows: %d; signatures: %d",
-                  nrow(exposures), ncol(signatures)),
+      j = sprintf(
+        "exposures rows: %d; signatures: %d",
+        nrow(exposures),
+        ncol(signatures)
+      ),
       c = "pass the exposure matrix produced with this dictionary"
     )
   }
   # The label protocol: exposure rows carry the signature labels --
   # positional acceptance of mislabeled rows would silently misassign
   # artifact shares.
-  if (!is.null(rownames(exposures)) && !is.null(colnames(signatures)) &&
-      !identical(rownames(exposures), colnames(signatures))) {
+  if (
+    !is.null(rownames(exposures)) &&
+      !is.null(colnames(signatures)) &&
+      !identical(rownames(exposures), colnames(signatures))
+  ) {
     msuiter_abort(
       "input",
       "exposure row labels must equal the signature column labels",
       i = "labels are the only legal matching key (never position)",
-      j = sprintf("exposure rows: %s",
-                  msuiter_quote_trunc(utils::head(rownames(exposures), 3L))),
+      j = sprintf(
+        "exposure rows: %s",
+        msuiter_quote_trunc(utils::head(rownames(exposures), 3L))
+      ),
       c = "pass the exposure matrix produced with this dictionary"
     )
   }
@@ -195,8 +230,12 @@
     a <- sum(exposures[is_artifact, j])
     artifact_share[j] <- a / tj
     if (a > 0L) {
-      artifact_sigs[j] <- paste(sort(sig_names[is_artifact][
-        exposures[is_artifact, j] > 0L]), collapse = ",")
+      artifact_sigs[j] <- paste(
+        sort(sig_names[is_artifact][
+          exposures[is_artifact, j] > 0L
+        ]),
+        collapse = ","
+      )
     }
   }
   list(share = artifact_share, sigs = artifact_sigs, total = col_tot)
@@ -221,13 +260,26 @@
   # The recognized input/generation keys of the house provenance idiom:
   # the tally builders (R/catalog-tally.R:238-243) and the simulator
   # (R/ms-simulate.R:157-166).
-  recognized <- c("mode", "genome_path", "n_variants", "n_skipped",
-                  "arm", "size", "seed", "burden", "exposure_scale")
-  have <- recognized[!vapply(recognized,
-    function(k) is.null(prov[[k]]), logical(1L))]
-  key_text <- paste0(have, "=",
+  recognized <- c(
+    "mode",
+    "genome_path",
+    "n_variants",
+    "n_skipped",
+    "arm",
+    "size",
+    "seed",
+    "burden",
+    "exposure_scale"
+  )
+  have <- recognized[
+    !vapply(recognized, function(k) is.null(prov[[k]]), logical(1L))
+  ]
+  key_text <- paste0(
+    have,
+    "=",
     vapply(have, function(k) as.character(prov[[k]])[1L], character(1L)),
-    collapse = ", ")
+    collapse = ", "
+  )
   mf <- tryCatch(
     {
       m <- ms_refdb_manifest()
@@ -241,23 +293,53 @@
     as.character(utils::packageVersion("msuiter")),
     error = function(e) "dev"
   )
-  genome_ok <- is.character(genome) && length(genome) == 1L &&
-    !is.na(genome) && nzchar(genome)
+  genome_ok <- is.character(genome) &&
+    length(genome) == 1L &&
+    !is.na(genome) &&
+    nzchar(genome)
   rows <- data.frame(
-    check = c("catalog.class", "channel.space", "provenance.genome",
-              "provenance.keys", "refdb.pin", "roster.pin",
-              "thresholds.declared", "msuiter.version"),
+    check = c(
+      "catalog.class",
+      "channel.space",
+      "provenance.genome",
+      "provenance.keys",
+      "refdb.pin",
+      "roster.pin",
+      "thresholds.declared",
+      "msuiter.version"
+    ),
     status = c(
       "pass",
       if (n_gt == 16L && n_ct == 16L) "pass" else "fail",
       if (genome_ok) "pass" else "fail",
       if (length(have)) "pass" else "na",
       if (!is.null(mf)) "pass" else "fail",
-      if (length(roster) == 19L && !anyDuplicated(roster) > 0L &&
-          all(nzchar(roster))) "pass" else "fail",
-      if (identical(names(def), c("burden_low", "burden_high",
-            "artifact_share_flag", "gt_share_flag", "ct_share_watch")) &&
-          all(vapply(def, is.numeric, logical(1L)))) "pass" else "fail",
+      if (
+        length(roster) == 19L &&
+          !anyDuplicated(roster) > 0L &&
+          all(nzchar(roster))
+      ) {
+        "pass"
+      } else {
+        "fail"
+      },
+      if (
+        identical(
+          names(def),
+          c(
+            "burden_low",
+            "burden_high",
+            "artifact_share_flag",
+            "gt_share_flag",
+            "ct_share_watch"
+          )
+        ) &&
+          all(vapply(def, is.numeric, logical(1L)))
+      ) {
+        "pass"
+      } else {
+        "fail"
+      },
       "pass"
     ),
     value = c(
@@ -265,11 +347,18 @@
       sprintf("channels=%d; C>A=%d; C>T=%d", length(labels), n_gt, n_ct),
       if (genome_ok) genome else "(missing)",
       if (length(have)) key_text else "(none recorded)",
-      if (!is.null(mf)) paste0("v", mf$version, " schema ", mf$schema)
-      else "(unavailable)",
+      if (!is.null(mf)) {
+        paste0("v", mf$version, " schema ", mf$schema)
+      } else {
+        "(unavailable)"
+      },
       paste0(length(roster), " entries: ", paste0(roster, collapse = ",")),
-      paste0(names(def), "=",
-        vapply(def, format, character(1L)), collapse = ", "),
+      paste0(
+        names(def),
+        "=",
+        vapply(def, format, character(1L)),
+        collapse = ", "
+      ),
       pkg_version
     ),
     stringsAsFactors = FALSE
@@ -285,8 +374,7 @@
 # the two-clause membership of the .ms_qc_flag rules, spoken per
 # mechanism with an explicit "na" for zero-total (NA-share) samples.
 .ms_qc_verdict <- function(share, line, hit_label) {
-  ifelse(is.na(share), "na",
-    ifelse(share >= line, hit_label, "ok"))
+  ifelse(is.na(share), "na", ifelse(share >= line, hit_label, "ok"))
 }
 
 # Per-surface construction helper: the validated shares + classes from a
@@ -297,8 +385,12 @@
   labels <- as.character(catalog@channels$labels)
   plan <- .ms_qc_channel_plan(labels, nrow(counts))
   sh <- .ms_qc_shares(counts, labels, plan$gt, plan$ct)
-  list(shares = sh, burden_class = .ms_qc_burden_class(sh$totals),
-       genome = catalog@provenance$genome, n_samples = ncol(counts))
+  list(
+    shares = sh,
+    burden_class = .ms_qc_burden_class(sh$totals),
+    genome = catalog@provenance$genome,
+    n_samples = ncol(counts)
+  )
 }
 
 # --- the report itself --------------------------------------------------------
@@ -355,8 +447,13 @@ ms_qc_report <- function(catalog, signatures = NULL, exposures = NULL) {
   artifact_sigs <- rep(NA_character_, ncol(counts))
   have_fit <- !is.null(signatures) && !is.null(exposures)
   if (have_fit) {
-    rb <- .ms_qc_roster_block(counts, labels, nrow(counts),
-                              signatures, exposures)
+    rb <- .ms_qc_roster_block(
+      counts,
+      labels,
+      nrow(counts),
+      signatures,
+      exposures
+    )
     artifact_share <- rb$share
     artifact_sigs <- rb$sigs
   }
@@ -364,8 +461,12 @@ ms_qc_report <- function(catalog, signatures = NULL, exposures = NULL) {
   out$artifact_sigs <- artifact_sigs
 
   # --- the declared initial-version flag (memo §3) ------------------------
-  out$qc_flag <- .ms_qc_flag(artifact_share, sh$gt_share, sh$ct_share,
-                             out$burden_class)
+  out$qc_flag <- .ms_qc_flag(
+    artifact_share,
+    sh$gt_share,
+    sh$ct_share,
+    out$burden_class
+  )
   attr(out, "ms_qc_provenance") <- .ms_qc_provenance_rows(catalog)
   out
 }

@@ -27,23 +27,34 @@ plot_k_cv_curve <- function(k_evidence) {
   ev <- .ms_viz_check_k_evidence(k_evidence)
   argmin <- ev$k[ev$is_argmin]
   selected <- ev$k[ev$selected]
-  p <- ggplot2::ggplot(ev, ggplot2::aes(x = .data$k,
-                                        y = .data$cv_test_deviance)) +
+  p <- ggplot2::ggplot(
+    ev,
+    ggplot2::aes(x = .data$k, y = .data$cv_test_deviance)
+  ) +
     ggplot2::geom_line(colour = "grey40", linewidth = 0.5) +
-    ggplot2::geom_point(ggplot2::aes(colour = .data$passes_veto),
-                        size = 2.4) +
-    ggplot2::scale_colour_manual(values = c(`TRUE` = "#2166AC",
-                                            `FALSE` = "#E42926"),
-                                 name = "passes veto",
-                                 na.translate = FALSE) +
+    ggplot2::geom_point(ggplot2::aes(colour = .data$passes_veto), size = 2.4) +
+    ggplot2::scale_colour_manual(
+      values = c(`TRUE` = "#2166AC", `FALSE` = "#E42926"),
+      name = "passes veto",
+      na.translate = FALSE
+    ) +
     ggplot2::scale_x_continuous(breaks = ev$k) +
-    ggplot2::labs(x = "Rank k", y = "CV test deviance",
-                  title = .ms_viz_k_title(argmin, selected)) +
+    ggplot2::labs(
+      x = "Rank k",
+      y = "CV test deviance",
+      title = .ms_viz_k_title(argmin, selected)
+    ) +
     .ms_viz_theme()
   if (length(selected) == 1L && !is.na(selected)) {
-    p <- p + ggplot2::geom_point(data = ev[ev$k == selected, ],
-                                 shape = 21L, size = 4.2, stroke = 1.2,
-                                 colour = "black", fill = NA)
+    p <- p +
+      ggplot2::geom_point(
+        data = ev[ev$k == selected, ],
+        shape = 21L,
+        size = 4.2,
+        stroke = 1.2,
+        colour = "black",
+        fill = NA
+      )
   }
   p
 }
@@ -63,38 +74,73 @@ plot_k_stability <- function(k_evidence) {
   ev <- .ms_viz_check_k_evidence(k_evidence)
   long <- rbind(
     data.frame(k = ev$k, value = ev$avg_stability, stat = "avg"),
-    data.frame(k = ev$k, value = ev$min_cluster_stability,
-               stat = "min cluster"),
+    data.frame(
+      k = ev$k,
+      value = ev$min_cluster_stability,
+      stat = "min cluster"
+    ),
     stringsAsFactors = FALSE
   )
-  ggplot2::ggplot(long, ggplot2::aes(x = .data$k, y = .data$value,
-                                     colour = .data$stat)) +
+  ggplot2::ggplot(
+    long,
+    ggplot2::aes(x = .data$k, y = .data$value, colour = .data$stat)
+  ) +
     ggplot2::geom_line(linewidth = 0.5) +
     ggplot2::geom_point(size = 2.2) +
-    ggplot2::geom_hline(yintercept = 0.8, linetype = "dashed",
-                        colour = "grey40", linewidth = 0.4) +
-    ggplot2::geom_hline(yintercept = 0.2, linetype = "dashed",
-                        colour = "grey40", linewidth = 0.4) +
-    ggplot2::annotate("text", x = min(ev$k), y = 0.8,
-                      label = "avg veto 0.80", hjust = -0.05, vjust = -0.4,
-                      size = 2.8, colour = "grey30") +
-    ggplot2::annotate("text", x = min(ev$k), y = 0.2,
-                      label = "min veto 0.20", hjust = -0.05, vjust = -0.4,
-                      size = 2.8, colour = "grey30") +
+    ggplot2::geom_hline(
+      yintercept = 0.8,
+      linetype = "dashed",
+      colour = "grey40",
+      linewidth = 0.4
+    ) +
+    ggplot2::geom_hline(
+      yintercept = 0.2,
+      linetype = "dashed",
+      colour = "grey40",
+      linewidth = 0.4
+    ) +
+    ggplot2::annotate(
+      "text",
+      x = min(ev$k),
+      y = 0.8,
+      label = "avg veto 0.80",
+      hjust = -0.05,
+      vjust = -0.4,
+      size = 2.8,
+      colour = "grey30"
+    ) +
+    ggplot2::annotate(
+      "text",
+      x = min(ev$k),
+      y = 0.2,
+      label = "min veto 0.20",
+      hjust = -0.05,
+      vjust = -0.4,
+      size = 2.8,
+      colour = "grey30"
+    ) +
     ggplot2::scale_x_continuous(breaks = ev$k) +
     ggplot2::ylim(0L, 1L) +
-    ggplot2::labs(x = "Rank k", y = "Consensus stability",
-                  colour = NULL,
-                  title = .ms_viz_k_title(ev$k[ev$is_argmin],
-                                          ev$k[ev$selected])) +
+    ggplot2::labs(
+      x = "Rank k",
+      y = "Consensus stability",
+      colour = NULL,
+      title = .ms_viz_k_title(ev$k[ev$is_argmin], ev$k[ev$selected])
+    ) +
     .ms_viz_theme()
 }
 
 # The shared evidence-schema guard (the ms_select_k memo-3 columns).
 .ms_viz_check_k_evidence <- function(k_evidence) {
-  required <- c("k", "cv_test_deviance", "avg_stability",
-                "min_cluster_stability", "passes_veto", "is_argmin",
-                "selected")
+  required <- c(
+    "k",
+    "cv_test_deviance",
+    "avg_stability",
+    "min_cluster_stability",
+    "passes_veto",
+    "is_argmin",
+    "selected"
+  )
   if (!is.data.frame(k_evidence)) {
     msuiter_abort(
       "input",
@@ -126,6 +172,8 @@ plot_k_stability <- function(k_evidence) {
   if (!is.na(a) && !is.na(s)) {
     return(sprintf("argmin %d, selected %d (veto or default)", a, s))
   }
-  if (!is.na(s)) return(sprintf("selected k = %d", s))
+  if (!is.na(s)) {
+    return(sprintf("selected k = %d", s))
+  }
   "K-selection evidence"
 }

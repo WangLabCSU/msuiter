@@ -45,11 +45,17 @@
 #' @return A validated scenario list.
 #'
 #' @export
-ms_benchmark_grid <- function(name = "scenario", n_samples = 20L,
-                              burden = 3000L, k_active = 3L,
-                              arm = "multinomial", size = 8L) {
-  if (!is.character(name) || length(name) != 1L || is.na(name) ||
-      !nzchar(name)) {
+ms_benchmark_grid <- function(
+  name = "scenario",
+  n_samples = 20L,
+  burden = 3000L,
+  k_active = 3L,
+  arm = "multinomial",
+  size = 8L
+) {
+  if (
+    !is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)
+  ) {
     msuiter_abort(
       "input",
       "name must be a single non-empty string",
@@ -60,8 +66,13 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20L,
   }
   for (nm in c("n_samples", "burden", "k_active")) {
     v <- get(nm)
-    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) ||
-        v < 0L || v != floor(v)) {
+    if (
+      !is.numeric(v) ||
+        length(v) != 1L ||
+        !is.finite(v) ||
+        v < 0L ||
+        v != floor(v)
+    ) {
       msuiter_abort(
         "input",
         sprintf("%s must be a single non-negative whole number", nm),
@@ -107,8 +118,14 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20L,
       c = "pick a generative arm from the frozen set"
     )
   }
-  if (arm == "nb" && (!is.numeric(size) || length(size) != 1L ||
-                      is.na(size) || !is.finite(size) || size <= 0L)) {
+  if (
+    arm == "nb" &&
+      (!is.numeric(size) ||
+        length(size) != 1L ||
+        is.na(size) ||
+        !is.finite(size) ||
+        size <= 0L)
+  ) {
     msuiter_abort(
       "input",
       "size (kappa) must be a single positive finite number for the nb arm",
@@ -118,9 +135,12 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20L,
     )
   }
   list(
-    name = name, n_samples = as.integer(n_samples),
-    burden = as.numeric(burden), k_active = as.integer(k_active),
-    arm = arm, size = size
+    name = name,
+    n_samples = as.integer(n_samples),
+    burden = as.numeric(burden),
+    k_active = as.integer(k_active),
+    arm = arm,
+    size = size
   )
 }
 
@@ -158,8 +178,12 @@ ms_benchmark_grid <- function(name = "scenario", n_samples = 20L,
 #'
 #' @export
 ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
-  if (!is.list(grid) || length(grid) == 0L ||
-      is.null(names(grid)) || !all(nzchar(names(grid)))) {
+  if (
+    !is.list(grid) ||
+      length(grid) == 0L ||
+      is.null(names(grid)) ||
+      !all(nzchar(names(grid)))
+  ) {
     msuiter_abort(
       "input",
       "grid must be a named list of ms_benchmark_grid() scenarios",
@@ -176,8 +200,10 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
       "input",
       "grid scenario names must be unique",
       i = "R named lists silently drop duplicated-name duplicates",
-      j = paste0("duplicated: ",
-                 msuiter_quote_trunc(names(grid)[duplicated(names(grid))])),
+      j = paste0(
+        "duplicated: ",
+        msuiter_quote_trunc(names(grid)[duplicated(names(grid))])
+      ),
       c = "give every scenario a distinct name"
     )
   }
@@ -193,8 +219,13 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
       )
     }
   }
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L
+  ) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -206,15 +237,17 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
   if (is.null(engines)) {
     # The sparse factory's l1 default (mu = 0) fails its own validator;
     # the volume variant is the penalty-free certified default.
-    engines <- list(nmf = ms_nmf(), ard = ms_ard(),
-                    sparse = ms_sparse(variant = "volume"))
+    engines <- list(
+      nmf = ms_nmf(),
+      ard = ms_ard(),
+      sparse = ms_sparse(variant = "volume")
+    )
   }
   # Resolve every engine BEFORE any scenario burns work (contract 4:
   # errors before compute; the audited v1 resolved per-cell and could
   # abort mid-run on an unresolvable spec).
   for (eng_name in names(engines)) {
-    entry <- tryCatch(match_ms_engine(engines[[eng_name]]),
-                      error = identity)
+    entry <- tryCatch(match_ms_engine(engines[[eng_name]]), error = identity)
     if (inherits(entry, "error") || is.null(entry)) {
       msuiter_abort(
         "input",
@@ -229,8 +262,12 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
       )
     }
   }
-  if (!is.list(engines) || length(engines) == 0L ||
-      is.null(names(engines)) || !all(nzchar(names(engines)))) {
+  if (
+    !is.list(engines) ||
+      length(engines) == 0L ||
+      is.null(names(engines)) ||
+      !all(nzchar(names(engines)))
+  ) {
     msuiter_abort(
       "input",
       "engines must be a named list of engine specs",
@@ -255,31 +292,49 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
     set.seed(seed + 1000L * (match(sc_name, names(grid)) - 1L))
     chosen <- sort(sample(colnames(sigmat), k))
     dict <- sigmat[, chosen, drop = FALSE]
-    shares <- matrix(stats::rgamma(k * sc$n_samples, shape = 2L),
-                     nrow = k)
+    shares <- matrix(stats::rgamma(k * sc$n_samples, shape = 2L), nrow = k)
     shares <- sweep(shares, 2L, colSums(shares), "/")
     rownames(shares) <- chosen
 
-    gen <- tryCatch({
-      catalog <- ms_simulate(dict, shares, arm = sc$arm, size = sc$size,
-                             seed = seed, burden = sc$burden)
-      truth_counts <- sweep(shares, 2L, colSums(catalog@counts), "*")
-      list(catalog = catalog, truth_counts = truth_counts)
-    }, error = function(e) {
-      # Isolation, not silence: the rows below record the death
-      # structurally; the cause is printed too (defects are LOUD).
-      cat("ms_run_benchmark: scenario '", sc_name, "' generation failed: ",
-          conditionMessage(e), "\n", sep = "", file = stderr())
-      NULL
-    })
+    gen <- tryCatch(
+      {
+        catalog <- ms_simulate(
+          dict,
+          shares,
+          arm = sc$arm,
+          size = sc$size,
+          seed = seed,
+          burden = sc$burden
+        )
+        truth_counts <- sweep(shares, 2L, colSums(catalog@counts), "*")
+        list(catalog = catalog, truth_counts = truth_counts)
+      },
+      error = function(e) {
+        # Isolation, not silence: the rows below record the death
+        # structurally; the cause is printed too (defects are LOUD).
+        cat(
+          "ms_run_benchmark: scenario '",
+          sc_name,
+          "' generation failed: ",
+          conditionMessage(e),
+          "\n",
+          sep = "",
+          file = stderr()
+        )
+        NULL
+      }
+    )
     if (is.null(gen)) {
       # Scenario-level generation failure: every engine of THIS scenario
       # records cell_error (the isolation boundary extended to the
       # scenario axis); other scenarios continue.
       for (eng_name in names(engines)) {
         rows[[length(rows) + 1L]] <- data.frame(
-          .engine = eng_name, .scenario = sc_name, .metric = "cell_error",
-          .estimate = 1, stringsAsFactors = FALSE
+          .engine = eng_name,
+          .scenario = sc_name,
+          .metric = "cell_error",
+          .estimate = 1,
+          stringsAsFactors = FALSE
         )
       }
       next
@@ -290,92 +345,107 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
     for (eng_name in names(engines)) {
       spec <- engines[[eng_name]]
       # ---- ONE extraction attempt per cell; everything else reads it ---
-      cell <- tryCatch({
-        tt <- system.time({
-          fit <- ms_extract(catalog, k, method = spec)
-        })
-        est_sigs <- fit@signatures
-        est_expo <- fit@exposures
+      cell <- tryCatch(
+        {
+          tt <- system.time({
+            fit <- ms_extract(catalog, k, method = spec)
+          })
+          est_sigs <- fit@signatures
+          est_expo <- fit@exposures
 
-        # Primary metric: Hungarian P/R/F1 at 0.90 on share-normalized
-        # signatures (ms_compare's protocol semantics, direct face).
-        est_shares <- sweep(est_sigs, 2L, colSums(est_sigs), "/")
-        truth_shares <- sweep(dict, 2L, colSums(dict), "/")
-        sweep_res <- .msffi_check(ms_match_solutions_rust(
-          estimated = as.numeric(t(est_shares)),
-          reference = as.numeric(t(truth_shares)),
-          dim = nrow(est_sigs), thresholds = 0.90
-        ))
-        # No NA ever reaches the container (the audited v1 emitted an
-        # NA f1 when no pair crossed 0.90, which aborted the WHOLE run
-        # at assembly): zero-TP cells score 0, degenerate empty cells
-        # score 0 across the board.
-        p90 <- sweep_res$tp[1L]
-        precision <- if (p90 + sweep_res$fp[1L] > 0L) {
-          p90 / (p90 + sweep_res$fp[1L])
-        } else {
-          0L
-        }
-        recall <- if (p90 + sweep_res$fn[1L] > 0L) {
-          p90 / (p90 + sweep_res$fn[1L])
-        } else {
-          0L
-        }
-        f1 <- if (p90 > 0L) {
-          2L * p90 / (2L * p90 + sweep_res$fp[1L] + sweep_res$fn[1L])
-        } else {
-          0L
-        }
-
-        # D2 paired L1 (frozen memo semantics): ONLY the pairs that
-        # crossed the 0.90 match line enter the mean -- a garbage
-        # estimate force-paired by Hungarian would dilute the L1 (the
-        # audit measured 17% dilution favoring garbage signatures), and
-        # its FP identity is already penalized by the primary metric.
-        # The estimate_index filter was always-true (it is s+1 by
-        # construction); the reference_index = 0 (Novel) filter is the
-        # real one.
-        keep90 <- sweep_res$threshold == 0.90 & sweep_res$reference_index > 0L
-        ests <- sweep_res$estimate_index[keep90]
-        refs <- sweep_res$reference_index[keep90]
-        l1a <- l1c <- NA_real_
-        if (length(refs) > 0L) {
-          l1a_v <- l1c_v <- numeric(length(refs))
-          for (p in seq_along(refs)) {
-            a <- ests[p]
-            r0 <- refs[p]
-            denom_r <- max(sum(truth_counts[r0, ]), 1L)
-            l1a_v[p] <- sum(abs(est_expo[a, ] - truth_counts[r0, ])) /
-              denom_r
-            pe <- est_expo[a, ] / max(sum(est_expo[a, ]), 1L)
-            pt <- truth_counts[r0, ] / max(sum(truth_counts[r0, ]), 1L)
-            l1c_v[p] <- sum(abs(pe - pt))
+          # Primary metric: Hungarian P/R/F1 at 0.90 on share-normalized
+          # signatures (ms_compare's protocol semantics, direct face).
+          est_shares <- sweep(est_sigs, 2L, colSums(est_sigs), "/")
+          truth_shares <- sweep(dict, 2L, colSums(dict), "/")
+          sweep_res <- .msffi_check(ms_match_solutions_rust(
+            estimated = as.numeric(t(est_shares)),
+            reference = as.numeric(t(truth_shares)),
+            dim = nrow(est_sigs),
+            thresholds = 0.90
+          ))
+          # No NA ever reaches the container (the audited v1 emitted an
+          # NA f1 when no pair crossed 0.90, which aborted the WHOLE run
+          # at assembly): zero-TP cells score 0, degenerate empty cells
+          # score 0 across the board.
+          p90 <- sweep_res$tp[1L]
+          precision <- if (p90 + sweep_res$fp[1L] > 0L) {
+            p90 / (p90 + sweep_res$fp[1L])
+          } else {
+            0L
           }
-          l1a <- mean(l1a_v)
-          l1c <- mean(l1c_v)
+          recall <- if (p90 + sweep_res$fn[1L] > 0L) {
+            p90 / (p90 + sweep_res$fn[1L])
+          } else {
+            0L
+          }
+          f1 <- if (p90 > 0L) {
+            2L * p90 / (2L * p90 + sweep_res$fp[1L] + sweep_res$fn[1L])
+          } else {
+            0L
+          }
+
+          # D2 paired L1 (frozen memo semantics): ONLY the pairs that
+          # crossed the 0.90 match line enter the mean -- a garbage
+          # estimate force-paired by Hungarian would dilute the L1 (the
+          # audit measured 17% dilution favoring garbage signatures), and
+          # its FP identity is already penalized by the primary metric.
+          # The estimate_index filter was always-true (it is s+1 by
+          # construction); the reference_index = 0 (Novel) filter is the
+          # real one.
+          keep90 <- sweep_res$threshold == 0.90 & sweep_res$reference_index > 0L
+          ests <- sweep_res$estimate_index[keep90]
+          refs <- sweep_res$reference_index[keep90]
+          l1a <- l1c <- NA_real_
+          if (length(refs) > 0L) {
+            l1a_v <- l1c_v <- numeric(length(refs))
+            for (p in seq_along(refs)) {
+              a <- ests[p]
+              r0 <- refs[p]
+              denom_r <- max(sum(truth_counts[r0, ]), 1L)
+              l1a_v[p] <- sum(abs(est_expo[a, ] - truth_counts[r0, ])) /
+                denom_r
+              pe <- est_expo[a, ] / max(sum(est_expo[a, ]), 1L)
+              pt <- truth_counts[r0, ] / max(sum(truth_counts[r0, ]), 1L)
+              l1c_v[p] <- sum(abs(pe - pt))
+            }
+            l1a <- mean(l1a_v)
+            l1c <- mean(l1c_v)
+          }
+          # No 0.90 pair -> the L1 rows are OMITTED (NA is a container
+          # contract violation), leaving precision/recall/f1 to carry the
+          # zero-signal verdict.
+          out <- c(precision = precision, recall = recall, f1 = f1)
+          if (length(refs) > 0L) {
+            out <- c(out, paired_l1_abs = l1a, paired_l1_comp = l1c)
+          }
+          c(out, runtime_s = unname(tt["elapsed"]))
+        },
+        error = function(e) {
+          # The container validator rejects NA estimates: a failed cell
+          # reports ONLY its cell_error row (isolation without contract
+          # violation) -- and the cause is printed, never eaten.
+          cat(
+            "ms_run_benchmark: cell ",
+            eng_name,
+            "/",
+            sc_name,
+            " errored: ",
+            conditionMessage(e),
+            "\n",
+            sep = "",
+            file = stderr()
+          )
+          c(cell_error = 1)
         }
-        # No 0.90 pair -> the L1 rows are OMITTED (NA is a container
-        # contract violation), leaving precision/recall/f1 to carry the
-        # zero-signal verdict.
-        out <- c(precision = precision, recall = recall, f1 = f1)
-        if (length(refs) > 0L) {
-          out <- c(out, paired_l1_abs = l1a, paired_l1_comp = l1c)
-        }
-        c(out, runtime_s = unname(tt["elapsed"]))
-      }, error = function(e) {
-        # The container validator rejects NA estimates: a failed cell
-        # reports ONLY its cell_error row (isolation without contract
-        # violation) -- and the cause is printed, never eaten.
-        cat("ms_run_benchmark: cell ", eng_name, "/", sc_name,
-            " errored: ", conditionMessage(e), "\n",
-            sep = "", file = stderr())
-        c(cell_error = 1)
-      })
+      )
 
       for (m in names(cell)) {
         rows[[length(rows) + 1L]] <- data.frame(
-          .engine = eng_name, .scenario = sc_name, .metric = m,
-          .estimate = unname(cell[m]), stringsAsFactors = FALSE
+          .engine = eng_name,
+          .scenario = sc_name,
+          .metric = m,
+          .estimate = unname(cell[m]),
+          stringsAsFactors = FALSE
         )
       }
     }
@@ -384,7 +454,8 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
   ms_benchmark(
     results = results,
     settings = list(
-      seed = seed, scenarios = names(grid),
+      seed = seed,
+      scenarios = names(grid),
       engines = names(engines),
       defaults = "CONFIRMED: D1 stage 1 + D2 + TP-only (PI 2026-10-05)",
       memo = "paper/devlog-2026-10-05-benchmark-design-memo.qmd"

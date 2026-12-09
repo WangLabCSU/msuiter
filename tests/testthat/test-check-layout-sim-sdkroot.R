@@ -32,15 +32,19 @@
 # invokes its xcrun argument by ABSOLUTE path, so no PATH resolution is
 # involved anywhere -- mirrored here by construction.
 .xcrun.stub <- function(stdout.text, rc = 0L) {
-  p <- tempfile("xcrun-stub-")   # tempfile's parent Rtmp dir exists; p does not
-  writeLines(c("#!/bin/sh",
-               paste0("printf '%s\\n' '", stdout.text, "'"),
-               paste0("exit ", as.integer(rc))),
-             p)
+  p <- tempfile("xcrun-stub-") # tempfile's parent Rtmp dir exists; p does not
+  writeLines(
+    c(
+      "#!/bin/sh",
+      paste0("printf '%s\\n' '", stdout.text, "'"),
+      paste0("exit ", as.integer(rc))
+    ),
+    p
+  )
   Sys.chmod(p, mode = "0755")
   p
 }
-.UNSET <- function(name, default = "") default   # ambient: nothing exported
+.UNSET <- function(name, default = "") default # ambient: nothing exported
 # Capability probe: can THIS machine actually execute a POSIX shebang stub
 # the same way the helper executes its xcrun candidate (system2, absolute
 # path)? Windows runners fabricate the file fine but cannot interpret its
@@ -48,8 +52,7 @@
 # probe-adoption units (the windows CI arm of 2026-10-13 proved an os.type
 # label guard cannot be trusted to fire where the executor is missing).
 .stub.execs <- function(path) {
-  rc <- tryCatch(suppressWarnings(system2(path)),
-                 error = function(e) 101L)
+  rc <- tryCatch(suppressWarnings(system2(path)), error = function(e) 101L)
   identical(as.integer(rc), 0L)
 }
 
@@ -64,10 +67,16 @@
 # when none does the answer stays NA and the environment stays untouched.
 .sdk.at <- function(root, name) {
   d <- file.path(root, name)
-  dir.create(file.path(d, "usr", "include"), recursive = TRUE,
-             showWarnings = FALSE)
+  dir.create(
+    file.path(d, "usr", "include"),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
   if (!dir.exists(file.path(d, "usr", "include"))) {
-    skip(paste0("cannot fabricate probe fixture at ", file.path(d, "usr", "include")))
+    skip(paste0(
+      "cannot fabricate probe fixture at ",
+      file.path(d, "usr", "include")
+    ))
   }
   d
 }
@@ -80,22 +89,29 @@
 .clang.stub <- function(accept = character()) {
   p <- tempfile("clang-stub-")
   cases <- if (length(accept) == 1L && identical(accept, "*")) {
-    "  *) exit 0 ;;"                                  # accept-all for adoptions
+    "  *) exit 0 ;;" # accept-all for adoptions
   } else if (length(accept)) {
     unlist(lapply(accept, function(a) paste0("  *", a, "*) exit 0 ;;")))
-  } else character()
-  writeLines(c("#!/bin/sh",
-               "prev=\"\"",
-               "sdk=\"\"",
-               "for a in \"$@\"; do",
-               "  if [ \"$prev\" = \"-isysroot\" ]; then sdk=\"$a\"; fi",
-               "  prev=\"$a\"",
-               "done",
-               "if [ -z \"$sdk\" ]; then exit 0; fi",
-               "case \"$sdk\" in",
-               cases,
-               "  *) exit 1 ;;",
-               "esac"), p)
+  } else {
+    character()
+  }
+  writeLines(
+    c(
+      "#!/bin/sh",
+      "prev=\"\"",
+      "sdk=\"\"",
+      "for a in \"$@\"; do",
+      "  if [ \"$prev\" = \"-isysroot\" ]; then sdk=\"$a\"; fi",
+      "  prev=\"$a\"",
+      "done",
+      "if [ -z \"$sdk\" ]; then exit 0; fi",
+      "case \"$sdk\" in",
+      cases,
+      "  *) exit 1 ;;",
+      "esac"
+    ),
+    p
+  )
   Sys.chmod(p, mode = "0755")
   p
 }
@@ -111,12 +127,17 @@ test_that("SDKROOT self-discovery: an explicitly set SDKROOT is never touched", 
   # override branch short-circuits BEFORE any probe
   sdk <- .fake.sdk()
   stub <- .xcrun.stub(sdk)
-  out <- f(getenv = function(name, default = "") {
-             if (identical(name, "SDKROOT")) "/pinned/MacOsX26.5.sdk" else default
-           },
-           os = "darwin", xcrun = stub, clt.sdk = .fake.sdk(),
-           xcode.sdkdir = "/no/such/xcode", clang = .clang.stub("*"),
-           arch = "arm64")
+  out <- f(
+    getenv = function(name, default = "") {
+      if (identical(name, "SDKROOT")) "/pinned/MacOsX26.5.sdk" else default
+    },
+    os = "darwin",
+    xcrun = stub,
+    clt.sdk = .fake.sdk(),
+    xcode.sdkdir = "/no/such/xcode",
+    clang = .clang.stub("*"),
+    arch = "arm64"
+  )
   expect_identical(out, NA_character_)
 })
 
@@ -142,9 +163,15 @@ test_that("SDKROOT self-discovery: unset SDKROOT adopts a healthy xcrun probe", 
   if (!.stub.execs(cc)) {
     skip("POSIX shebang stub executor not installed on this platform")
   }
-  out <- f(getenv = .UNSET, os = "darwin",
-           xcrun = stub, clt.sdk = "/no/such/clt/sdk",
-           xcode.sdkdir = "/no/such/xcode", clang = cc, arch = "arm64")
+  out <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = stub,
+    clt.sdk = "/no/such/clt/sdk",
+    xcode.sdkdir = "/no/such/xcode",
+    clang = cc,
+    arch = "arm64"
+  )
   expect_identical(out, sdk)
 })
 
@@ -166,9 +193,15 @@ test_that("SDKROOT self-discovery: an empty-string SDKROOT counts as unset", {
   if (!.stub.execs(cc)) {
     skip("POSIX shebang stub executor not installed on this platform")
   }
-  out <- f(getenv = function(name, default = "") "", os = "darwin",
-           xcrun = stub, clt.sdk = "/no/such/clt/sdk",
-           xcode.sdkdir = "/no/such/xcode", clang = cc, arch = "arm64")
+  out <- f(
+    getenv = function(name, default = "") "",
+    os = "darwin",
+    xcrun = stub,
+    clt.sdk = "/no/such/clt/sdk",
+    xcode.sdkdir = "/no/such/xcode",
+    clang = cc,
+    arch = "arm64"
+  )
   expect_identical(out, sdk)
 })
 
@@ -180,8 +213,12 @@ test_that("SDKROOT self-discovery: stays out on non-darwin platforms", {
   env <- .sim_defs(sim, ".sdkroot_default")
   f <- get(".sdkroot_default", envir = env)
   # both probes healthy -- a non-NA return here would poison linux CI
-  out <- f(getenv = .UNSET, os = "linux",
-           xcrun = .xcrun.stub(.fake.sdk()), clt.sdk = .fake.sdk())
+  out <- f(
+    getenv = .UNSET,
+    os = "linux",
+    xcrun = .xcrun.stub(.fake.sdk()),
+    clt.sdk = .fake.sdk()
+  )
   expect_identical(out, NA_character_)
 })
 
@@ -197,9 +234,15 @@ test_that("SDKROOT self-discovery: absent xcrun falls through to the CLT SDK dir
   if (!.stub.execs(cc)) {
     skip("POSIX shebang stub executor not installed on this platform")
   }
-  out <- f(getenv = .UNSET, os = "darwin",
-           xcrun = "/no/such/xcrun", clt.sdk = clt,
-           xcode.sdkdir = "/no/such/xcode", clang = cc, arch = "arm64")
+  out <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = "/no/such/xcrun",
+    clt.sdk = clt,
+    xcode.sdkdir = "/no/such/xcode",
+    clang = cc,
+    arch = "arm64"
+  )
   expect_identical(out, clt)
 })
 
@@ -210,15 +253,21 @@ test_that("SDKROOT self-discovery: a probe dir without usr/include is rejected",
   }
   env <- .sim_defs(sim, ".sdkroot_default")
   f <- get(".sdkroot_default", envir = env)
-  broken <- .fake.sdk(with.include = FALSE)          # exists, but no usr/include
-  clt <- .fake.sdk()                                  # healthy fallback candidate
+  broken <- .fake.sdk(with.include = FALSE) # exists, but no usr/include
+  clt <- .fake.sdk() # healthy fallback candidate
   cc <- .clang.stub("*")
   if (!.stub.execs(cc)) {
     skip("POSIX shebang stub executor not installed on this platform")
   }
-  out <- f(getenv = .UNSET, os = "darwin",
-           xcrun = .xcrun.stub(broken), clt.sdk = clt,
-           xcode.sdkdir = "/no/such/xcode", clang = cc, arch = "arm64")
+  out <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = .xcrun.stub(broken),
+    clt.sdk = clt,
+    xcode.sdkdir = "/no/such/xcode",
+    clang = cc,
+    arch = "arm64"
+  )
   expect_identical(out, clt)
 })
 
@@ -231,16 +280,26 @@ test_that("SDKROOT self-discovery: failing xcrun rc falls through, nothing found
   f <- get(".sdkroot_default", envir = env)
   # rc != 0: probe output ignored despite naming a real SDK
   sdk <- .fake.sdk()
-  out1 <- f(getenv = .UNSET, os = "darwin",
-            xcrun = .xcrun.stub(sdk, rc = 1L), clt.sdk = "/no/such/clt/sdk",
-            xcode.sdkdir = "/no/such/xcode", clang = "/no/such/clang",
-            arch = "arm64")
+  out1 <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = .xcrun.stub(sdk, rc = 1L),
+    clt.sdk = "/no/such/clt/sdk",
+    xcode.sdkdir = "/no/such/xcode",
+    clang = "/no/such/clang",
+    arch = "arm64"
+  )
   expect_identical(out1, NA_character_)
   # nothing discoverable at all: graceful NA (the CI branch -- env untouched)
-  out2 <- f(getenv = .UNSET, os = "darwin",
-            xcrun = "/no/such/xcrun", clt.sdk = "/no/such/clt/sdk",
-            xcode.sdkdir = "/no/such/xcode", clang = "/no/such/clang",
-            arch = "arm64")
+  out2 <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = "/no/such/xcrun",
+    clt.sdk = "/no/such/clt/sdk",
+    xcode.sdkdir = "/no/such/xcode",
+    clang = "/no/such/clang",
+    arch = "arm64"
+  )
   expect_identical(out2, NA_character_)
 })
 
@@ -261,14 +320,20 @@ test_that("SDKROOT self-discovery: a link-hostile SDK is rejected and the next c
   }
   xdir <- tempfile("xcode-sdkdir-")
   dir.create(xdir, recursive = TRUE, showWarnings = FALSE)
-  good <- .sdk.at(xdir, "MacOSX26.1.sdk")     # link-clean
-  bad  <- .sdk.at(xdir, "MacOSX27.0.sdk")     # structurally healthy landmine
+  good <- .sdk.at(xdir, "MacOSX26.1.sdk") # link-clean
+  bad <- .sdk.at(xdir, "MacOSX27.0.sdk") # structurally healthy landmine
   # xcrun answers with the landmine at rc 0 (the witnessed machine state),
   # and descending enumeration meets 27.0 first: only the functional leg can
   # walk past both to the healthy 26.1.
-  out <- f(getenv = .UNSET, os = "darwin",
-           xcrun = .xcrun.stub(bad), clt.sdk = "/no/such/clt/sdk",
-           xcode.sdkdir = xdir, clang = clang, arch = "arm64")
+  out <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = .xcrun.stub(bad),
+    clt.sdk = "/no/such/clt/sdk",
+    xcode.sdkdir = xdir,
+    clang = clang,
+    arch = "arm64"
+  )
   expect_identical(out, good)
 })
 
@@ -279,15 +344,21 @@ test_that("SDKROOT self-discovery: when every candidate fails the link probe the
   }
   env <- .sim_defs(sim, ".sdkroot_default")
   f <- get(".sdkroot_default", envir = env)
-  clang <- .clang.stub()                     # accepts nothing
+  clang <- .clang.stub() # accepts nothing
   if (!.stub.execs(clang)) {
     skip("POSIX shebang stub executor not installed on this platform")
   }
   xdir <- tempfile("xcode-sdkdir-")
   dir.create(xdir, recursive = TRUE, showWarnings = FALSE)
   bad <- .sdk.at(xdir, "MacOSX27.0.sdk")
-  out <- f(getenv = .UNSET, os = "darwin",
-           xcrun = .xcrun.stub(bad), clt.sdk = .fake.sdk(),
-           xcode.sdkdir = xdir, clang = clang, arch = "arm64")
+  out <- f(
+    getenv = .UNSET,
+    os = "darwin",
+    xcrun = .xcrun.stub(bad),
+    clt.sdk = .fake.sdk(),
+    xcode.sdkdir = xdir,
+    clang = clang,
+    arch = "arm64"
+  )
   expect_identical(out, NA_character_)
 })

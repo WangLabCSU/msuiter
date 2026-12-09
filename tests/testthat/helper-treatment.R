@@ -28,8 +28,12 @@
   n <- length(samples)
   group_to_trt <- c(T = "temozolomide", P = "platinum", H = "thiopurine")
 
-  act <- matrix(baseline, nrow = length(dict_names), ncol = n,
-                dimnames = list(dict_names, samples))
+  act <- matrix(
+    baseline,
+    nrow = length(dict_names),
+    ncol = n,
+    dimnames = list(dict_names, samples)
+  )
   for (grp in c("T", "P", "H")) {
     sigs <- .MS_TRT_MAP[[group_to_trt[[grp]]]]
     act[sigs, group_of == grp] <- planted
@@ -37,17 +41,31 @@
 
   set.seed(seed)
   act <- act * matrix(runif(length(act), 0.85, 1.15), nrow = nrow(act))
-  catalog <- ms_simulate(dict, act, arm = "multinomial", burden = 1000,
-                         seed = seed)
+  catalog <- ms_simulate(
+    dict,
+    act,
+    arm = "multinomial",
+    burden = 1000,
+    seed = seed
+  )
   treatments <- data.frame(
     sample = samples,
-    treatment = unname(ifelse(group_of == "U", NA_character_,
-                              group_to_trt[group_of])),
+    treatment = unname(ifelse(
+      group_of == "U",
+      NA_character_,
+      group_to_trt[group_of]
+    )),
     stringsAsFactors = FALSE
   )
   planted_truth <- function(treatment, signature) {
     signature %in% .MS_TRT_MAP[[treatment]]
   }
-  list(catalog = catalog, dict = dict, samples = samples, group_of = group_of,
-       treatments = treatments, planted_truth = planted_truth)
+  list(
+    catalog = catalog,
+    dict = dict,
+    samples = samples,
+    group_of = group_of,
+    treatments = treatments,
+    planted_truth = planted_truth
+  )
 }

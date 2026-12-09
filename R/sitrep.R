@@ -27,7 +27,10 @@ ms_sitrep <- function() {
   } else {
     sprintf(
       "rustc %s (%s/%s), FFI package %s",
-      rust$rustc_version, rust$target_os, rust$target_arch, rust$package_version
+      rust$rustc_version,
+      rust$target_os,
+      rust$target_arch,
+      rust$package_version
     )
   }
 
@@ -71,12 +74,16 @@ ms_sitrep <- function() {
   cat(sprintf("== msuiter %s :: situation report ==\n", pkg_version))
   cat(sprintf("R         : %s\n", out$r_version))
   cat(sprintf("Rust core : %s\n", rust_core))
-  cat(sprintf("Threads   : %s (option msuiter.threads = %s%s)\n",
-              threads$description,
-              format(opt_threads),
-              if (threads$check_limit_cores)
-                "; _R_CHECK_LIMIT_CORES_ active (default capped at 2)"
-              else ""))
+  cat(sprintf(
+    "Threads   : %s (option msuiter.threads = %s%s)\n",
+    threads$description,
+    format(opt_threads),
+    if (threads$check_limit_cores) {
+      "; _R_CHECK_LIMIT_CORES_ active (default capped at 2)"
+    } else {
+      ""
+    }
+  ))
   cat(sprintf("Refdb     : %s\n", refdb))
   if (length(out$options) == 0L) {
     cat("Options   : none set beyond defaults\n")

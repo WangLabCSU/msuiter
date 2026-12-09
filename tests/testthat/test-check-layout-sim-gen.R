@@ -34,12 +34,21 @@ test_that("check-layout-sim: generated runner parses under a Windows-shaped conf
   env <- .sim_defs(sim, c(".runner_lines", ".r_str"))
   lns <- get(".runner_lines", envir = env)(.WINPATH)
   expect_match(lns[1L], "^envf <- ")
-  err <- tryCatch({
-    parse(text = paste(lns, collapse = "\n"))
-    NULL
-  }, error = function(e) conditionMessage(e))
-  expect_identical(err, NULL,
-    info = paste0("the emitted runner must parse exactly as written; R said: ", err))
+  err <- tryCatch(
+    {
+      parse(text = paste(lns, collapse = "\n"))
+      NULL
+    },
+    error = function(e) conditionMessage(e)
+  )
+  expect_identical(
+    err,
+    NULL,
+    info = paste0(
+      "the emitted runner must parse exactly as written; R said: ",
+      err
+    )
+  )
 })
 
 test_that("check-layout-sim: .r_str implements the doubling model and fails closed beyond it", {
@@ -66,9 +75,20 @@ test_that("check-layout-sim: .r_str implements the doubling model and fails clos
   expect_identical(eval(parse(text = f(d)))[[1L]], d)
   # beyond the model there is no safe emission: control characters and
   # non-scalars fail CLOSED
-  m1 <- tryCatch({ f("a\ab"); NA_character_ }, error = function(e) conditionMessage(e))
+  m1 <- tryCatch(
+    {
+      f("a\ab")
+      NA_character_
+    },
+    error = function(e) conditionMessage(e)
+  )
   expect_true(grepl("control", m1, fixed = TRUE))
-  m2 <- tryCatch({ f(NA_character_); NA_character_ },
-                  error = function(e) conditionMessage(e))
+  m2 <- tryCatch(
+    {
+      f(NA_character_)
+      NA_character_
+    },
+    error = function(e) conditionMessage(e)
+  )
   expect_true(grepl("scalar", m2, fixed = TRUE))
 })

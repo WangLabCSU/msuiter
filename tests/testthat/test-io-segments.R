@@ -22,7 +22,10 @@ test_that("ASCAT maps nMajor/nMinor onto the ordered typed pair", {
   )
   on.exit(unlink(path))
   seg <- ms_segments(path)
-  expect_identical(names(seg), c("sample", "chrom", "start", "end", "minor", "major"))
+  expect_identical(
+    names(seg),
+    c("sample", "chrom", "start", "end", "minor", "major")
+  )
   expect_identical(seg$sample, "TUMOR1")
   expect_identical(seg$chrom, "chr7") # verbatim passthrough
   expect_identical(seg$start, 100000)
@@ -229,7 +232,10 @@ test_that("SEQUENZA requires A + B == CNt and orders the pair", {
 
 test_that("auto-detection resolves each caller from its column signature", {
   fixtures <- list(
-    ASCAT = c("sample\tchr\tstartpos\tendpos\tnMajor\tnMinor", "T\t1\t1\t2\t1\t1"),
+    ASCAT = c(
+      "sample\tchr\tstartpos\tendpos\tnMajor\tnMinor",
+      "T\t1\t1\t2\t1\t1"
+    ),
     ASCAT_NGS = c(
       paste0(
         "sample\tChromosome\tStart Position\tEnd Position\tNormal TCN\t",
@@ -257,13 +263,17 @@ test_that("auto-detection resolves each caller from its column signature", {
       "chromosome\tstart\tend\tminorAlleleCopyNumber\tmajorAlleleCopyNumber",
       "1\t1\t2\t1\t1"
     ),
-    SEQUENZA = c("chromosome\tstart.pos\tend.pos\tCNt\tA\tB", "1\t1\t2\t2\t1\t1")
+    SEQUENZA = c(
+      "chromosome\tstart.pos\tend.pos\tCNt\tA\tB",
+      "1\t1\t2\t2\t1\t1"
+    )
   )
   for (caller in names(fixtures)) {
     path <- .io_write_fixture(fixtures[[caller]], ".tsv")
     seg <- ms_segments(path) # caller defaults to "auto"
     expect_identical(
-      attr(seg, "provenance")$caller, caller,
+      attr(seg, "provenance")$caller,
+      caller,
       info = paste0("auto-detection failed for ", caller)
     )
     unlink(path)
@@ -299,7 +309,11 @@ test_that("caller labels are case-insensitive; CNVkit is documented-limited", {
 test_that("canonical data.frames construct directly with caller provenance", {
   seg <- ms_segments(
     data.frame(
-      chrom = "chr7", start = 100000, end = 9000000, minor = 1L, major = 1L
+      chrom = "chr7",
+      start = 100000,
+      end = 9000000,
+      minor = 1L,
+      major = 1L
     ),
     caller = "synthetic"
   )
@@ -313,36 +327,47 @@ test_that("canonical data.frames construct directly with caller provenance", {
 
 test_that("direct construction rejects contract violations", {
   good <- data.frame(
-    chrom = "chr7", start = 100000, end = 9000000, minor = 1L, major = 1L
+    chrom = "chr7",
+    start = 100000,
+    end = 9000000,
+    minor = 1L,
+    major = 1L
   )
   expect_ms_error(ms_segments(good), "input") # caller missing
   expect_ms_error(ms_segments(good, caller = "auto"), "input")
   expect_ms_error(
-    ms_segments(good, caller = "x", chrom_col = "chr"), "input"
+    ms_segments(good, caller = "x", chrom_col = "chr"),
+    "input"
   )
   expect_ms_error(ms_segments(good, caller = "x", oops = 1), "input")
   expect_ms_error(
     ms_segments(transform(good, minor = 3L), caller = "x"),
-    "segments", regexp = "minor copy number"
+    "segments",
+    regexp = "minor copy number"
   )
   expect_ms_error(
     ms_segments(transform(good, end = 100L), caller = "x"),
-    "segments", regexp = "end"
+    "segments",
+    regexp = "end"
   )
   expect_ms_error(
     ms_segments(transform(good, start = 100.5), caller = "x"),
-    "segments", regexp = "integer"
+    "segments",
+    regexp = "integer"
   )
   expect_ms_error(
     ms_segments(transform(good, minor = -1L), caller = "x"),
-    "segments", regexp = "integer"
+    "segments",
+    regexp = "integer"
   )
   expect_ms_error(
-    ms_segments(rbind(good, NA), caller = "x"), "segments"
+    ms_segments(rbind(good, NA), caller = "x"),
+    "segments"
   )
   expect_ms_error(
     ms_segments(good[, c("chrom", "start", "end", "minor")], caller = "x"),
-    "input", regexp = "missing required columns"
+    "input",
+    regexp = "missing required columns"
   )
 })
 
@@ -377,7 +402,10 @@ test_that("file-path errors follow the msuiter_error_* protocol", {
 
   # Ragged table -> msuiter_error_parse, never a bare error.
   ragged <- .io_write_fixture(
-    c("sample\tchr\tstartpos\tendpos\tnMajor\tnMinor", "T\t1\t1\t2\t1\t1\tEXTRA"),
+    c(
+      "sample\tchr\tstartpos\tendpos\tnMajor\tnMinor",
+      "T\t1\t1\t2\t1\t1\tEXTRA"
+    ),
     ".tsv"
   )
   on.exit(unlink(ragged), add = TRUE)

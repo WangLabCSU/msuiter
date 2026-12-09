@@ -21,8 +21,10 @@
 # Operator registry: names = forbidden tokens, values = condemning evidence.
 # A future above-floor operator is one new line here.
 .ms_floor_ops <- c(
-  "%||%" = paste("base-only from R 4.4.0 (bundled NEWS, 'CHANGES IN R 4.4.0');",
-                 "DESCRIPTION floor is R >= 4.3.0")
+  "%||%" = paste(
+    "base-only from R 4.4.0 (bundled NEWS, 'CHANGES IN R 4.4.0');",
+    "DESCRIPTION floor is R >= 4.3.0"
+  )
 )
 
 # Static census over [.]R sources: every non-comment occurrence of a
@@ -31,7 +33,12 @@
 # matches by basename -- test_path() and list.files() resolve to different
 # spellings of the same file, so full-path set arithmetic is unreliable here.
 .ms_floor_census <- function(dir, except = character(0)) {
-  files <- list.files(dir, pattern = "[.][Rr]$", full.names = TRUE, recursive = TRUE)
+  files <- list.files(
+    dir,
+    pattern = "[.][Rr]$",
+    full.names = TRUE,
+    recursive = TRUE
+  )
   files <- files[!(basename(files) %in% basename(except))]
   hits <- character(0)
   for (f in files) {
@@ -39,8 +46,16 @@
     for (op in names(.ms_floor_ops)) {
       bad <- grep(op, code, fixed = TRUE)
       if (length(bad)) {
-        hits <- c(hits, sprintf("%s:%d  [%s]  %s",
-                                basename(f), bad, .ms_floor_ops[[op]], trimws(code[bad])))
+        hits <- c(
+          hits,
+          sprintf(
+            "%s:%d  [%s]  %s",
+            basename(f),
+            bad,
+            .ms_floor_ops[[op]],
+            trimws(code[bad])
+          )
+        )
       }
     }
   }
@@ -57,8 +72,10 @@ test_that("package and test sources stay free of above-floor base operators", {
   }
   hits <- c(
     .ms_floor_census(rdir),
-    .ms_floor_census(testthat::test_path("."),
-                     except = testthat::test_path("test-r-floor-ops.R"))
+    .ms_floor_census(
+      testthat::test_path("."),
+      except = testthat::test_path("test-r-floor-ops.R")
+    )
   )
   expect_equal(hits, character(0))
 })

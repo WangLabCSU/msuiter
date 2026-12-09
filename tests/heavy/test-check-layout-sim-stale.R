@@ -52,32 +52,67 @@ test_that("check-layout-sim: a stale provisioning candidate is rejected, never u
   # shape of the hazard -- its build identity no longer matches the source.
   tree_desc <- readLines(file.path(.ms_root, "DESCRIPTION"), warn = FALSE)
   hit <- grep("'zzz.R'", tree_desc, fixed = TRUE)
-  expect_true(length(hit) >= 1L,
-               info = paste0("tree DESCRIPTION lacks the zzz.R Collate token:\n",
-                             paste(tree_desc, collapse = "\n")))
+  expect_true(
+    length(hit) >= 1L,
+    info = paste0(
+      "tree DESCRIPTION lacks the zzz.R Collate token:\n",
+      paste(tree_desc, collapse = "\n")
+    )
+  )
   tampered <- tree_desc
-  tampered[hit[1L]] <- gsub("'zzz.R'", "'zzz-stale-renamed.R'", tampered[hit[1L]],
-                            fixed = TRUE)
+  tampered[hit[1L]] <- gsub(
+    "'zzz.R'",
+    "'zzz-stale-renamed.R'",
+    tampered[hit[1L]],
+    fixed = TRUE
+  )
   writeLines(tampered, file.path(stalelib, "msuiter", "DESCRIPTION"))
-  writeLines("Synthesized CITATION for the stale-candidate fixture.",
-             file.path(stalelib, "msuiter", "CITATION"))
+  writeLines(
+    "Synthesized CITATION for the stale-candidate fixture.",
+    file.path(stalelib, "msuiter", "CITATION")
+  )
   out <- tempfile("sim-stalelib-out-")
   err <- tempfile("sim-stalelib-err-")
-  rc <- system2(.ms_rscript(), c(sim, paste0("--root=", .ms_root),
-                                 paste0("--lib=", stalelib)),
-                stdout = out, stderr = err)
-  txt <- paste0(paste(readLines(out, warn = FALSE), collapse = "\n"), "\n",
-                paste(readLines(err, warn = FALSE), collapse = "\n"))
+  rc <- system2(
+    .ms_rscript(),
+    c(sim, paste0("--root=", .ms_root), paste0("--lib=", stalelib)),
+    stdout = out,
+    stderr = err
+  )
+  txt <- paste0(
+    paste(readLines(out, warn = FALSE), collapse = "\n"),
+    "\n",
+    paste(readLines(err, warn = FALSE), collapse = "\n")
+  )
   tail <- if (length(txt) && nzchar(txt)) {
     ln <- strsplit(txt, "\n", fixed = TRUE)[[1]]
-    if (length(ln) > 25L) ln <- ln[(length(ln) - 24L):length(ln)]
+    if (length(ln) > 25L) {
+      ln <- ln[(length(ln) - 24L):length(ln)]
+    }
     paste(ln, collapse = "\n")
-  } else ""
-  expect_match(txt, "stale candidate",
-               info = paste0("the resolver used the stale candidate without naming it:\n", tail))
-  expect_identical(rc, 0L,
-                   info = paste0("the simulated layout did not go green once the stale build was staged:\n", tail))
-  expect_match(txt, "SIM-VERDICT: PASS",
-               info = paste0("SIM-VERDICT tail:\n", tail))
+  } else {
+    ""
+  }
+  expect_match(
+    txt,
+    "stale candidate",
+    info = paste0(
+      "the resolver used the stale candidate without naming it:\n",
+      tail
+    )
+  )
+  expect_identical(
+    rc,
+    0L,
+    info = paste0(
+      "the simulated layout did not go green once the stale build was staged:\n",
+      tail
+    )
+  )
+  expect_match(
+    txt,
+    "SIM-VERDICT: PASS",
+    info = paste0("SIM-VERDICT tail:\n", tail)
+  )
   unlink(stalelib, recursive = TRUE)
 })

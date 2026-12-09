@@ -42,7 +42,11 @@ test_that("extraction pipeline agrees with sigminer on a separable truth (M2 xva
     for (j in seq_len(ns)) {
       dom <- ((j - 1L) %/% 3L) + 1L
       for (s in seq_len(k)) {
-        h[s, j] <- if (dom == 4L || s == dom) 800 + 400 * runif(1) else 30 * runif(1)
+        h[s, j] <- if (dom == 4L || s == dom) {
+          800 + 400 * runif(1)
+        } else {
+          30 * runif(1)
+        }
       }
     }
     list(w = w, h = h, counts = round(w %*% h))
@@ -77,7 +81,9 @@ test_that("extraction pipeline agrees with sigminer on a separable truth (M2 xva
       sub <- C
       sub[keep_r, ] <- -Inf
       sub[, keep_c] <- -Inf
-      if (all(!is.finite(sub))) break
+      if (all(!is.finite(sub))) {
+        break
+      }
       w <- arrayInd(which.max(sub), dim(sub))
       keep_r[w[1]] <- TRUE
       keep_c[w[2]] <- TRUE
@@ -90,14 +96,29 @@ test_that("extraction pipeline agrees with sigminer on a separable truth (M2 xva
   truth_n <- unit(truth$w)
   rec_ms <- greedy(crossprod(truth_n, unit(sig_ms)))
   rec_sg <- greedy(crossprod(truth_n, unit(sig_sg)))
-  expect_true(all(rec_ms[, 3] > 0.9),
-    info = sprintf("msuiter recovery: %s", paste(round(rec_ms[, 3], 4), collapse = ", ")))
-  expect_true(all(rec_sg[, 3] > 0.9),
-    info = sprintf("sigminer recovery: %s", paste(round(rec_sg[, 3], 4), collapse = ", ")))
+  expect_true(
+    all(rec_ms[, 3] > 0.9),
+    info = sprintf(
+      "msuiter recovery: %s",
+      paste(round(rec_ms[, 3], 4), collapse = ", ")
+    )
+  )
+  expect_true(
+    all(rec_sg[, 3] > 0.9),
+    info = sprintf(
+      "sigminer recovery: %s",
+      paste(round(rec_sg[, 3], 4), collapse = ", ")
+    )
+  )
 
   # -- gate 2: the engines agree with each other (best-match cosine > 0.95) --
   pair <- greedy(crossprod(unit(sig_ms), unit(sig_sg)))
   expect_length(pair[, 3], k)
-  expect_true(all(pair[, 3] > 0.95),
-    info = sprintf("best-match: %s", paste(round(pair[, 3], 4), collapse = ", ")))
+  expect_true(
+    all(pair[, 3] > 0.95),
+    info = sprintf(
+      "best-match: %s",
+      paste(round(pair[, 3], 4), collapse = ", ")
+    )
+  )
 })

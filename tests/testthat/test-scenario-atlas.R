@@ -24,8 +24,12 @@
 }
 
 .atlas_variants <- function(fx) {
-  ms_variants(fx$variants, genome = "synth", caller = "atlas-synth",
-              matched_normal = "none")
+  ms_variants(
+    fx$variants,
+    genome = "synth",
+    caller = "atlas-synth",
+    matched_normal = "none"
+  )
 }
 
 .atlas_catalog <- function(fx) {
@@ -43,16 +47,28 @@ test_that("five variant classes ingest through the public face", {
   expect_identical(nrow(mv@table), nrow(fx$variants))
   # The ID carriers ride the same validator (no public ID83 tally exists).
   with_id <- rbind(fx$variants, fx$id_records)
-  mv_id <- ms_variants(with_id, genome = "synth", caller = "atlas-synth",
-                       matched_normal = "none")
+  mv_id <- ms_variants(
+    with_id,
+    genome = "synth",
+    caller = "atlas-synth",
+    matched_normal = "none"
+  )
   expect_identical(nrow(mv_id@table), nrow(with_id))
   expect_false("ID83" %in% msuiter:::.ms_tally_modes)
   cn_path <- file.path(tempdir(), "atlas-cn.tsv")
-  write.table(fx$cn_table, cn_path, sep = "\t", quote = FALSE,
-              row.names = FALSE, col.names = TRUE)
+  write.table(
+    fx$cn_table,
+    cn_path,
+    sep = "\t",
+    quote = FALSE,
+    row.names = FALSE,
+    col.names = TRUE
+  )
   segs <- ms_segments(cn_path, caller = "PCAWG")
   expect_identical(nrow(segs), 2L * length(fx$truth$samples))
-  expect_true(all(c("chrom", "start", "end", "minor", "major") %in% names(segs)))
+  expect_true(all(
+    c("chrom", "start", "end", "minor", "major") %in% names(segs)
+  ))
   sv <- ms_sv(fx$sv_table)
   expect_identical(nrow(sv), length(fx$truth$samples))
   expect_true("svtype" %in% names(sv))
@@ -65,16 +81,24 @@ test_that("count contracts: the tallies equal the emitted plan", {
   expect_true(S7::S7_inherits(cat_sbs, MsCatalog))
   expect_identical(cat_sbs@channels$name, "SBS96")
   expect_identical(cat_sbs@samples, fx$truth$samples)
-  expect_identical(dim(cat_sbs@counts),
-                   c(length(fx$truth$sbs_labels), length(fx$truth$samples)))
-  expect_identical(rowSums(cat_sbs@counts)[fx$truth$sbs_labels],
-                   colSums(fx$truth$sbs_plan))
-  expect_identical(colSums(cat_sbs@counts)[fx$truth$samples],
-                   rowSums(fx$truth$sbs_plan))
+  expect_identical(
+    dim(cat_sbs@counts),
+    c(length(fx$truth$sbs_labels), length(fx$truth$samples))
+  )
+  expect_identical(
+    rowSums(cat_sbs@counts)[fx$truth$sbs_labels],
+    colSums(fx$truth$sbs_plan)
+  )
+  expect_identical(
+    colSums(cat_sbs@counts)[fx$truth$samples],
+    rowSums(fx$truth$sbs_plan)
+  )
   cat_dbs <- ms_tally(.atlas_variants(fx), genome = fx$twobit, mode = "DBS78")
   expect_identical(cat_dbs@channels$name, "DBS78")
-  expect_identical(rowSums(cat_dbs@counts)[fx$truth$dbs_labels],
-                   colSums(fx$truth$dbs_plan))
+  expect_identical(
+    rowSums(cat_dbs@counts)[fx$truth$dbs_labels],
+    colSums(fx$truth$dbs_plan)
+  )
   # The cold roster tail must be structurally zero in the DBS plan.
   cold <- setdiff(fx$truth$dbs_labels, fx$truth$dbs_labels[seq_len(12L)])
   expect_true(all(colSums(cat_dbs@counts[cold, , drop = FALSE]) == 0))
@@ -93,12 +117,19 @@ test_that("de novo extraction recalls every planted signature", {
   ex <- ms_extract(.atlas_catalog(fx), k = length(.ATLAS_PLANTED))
   expect_true(S7::S7_inherits(ex, MsSignature))
   S <- .atlas_align(ex@signatures, fx$truth$sbs_labels)
-  expect_identical(dim(S), c(length(fx$truth$sbs_labels), length(.ATLAS_PLANTED)))
+  expect_identical(
+    dim(S),
+    c(length(fx$truth$sbs_labels), length(.ATLAS_PLANTED))
+  )
   refdb <- ms_refdb_bundled(build = "GRCh37")
   mat <- refdb[["SBS_GRCh37"]]@matrices[[1L]]
   truth_mat <- mat[, .ATLAS_PLANTED, drop = FALSE]
-  cmp <- ms_compare(estimated = S, reference = truth_mat,
-                     protocol = "hungarian", thresholds = 0.8)
+  cmp <- ms_compare(
+    estimated = S,
+    reference = truth_mat,
+    protocol = "hungarian",
+    thresholds = 0.8
+  )
   expect_true(S7::S7_inherits(cmp, MsComparison))
   sw <- cmp@hungarian
   expect_true(nrow(sw) == 1L && sw$tau == 0.8)

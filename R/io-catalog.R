@@ -28,8 +28,11 @@
 .ms_io_resolve_table <- function(labels, channel_table = NULL) {
   tables <- .ms_io_channel_tables()
   if (!is.null(channel_table)) {
-    if (!is.character(channel_table) || length(channel_table) != 1L ||
-        !channel_table %in% names(tables)) {
+    if (
+      !is.character(channel_table) ||
+        length(channel_table) != 1L ||
+        !channel_table %in% names(tables)
+    ) {
       msuiter_abort(
         "input",
         "channel_table must name one of the registry tables",
@@ -45,16 +48,24 @@
         "input",
         sprintf("labels do not match the %s canonical order", channel_table),
         i = "the interop contract is exact registry order, no reordering",
-        j = sprintf("first mismatch at row %d: %s vs %s", bad,
-                    labels[bad], want[bad]),
+        j = sprintf(
+          "first mismatch at row %d: %s vs %s",
+          bad,
+          labels[bad],
+          want[bad]
+        ),
         c = "reorder the matrix with the registry labels before export"
       )
     }
     return(channel_table)
   }
-  hit <- names(tables)[vapply(tables, function(tb) {
-    identical(as.character(labels), tb)
-  }, logical(1L))]
+  hit <- names(tables)[vapply(
+    tables,
+    function(tb) {
+      identical(as.character(labels), tb)
+    },
+    logical(1L)
+  )]
   if (length(hit) == 1L) {
     return(hit)
   }
@@ -63,17 +74,23 @@
     "labels do not match any registry channel table exactly",
     i = "ms_import/ms_export accept only canonical-order registry labels",
     j = sprintf("rows: %d; first label: %s", length(labels), labels[1L]),
-    c = paste0("order the matrix by one of: ", paste(names(tables), collapse = ", "))
+    c = paste0(
+      "order the matrix by one of: ",
+      paste(names(tables), collapse = ", ")
+    )
   )
 }
 
 # sha256 of a file's exact bytes (the import provenance digest); reuses
 # the fit face's FIPS 180-4 implementation.
 .ms_io_file_sha256 <- function(file) {
-  tryCatch({
-    bytes <- readBin(file, "raw", file.size(file))
-    .ms_fit_sha256(bytes)
-  }, error = function(e) NULL)
+  tryCatch(
+    {
+      bytes <- readBin(file, "raw", file.size(file))
+      .ms_fit_sha256(bytes)
+    },
+    error = function(e) NULL
+  )
 }
 
 #' Export a catalog or signature set in a file format
@@ -101,8 +118,12 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
       "option",
       "format must be one of the verified formats",
       i = "WTSI long format is deferred pending an upstream specimen ([V] discipline)",
-      j = paste0("received: ", msuiter_quote_trunc(format),
-                 "; verified: ", paste(.ms_io_formats, collapse = ", ")),
+      j = paste0(
+        "received: ",
+        msuiter_quote_trunc(format),
+        "; verified: ",
+        paste(.ms_io_formats, collapse = ", ")
+      ),
       c = "see paper/devlog-2026-10-04-M4-02-design-memo.qmd sections 2/4"
     )
   }
@@ -125,16 +146,22 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
   # (msuiter_abort("input", ...) on mismatch); the resolved name is unused here
   .ms_io_resolve_table(rownames(mat))
   if (is.null(cols)) {
-    cols <- if (S7::S7_inherits(x, MsCatalog)) x@samples else
+    cols <- if (S7::S7_inherits(x, MsCatalog)) {
+      x@samples
+    } else {
       paste0("col", seq_len(ncol(mat)))
+    }
   }
   hdr <- .ms_io_header_col[[format]]
   collide <- unique(cols[cols == hdr])
   if (length(collide)) {
     msuiter_abort(
       "input",
-      sprintf("column names must not collide with the %s header column \"%s\"",
-              format, hdr),
+      sprintf(
+        "column names must not collide with the %s header column \"%s\"",
+        format,
+        hdr
+      ),
       i = "the first exported column is the channel label carrier",
       j = paste0("colliding names: ", paste(collide, collapse = ", ")),
       c = "rename those samples/signatures before exporting (a silent rename would not round-trip)"
@@ -153,10 +180,16 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
     # 16-digit literals at max rel err 3.98e-15 (audit P2-3b). Pre-format
     # the numeric columns explicitly, then write as characters.
     num <- vapply(out, is.numeric, logical(1L))
-    out[num] <- lapply(out[num], function(v) format(v, digits = 17L,
-                                                    trim = TRUE))
-    utils::write.table(out, file = file, sep = "\t", quote = FALSE,
-                       row.names = FALSE)
+    out[num] <- lapply(out[num], function(v) {
+      format(v, digits = 17L, trim = TRUE)
+    })
+    utils::write.table(
+      out,
+      file = file,
+      sep = "\t",
+      quote = FALSE,
+      row.names = FALSE
+    )
     invisible(file)
   }
 }
@@ -179,22 +212,34 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
 #' @return An [MsCatalog] or an [MsSignature].
 #'
 #' @export
-ms_import <- function(file, format = "cosmic",
-                      kind = c("catalog", "signatures"),
-                      channel_table = NULL) {
+ms_import <- function(
+  file,
+  format = "cosmic",
+  kind = c("catalog", "signatures"),
+  channel_table = NULL
+) {
   if (!format %in% .ms_io_formats) {
     msuiter_abort(
       "option",
       "format must be one of the verified formats",
       i = "WTSI long format is deferred pending an upstream specimen ([V] discipline)",
-      j = paste0("received: ", msuiter_quote_trunc(format),
-                 "; verified: ", paste(.ms_io_formats, collapse = ", ")),
+      j = paste0(
+        "received: ",
+        msuiter_quote_trunc(format),
+        "; verified: ",
+        paste(.ms_io_formats, collapse = ", ")
+      ),
       c = "see paper/devlog-2026-10-04-M4-02-design-memo.qmd sections 2/4"
     )
   }
   kind <- match.arg(kind)
-  if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file) ||
-      !file.exists(file)) {
+  if (
+    !is.character(file) ||
+      length(file) != 1L ||
+      is.na(file) ||
+      !nzchar(file) ||
+      !file.exists(file)
+  ) {
     msuiter_abort(
       "input",
       "file must be a path to an existing file",
@@ -203,15 +248,27 @@ ms_import <- function(file, format = "cosmic",
       c = "pass the TSV path returned by ms_export()"
     )
   }
-  tab <- utils::read.delim(file, sep = "\t", header = TRUE,
-                           check.names = FALSE, stringsAsFactors = FALSE)
+  tab <- utils::read.delim(
+    file,
+    sep = "\t",
+    header = TRUE,
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
   want_hdr <- .ms_io_header_col[[format]]
   if (ncol(tab) < 2L || !identical(names(tab)[1L], want_hdr)) {
     msuiter_abort(
       "input",
-      sprintf("%s-format files need a \"%s\" first header column", format, want_hdr),
-      i = if (format == "cosmic") "the layout anchor is the bundled COSMIC v3.6 reference file"
-          else "the layout anchor is the pinned SigProfilerAssignment specimen (tests fixture)",
+      sprintf(
+        "%s-format files need a \"%s\" first header column",
+        format,
+        want_hdr
+      ),
+      i = if (format == "cosmic") {
+        "the layout anchor is the bundled COSMIC v3.6 reference file"
+      } else {
+        "the layout anchor is the pinned SigProfilerAssignment specimen (tests fixture)"
+      },
       j = paste0("received header: ", msuiter_quote_trunc(names(tab))),
       c = paste0("pass a file written by ms_export(format = \"", format, "\")")
     )
@@ -234,9 +291,14 @@ ms_import <- function(file, format = "cosmic",
         "input",
         sprintf("%s-format data cells must be numeric", format),
         i = "the interop grid is numeric counts or probabilities; literal cells are uninterpretable",
-        j = sprintf("offending cell: row %d (%s), column %d (%s), value %s",
-                    off_i, labels[off_i], off_j, col_nm,
-                    msuiter_quote_trunc(chr[bad])),
+        j = sprintf(
+          "offending cell: row %d (%s), column %d (%s), value %s",
+          off_i,
+          labels[off_i],
+          off_j,
+          col_nm,
+          msuiter_quote_trunc(chr[bad])
+        ),
         c = "repair the cell in the source file or re-export with ms_export()"
       )
     }
@@ -249,8 +311,10 @@ ms_import <- function(file, format = "cosmic",
         "input",
         "catalog import needs finite non-negative whole-number counts",
         i = "a catalog is integer mutation counts",
-        j = sprintf("offending entries: %d",
-                    sum(!is.finite(mat) | mat < 0L | mat != floor(mat))),
+        j = sprintf(
+          "offending entries: %d",
+          sum(!is.finite(mat) | mat < 0L | mat != floor(mat))
+        ),
         c = "import probabilities with kind = \"signatures\""
       )
     }
@@ -275,8 +339,12 @@ ms_import <- function(file, format = "cosmic",
     sig_cols <- paste0("signature", seq_len(ncol(mat)))
   }
   colnames(mat) <- sig_cols
-  exposures <- matrix(0, nrow = ncol(mat), ncol = 0L,
-    dimnames = list(sig_cols, character(0L)))
+  exposures <- matrix(
+    0,
+    nrow = ncol(mat),
+    ncol = 0L,
+    dimnames = list(sig_cols, character(0L))
+  )
   ms_signature(
     signatures = mat,
     exposures = exposures,
@@ -285,10 +353,15 @@ ms_import <- function(file, format = "cosmic",
     engine = "imported",
     seed = 0L,
     catalog_summary = list(
-      n_channels = nrow(mat), n_samples = 0L, channel_name = table_nm,
+      n_channels = nrow(mat),
+      n_samples = 0L,
+      channel_name = table_nm,
       channel_hash = msuiter_hash_labels(as.character(labels)),
-      build = if (is.null(file_hash)) "imported" else
+      build = if (is.null(file_hash)) {
+        "imported"
+      } else {
         paste0("imported:sha256=", file_hash)
+      }
     )
   )
 }

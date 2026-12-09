@@ -42,20 +42,28 @@
       want_registry <- reg$official$documents[[k]]$sha256
       path <- .ms_cc_doc_path(cache, k)
       if (!file.exists(path)) {
-        docs[[k]] <- list(state = "missing", expected = want_registry,
-                        cached = NA_character_, record_sha = want_record)
+        docs[[k]] <- list(
+          state = "missing",
+          expected = want_registry,
+          cached = NA_character_,
+          record_sha = want_record
+        )
         next
       }
       got <- .ms_cc_sha256_file(path)
       state <- if (!identical(got, want_record)) {
-        "corrupt"                    # the cache broke against its own record
+        "corrupt" # the cache broke against its own record
       } else if (!identical(got, want_registry)) {
-        "drift"                      # the source moved against the committed sidecar
+        "drift" # the source moved against the committed sidecar
       } else {
         "ok"
       }
-      docs[[k]] <- list(state = state, expected = want_registry, cached = got,
-                        record_sha = want_record)
+      docs[[k]] <- list(
+        state = state,
+        expected = want_registry,
+        cached = got,
+        record_sha = want_record
+      )
     }
   }
   doc_states <- vapply(docs, function(d) d$state, character(1L))
@@ -66,7 +74,12 @@
     latest <- list(status = "measured", release = rec$latest_release)
     available <- list(status = "measured", releases = rec$releases)
     cmp <- .ms_cc_version_cmp(rec$latest_release, reg$pinned_release)
-    version_state <- switch(as.character(cmp), "-1" = "ahead", "0" = "current", "1" = "behind")
+    version_state <- switch(
+      as.character(cmp),
+      "-1" = "ahead",
+      "0" = "current",
+      "1" = "behind"
+    )
   } else {
     latest <- list(status = "unmeasured", release = NA_character_)
     available <- list(status = "unmeasured", releases = character())
@@ -89,34 +102,58 @@
   # ---- 5. the human surface ------------------------------------------------
   messages <- sprintf(
     "verdict: %s (pinned %s vs latest %s, available: %s)",
-    verdict, reg$pinned_release,
+    verdict,
+    reg$pinned_release,
     if (identical(latest$status, "measured")) latest$release else "unmeasured",
-    if (identical(available$status, "measured")) paste(available$releases, collapse = ", ") else "unmeasured"
+    if (identical(available$status, "measured")) {
+      paste(available$releases, collapse = ", ")
+    } else {
+      "unmeasured"
+    }
   )
   if (identical(version_state, "behind")) {
-    messages <- c(messages, sprintf(
-      "the official line published release '%s' after this snapshot was pinned -- review the bump deliberately (commit + digests together, never one of them)",
-      latest$release))
+    messages <- c(
+      messages,
+      sprintf(
+        "the official line published release '%s' after this snapshot was pinned -- review the bump deliberately (commit + digests together, never one of them)",
+        latest$release
+      )
+    )
   }
   if (identical(version_state, "ahead")) {
-    messages <- c(messages, sprintf(
-      "the sidecar pins '%s' while the source documents still report '%s' -- the re-pin was measured ahead of the last update run",
-      reg$pinned_release, latest$release))
+    messages <- c(
+      messages,
+      sprintf(
+        "the sidecar pins '%s' while the source documents still report '%s' -- the re-pin was measured ahead of the last update run",
+        reg$pinned_release,
+        latest$release
+      )
+    )
   }
   if (length(findings)) {
     messages <- c(messages, findings)
   }
   hints <- character()
   if (identical(verdict, "no-cache")) {
-    hints <- c(hints, sprintf(
-      "no cache at %s -- run ms_catalog_currency_update() (offline-capable via `source`) to derive it",
-      cache))
+    hints <- c(
+      hints,
+      sprintf(
+        "no cache at %s -- run ms_catalog_currency_update() (offline-capable via `source`) to derive it",
+        cache
+      )
+    )
   }
   if (identical(verdict, "corrupt")) {
-    hints <- c(hints, "the cache broke against its own record -- re-derive with ms_catalog_currency_update()")
+    hints <- c(
+      hints,
+      "the cache broke against its own record -- re-derive with ms_catalog_currency_update()"
+    )
   }
   if (identical(verdict, "drift")) {
-    hints <- c(hints, "the official source documents moved against the committed sidecar -- review, then re-pin via data-raw/build_catalog_registry.R")
+    hints <- c(
+      hints,
+      "the official source documents moved against the committed sidecar -- review, then re-pin via data-raw/build_catalog_registry.R"
+    )
   }
   structure(
     list(
@@ -157,7 +194,11 @@
 }
 
 .ms_cc_public_cache <- function(cache) {
-  if (is.null(cache)) .ms_cc_default_cache_dir() else .ms_cc_arg_dir(cache, "cache")
+  if (is.null(cache)) {
+    .ms_cc_default_cache_dir()
+  } else {
+    .ms_cc_arg_dir(cache, "cache")
+  }
 }
 
 # ===========================================================================
@@ -189,10 +230,17 @@
 #'   for the shipped-bytes governance it cross-checks.
 #' @export
 ms_catalog_registry <- function(path = NULL) {
-  path <- .ms_cc_arg_string(path, "path", allow_null = TRUE,
-                           call = rlang::caller_call(2L))
-  reg_path <- if (is.null(path)) .ms_cc_bundled_registry() else
+  path <- .ms_cc_arg_string(
+    path,
+    "path",
+    allow_null = TRUE,
+    call = rlang::caller_call(2L)
+  )
+  reg_path <- if (is.null(path)) {
+    .ms_cc_bundled_registry()
+  } else {
     normalizePath(path, mustWork = FALSE)
+  }
   .ms_cc_read_registry(reg_path, call = rlang::caller_call(2L))
 }
 
@@ -237,13 +285,24 @@ ms_catalog_registry <- function(path = NULL) {
 #' @seealso [ms_catalog_currency_update()] to (re-)derive the cache,
 #'   [ms_catalog_registry()] for the sidecar contract.
 #' @export
-ms_catalog_currency <- function(cache = NULL, registry = NULL, refdb_manifest = NULL) {
+ms_catalog_currency <- function(
+  cache = NULL,
+  registry = NULL,
+  refdb_manifest = NULL
+) {
   cache <- .ms_cc_public_cache(cache)
-  registry <- .ms_cc_arg_string(registry, "registry", allow_null = TRUE,
-                               call = rlang::caller_call(2L))
+  registry <- .ms_cc_arg_string(
+    registry,
+    "registry",
+    allow_null = TRUE,
+    call = rlang::caller_call(2L)
+  )
   reg <- .ms_cc_read_registry(
-    if (is.null(registry)) .ms_cc_bundled_registry() else
-      normalizePath(registry, mustWork = FALSE),
+    if (is.null(registry)) {
+      .ms_cc_bundled_registry()
+    } else {
+      normalizePath(registry, mustWork = FALSE)
+    },
     call = rlang::caller_call(2L)
   )
   man <- .ms_cc_resolve_refdb_manifest(refdb_manifest)
@@ -285,16 +344,31 @@ ms_catalog_currency <- function(cache = NULL, registry = NULL, refdb_manifest = 
 #'   the candidate sidecar path).
 #' @seealso [ms_catalog_currency()] for the verdict semantics.
 #' @export
-ms_catalog_currency_update <- function(source = NULL, cache = NULL,
-                                       registry = NULL, offline = FALSE) {
-  source <- .ms_cc_arg_existing_path(source, "source", call = rlang::caller_call(2L))
+ms_catalog_currency_update <- function(
+  source = NULL,
+  cache = NULL,
+  registry = NULL,
+  offline = FALSE
+) {
+  source <- .ms_cc_arg_existing_path(
+    source,
+    "source",
+    call = rlang::caller_call(2L)
+  )
   cache <- .ms_cc_public_cache(cache)
-  registry <- .ms_cc_arg_string(registry, "registry", allow_null = TRUE,
-                               call = rlang::caller_call(2L))
+  registry <- .ms_cc_arg_string(
+    registry,
+    "registry",
+    allow_null = TRUE,
+    call = rlang::caller_call(2L)
+  )
   offline <- .ms_cc_arg_flag(offline, "offline", call = rlang::caller_call(2L))
   reg <- .ms_cc_read_registry(
-    if (is.null(registry)) .ms_cc_bundled_registry() else
-      normalizePath(registry, mustWork = FALSE),
+    if (is.null(registry)) {
+      .ms_cc_bundled_registry()
+    } else {
+      normalizePath(registry, mustWork = FALSE)
+    },
     call = rlang::caller_call(2L)
   )
   page_url <- reg$official$page_url
@@ -310,11 +384,20 @@ ms_catalog_currency_update <- function(source = NULL, cache = NULL,
   )
   wrote <- character()
   for (k in .MS_CC_DOC_KEYS) {
-    wrote <- c(wrote, .ms_cc_write_verbatim(.ms_cc_doc_path(cache, k),
-                                            doc_states[[k]]$text))
+    wrote <- c(
+      wrote,
+      .ms_cc_write_verbatim(.ms_cc_doc_path(cache, k), doc_states[[k]]$text)
+    )
   }
-  rec <- .ms_cc_build_record(harvest$origin, doc_states, ref$releases,
-                             latest, latest, structure, page_url)
+  rec <- .ms_cc_build_record(
+    harvest$origin,
+    doc_states,
+    ref$releases,
+    latest,
+    latest,
+    structure,
+    page_url
+  )
   rec_path <- .ms_cc_record_path(cache)
   dir.create(cache, recursive = TRUE, showWarnings = FALSE)
   saveRDS(rec, rec_path, version = 2L)
@@ -322,7 +405,12 @@ ms_catalog_currency_update <- function(source = NULL, cache = NULL,
 
   candidate <- reg
   candidate$official$documents <- lapply(rec$documents, function(d) {
-    list(url = d$url, script_id = d$script_id, sha256 = d$sha256, bytes = d$bytes)
+    list(
+      url = d$url,
+      script_id = d$script_id,
+      sha256 = d$sha256,
+      bytes = d$bytes
+    )
   })
   candidate$official$releases <- rec$releases
   candidate$official$latest_release <- rec$latest_release
@@ -332,8 +420,11 @@ ms_catalog_currency_update <- function(source = NULL, cache = NULL,
   saveRDS(candidate, cand_path, version = 2L)
   wrote <- c(wrote, cand_path)
 
-  rep <- ms_catalog_currency(cache = cache, registry = registry,
-                            refdb_manifest = NULL)
+  rep <- ms_catalog_currency(
+    cache = cache,
+    registry = registry,
+    refdb_manifest = NULL
+  )
   rep$update <- list(wrote = wrote, candidate = cand_path)
   rep
 }
@@ -351,25 +442,50 @@ ms_catalog_currency_update <- function(source = NULL, cache = NULL,
 print.ms_catalog_currency_report <- function(x, ...) {
   cat("msuiter catalog-currency report\n")
   cat(sprintf("  verdict: %-12s version: %s\n", x$verdict, x$version_state))
-  cat(sprintf("  pinned:  %s (mirror %.12s...  refdb %s)\n",
-              x$pinned$release, x$pinned$mirror_commit, x$pinned$refdb_version))
+  cat(sprintf(
+    "  pinned:  %s (mirror %.12s...  refdb %s)\n",
+    x$pinned$release,
+    x$pinned$mirror_commit,
+    x$pinned$refdb_version
+  ))
   if (length(x$pinned$refdb_findings)) {
-    for (f in x$pinned$refdb_findings) cat("    ! ", f, "\n", sep = "")
+    for (f in x$pinned$refdb_findings) {
+      cat("    ! ", f, "\n", sep = "")
+    }
   }
-  cat(sprintf("  latest:  %s (%s)\n",
-              if (identical(x$latest$status, "measured")) x$latest$release else "-",
-              x$latest$status))
-  cat(sprintf("  available: %s (%s)\n",
-              if (identical(x$available$status, "measured"))
-                paste(x$available$releases, collapse = ", ") else "-",
-              x$available$status))
+  cat(sprintf(
+    "  latest:  %s (%s)\n",
+    if (identical(x$latest$status, "measured")) x$latest$release else "-",
+    x$latest$status
+  ))
+  cat(sprintf(
+    "  available: %s (%s)\n",
+    if (identical(x$available$status, "measured")) {
+      paste(x$available$releases, collapse = ", ")
+    } else {
+      "-"
+    },
+    x$available$status
+  ))
   for (k in names(x$cache$docs)) {
     d <- x$cache$docs[[k]]
-    cat(sprintf("  document %-16s %-8s expected %.12s... got %s\n",
-                k, d$state, d$expected,
-                if (is.na(d$cached)) "(absent)" else paste0(substr(d$cached, 1L, 12L), "...")))
+    cat(sprintf(
+      "  document %-16s %-8s expected %.12s... got %s\n",
+      k,
+      d$state,
+      d$expected,
+      if (is.na(d$cached)) {
+        "(absent)"
+      } else {
+        paste0(substr(d$cached, 1L, 12L), "...")
+      }
+    ))
   }
-  for (m in x$messages) cat("  > ", m, "\n", sep = "")
-  for (h in x$hints) cat("  i ", h, "\n", sep = "")
+  for (m in x$messages) {
+    cat("  > ", m, "\n", sep = "")
+  }
+  for (h in x$hints) {
+    cat("  i ", h, "\n", sep = "")
+  }
   invisible(x)
 }

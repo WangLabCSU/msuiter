@@ -27,12 +27,18 @@ options(warn = 1)
 .repo_root <- local({
   a <- commandArgs(FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
-  if (length(f) > 0L) dirname(dirname(normalizePath(f[1]))) else normalizePath(".")
+  if (length(f) > 0L) {
+    dirname(dirname(normalizePath(f[1])))
+  } else {
+    normalizePath(".")
+  }
 })
 
 .args <- commandArgs(FALSE)
 .out <- sub("^--out=", "", .args[grep("^--out=", .args)])
-if (length(.out) == 0L) .out <- file.path(.repo_root, "inst", "CITATION")
+if (length(.out) == 0L) {
+  .out <- file.path(.repo_root, "inst", "CITATION")
+}
 
 .desc <- readLines(file.path(.repo_root, "DESCRIPTION"), warn = FALSE)
 
@@ -41,39 +47,60 @@ if (length(.out) == 0L) .out <- file.path(.repo_root, "inst", "CITATION")
 .field <- function(key) {
   hit <- grep(paste0("^", key, ":"), .desc)
   if (length(hit) != 1L) {
-    stop(sprintf("gen-citation: DESCRIPTION field '%s' must appear exactly once (found %d)",
-                 key, length(hit)), call. = FALSE)
+    stop(
+      sprintf(
+        "gen-citation: DESCRIPTION field '%s' must appear exactly once (found %d)",
+        key,
+        length(hit)
+      ),
+      call. = FALSE
+    )
   }
   nxt <- hit + 1L
-  if (!(nxt > length(.desc) || !grepl("^[[:space:]]+[^[:space:]]", .desc[nxt]))) {
-    stop(sprintf("gen-citation: multi-line '%s' is not supported", key), call. = FALSE)
+  if (
+    !(nxt > length(.desc) || !grepl("^[[:space:]]+[^[:space:]]", .desc[nxt]))
+  ) {
+    stop(
+      sprintf("gen-citation: multi-line '%s' is not supported", key),
+      call. = FALSE
+    )
   }
   trimws(sub(paste0("^", key, ":[[:space:]]*"), "", .desc[hit[1]]))
 }
 
-pkg   <- .field("Package")
+pkg <- .field("Package")
 title <- .field("Title")
-ver   <- .field("Version")
-url   <- .field("URL")
+ver <- .field("Version")
+url <- .field("URL")
 auths <- .field("Authors@R")
 
 # person() shape gate (byte-faithful carry-over, validation only).
 mm <- gregexec(
   '^person\\("[^"]+",[[:space:]]*"[^"]+"[[:space:]]*,[[:space:]]*email[[:space:]]*=[[:space:]]*"[^"]+"[[:space:]]*,[[:space:]]*role[[:space:]]*=[[:space:]]*c\\([^)]*\\)[[:space:]]*\\)$',
-  auths, perl = TRUE)[[1]]
+  auths,
+  perl = TRUE
+)[[1]]
 if (anyNA(mm)) {
-  stop("gen-citation: Authors@R must be one person(\"given\", \"family\", email = ..., role = c(...)) call",
-       call. = FALSE)
+  stop(
+    "gen-citation: Authors@R must be one person(\"given\", \"family\", email = ..., role = c(...)) call",
+    call. = FALSE
+  )
 }
 
 # Reproducibility anchors: paths only, existence asserted at generation time.
 .anchor.driver <- "bench/m7/tools/run_m7_bench.sh"
-.anchor.seeds  <- "bench/results/docker_m7_degraded_20261009-184833/Seeds.txt"
+.anchor.seeds <- "bench/results/docker_m7_degraded_20261009-184833/Seeds.txt"
 if (!file.exists(file.path(.repo_root, .anchor.driver))) {
-  stop(paste0("gen-citation: missing benchmark driver ", .anchor.driver), call. = FALSE)
+  stop(
+    paste0("gen-citation: missing benchmark driver ", .anchor.driver),
+    call. = FALSE
+  )
 }
 if (!file.exists(file.path(.repo_root, .anchor.seeds))) {
-  stop(paste0("gen-citation: missing committed seeds ", .anchor.seeds), call. = FALSE)
+  stop(
+    paste0("gen-citation: missing committed seeds ", .anchor.seeds),
+    call. = FALSE
+  )
 }
 
 .year <- format(Sys.time(), "%Y")
@@ -96,16 +123,28 @@ lines <- c(
   "",
   "# Methods-availability note: the M7 measurement protocol is cited by",
   "# path -- the driver and the seed vectors are auditable committed files.",
-  paste0('citFooter("For the M7 benchmark measurement protocol and reproducibility',
-         ' anchors, run ', .anchor.driver,
-         '; the committed seed vectors live in ', .anchor.seeds, '.")'),
+  paste0(
+    'citFooter("For the M7 benchmark measurement protocol and reproducibility',
+    ' anchors, run ',
+    .anchor.driver,
+    '; the committed seed vectors live in ',
+    .anchor.seeds,
+    '.")'
+  ),
   ""
 )
 
-if (!dir.exists(dirname(.out))) dir.create(dirname(.out), showWarnings = FALSE)
+if (!dir.exists(dirname(.out))) {
+  dir.create(dirname(.out), showWarnings = FALSE)
+}
 con <- file(.out, open = "wb")
 writeLines(lines, con)
 close(con)
 
-cat(sprintf("gen-citation: wrote %s (%d lines, version %s, year %s)\n",
-            .out, length(lines), ver, .year))
+cat(sprintf(
+  "gen-citation: wrote %s (%d lines, version %s, year %s)\n",
+  .out,
+  length(lines),
+  ver,
+  .year
+))

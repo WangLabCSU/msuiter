@@ -31,8 +31,10 @@
 }
 
 test_that("P1 bit-equivalence gate result.md carries a green verdict", {
-  res <- readLines(.gate_repo_file(file.path("tools", "kl-gate-p1",
-    "result.md")), warn = FALSE)
+  res <- readLines(
+    .gate_repo_file(file.path("tools", "kl-gate-p1", "result.md")),
+    warn = FALSE
+  )
   # Frozen frame markers.
   expect_match(paste(res, collapse = "\n"), "VERDICT: PASS")
   expect_match(paste(res, collapse = "\n"), "protocol=1")

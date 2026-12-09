@@ -1,0 +1,45 @@
+# air — Posit's R formatter. https://github.com/posit-dev/air
+# Repo-wide default formatting configuration. Enforced in CI by
+# `air format . --check` (see .github/workflows/ci.yml, job "style").
+[format]
+# Standard 80-column width; 2-space indent (air defaults, stated explicitly).
+line-width = 80
+indent-width = 2
+indent-style = "space"
+line-ending = "auto"
+assignment-style = "arrow"
+# Exclude byte-frozen trees and files: their committed R bytes are pinned by
+# digest (or injected byte-identically) elsewhere, so reformatting them would
+# break a byte-pin. Left untouched on purpose.
+#
+#  - bench/m7/adapters/, bench/results/: bench/m7 arm-recipe blob pins and
+#    the sealed result witnesses.
+#  - tools/kl-gate-p1/: .gitattributes `-text` pinned (result.md + goldens).
+#  - the 16 CS-witness files below: each carries a `## <<CSxx-FROZEN>>` /
+#    `## <<CSxx-SHARED>>` region that is MINTED mechanically (gen-frozen.R)
+#    and injected BYTE-IDENTICALLY into a bench runner and its test witness.
+#    air reflows long single-line vectors inside those regions (e.g. the
+#    CS14 law-arm vector), which would silently diverge the minted bytes from
+#    what gen-frozen.R produced. The regions are not air-formatted anywhere
+#    else, so the two copies are frozen instead of reformatted.
+exclude = [
+  "bench/m7/adapters/",
+  "bench/results/",
+  "tools/kl-gate-p1/",
+  "bench/scenarios/run_ard_witness.R",
+  "bench/scenarios/run_catalog_witness.R",
+  "bench/scenarios/run_compare_witness.R",
+  "bench/scenarios/run_convert_witness.R",
+  "bench/scenarios/run_embed_witness.R",
+  "bench/scenarios/run_kselect_witness.R",
+  "bench/scenarios/run_refdb_witness.R",
+  "bench/scenarios/run_segments_witness.R",
+  "tests/testthat/test-scenario-ard-witness.R",
+  "tests/testthat/test-scenario-catalog-witness.R",
+  "tests/testthat/test-scenario-compare-witness.R",
+  "tests/testthat/test-scenario-convert-witness.R",
+  "tests/testthat/test-scenario-embed-witness.R",
+  "tests/testthat/test-scenario-kselect-witness.R",
+  "tests/testthat/test-scenario-refdb-witness.R",
+  "tests/testthat/test-scenario-segments-witness.R",
+]

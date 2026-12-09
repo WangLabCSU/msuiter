@@ -53,7 +53,8 @@
 # Pairwise similarity, k_est x k_ref, for one metric name. Inputs are
 # share-normalized matrices with at least 2 rows.
 .ms_compare_metric_matrix <- function(metric, P, Q) {
-  switch(metric,
+  switch(
+    metric,
     cosine = {
       np <- sqrt(colSums(P * P))
       nq <- sqrt(colSums(Q * Q))
@@ -98,7 +99,9 @@
       out
     },
     # nocov start — guarded by the choice gate above
-    msuiter_abort("internal", paste0("unreachable metric: ", metric),
+    msuiter_abort(
+      "internal",
+      paste0("unreachable metric: ", metric),
       i = "the metric choice gate must have removed unknown names",
       j = paste0("requested: ", paste(metric, collapse = ",")),
       c = "report this as a bug: the choice gate and the switch disagree"
@@ -139,16 +142,22 @@
 
 .ms_compare_null <- function(family, m, burden, n_draws, quantiles, seed) {
   res <- .msffi_check(ms_compare_null_rust(
-    family = family, m = m, burden = burden,
-    n_draws = n_draws, quantiles = quantiles, seed = seed
+    family = family,
+    m = m,
+    burden = burden,
+    n_draws = n_draws,
+    quantiles = quantiles,
+    seed = seed
   ))
   if (res$mc_se > .ms_compare_defaults$mc_se_tol) {
     msuiter_abort(
       "calibration",
       "the null Monte Carlo standard error exceeds the frozen tolerance",
       i = sprintf("family: %s; mc_se = %.4g", res$family, res$mc_se),
-      j = sprintf("tolerance: %.4g (ms_compare_defaults$mc_se_tol)",
-                  .ms_compare_defaults$mc_se_tol),
+      j = sprintf(
+        "tolerance: %.4g (ms_compare_defaults$mc_se_tol)",
+        .ms_compare_defaults$mc_se_tol
+      ),
       c = "raise null_n or reduce the requested channel count"
     )
   }
@@ -162,16 +171,21 @@
 # frozen 0.01 as the other null faces.
 .ms_compare_shape_null <- function(profile, burden, n_draws, quantiles, seed) {
   res <- .msffi_check(ms_compare_shape_null_rust(
-    profile = as.numeric(profile), burden = burden, n_draws = n_draws,
-    quantiles = quantiles, seed = seed
+    profile = as.numeric(profile),
+    burden = burden,
+    n_draws = n_draws,
+    quantiles = quantiles,
+    seed = seed
   ))
   if (res$mc_se > .ms_compare_defaults$mc_se_tol) {
     msuiter_abort(
       "calibration",
       "the shape-null Monte Carlo standard error exceeds the frozen tolerance",
       i = sprintf("mc_se = %.4g", res$mc_se),
-      j = sprintf("tolerance: %.4g (ms_compare_defaults$mc_se_tol)",
-                  .ms_compare_defaults$mc_se_tol),
+      j = sprintf(
+        "tolerance: %.4g (ms_compare_defaults$mc_se_tol)",
+        .ms_compare_defaults$mc_se_tol
+      ),
       c = "raise n_draws"
     )
   }
@@ -182,8 +196,13 @@
 # Multinomial(N, u)/N reconstructions of the GIVEN reference profile --
 # "could this deviation arise from sampling noise alone at this shape
 # and burden?" Add-one rule, the audited R-twin convention.
-.ms_null_emp_pvalue_conditional <- function(observed, profile, burden,
-                                            n_draws = 5000L, seed = 1L) {
+.ms_null_emp_pvalue_conditional <- function(
+  observed,
+  profile,
+  burden,
+  n_draws = 5000L,
+  seed = 1L
+) {
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
@@ -228,15 +247,23 @@
     fn <- raw$fn[i]
     precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
     recall <- if (tp + fn > 0L) tp / (tp + fn) else NA_real_
-    f1 <- if (is.finite(precision) && is.finite(recall) && precision + recall > 0L) {
+    f1 <- if (
+      is.finite(precision) && is.finite(recall) && precision + recall > 0L
+    ) {
       2L * precision * recall / (precision + recall)
     } else {
       NA_real_
     }
     rows[[i]] <- data.frame(
-      tau = raw$threshold[i], tp = tp, fp = fp, fn = fn,
-      precision = precision, recall = recall, f1 = f1,
-      split = sum(cls == "split"), merge = sum(cls == "merge")
+      tau = raw$threshold[i],
+      tp = tp,
+      fp = fp,
+      fn = fn,
+      precision = precision,
+      recall = recall,
+      f1 = f1,
+      split = sum(cls == "split"),
+      merge = sum(cls == "merge")
     )
     classes[[i]] <- data.frame(
       tau = raw$threshold[i],
@@ -258,29 +285,47 @@
 .ms_compare_islam <- function(cos_mat, taus) {
   k_est <- nrow(cos_mat)
   k_ref <- ncol(cos_mat)
-  best <- apply(cos_mat, 1L, function(r) if (all(is.na(r))) NA_real_ else max(r, na.rm = TRUE))
-  do.call(rbind, lapply(taus, function(tau) {
-    tp_rows <- which(best >= tau)
-    tp <- length(tp_rows)
-    fp <- k_est - tp
-    claimed <- if (tp == 0L) rep(NA_real_, k_ref) else {
-      apply(cos_mat[tp_rows, , drop = FALSE], 2L,
-            function(col) if (all(is.na(col))) NA_real_ else max(col, na.rm = TRUE))
-    }
-    # A truth whose every cosine is NaN (degenerate zero signature) can
-    # never be claimed: it counts as FN, not NA in the tally.
-    fn <- sum(is.na(claimed) | !(claimed >= tau))
-    precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
-    sensitivity <- if (k_ref > 0L) tp / k_ref else NA_real_
-    f1 <- if (is.finite(precision) && is.finite(sensitivity) &&
-              precision + sensitivity > 0L) {
-      2L * precision * sensitivity / (precision + sensitivity)
-    } else {
-      NA_real_
-    }
-    data.frame(tau = tau, tp = tp, fp = fp, fn = fn,
-               precision = precision, sensitivity = sensitivity, f1 = f1)
-  }))
+  best <- apply(cos_mat, 1L, function(r) {
+    if (all(is.na(r))) NA_real_ else max(r, na.rm = TRUE)
+  })
+  do.call(
+    rbind,
+    lapply(taus, function(tau) {
+      tp_rows <- which(best >= tau)
+      tp <- length(tp_rows)
+      fp <- k_est - tp
+      claimed <- if (tp == 0L) {
+        rep(NA_real_, k_ref)
+      } else {
+        apply(cos_mat[tp_rows, , drop = FALSE], 2L, function(col) {
+          if (all(is.na(col))) NA_real_ else max(col, na.rm = TRUE)
+        })
+      }
+      # A truth whose every cosine is NaN (degenerate zero signature) can
+      # never be claimed: it counts as FN, not NA in the tally.
+      fn <- sum(is.na(claimed) | !(claimed >= tau))
+      precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
+      sensitivity <- if (k_ref > 0L) tp / k_ref else NA_real_
+      f1 <- if (
+        is.finite(precision) &&
+          is.finite(sensitivity) &&
+          precision + sensitivity > 0L
+      ) {
+        2L * precision * sensitivity / (precision + sensitivity)
+      } else {
+        NA_real_
+      }
+      data.frame(
+        tau = tau,
+        tp = tp,
+        fp = fp,
+        fn = fn,
+        precision = precision,
+        sensitivity = sensitivity,
+        f1 = f1
+      )
+    })
+  )
 }
 
 # Jiang 2025 activity protocol (bbaf042; memo §3): matching on activity > 0
@@ -290,8 +335,12 @@
 # flag (cited 0.969 line). Exposures are count-scale k x n matrices; the
 # burden axis is colSums(catalogs) when given, colSums(exposures_ref)
 # otherwise (the truth exposures are the generating counts).
-.ms_compare_jiang <- function(exposures_est, exposures_ref, catalogs,
-                              signatures_est) {
+.ms_compare_jiang <- function(
+  exposures_est,
+  exposures_ref,
+  catalogs,
+  signatures_est
+) {
   # The bbaf042 protocol presupposes the TRUE dictionary was fit: the
   # activity>0 matching pairs signatures positionally, so the exposure
   # matrices must be cell-aligned (k_est == k_ref). Discovery-shaped
@@ -314,16 +363,27 @@
   fp <- sum(!truth_pos & est_pos)
   fn <- sum(truth_pos & !est_pos)
   absent <- sum(!truth_pos)
-  specificity <- if (absent > 0L) sum(!truth_pos & !est_pos) / absent else NA_real_
+  specificity <- if (absent > 0L) {
+    sum(!truth_pos & !est_pos) / absent
+  } else {
+    NA_real_
+  }
   precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
   recall <- if (tp + fn > 0L) tp / (tp + fn) else NA_real_
 
-  total_n <- if (!is.null(catalogs)) colSums(catalogs) else colSums(exposures_ref)
+  total_n <- if (!is.null(catalogs)) {
+    colSums(catalogs)
+  } else {
+    colSums(exposures_ref)
+  }
   keep <- total_n > 0L
   n_skipped <- sum(!keep)
   scaled_manhattan <- if (sum(keep) > 0L) {
-    sum(abs(exposures_est[, keep, drop = FALSE] -
-              exposures_ref[, keep, drop = FALSE])) / sum(total_n[keep])
+    sum(abs(
+      exposures_est[, keep, drop = FALSE] -
+        exposures_ref[, keep, drop = FALSE]
+    )) /
+      sum(total_n[keep])
   } else {
     NA_real_
   }
@@ -336,22 +396,34 @@
   reconstruction <- NULL
   if (!is.null(catalogs) && !is.null(signatures_est)) {
     fitted <- signatures_est %*% exposures_est
-    per_sample <- vapply(seq_len(ncol(catalogs)), function(j) {
-      .ms_compare_cosine_scalar(catalogs[, j], fitted[, j])
-    }, numeric(1L))
+    per_sample <- vapply(
+      seq_len(ncol(catalogs)),
+      function(j) {
+        .ms_compare_cosine_scalar(catalogs[, j], fitted[, j])
+      },
+      numeric(1L)
+    )
     reconstruction <- list(
       cosine_line = .ms_compare_defaults$reconstruction_cosine,
       median_cosine = stats::median(per_sample, na.rm = TRUE),
-      share_reasonable = mean(per_sample > .ms_compare_defaults$reconstruction_cosine,
-                              na.rm = TRUE),
+      share_reasonable = mean(
+        per_sample > .ms_compare_defaults$reconstruction_cosine,
+        na.rm = TRUE
+      ),
       per_sample = per_sample
     )
   }
   list(
-    tp = tp, fp = fp, fn = fn, specificity = specificity,
-    precision = precision, recall = recall,
-    scaled_manhattan = scaled_manhattan, combined_score = combined_score,
-    n_samples_zero_total = n_skipped, reconstruction = reconstruction
+    tp = tp,
+    fp = fp,
+    fn = fn,
+    specificity = specificity,
+    precision = precision,
+    recall = recall,
+    scaled_manhattan = scaled_manhattan,
+    combined_score = combined_score,
+    n_samples_zero_total = n_skipped,
+    reconstruction = reconstruction
   )
 }
 
@@ -381,8 +453,12 @@
       c = "pass the cosine between one estimated and one reference signature"
     )
   }
-  if (!is.numeric(n_draws) || length(n_draws) != 1L || n_draws < 200L ||
-      n_draws != floor(n_draws)) {
+  if (
+    !is.numeric(n_draws) ||
+      length(n_draws) != 1L ||
+      n_draws < 200L ||
+      n_draws != floor(n_draws)
+  ) {
     msuiter_abort(
       "input",
       "n_draws must be a single whole number >= 200",
@@ -395,8 +471,11 @@
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
   # 2 draws per replicate: one pair per row.
-  x <- matrix(stats::rgamma(2L * n_draws * m, shape = 1L), nrow = n_draws,
-              ncol = 2L * m)
+  x <- matrix(
+    stats::rgamma(2L * n_draws * m, shape = 1L),
+    nrow = n_draws,
+    ncol = 2L * m
+  )
   x <- x / rowSums(x)
   a <- x[, seq_len(m), drop = FALSE]
   b <- x[, m + seq_len(m), drop = FALSE]
@@ -467,43 +546,73 @@
 ms_compare <- S7::new_generic(
   "ms_compare",
   "estimated",
-  function(estimated, reference, metric = "cosine",
-           protocol = c("hungarian", "islam", "jiang"),
-           thresholds = seq(0.80, 0.90, by = 0.01),
-           exposures_est = NULL, exposures_ref = NULL,
-           catalogs = NULL, signatures_est = NULL, burden = NULL,
-           null_n = .ms_compare_defaults$null_n,
-           null_quantiles = .ms_compare_defaults$null_quantiles,
-           seed = 1L, null_n_draws = 2000L)
+  function(
+    estimated,
+    reference,
+    metric = "cosine",
+    protocol = c("hungarian", "islam", "jiang"),
+    thresholds = seq(0.80, 0.90, by = 0.01),
+    exposures_est = NULL,
+    exposures_ref = NULL,
+    catalogs = NULL,
+    signatures_est = NULL,
+    burden = NULL,
+    null_n = .ms_compare_defaults$null_n,
+    null_quantiles = .ms_compare_defaults$null_quantiles,
+    seed = 1L,
+    null_n_draws = 2000L
+  ) {
     S7::S7_dispatch()
+  }
 )
 
 # Shared gates + assembly for every method (no semantics added beyond the
 # error payload; the matrix method is the single kernel caller).
-.ms_compare_assemble <- function(P, Q, metric, protocol, thresholds,
-                                 exposures_est, exposures_ref, catalogs,
-                                 signatures_est, burden, null_n,
-                                 null_quantiles, seed, null_n_draws = 2000L) {
+.ms_compare_assemble <- function(
+  P,
+  Q,
+  metric,
+  protocol,
+  thresholds,
+  exposures_est,
+  exposures_ref,
+  catalogs,
+  signatures_est,
+  burden,
+  null_n,
+  null_quantiles,
+  seed,
+  null_n_draws = 2000L
+) {
   # --- input gates (structured, before any null draws burn work) ----------
   for (nm in c("estimated", "reference")) {
     x <- if (nm == "estimated") P else Q
     if (!is.numeric(x) || !is.matrix(x)) {
-      msuiter_abort("input", sprintf("%s must be a numeric matrix", nm),
+      msuiter_abort(
+        "input",
+        sprintf("%s must be a numeric matrix", nm),
         i = "ms_compare() compares column signatures of a shared channel space",
         j = paste0("received: ", class(x)[1L]),
         c = "pass m x k matrices with matching row counts"
       )
     }
     if (anyNA(x) || !all(is.finite(x)) || any(x < 0L)) {
-      msuiter_abort("input", sprintf("%s must be finite and non-negative", nm),
+      msuiter_abort(
+        "input",
+        sprintf("%s must be finite and non-negative", nm),
         i = "signatures are share vectors; NaN/negative entries are uninterpretable",
-        j = paste0("offending entries: ", sum(is.na(x) | !is.finite(x) | x < 0L)),
+        j = paste0(
+          "offending entries: ",
+          sum(is.na(x) | !is.finite(x) | x < 0L)
+        ),
         c = "re-fit or re-normalize the dictionary before comparing"
       )
     }
   }
   if (nrow(P) != nrow(Q)) {
-    msuiter_abort("input", "estimated and reference must share the channel count",
+    msuiter_abort(
+      "input",
+      "estimated and reference must share the channel count",
       i = sprintf("estimated rows: %d; reference rows: %d", nrow(P), nrow(Q)),
       j = "the metrics compare signatures channel-wise in one space",
       c = "project both dictionaries onto the same channel space"
@@ -511,7 +620,9 @@ ms_compare <- S7::new_generic(
   }
   m <- nrow(P)
   if (m < 2L) {
-    msuiter_abort("input", "ms_compare needs at least 2 channels",
+    msuiter_abort(
+      "input",
+      "ms_compare needs at least 2 channels",
       i = paste0("m: ", m),
       j = "the null faces and the metrics are degenerate at m = 1",
       c = "compare dictionaries with at least 2 channels"
@@ -519,7 +630,9 @@ ms_compare <- S7::new_generic(
   }
   bad_metric <- setdiff(metric, .ms_compare_metric_names)
   if (length(bad_metric) > 0L) {
-    msuiter_abort("option", "metric must be among the frozen names",
+    msuiter_abort(
+      "option",
+      "metric must be among the frozen names",
       i = paste0("unknown: ", paste(bad_metric, collapse = ", ")),
       j = paste0("legal: ", paste(.ms_compare_metric_names, collapse = ", ")),
       c = "pick metrics from the frozen design-memo set"
@@ -527,15 +640,23 @@ ms_compare <- S7::new_generic(
   }
   bad_protocol <- setdiff(protocol, .ms_compare_protocol_names)
   if (length(bad_protocol) > 0L) {
-    msuiter_abort("option", "protocol must be among the frozen names",
+    msuiter_abort(
+      "option",
+      "protocol must be among the frozen names",
       i = paste0("unknown: ", paste(bad_protocol, collapse = ", ")),
       j = paste0("legal: ", paste(.ms_compare_protocol_names, collapse = ", ")),
       c = "pick protocols from the frozen design-memo set"
     )
   }
-  if (!is.numeric(thresholds) || length(thresholds) == 0L || anyNA(thresholds) ||
-      any(thresholds <= 0L | thresholds >= 1L)) {
-    msuiter_abort("input", "thresholds must be non-empty numeric in (0, 1)",
+  if (
+    !is.numeric(thresholds) ||
+      length(thresholds) == 0L ||
+      anyNA(thresholds) ||
+      any(thresholds <= 0L | thresholds >= 1L)
+  ) {
+    msuiter_abort(
+      "input",
+      "thresholds must be non-empty numeric in (0, 1)",
       i = paste0("received: ", msuiter_quote_trunc(thresholds)),
       j = "the sweep thresholds are match lines on the cosine scale",
       c = "use e.g. the default seq(0.80, 0.90, by = 0.01)"
@@ -544,8 +665,13 @@ ms_compare <- S7::new_generic(
   # audit #74 P2: ms_compare was the one FFI-facing face without the house
   # seed gate -- an NA/non-finite seed reached the wire coercion or the
   # RNG instead of a structured refusal (cf. the ms_simulate/ms_embed form).
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L
+  ) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -561,8 +687,16 @@ ms_compare <- S7::new_generic(
   metrics <- list()
   for (mt in metric) {
     mat <- .ms_compare_metric_matrix(mt, Pn, Qn)
-    est_labels <- if (is.null(colnames(P))) paste0("est", seq_len(ncol(P))) else colnames(P)
-    ref_labels <- if (is.null(colnames(Q))) paste0("ref", seq_len(ncol(Q))) else colnames(Q)
+    est_labels <- if (is.null(colnames(P))) {
+      paste0("est", seq_len(ncol(P)))
+    } else {
+      colnames(P)
+    }
+    ref_labels <- if (is.null(colnames(Q))) {
+      paste0("ref", seq_len(ncol(Q)))
+    } else {
+      colnames(Q)
+    }
     dimnames(mat) <- list(est_labels, ref_labels)
     metrics[[mt]] <- mat
   }
@@ -582,45 +716,77 @@ ms_compare <- S7::new_generic(
   }
   if ("jiang" %in% protocol) {
     if (is.null(exposures_est) || is.null(exposures_ref)) {
-      msuiter_abort("input", "the Jiang protocol needs both exposure matrices",
+      msuiter_abort(
+        "input",
+        "the Jiang protocol needs both exposure matrices",
         i = "activity > 0 matching has no cosine face (bbaf042)",
-        j = paste0("missing: ",
-                   paste(c("exposures_est", "exposures_ref")[
-                     c(is.null(exposures_est), is.null(exposures_ref))
-                   ], collapse = ", ")),
+        j = paste0(
+          "missing: ",
+          paste(
+            c("exposures_est", "exposures_ref")[
+              c(is.null(exposures_est), is.null(exposures_ref))
+            ],
+            collapse = ", "
+          )
+        ),
         c = "pass the k x n count-scale activity matrices"
       )
     }
     exposures_est <- as.matrix(exposures_est)
     exposures_ref <- as.matrix(exposures_ref)
-    if (ncol(exposures_est) != ncol(exposures_ref) ||
-        nrow(exposures_est) != ncol(P) || nrow(exposures_ref) != ncol(Q)) {
-      msuiter_abort("input", "exposure matrices must be k x n matching the dictionaries",
-        i = sprintf("exposures_est: %d x %d; exposures_ref: %d x %d",
-                    nrow(exposures_est), ncol(exposures_est),
-                    nrow(exposures_ref), ncol(exposures_ref)),
+    if (
+      ncol(exposures_est) != ncol(exposures_ref) ||
+        nrow(exposures_est) != ncol(P) ||
+        nrow(exposures_ref) != ncol(Q)
+    ) {
+      msuiter_abort(
+        "input",
+        "exposure matrices must be k x n matching the dictionaries",
+        i = sprintf(
+          "exposures_est: %d x %d; exposures_ref: %d x %d",
+          nrow(exposures_est),
+          ncol(exposures_est),
+          nrow(exposures_ref),
+          ncol(exposures_ref)
+        ),
         j = sprintf("expected: %d x n and %d x n (shared n)", ncol(P), ncol(Q)),
         c = "pass the fit outputs for the compared dictionaries"
       )
     }
     if (!is.null(catalogs) && nrow(catalogs) != m) {
-      msuiter_abort("input", "catalogs must have the same channel count",
+      msuiter_abort(
+        "input",
+        "catalogs must have the same channel count",
         i = sprintf("catalog rows: %d; channel count: %d", nrow(catalogs), m),
         j = "the reconstruction flag reads per-sample catalog columns",
         c = "pass the catalog the estimated dictionary was fitted to"
       )
     }
-    if (!is.null(signatures_est) && (nrow(signatures_est) != m ||
-                                     ncol(signatures_est) != ncol(P))) {
-      msuiter_abort("input", "signatures_est must be m x k_est",
-        i = sprintf("received: %d x %d; expected: %d x %d",
-                    nrow(signatures_est), ncol(signatures_est), m, ncol(P)),
+    if (
+      !is.null(signatures_est) &&
+        (nrow(signatures_est) != m ||
+          ncol(signatures_est) != ncol(P))
+    ) {
+      msuiter_abort(
+        "input",
+        "signatures_est must be m x k_est",
+        i = sprintf(
+          "received: %d x %d; expected: %d x %d",
+          nrow(signatures_est),
+          ncol(signatures_est),
+          m,
+          ncol(P)
+        ),
         j = "the reconstruction flag rebuilds catalogs from this dictionary",
         c = "pass the estimated signature matrix alongside its exposures"
       )
     }
-    jiang <- .ms_compare_jiang(exposures_est, exposures_ref,
-                               catalogs, signatures_est)
+    jiang <- .ms_compare_jiang(
+      exposures_est,
+      exposures_ref,
+      catalogs,
+      signatures_est
+    )
   } else {
     jiang <- NULL
   }
@@ -632,54 +798,84 @@ ms_compare <- S7::new_generic(
   # annotation (the audited R twin of the Rust kernel law).
   if (!is.null(metrics$cosine)) {
     cm <- metrics$cosine
-    pmat <- matrix(NA_real_, nrow(cm), ncol(cm),
-                   dimnames = dimnames(cm))
+    pmat <- matrix(NA_real_, nrow(cm), ncol(cm), dimnames = dimnames(cm))
     for (i in seq_len(nrow(cm))) {
       for (j in seq_len(ncol(cm))) {
         v <- cm[i, j]
         if (is.finite(v)) {
-          pmat[i, j] <- .ms_null_emp_pvalue(v, m = m, n_draws = null_n_draws,
-                                            seed = seed + i - 1L)
+          pmat[i, j] <- .ms_null_emp_pvalue(
+            v,
+            m = m,
+            n_draws = null_n_draws,
+            seed = seed + i - 1L
+          )
         }
       }
     }
-    qbh <- matrix(stats::p.adjust(as.vector(pmat), method = "BH"),
-                  nrow(cm), ncol(cm), dimnames = dimnames(cm))
+    qbh <- matrix(
+      stats::p.adjust(as.vector(pmat), method = "BH"),
+      nrow(cm),
+      ncol(cm),
+      dimnames = dimnames(cm)
+    )
     metrics$p_null <- pmat
     metrics$q_bh <- qbh
   }
 
   # --- nulls (signature family always; catalog family when a burden exists)
   if (is.null(burden)) {
-    truth_n <- if (!is.null(catalogs)) colSums(catalogs) else {
+    truth_n <- if (!is.null(catalogs)) {
+      colSums(catalogs)
+    } else {
       if (!is.null(exposures_ref)) colSums(exposures_ref) else NULL
     }
-    burden <- if (!is.null(truth_n) && any(truth_n > 0L)) mean(truth_n[truth_n > 0L]) else NULL
+    burden <- if (!is.null(truth_n) && any(truth_n > 0L)) {
+      mean(truth_n[truth_n > 0L])
+    } else {
+      NULL
+    }
   }
   null <- list(
     signature = .ms_compare_null(
-      family = "signature_uniform", m = m, burden = 0L, n_draws = null_n,
-      quantiles = null_quantiles, seed = seed
+      family = "signature_uniform",
+      m = m,
+      burden = 0L,
+      n_draws = null_n,
+      quantiles = null_quantiles,
+      seed = seed
     )
   )
   null$catalog <- if (!is.null(burden)) {
     .ms_compare_null(
-      family = "catalog_multinomial", m = m, burden = burden,
-      n_draws = null_n, quantiles = null_quantiles, seed = seed
+      family = "catalog_multinomial",
+      m = m,
+      burden = burden,
+      n_draws = null_n,
+      quantiles = null_quantiles,
+      seed = seed
     )
   } else {
     NULL
   }
 
   ms_comparison(
-    metrics = metrics, hungarian = hungarian, islam = islam, jiang = jiang,
+    metrics = metrics,
+    hungarian = hungarian,
+    islam = islam,
+    jiang = jiang,
     null = null,
     meta = list(
       protocol_version = "U-M4-01-v1",
       package_version = as.character(utils::packageVersion("msuiter")),
-      metric = metric, protocol = protocol,
-      thresholds = thresholds, k_est = ncol(P), k_ref = ncol(Q), m = m,
-      burden = burden, null_n = null_n, null_quantiles = null_quantiles,
+      metric = metric,
+      protocol = protocol,
+      thresholds = thresholds,
+      k_est = ncol(P),
+      k_ref = ncol(Q),
+      m = m,
+      burden = burden,
+      null_n = null_n,
+      null_quantiles = null_quantiles,
       seed = seed
     )
   )
@@ -690,19 +886,50 @@ ms_compare <- S7::new_generic(
 # deliberately avoided (S7 0.2.x registers it as an S3 class that does not
 # fire on raw matrices); the assembly layer's structured input gates are
 # the type contract.
-S7::`method<-`(ms_compare, S7::class_any, function(
-    estimated, reference, metric = "cosine",
+S7::`method<-`(
+  ms_compare,
+  S7::class_any,
+  function(
+    estimated,
+    reference,
+    metric = "cosine",
     protocol = c("hungarian", "islam", "jiang"),
     thresholds = seq(0.80, 0.90, by = 0.01),
-    exposures_est = NULL, exposures_ref = NULL,
-    catalogs = NULL, signatures_est = NULL, burden = NULL,
+    exposures_est = NULL,
+    exposures_ref = NULL,
+    catalogs = NULL,
+    signatures_est = NULL,
+    burden = NULL,
     null_n = .ms_compare_defaults$null_n,
     null_quantiles = .ms_compare_defaults$null_quantiles,
-    seed = 1L, null_n_draws = 2000L) {
-  est <- if (S7::S7_inherits(estimated, MsSignature)) estimated@signatures else estimated
-  ref <- if (S7::S7_inherits(reference, MsSignature)) reference@signatures else reference
-  .ms_compare_assemble(est, ref, metric, protocol, thresholds,
-                       exposures_est, exposures_ref, catalogs,
-                       signatures_est, burden, null_n, null_quantiles, seed,
-                       null_n_draws)
-})
+    seed = 1L,
+    null_n_draws = 2000L
+  ) {
+    est <- if (S7::S7_inherits(estimated, MsSignature)) {
+      estimated@signatures
+    } else {
+      estimated
+    }
+    ref <- if (S7::S7_inherits(reference, MsSignature)) {
+      reference@signatures
+    } else {
+      reference
+    }
+    .ms_compare_assemble(
+      est,
+      ref,
+      metric,
+      protocol,
+      thresholds,
+      exposures_est,
+      exposures_ref,
+      catalogs,
+      signatures_est,
+      burden,
+      null_n,
+      null_quantiles,
+      seed,
+      null_n_draws
+    )
+  }
+)

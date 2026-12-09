@@ -8,10 +8,20 @@ test_that("ms_sitrep prints a report and returns the sections invisibly", {
   expect_type(out, "list")
   expect_named(
     out,
-    c("r_version", "package_version", "rust_core", "threads", "refdb",
-      "options", "not_yet_available")
+    c(
+      "r_version",
+      "package_version",
+      "rust_core",
+      "threads",
+      "refdb",
+      "options",
+      "not_yet_available"
+    )
   )
-  expect_identical(out$package_version, as.character(utils::packageVersion("msuiter")))
+  expect_identical(
+    out$package_version,
+    as.character(utils::packageVersion("msuiter"))
+  )
   # R devel self-reports as "R Under development (unstable) (<date> r<n>)"
   # instead of "R version 4.x.y ..." -- the sitrep section passes
   # R.version.string through verbatim (honesty contract), so the assertion

@@ -32,8 +32,10 @@ test_that("designed clusters form and the medoid is the central member", {
   r <- ms_cluster_signatures(sigs, threshold = 0.90)
   expect_named(r, c("signature", "cluster", "is_medoid", "cluster_size"))
   # S1 + S1b merge; the singletons stay separate.
-  expect_identical(r$cluster[r$signature == "S1"],
-                   r$cluster[r$signature == "S1b"])
+  expect_identical(
+    r$cluster[r$signature == "S1"],
+    r$cluster[r$signature == "S1b"]
+  )
   expect_false(r$cluster[r$signature == "S2"] == r$cluster[r$signature == "S1"])
   expect_false(r$cluster[r$signature == "S3"] == r$cluster[r$signature == "S1"])
   # Sizes: C1 = 2 (descending-size labels), C2 = C3 = 1.
@@ -75,8 +77,10 @@ test_that("the clustering is deterministic and permutation-stable in labels", {
   expect_identical(cl[["S1"]], cl[["S1b"]])
   expect_false(cl[["S2"]] == cl[["S1"]])
   expect_false(cl[["S3"]] == cl[["S1"]])
-  expect_identical(rp$is_medoid[rp$signature == "S1b"],
-                   a$is_medoid[a$signature == "S1b"])
+  expect_identical(
+    rp$is_medoid[rp$signature == "S1b"],
+    a$is_medoid[a$signature == "S1b"]
+  )
 })
 
 test_that("error paths are structured", {

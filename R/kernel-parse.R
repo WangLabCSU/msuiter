@@ -27,16 +27,28 @@
 # (NaN/Inf/empty -> NA all die here), negative entries.
 kp_read_matrix_fast <- function(path, nrows, ncols, name) {
   if (!file.exists(path)) {
-    stop("msuiter-kernel did not produce ", name,
-         " in the output directory: ", path, domain = NA)
+    stop(
+      "msuiter-kernel did not produce ",
+      name,
+      " in the output directory: ",
+      path,
+      domain = NA
+    )
   }
   nrows <- as.integer(nrows)
   ncols <- as.integer(ncols)
   lines <- readLines(path, warn = FALSE)
   lines <- lines[nzchar(lines)]
   if (!identical(length(lines), nrows)) {
-    stop(name, " must hold exactly ", nrows, " rows, got ", length(lines),
-         ".", domain = NA)
+    stop(
+      name,
+      " must hold exactly ",
+      nrows,
+      " rows, got ",
+      length(lines),
+      ".",
+      domain = NA
+    )
   }
   # Per-row field-count law, reconstructed vectorized: fields = commas + 1.
   # This is the check a flat token count cannot replace -- "1,2 / 3,4,5,6"
@@ -44,8 +56,17 @@ kp_read_matrix_fast <- function(path, nrows, ncols, name) {
   commas <- nchar(gsub("[^,]", "", lines))
   bad <- which(commas != ncols - 1L)
   if (length(bad)) {
-    stop(name, " row ", bad[[1L]], " has ", commas[[bad[[1L]]]] + 1L,
-         " comma-separated fields, expected ", ncols, ".", domain = NA)
+    stop(
+      name,
+      " row ",
+      bad[[1L]],
+      " has ",
+      commas[[bad[[1L]]]] + 1L,
+      " comma-separated fields, expected ",
+      ncols,
+      ".",
+      domain = NA
+    )
   }
   toks <- strsplit(paste(lines, collapse = ","), ",", fixed = TRUE)[[1L]]
   vals <- suppressWarnings(as.numeric(toks))
@@ -54,8 +75,13 @@ kp_read_matrix_fast <- function(path, nrows, ncols, name) {
   }
   if (any(vals < 0L)) {
     hit <- which(vals < 0L)[[1L]]
-    stop(name, " contains a negative entry (flattened position ",
-         hit, ").", domain = NA)
+    stop(
+      name,
+      " contains a negative entry (flattened position ",
+      hit,
+      ").",
+      domain = NA
+    )
   }
   matrix(vals, nrow = nrows, ncol = ncols, byrow = TRUE)
 }
@@ -70,12 +96,21 @@ kp_read_matrix_fast <- function(path, nrows, ncols, name) {
 # objective finite. Returns the objective vector -- the identical doubles
 # the reference route's per-row loop produces (the same as.numeric applied
 # to the same %.17e text).
-kp_read_trace_fast <- function(path, iters.expect, name,
-                               shape = c("endpoints", "full")) {
+kp_read_trace_fast <- function(
+  path,
+  iters.expect,
+  name,
+  shape = c("endpoints", "full")
+) {
   shape <- shape[[1L]]
   if (!file.exists(path)) {
-    stop("msuiter-kernel did not produce ", name,
-         " in the output directory: ", path, domain = NA)
+    stop(
+      "msuiter-kernel did not produce ",
+      name,
+      " in the output directory: ",
+      path,
+      domain = NA
+    )
   }
   lines <- readLines(path, warn = FALSE)
   lines <- lines[nzchar(lines)]
@@ -85,15 +120,27 @@ kp_read_trace_fast <- function(path, iters.expect, name,
   rows <- lines[-1L]
   want <- .kp_trace_t(iters.expect, shape, name)
   if (!identical(length(rows), length(want))) {
-    stop(name, " does not match the '", shape, "' trace shape: asked ",
-         length(want), " objective rows, got ", length(rows), ".",
-         domain = NA)
+    stop(
+      name,
+      " does not match the '",
+      shape,
+      "' trace shape: asked ",
+      length(want),
+      " objective rows, got ",
+      length(rows),
+      ".",
+      domain = NA
+    )
   }
   commas <- nchar(gsub("[^,]", "", rows))
   bad <- which(commas != 1L)
   if (length(bad)) {
-    stop(name, " row is not a t,objective pair: ", rows[[bad[[1L]]]],
-         domain = NA)
+    stop(
+      name,
+      " row is not a t,objective pair: ",
+      rows[[bad[[1L]]]],
+      domain = NA
+    )
   }
   toks <- strsplit(paste(rows, collapse = ","), ",", fixed = TRUE)[[1L]]
   t.tok <- toks[seq_len(2L * length(rows)) %% 2L == 1L]
@@ -104,8 +151,13 @@ kp_read_trace_fast <- function(path, iters.expect, name,
     stop(name, " row ", hit, " is unreadable: ", rows[[hit]], domain = NA)
   }
   if (!identical(ts, want)) {
-    stop(name, " iteration column does not follow the '", shape,
-         "' trace shape.", domain = NA)
+    stop(
+      name,
+      " iteration column does not follow the '",
+      shape,
+      "' trace shape.",
+      domain = NA
+    )
   }
   obj <- suppressWarnings(as.numeric(o.tok))
   if (!all(is.finite(obj))) {
@@ -122,14 +174,23 @@ kp_read_trace_fast <- function(path, iters.expect, name,
 # kp_attest_case assembles via the reference readers. The meta map keeps the
 # reference reader: fifteen lines are not where the time is (forensics
 # §7.2), and the asked-vs-reported attestation law stays a single route.
-kp_parse_case_fast <- function(out.dir, m, n, k, iters,
-                               trace.shape = c("endpoints", "full")) {
+kp_parse_case_fast <- function(
+  out.dir,
+  m,
+  n,
+  k,
+  iters,
+  trace.shape = c("endpoints", "full")
+) {
   list(
     W = kp_read_matrix_fast(file.path(out.dir, "W.csv"), m, k, "W.csv"),
     H = kp_read_matrix_fast(file.path(out.dir, "H.csv"), k, n, "H.csv"),
-    objective = kp_read_trace_fast(file.path(out.dir, "trace.csv"),
-                                    iters, "trace.csv",
-                                    shape = trace.shape[[1L]]),
+    objective = kp_read_trace_fast(
+      file.path(out.dir, "trace.csv"),
+      iters,
+      "trace.csv",
+      shape = trace.shape[[1L]]
+    ),
     meta = kp_read_meta_csv(file.path(out.dir, "meta.csv"))
   )
 }

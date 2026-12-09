@@ -29,7 +29,10 @@ test_that("label hash rejects NA and non-character input", {
 })
 
 test_that("label hash handles the empty vector and unicode deterministically", {
-  expect_identical(msuiter_hash_labels(character(0)), msuiter_hash_labels(character(0)))
+  expect_identical(
+    msuiter_hash_labels(character(0)),
+    msuiter_hash_labels(character(0))
+  )
   # Same bytes across sessions regardless of native encoding.
   # The payload is deliberately non-ASCII multibyte UTF-8 (Greek here, where
   # the historical payload was CJK): the same enc2utf8 hashing-determinism

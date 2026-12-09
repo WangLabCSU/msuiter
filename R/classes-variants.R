@@ -73,7 +73,10 @@ msuiter_validate_variants <- function(self) {
       "variants",
       "the variant table must not contain NA values",
       i = "NA coordinates or alleles cannot be tallied (FFI contract)",
-      j = paste0("columns with NA: ", msuiter_quote_trunc(names(bad_cols)[bad_cols])),
+      j = paste0(
+        "columns with NA: ",
+        msuiter_quote_trunc(names(bad_cols)[bad_cols])
+      ),
       c = "drop or impute offending records before building MsVariants"
     )
   }
@@ -84,8 +87,10 @@ msuiter_validate_variants <- function(self) {
       "variant coordinates must be numeric",
       i = "start/end are 1-based closed coordinates",
       j = paste0(
-        "start is ", class(table$start)[1L],
-        ", end is ", class(table$end)[1L]
+        "start is ",
+        class(table$start)[1L],
+        ", end is ",
+        class(table$end)[1L]
       ),
       c = "coerce coordinate columns to double or integer"
     )
@@ -102,7 +107,9 @@ msuiter_validate_variants <- function(self) {
     )
   }
 
-  bad_chrom <- which(!is.character(table$chrom) | is.na(table$chrom) | !nzchar(table$chrom))
+  bad_chrom <- which(
+    !is.character(table$chrom) | is.na(table$chrom) | !nzchar(table$chrom)
+  )
   if (length(bad_chrom) > 0L) {
     msuiter_abort(
       "variants",
@@ -138,9 +145,14 @@ msuiter_validate_variants <- function(self) {
         "variants",
         "the optional 'vaf' column must be numeric in [0, 1]",
         i = "vaf is a somaticness signal passthrough",
-        j = paste0("offending rows: ",
-          msuiter_quote_trunc(which(!is.numeric(table$vaf) |
-            table$vaf < 0L | table$vaf > 1L))),
+        j = paste0(
+          "offending rows: ",
+          msuiter_quote_trunc(which(
+            !is.numeric(table$vaf) |
+              table$vaf < 0L |
+              table$vaf > 1L
+          ))
+        ),
         c = "recompute vaf or drop the column"
       )
     }
@@ -157,12 +169,20 @@ msuiter_validate_variants <- function(self) {
 
   # genome must be a single non-empty string.
   genome <- self@genome
-  if (!is.character(genome) || length(genome) != 1L || is.na(genome) || !nzchar(genome)) {
+  if (
+    !is.character(genome) ||
+      length(genome) != 1L ||
+      is.na(genome) ||
+      !nzchar(genome)
+  ) {
     msuiter_abort(
       "variants",
       "genome must be a single non-empty string",
       i = "the genome build is carried through provenance end to end",
-      j = paste0("received: ", if (length(genome) == 0L) "empty" else paste(genome, collapse = ", ")),
+      j = paste0(
+        "received: ",
+        if (length(genome) == 0L) "empty" else paste(genome, collapse = ", ")
+      ),
       c = 'pass e.g. genome = "GRCh38"'
     )
   }
@@ -174,13 +194,21 @@ msuiter_validate_variants <- function(self) {
 # Somaticness signal fields (first ctDNA/CHIP failure-mode defense): caller
 # and matched-normal status are required, optional VAF floor.
 msuiter_validate_somaticness <- function(provenance) {
-  if (!is.list(provenance) || !is.character(names(provenance)) || !all(nzchar(names(provenance)))) {
+  if (
+    !is.list(provenance) ||
+      !is.character(names(provenance)) ||
+      !all(nzchar(names(provenance)))
+  ) {
     msuiter_abort(
       "variants",
       "provenance must be a named list",
       i = "somaticness signals are carried as named provenance fields",
-      j = paste0("received: ", class(provenance)[1L], " with names: ",
-        msuiter_quote_trunc(names(provenance))),
+      j = paste0(
+        "received: ",
+        class(provenance)[1L],
+        " with names: ",
+        msuiter_quote_trunc(names(provenance))
+      ),
       c = "provide at least caller and matched_normal"
     )
   }
@@ -213,7 +241,12 @@ msuiter_validate_somaticness <- function(provenance) {
     )
   }
   matched <- provenance$matched_normal
-  if (!is.character(matched) || length(matched) != 1L || is.na(matched) || !nzchar(matched)) {
+  if (
+    !is.character(matched) ||
+      length(matched) != 1L ||
+      is.na(matched) ||
+      !nzchar(matched)
+  ) {
     msuiter_abort(
       "variants",
       "provenance$matched_normal must be a single non-empty string",
@@ -224,8 +257,13 @@ msuiter_validate_somaticness <- function(provenance) {
   }
   if ("vaf_floor" %in% names(provenance)) {
     floor1 <- provenance$vaf_floor
-    if (!is.numeric(floor1) || length(floor1) != 1L || is.na(floor1) ||
-      floor1 < 0L || floor1 > 1L) {
+    if (
+      !is.numeric(floor1) ||
+        length(floor1) != 1L ||
+        is.na(floor1) ||
+        floor1 < 0L ||
+        floor1 > 1L
+    ) {
       msuiter_abort(
         "variants",
         "provenance$vaf_floor must be a single numeric in [0, 1]",
@@ -255,7 +293,8 @@ ms_variants_from_table <- function(table, genome, provenance) {
 S7::`method<-`(format, MsVariants, function(x, ...) {
   sprintf(
     "<MsVariants> %d variants | genome: %s",
-    nrow(x@table), x@genome
+    nrow(x@table),
+    x@genome
   )
 })
 

@@ -32,7 +32,11 @@
     for (j in seq_len(n)) {
       dom <- ((j - 1L) %/% 3L) + 1L # groups 1..3 near-pure, 4 mixed
       for (s in seq_len(k)) {
-        h[s, j] <- if (dom == 4L || s == dom) 500 + 1000 * runif(1) else 50 * runif(1)
+        h[s, j] <- if (dom == 4L || s == dom) {
+          500 + 1000 * runif(1)
+        } else {
+          50 * runif(1)
+        }
       }
     }
     counts <- round(w %*% h)
@@ -76,8 +80,14 @@
 # 200-count cross exposure -- strong enough for the SUITOR CV argmin to
 # land on the true rank while the over-split ranks (4, 5) fail the
 # stability veto (the k-select evidence fixture).
-.ms_kselect_truth <- function(seed = 11, m = 48L, n = 9L, k = 3L,
-                              cross = 200, group = 3L) {
+.ms_kselect_truth <- function(
+  seed = 11,
+  m = 48L,
+  n = 9L,
+  k = 3L,
+  cross = 200,
+  group = 3L
+) {
   withr::with_seed(seed, {
     anchors <- m %/% k
     w <- matrix(0, nrow = m, ncol = k)

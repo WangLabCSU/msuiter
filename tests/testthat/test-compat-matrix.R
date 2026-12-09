@@ -11,23 +11,35 @@
 # capture of the crandb probe banked on 2026-12-08 ({} -- 2 bytes).
 
 .cm_root <- function() {
-  if (is.na(.ms_root)) skip('repository checkout not locatable (R CMD check context)')
+  if (is.na(.ms_root)) {
+    skip('repository checkout not locatable (R CMD check context)')
+  }
   t <- file.path(.ms_root, 'tools', 'compat-matrix.R')
-  if (!file.exists(t)) stop('tools/compat-matrix.R missing (A17 defect)')
+  if (!file.exists(t)) {
+    stop('tools/compat-matrix.R missing (A17 defect)')
+  }
   t
 }
 
 .cm_run <- function(args) {
-  res <- suppressWarnings(system2(.ms_rscript(), c(.cm_root(), args),
-                                  stdout = TRUE, stderr = TRUE))
+  res <- suppressWarnings(system2(
+    .ms_rscript(),
+    c(.cm_root(), args),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
   st <- attr(res, 'status')
-  list(status = if (is.null(st)) 0L else as.integer(st),
-       out = paste0(as.character(res), collapse = intToUtf8(10L)))
+  list(
+    status = if (is.null(st)) 0L else as.integer(st),
+    out = paste0(as.character(res), collapse = intToUtf8(10L))
+  )
 }
 
 .cm_fixture <- function(name) {
   f <- testthat::test_path('fixtures', 'compat-matrix', name)
-  if (!file.exists(f)) stop('committed revdeps fixture missing: ', name)
+  if (!file.exists(f)) {
+    stop('committed revdeps fixture missing: ', name)
+  }
   f
 }
 
@@ -66,11 +78,21 @@ test_that('A17 the guard self-test proves its predicates fire and never installs
 test_that('A17 a missing or doubled measurement source is refused (vacuity)', {
   r1 <- .cm_run(c('--bundle-dir=.'))
   expect_identical(r1$status, 2L, info = r1$out)
-  expect_true(grepl('no reverse-dependency state supplied', r1$out, fixed = TRUE))
-  r2 <- .cm_run(c(paste0('--revdeps-json=', .cm_fixture('revdeps-empty.json')),
-                  '--live'))
+  expect_true(grepl(
+    'no reverse-dependency state supplied',
+    r1$out,
+    fixed = TRUE
+  ))
+  r2 <- .cm_run(c(
+    paste0('--revdeps-json=', .cm_fixture('revdeps-empty.json')),
+    '--live'
+  ))
   expect_identical(r2$status, 2L, info = r2$out)
-  expect_true(grepl('no reverse-dependency state supplied', r2$out, fixed = TRUE))
+  expect_true(grepl(
+    'no reverse-dependency state supplied',
+    r2$out,
+    fixed = TRUE
+  ))
 })
 
 test_that('A17 an unreadable state file is refused, never read as an empty set', {

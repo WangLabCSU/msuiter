@@ -10,12 +10,23 @@
 # ---------------------------------------------------------------------------
 
 .MS_CC_SCHEMA <- "1"
-.MS_CC_VERDICTS <- c("ok", "behind", "drift", "corrupt", "no-cache", "inconsistent")
+.MS_CC_VERDICTS <- c(
+  "ok",
+  "behind",
+  "drift",
+  "corrupt",
+  "no-cache",
+  "inconsistent"
+)
 .MS_CC_DOC_KEYS <- c("reference_data", "availability_data")
-.MS_CC_DOC_SCRIPT_ID <- c(reference_data = "reference-data",
-                          availability_data = "availability-data")
-.MS_CC_DOC_FILE <- c(reference_data = "reference_data.json",
-                     availability_data = "availability_data.json")
+.MS_CC_DOC_SCRIPT_ID <- c(
+  reference_data = "reference-data",
+  availability_data = "availability-data"
+)
+.MS_CC_DOC_FILE <- c(
+  reference_data = "reference_data.json",
+  availability_data = "availability_data.json"
+)
 .MS_CC_SOURCES_DIR <- "sources"
 .MS_CC_RECORD_FILE <- "record.rds"
 .MS_CC_CANDIDATE_FILE <- "candidate_registry.rds"
@@ -36,15 +47,26 @@
   msuiter_abort("catalog_currency", message, i = i, j = j, c = c, call = call)
 }
 
-.ms_cc_arg_string <- function(x, name, allow_null = FALSE, call = rlang::caller_call()) {
+.ms_cc_arg_string <- function(
+  x,
+  name,
+  allow_null = FALSE,
+  call = rlang::caller_call()
+) {
   if (is.null(x) && allow_null) {
     return(NULL)
   }
   if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
     .ms_cc_abort(
-      sprintf("`%s` must be a single non-empty string%s", name,
-              if (allow_null) " or NULL" else ""),
-      i = sprintf("`%s` names one path or label and is validated at the boundary", name),
+      sprintf(
+        "`%s` must be a single non-empty string%s",
+        name,
+        if (allow_null) " or NULL" else ""
+      ),
+      i = sprintf(
+        "`%s` names one path or label and is validated at the boundary",
+        name
+      ),
       j = sprintf("received: %s", msuiter_quote_trunc(x)),
       c = sprintf("pass one non-empty string to `%s`", name),
       call = call
@@ -80,7 +102,10 @@
   if (!file.exists(abs)) {
     .ms_cc_abort(
       sprintf("the `%s` path does not exist", name),
-      i = sprintf("`%s` is an injected-source override: one downloads-page file or a split document directory", name),
+      i = sprintf(
+        "`%s` is an injected-source override: one downloads-page file or a split document directory",
+        name
+      ),
       j = abs,
       c = "point `source` at an existing file or directory, or pass NULL for the official-site fetch",
       call = call
@@ -90,7 +115,12 @@
 }
 
 .ms_cc_check_version <- function(v, what, call = rlang::caller_call()) {
-  if (!is.character(v) || length(v) != 1L || is.na(v) || !grepl(.MS_CC_VERSION_RE, v)) {
+  if (
+    !is.character(v) ||
+      length(v) != 1L ||
+      is.na(v) ||
+      !grepl(.MS_CC_VERSION_RE, v)
+  ) {
     .ms_cc_abort(
       sprintf("%s is not a COSMIC release label", what),
       i = "release labels are dot-separated numbers, e.g. \"3.6\"",
@@ -115,7 +145,13 @@
   kb <- .ms_cc_version_key(b)
   diff <- ka - kb
   hit <- which(diff != 0L)[1L]
-  if (is.na(hit)) 0L else if (diff[hit] > 0L) 1L else -1L
+  if (is.na(hit)) {
+    0L
+  } else if (diff[hit] > 0L) {
+    1L
+  } else {
+    -1L
+  }
 }
 
 .ms_cc_latest_version <- function(versions) {
@@ -127,7 +163,9 @@
       c = "re-run ms_catalog_currency_update() against a source that carries the reference block"
     )
   }
-  for (v in versions) .ms_cc_check_version(v, "a release label")
+  for (v in versions) {
+    .ms_cc_check_version(v, "a release label")
+  }
   best <- versions[1L]
   for (v in versions[-1L]) {
     if (.ms_cc_version_cmp(v, best) > 0L) best <- v
@@ -167,7 +205,10 @@
   if (is.na(size) || size > .MS_CC_MAX_SOURCE_BYTES) {
     .ms_cc_abort(
       "a governed source document is missing or unreasonably large",
-      i = sprintf("source documents are capped at %d bytes", as.integer(.MS_CC_MAX_SOURCE_BYTES)),
+      i = sprintf(
+        "source documents are capped at %d bytes",
+        as.integer(.MS_CC_MAX_SOURCE_BYTES)
+      ),
       j = path,
       c = "re-run ms_catalog_currency_update() to re-derive the cache"
     )
@@ -185,8 +226,13 @@
 }
 
 .ms_cc_registry_field <- function(x, name, what, regex = NULL) {
-  if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x) ||
-      (!is.null(regex) && !grepl(regex, x))) {
+  if (
+    !is.character(x) ||
+      length(x) != 1L ||
+      is.na(x) ||
+      !nzchar(x) ||
+      (!is.null(regex) && !grepl(regex, x))
+  ) {
     .ms_cc_abort(
       sprintf("the registry field '%s' is malformed", name),
       i = sprintf("the registry pins %s", what),
@@ -207,8 +253,11 @@
       c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
     )
   }
-  if (!is.character(reg$schema_version) || length(reg$schema_version) != 1L ||
-      is.na(reg$schema_version)) {
+  if (
+    !is.character(reg$schema_version) ||
+      length(reg$schema_version) != 1L ||
+      is.na(reg$schema_version)
+  ) {
     .ms_cc_abort(
       "the catalog-currency registry carries no readable schema_version",
       i = "schema_version is the forward-compatibility gate (fail-closed)",
@@ -218,8 +267,11 @@
   }
   if (!identical(reg$schema_version, .MS_CC_SCHEMA)) {
     .ms_cc_abort(
-      sprintf("catalog-currency registry schema_version '%s' is outside the supported set ('%s') -- refusing to read a forward-incompatible sidecar",
-              reg$schema_version, .MS_CC_SCHEMA),
+      sprintf(
+        "catalog-currency registry schema_version '%s' is outside the supported set ('%s') -- refusing to read a forward-incompatible sidecar",
+        reg$schema_version,
+        .MS_CC_SCHEMA
+      ),
       i = "forward rejection: analysis must never reason over a registry it cannot fully validate",
       j = sprintf("kind: %s", msuiter_quote_trunc(reg$kind)),
       c = "upgrade msuiter, or rebuild the sidecar with a supported schema"
@@ -233,7 +285,11 @@
       c = "point `registry` at catalog_registry.rds (the committed digest sidecar)"
     )
   }
-  .ms_cc_registry_field(reg$package, "package", "the owning package ('msuiter')")
+  .ms_cc_registry_field(
+    reg$package,
+    "package",
+    "the owning package ('msuiter')"
+  )
   if (!identical(reg$package, "msuiter")) {
     .ms_cc_abort(
       sprintf("the registry belongs to package '%s', not msuiter", reg$package),
@@ -243,22 +299,49 @@
     )
   }
   .ms_cc_check_version(reg$pinned_release, "the registry's pinned_release")
-  .ms_cc_registry_field(reg$mirror$repo, "mirror$repo", "the BSD-2 mirror repository")
-  .ms_cc_registry_field(reg$mirror$commit, "mirror$commit", "the pinned mirror commit (hex)",
-                        regex = .MS_CC_COMMIT_RE)
-  .ms_cc_registry_field(reg$mirror$license, "mirror$license", "the mirror license label")
-  .ms_cc_registry_field(reg$refdb$version, "refdb$version", "the shipped refdb version label")
-  if (!is.character(reg$refdb$governed_files) || !length(reg$refdb$governed_files) ||
-      anyNA(reg$refdb$governed_files) || !all(nzchar(reg$refdb$governed_files))) {
+  .ms_cc_registry_field(
+    reg$mirror$repo,
+    "mirror$repo",
+    "the BSD-2 mirror repository"
+  )
+  .ms_cc_registry_field(
+    reg$mirror$commit,
+    "mirror$commit",
+    "the pinned mirror commit (hex)",
+    regex = .MS_CC_COMMIT_RE
+  )
+  .ms_cc_registry_field(
+    reg$mirror$license,
+    "mirror$license",
+    "the mirror license label"
+  )
+  .ms_cc_registry_field(
+    reg$refdb$version,
+    "refdb$version",
+    "the shipped refdb version label"
+  )
+  if (
+    !is.character(reg$refdb$governed_files) ||
+      !length(reg$refdb$governed_files) ||
+      anyNA(reg$refdb$governed_files) ||
+      !all(nzchar(reg$refdb$governed_files))
+  ) {
     .ms_cc_abort(
       "the registry's refdb$governed_files is malformed",
       i = "it names the refdb manifest entries the snapshot agreement is checked against",
-      j = sprintf("received: %s", msuiter_quote_trunc(reg$refdb$governed_files)),
+      j = sprintf(
+        "received: %s",
+        msuiter_quote_trunc(reg$refdb$governed_files)
+      ),
       c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
     )
   }
-  if (!is.character(reg$official$page_url) || length(reg$official$page_url) != 1L ||
-      !grepl("^https://", reg$official$page_url) || is.na(reg$official$page_url)) {
+  if (
+    !is.character(reg$official$page_url) ||
+      length(reg$official$page_url) != 1L ||
+      !grepl("^https://", reg$official$page_url) ||
+      is.na(reg$official$page_url)
+  ) {
     .ms_cc_abort(
       "the registry's official page URL is malformed",
       i = "the canonical downloads page must be reached over https",
@@ -266,20 +349,30 @@
       c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
     )
   }
-  if (!is.list(reg$official$documents) ||
-      !setequal(names(reg$official$documents), .MS_CC_DOC_KEYS)) {
+  if (
+    !is.list(reg$official$documents) ||
+      !setequal(names(reg$official$documents), .MS_CC_DOC_KEYS)
+  ) {
     .ms_cc_abort(
       "the registry's official documents block is malformed",
-      i = sprintf("it must carry exactly the documents %s",
-                  paste0("'", .MS_CC_DOC_KEYS, "'", collapse = ", ")),
-      j = sprintf("received: %s", msuiter_quote_trunc(names(reg$official$documents))),
+      i = sprintf(
+        "it must carry exactly the documents %s",
+        paste0("'", .MS_CC_DOC_KEYS, "'", collapse = ", ")
+      ),
+      j = sprintf(
+        "received: %s",
+        msuiter_quote_trunc(names(reg$official$documents))
+      ),
       c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
     )
   }
   for (k in .MS_CC_DOC_KEYS) {
     d <- reg$official$documents[[k]]
-    .ms_cc_registry_field(d$url, sprintf("official$documents$%s$url", k),
-                          "the canonical document location (https)")
+    .ms_cc_registry_field(
+      d$url,
+      sprintf("official$documents$%s$url", k),
+      "the canonical document location (https)"
+    )
     if (!grepl("^https://", d$url)) {
       .ms_cc_abort(
         sprintf("official$documents$%s$url is not an https URL", k),
@@ -288,22 +381,39 @@
         c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
       )
     }
-    .ms_cc_registry_field(d$script_id, sprintf("official$documents$%s$script_id", k),
-                          "the structural carrier the payload sits in")
+    .ms_cc_registry_field(
+      d$script_id,
+      sprintf("official$documents$%s$script_id", k),
+      "the structural carrier the payload sits in"
+    )
     if (!identical(d$script_id, .MS_CC_DOC_SCRIPT_ID[[k]])) {
       .ms_cc_abort(
-        sprintf("official$documents$%s$script_id disagrees with the carrier contract", k),
-        i = sprintf("the canonical carrier for '%s' is <script id=\"%s\">",
-                    k, .MS_CC_DOC_SCRIPT_ID[[k]]),
+        sprintf(
+          "official$documents$%s$script_id disagrees with the carrier contract",
+          k
+        ),
+        i = sprintf(
+          "the canonical carrier for '%s' is <script id=\"%s\">",
+          k,
+          .MS_CC_DOC_SCRIPT_ID[[k]]
+        ),
         j = d$script_id,
         c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
       )
     }
-    .ms_cc_registry_field(d$sha256, sprintf("official$documents$%s$sha256", k),
-                          "the SHA-256 digests of the measured document bytes",
-                          regex = .MS_CC_SHA256_RE)
-    if (!is.numeric(d$bytes) || length(d$bytes) != 1L || is.na(d$bytes) ||
-        d$bytes <= 0L || d$bytes > .MS_CC_MAX_SOURCE_BYTES) {
+    .ms_cc_registry_field(
+      d$sha256,
+      sprintf("official$documents$%s$sha256", k),
+      "the SHA-256 digests of the measured document bytes",
+      regex = .MS_CC_SHA256_RE
+    )
+    if (
+      !is.numeric(d$bytes) ||
+        length(d$bytes) != 1L ||
+        is.na(d$bytes) ||
+        d$bytes <= 0L ||
+        d$bytes > .MS_CC_MAX_SOURCE_BYTES
+    ) {
       .ms_cc_abort(
         sprintf("official$documents$%s$bytes is malformed", k),
         i = "the sidecar records the measured size of the canonical payload",
@@ -312,8 +422,11 @@
       )
     }
   }
-  if (!is.character(reg$official$releases) || !length(reg$official$releases) ||
-      anyNA(reg$official$releases)) {
+  if (
+    !is.character(reg$official$releases) ||
+      !length(reg$official$releases) ||
+      anyNA(reg$official$releases)
+  ) {
     .ms_cc_abort(
       "the registry's official release list is malformed",
       i = "it records the available release labels from the measured source document",
@@ -321,9 +434,17 @@
       c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
     )
   }
-  for (v in reg$official$releases) .ms_cc_check_version(v, "an available release label")
-  .ms_cc_check_version(reg$official$latest_release, "the registry's latest_release")
-  .ms_cc_check_version(reg$official$structure_release, "the registry's structure_release")
+  for (v in reg$official$releases) {
+    .ms_cc_check_version(v, "an available release label")
+  }
+  .ms_cc_check_version(
+    reg$official$latest_release,
+    "the registry's latest_release"
+  )
+  .ms_cc_check_version(
+    reg$official$structure_release,
+    "the registry's structure_release"
+  )
   if (!is.list(reg$official$structure) || !length(reg$official$structure)) {
     .ms_cc_abort(
       "the registry's structural (shape) facts are missing",
@@ -332,11 +453,18 @@
       c = "rebuild the sidecar with data-raw/build_catalog_registry.R"
     )
   }
-  .ms_cc_validate_structure(reg$official$structure, "registry official$structure")
-  if (!is.list(reg$matrix_bytes) || !identical(reg$matrix_bytes$status, "UNMEASURED") ||
+  .ms_cc_validate_structure(
+    reg$official$structure,
+    "registry official$structure"
+  )
+  if (
+    !is.list(reg$matrix_bytes) ||
+      !identical(reg$matrix_bytes$status, "UNMEASURED") ||
       !is.null(reg$matrix_bytes$sha256) ||
-      !is.character(reg$matrix_bytes$policy) || length(reg$matrix_bytes$policy) != 1L ||
-      !nzchar(reg$matrix_bytes$policy)) {
+      !is.character(reg$matrix_bytes$policy) ||
+      length(reg$matrix_bytes$policy) != 1L ||
+      !nzchar(reg$matrix_bytes$policy)
+  ) {
     .ms_cc_abort(
       "the registry's matrix-bytes leg is not recorded as UNMEASURED",
       i = "the official COSMIC matrix downloads are login-gated; recording a fabricated digest there is banned (D3 + zero-fabrication law)",
@@ -352,7 +480,10 @@
 .ms_cc_validate_structure <- function(s, what) {
   if (!is.list(s) || is.null(names(s)) || !all(nzchar(names(s)))) {
     .ms_cc_abort(
-      sprintf("%s must be a named list (variant class -> build -> count)", what),
+      sprintf(
+        "%s must be a named list (variant class -> build -> count)",
+        what
+      ),
       i = "shape facts name the class/build cells the official release publishes",
       j = sprintf("received: %s", msuiter_quote_trunc(names(s))),
       c = "re-derive the record with ms_catalog_currency_update()"
@@ -360,8 +491,12 @@
   }
   for (cl in names(s)) {
     cell <- s[[cl]]
-    if (!is.list(cell) || is.null(names(cell)) || !all(nzchar(names(cell))) ||
-        !length(cell)) {
+    if (
+      !is.list(cell) ||
+        is.null(names(cell)) ||
+        !all(nzchar(names(cell))) ||
+        !length(cell)
+    ) {
       .ms_cc_abort(
         sprintf("%s$%s must be a non-empty named build->count list", what, cl),
         i = "shape facts name the genome builds the class publishes for the release",
@@ -373,7 +508,12 @@
       n <- cell[[bd]]
       if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 0L || n > 1e5) {
         .ms_cc_abort(
-          sprintf("%s$%s$%s is not a bounded scalar profile count", what, cl, bd),
+          sprintf(
+            "%s$%s$%s is not a bounded scalar profile count",
+            what,
+            cl,
+            bd
+          ),
           i = "profile counts are structural (how many profiles the class publishes), never content",
           j = sprintf("received: %s", msuiter_quote_trunc(n)),
           c = "re-derive the record with ms_catalog_currency_update()"
@@ -385,18 +525,28 @@
 }
 
 .ms_cc_read_registry <- function(path, call = rlang::caller_call()) {
-  located <- is.character(path) && length(path) == 1L && !is.na(path) && nzchar(path)
+  located <- is.character(path) &&
+    length(path) == 1L &&
+    !is.na(path) &&
+    nzchar(path)
   if (!located || !file.exists(path)) {
     .ms_cc_abort(
       "the catalog-currency registry is missing",
       i = "the committed digest sidecar governs every currency check",
-      j = if (located) path else "system.file(catalog-currency/catalog_registry.rds) resolved to nothing",
+      j = if (located) {
+        path
+      } else {
+        "system.file(catalog-currency/catalog_registry.rds) resolved to nothing"
+      },
       c = "restore inst/catalog-currency/catalog_registry.rds or rebuild it with data-raw/build_catalog_registry.R",
       call = call
     )
   }
-  reg <- tryCatch(readRDS(path),
-                  error = function(e) NULL, warning = function(w) NULL)
+  reg <- tryCatch(
+    readRDS(path),
+    error = function(e) NULL,
+    warning = function(w) NULL
+  )
   if (is.null(reg)) {
     .ms_cc_abort(
       "the catalog-currency registry could not be read",
@@ -411,12 +561,19 @@
 
 .ms_cc_validate_injected_manifest <- function(man) {
   ok <- is.list(man) &&
-    is.character(man$version) && length(man$version) == 1L && nzchar(man$version) &&
-    is.list(man$files) && length(man$files) >= 1L &&
-    !is.null(names(man$files)) && all(nzchar(names(man$files))) &&
+    is.character(man$version) &&
+    length(man$version) == 1L &&
+    nzchar(man$version) &&
+    is.list(man$files) &&
+    length(man$files) >= 1L &&
+    !is.null(names(man$files)) &&
+    all(nzchar(names(man$files))) &&
     is.list(man$upstream) &&
-    is.character(man$upstream$repo) && length(man$upstream$repo) == 1L && nzchar(man$upstream$repo) &&
-    is.character(man$upstream$commit) && length(man$upstream$commit) == 1L &&
+    is.character(man$upstream$repo) &&
+    length(man$upstream$repo) == 1L &&
+    nzchar(man$upstream$repo) &&
+    is.character(man$upstream$commit) &&
+    length(man$upstream$commit) == 1L &&
     nzchar(man$upstream$commit)
   if (!ok) {
     .ms_cc_abort(
@@ -432,25 +589,44 @@
 .ms_cc_refdb_findings <- function(reg, man) {
   findings <- character()
   if (!identical(man$version, reg$refdb$version)) {
-    findings <- c(findings, sprintf(
-      "the shipped refdb manifest says version '%s' but the sidecar pins '%s'",
-      man$version, reg$refdb$version))
+    findings <- c(
+      findings,
+      sprintf(
+        "the shipped refdb manifest says version '%s' but the sidecar pins '%s'",
+        man$version,
+        reg$refdb$version
+      )
+    )
   }
   if (!setequal(names(man$files), reg$refdb$governed_files)) {
-    findings <- c(findings, sprintf(
-      "the shipped refdb manifest governs {%s} but the sidecar expects {%s}",
-      paste(names(man$files), collapse = ", "),
-      paste(reg$refdb$governed_files, collapse = ", ")))
+    findings <- c(
+      findings,
+      sprintf(
+        "the shipped refdb manifest governs {%s} but the sidecar expects {%s}",
+        paste(names(man$files), collapse = ", "),
+        paste(reg$refdb$governed_files, collapse = ", ")
+      )
+    )
   }
   if (!identical(man$upstream$commit, reg$mirror$commit)) {
-    findings <- c(findings, sprintf(
-      "the shipped refdb manifest pins mirror commit %.12s... but the sidecar pins %.12s...",
-      man$upstream$commit, reg$mirror$commit))
+    findings <- c(
+      findings,
+      sprintf(
+        "the shipped refdb manifest pins mirror commit %.12s... but the sidecar pins %.12s...",
+        man$upstream$commit,
+        reg$mirror$commit
+      )
+    )
   }
   if (!identical(man$upstream$repo, reg$mirror$repo)) {
-    findings <- c(findings, sprintf(
-      "the shipped refdb manifest mirrors '%s' but the sidecar pins '%s'",
-      man$upstream$repo, reg$mirror$repo))
+    findings <- c(
+      findings,
+      sprintf(
+        "the shipped refdb manifest mirrors '%s' but the sidecar pins '%s'",
+        man$upstream$repo,
+        reg$mirror$repo
+      )
+    )
   }
   findings
 }
@@ -465,12 +641,22 @@
   if (!dir.exists(cache) || !file.exists(rec_path)) {
     return(NULL)
   }
-  rec <- tryCatch(readRDS(rec_path), error = function(e) NULL, warning = function(w) NULL)
-  if (!is.list(rec) || !identical(rec$kind, .MS_CC_RECORD_KIND) ||
+  rec <- tryCatch(
+    readRDS(rec_path),
+    error = function(e) NULL,
+    warning = function(w) NULL
+  )
+  if (
+    !is.list(rec) ||
+      !identical(rec$kind, .MS_CC_RECORD_KIND) ||
       !identical(rec$schema_version, .MS_CC_SCHEMA) ||
-      !is.list(rec$documents) || !setequal(names(rec$documents), .MS_CC_DOC_KEYS) ||
-      !is.character(rec$releases) || !length(rec$releases) ||
-      !is.character(rec$latest_release) || !is.character(rec$structure_release)) {
+      !is.list(rec$documents) ||
+      !setequal(names(rec$documents), .MS_CC_DOC_KEYS) ||
+      !is.character(rec$releases) ||
+      !length(rec$releases) ||
+      !is.character(rec$latest_release) ||
+      !is.character(rec$structure_release)
+  ) {
     .ms_cc_abort(
       "the cache record could not be trusted",
       i = "record.rds is the cache's own integrity record; an unreadable or foreign record fails closed",
@@ -480,7 +666,11 @@
   }
   for (k in .MS_CC_DOC_KEYS) {
     d <- rec$documents[[k]]
-    if (!is.character(d$sha256) || length(d$sha256) != 1L || !grepl(.MS_CC_SHA256_RE, d$sha256)) {
+    if (
+      !is.character(d$sha256) ||
+        length(d$sha256) != 1L ||
+        !grepl(.MS_CC_SHA256_RE, d$sha256)
+    ) {
       .ms_cc_abort(
         sprintf("the cache record's digest for '%s' is malformed", k),
         i = "the record pins the exact bytes each cached document must have",

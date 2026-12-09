@@ -1,0 +1,41 @@
+# jarl -- the R linter (https://jarl.etiennebacher.com), built on air.
+# Repo-wide lint configuration. Enforced in CI by `jarl check .`
+# (see .github/workflows/ci.yml, job "style").
+#
+# The shipped package source (R/) is lint-clean. The rules allow-listed
+# below fire ONLY on harness / experiment code (tests/, tools/, bench/,
+# vignettes/, data-raw/) where they flag deliberate idioms, never defects;
+# every entry carries its reason so the allow-list stays auditable. Never
+# silence a finding with an inline `# jarl-ignore` -- add a documented
+# entry here instead.
+[lint]
+ignore = [
+  # Jarl 0.7.1 aborts the whole run ("Failed to get checks for file",
+  # exit 255) on the duplicated_arguments rule when it cannot resolve the
+  # callee name; disabled repo-wide until the upstream crash is fixed.
+  "duplicated_arguments",
+  # Deliberate harness idioms, not defects: `:::` reaches msuiter's own
+  # unexported symbols from tests/tools/vignettes (the sanctioned way to
+  # test internals), and `<<-` superassignment is used on purpose in the
+  # cache / closure code. Flagging either here would be noise.
+  "undesirable_operator",
+  # `capture.output(res <- print(x))` and assignments inside call
+  # arguments are deliberate test/harness capture idioms, not accidental
+  # `=` / `<-` slips (Jarl itself cannot auto-fix this class).
+  "implicit_assignment",
+  # A per-file linter cannot see cross-file helper use: the CI verdict
+  # helpers (.ci_gate_verdict / .ci_result_verdict) are source()d by
+  # tools/ci/run-testthat-shard.R, and the .csNN_clean witness helpers
+  # sit inside byte-frozen CS regions that must not be edited. Removing
+  # the flagged helpers is out of scope for a tooling change.
+  "unused_function",
+]
+# Byte-frozen trees carry committed bytes pinned by digest elsewhere
+# (bench/m7 arm-recipe blob pins, bench/results witnesses, tools/kl-gate-p1
+# is .gitattributes -text pinned). Linting them would demand edits that
+# break a byte-pin, so they are excluded outright.
+exclude = [
+  "bench/m7/adapters/",
+  "bench/results/",
+  "tools/kl-gate-p1/",
+]

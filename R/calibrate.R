@@ -53,9 +53,15 @@
 # (the R-face curve contract -- a calibration curve is read along an
 # increasing N axis), each within the i32 wire range.
 .ms_calibration_gate_n_grid <- function(n_grid) {
-  if (!is.numeric(n_grid) || length(n_grid) < 1L || anyNA(n_grid) ||
-      !all(is.finite(n_grid)) || any(n_grid != floor(n_grid)) ||
-      any(n_grid < 1L) || any(n_grid > 2147483647L)) {
+  if (
+    !is.numeric(n_grid) ||
+      length(n_grid) < 1L ||
+      anyNA(n_grid) ||
+      !all(is.finite(n_grid)) ||
+      any(n_grid != floor(n_grid)) ||
+      any(n_grid < 1L) ||
+      any(n_grid > 2147483647L)
+  ) {
     msuiter_abort(
       "input",
       "n_grid must be a vector of whole numbers in [1, 2^31 - 1]",
@@ -80,8 +86,12 @@
 # estimand-(3) FPR point; the memo share axis spans both sides of the 0.01
 # zeroing anchor).
 .ms_calibration_gate_shares <- function(shares) {
-  if (!is.numeric(shares) || length(shares) < 1L || anyNA(shares) ||
-      !all(is.finite(shares))) {
+  if (
+    !is.numeric(shares) ||
+      length(shares) < 1L ||
+      anyNA(shares) ||
+      !all(is.finite(shares))
+  ) {
     msuiter_abort(
       "input",
       "shares must be a finite numeric vector without NA",
@@ -96,8 +106,11 @@
       "input",
       "every share must lie in [0, 1]",
       i = "a share is the target signature's fraction of the true exposure spectrum",
-      j = sprintf("first offender at position %d: %s", bad[1L],
-        format(shares[bad[1L]])),
+      j = sprintf(
+        "first offender at position %d: %s",
+        bad[1L],
+        format(shares[bad[1L]])
+      ),
       c = "pass fractions in [0, 1] (0 makes the target a decoy)"
     )
   }
@@ -107,8 +120,15 @@
 # The Monte Carlo replicate count `m` (the memo's capital M: replicates per
 # grid cell) -- the window's 4SE width is derived at m = 2000.
 .ms_calibration_gate_m <- function(m) {
-  if (!is.numeric(m) || length(m) != 1L || is.na(m) || !is.finite(m) ||
-      m != floor(m) || m < 1L || m > 2147483647L) {
+  if (
+    !is.numeric(m) ||
+      length(m) != 1L ||
+      is.na(m) ||
+      !is.finite(m) ||
+      m != floor(m) ||
+      m < 1L ||
+      m > 2147483647L
+  ) {
     msuiter_abort(
       "input",
       "m must be a single whole number in [1, 2^31 - 1]",
@@ -123,9 +143,15 @@
 # The synthetic sample count per replicate (the memo's catalogs are single
 # synthetic samples; the kernel supports n >= 1).
 .ms_calibration_gate_n_samples <- function(n_samples) {
-  if (!is.numeric(n_samples) || length(n_samples) != 1L || is.na(n_samples) ||
-      !is.finite(n_samples) || n_samples != floor(n_samples) ||
-      n_samples < 1L || n_samples > 2147483647L) {
+  if (
+    !is.numeric(n_samples) ||
+      length(n_samples) != 1L ||
+      is.na(n_samples) ||
+      !is.finite(n_samples) ||
+      n_samples != floor(n_samples) ||
+      n_samples < 1L ||
+      n_samples > 2147483647L
+  ) {
     msuiter_abort(
       "input",
       "n_samples must be a single whole number in [1, 2^31 - 1]",
@@ -140,24 +166,32 @@
 # The generative arm selector: "multinomial" (main arm), "poisson" (the
 # exact NB limit) or "nb:<size>" with a positive finite (or inf) size.
 .ms_calibration_gate_arm <- function(arm) {
-  ok_shape <- is.character(arm) && length(arm) == 1L && !is.na(arm) &&
+  ok_shape <- is.character(arm) &&
+    length(arm) == 1L &&
+    !is.na(arm) &&
     nzchar(arm)
   if (!ok_shape) {
     msuiter_abort(
       "input",
       "arm must be a single string",
-      i = paste("the arm selects the generative model:",
-        paste(.MS_CALIBRATION_ARMS, collapse = ", "), 'or "nb:<size>"'),
+      i = paste(
+        "the arm selects the generative model:",
+        paste(.MS_CALIBRATION_ARMS, collapse = ", "),
+        'or "nb:<size>"'
+      ),
       j = paste0("received: ", msuiter_quote_trunc(arm)),
       c = 'pass "multinomial" (default main arm), "poisson" or "nb:8"'
     )
   }
-  ok <- arm %in% .MS_CALIBRATION_ARMS ||
-    (startsWith(arm, "nb:") && {
-      size <- suppressWarnings(as.numeric(substr(arm, 4L, nchar(arm))))
-      length(size) == 1L && !is.na(size) && (is.finite(size) && size > 0L ||
-        is.infinite(size) && size > 0L)
-    })
+  ok <- arm %in%
+    .MS_CALIBRATION_ARMS ||
+    (startsWith(arm, "nb:") &&
+      {
+        size <- suppressWarnings(as.numeric(substr(arm, 4L, nchar(arm))))
+        length(size) == 1L &&
+          !is.na(size) &&
+          (is.finite(size) && size > 0L || is.infinite(size) && size > 0L)
+      })
   if (!ok) {
     msuiter_abort(
       "input",
@@ -172,9 +206,15 @@
 
 # The acceptance window: two finite fractions in [0, 1], lo <= hi.
 .ms_calibration_gate_window <- function(window) {
-  if (!is.numeric(window) || length(window) != 2L || anyNA(window) ||
-      !all(is.finite(window)) || any(window < 0L) || any(window > 1L) ||
-      window[[1L]] > window[[2L]]) {
+  if (
+    !is.numeric(window) ||
+      length(window) != 2L ||
+      anyNA(window) ||
+      !all(is.finite(window)) ||
+      any(window < 0L) ||
+      any(window > 1L) ||
+      window[[1L]] > window[[2L]]
+  ) {
     msuiter_abort(
       "input",
       "window must be c(lo, hi): two finite numbers in [0, 1] with lo <= hi",
@@ -286,11 +326,20 @@
 #'   [plot_calibration_curve()] for the curve,
 #'   [ms_fit_bootstrap()] for the interval face being measured.
 #' @export
-ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000L,
-                                n_boot = 1000L, bca = FALSE, n_threads = NULL,
-                                seed = 1L, n_samples = 1L, nb_size = 8L,
-                                arm = "multinomial",
-                                window = .MS_CALIBRATION_WINDOW) {
+ms_calibration_grid <- function(
+  sigs,
+  n_grid,
+  shares,
+  m = 2000L,
+  n_boot = 1000L,
+  bca = FALSE,
+  n_threads = NULL,
+  seed = 1L,
+  n_samples = 1L,
+  nb_size = 8L,
+  arm = "multinomial",
+  window = .MS_CALIBRATION_WINDOW
+) {
   # --- first-layer validation (R face) -------------------------------------
   sigs <- .ms_validate_matrix(sigs, "sigs")
   if (nrow(sigs) < 1L || ncol(sigs) < 1L) {
@@ -308,8 +357,11 @@ ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000L,
       "input",
       "sigs must be non-negative",
       i = "signature profiles are channel mass fractions",
-      j = sprintf("first offender at row %d, column %d",
-        (bad - 1L) %% nrow(sigs) + 1L, (bad - 1L) %/% nrow(sigs) + 1L),
+      j = sprintf(
+        "first offender at row %d, column %d",
+        (bad - 1L) %% nrow(sigs) + 1L,
+        (bad - 1L) %/% nrow(sigs) + 1L
+      ),
       c = "pass a non-negative truth dictionary"
     )
   }
@@ -334,9 +386,18 @@ ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000L,
 
   # --- kernel face (re-validates every domain; layout: R passes t(sigs)) ---
   res <- .ms_calibration_grid_rust(
-    sigs = sigs, n_grid = n_grid, shares = shares, n_samples = n_samples,
-    m = m, n_boot = n_boot, nb_size = nb_size, bca = bca, arm = arm,
-    seed = seed, window = window, n_threads = n_threads_resolved
+    sigs = sigs,
+    n_grid = n_grid,
+    shares = shares,
+    n_samples = n_samples,
+    m = m,
+    n_boot = n_boot,
+    nb_size = nb_size,
+    bca = bca,
+    arm = arm,
+    seed = seed,
+    window = window,
+    n_threads = n_threads_resolved
   )
 
   # --- curve assembly: one tidy row per cell (n_grid-major x shares) -------
@@ -395,9 +456,12 @@ ms_calibration_grid <- function(sigs, n_grid, shares, m = 2000L,
 #'   [plot_calibration_curve()] for the visual verdict.
 #' @export
 ms_calibration_verdict <- function(calibration, window = NULL) {
-  if (!is.data.frame(calibration) ||
+  if (
+    !is.data.frame(calibration) ||
       !is.numeric(calibration$mean_coverage) ||
-      anyNA(calibration$mean_coverage) || nrow(calibration) < 1L) {
+      anyNA(calibration$mean_coverage) ||
+      nrow(calibration) < 1L
+  ) {
     msuiter_abort(
       "input",
       "calibration must be a data.frame with an NA-free numeric mean_coverage column",
@@ -440,15 +504,35 @@ ms_calibration_verdict <- function(calibration, window = NULL) {
 #'   and the kernel-side verdict fields.
 #' @keywords internal
 #' @noRd
-.ms_calibration_grid_rust <- function(sigs, n_grid, shares, n_samples, m,
-                                      n_boot, nb_size, bca, arm, seed,
-                                      window, n_threads = NULL) {
+.ms_calibration_grid_rust <- function(
+  sigs,
+  n_grid,
+  shares,
+  n_samples,
+  m,
+  n_boot,
+  nb_size,
+  bca,
+  arm,
+  seed,
+  window,
+  n_threads = NULL
+) {
   sigs <- .ms_validate_matrix(sigs, "sigs")
   n_threads_resolved <- .ms_resolve_threads(n_threads)
   .msffi_check(ms_calibration_grid_rust(
-    t(sigs), as.integer(n_grid), as.numeric(shares), as.integer(n_samples),
-    as.integer(m), as.integer(n_boot), as.numeric(nb_size), bca,
-    as.character(arm), as.integer(seed), as.numeric(window[[1L]]),
-    as.numeric(window[[2L]]), n_threads_resolved
+    t(sigs),
+    as.integer(n_grid),
+    as.numeric(shares),
+    as.integer(n_samples),
+    as.integer(m),
+    as.integer(n_boot),
+    as.numeric(nb_size),
+    bca,
+    as.character(arm),
+    as.integer(seed),
+    as.numeric(window[[1L]]),
+    as.numeric(window[[2L]]),
+    n_threads_resolved
   ))
 }

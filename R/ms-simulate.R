@@ -36,8 +36,14 @@
 #' @return An [MsCatalog] with the draw recorded in provenance.
 #'
 #' @export
-ms_simulate <- function(signatures, exposures, arm = "multinomial",
-                        size = 8L, burden = 1000L, seed = 1L) {
+ms_simulate <- function(
+  signatures,
+  exposures,
+  arm = "multinomial",
+  size = 8L,
+  burden = 1000L,
+  seed = 1L
+) {
   if (S7::S7_inherits(signatures, MsSignature)) {
     signatures <- signatures@signatures
   }
@@ -64,8 +70,11 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
       "input",
       "signatures must carry a supported canonical channel order",
       i = "supported: SBS96, DBS78",
-      j = sprintf("rows: %d; first label: %s", length(labels),
-                  if (length(labels) >= 1L) labels[1L] else "(none)"),
+      j = sprintf(
+        "rows: %d; first label: %s",
+        length(labels),
+        if (length(labels) >= 1L) labels[1L] else "(none)"
+      ),
       c = "order the matrix by the registry labels"
     )
   }
@@ -75,8 +84,12 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
       "input",
       "exposures must be k x n matching the dictionary columns",
       i = "one exposure column per simulated sample",
-      j = sprintf("exposures: %d x %d; dictionary: %d signatures",
-                  nrow(exposures), ncol(exposures), ncol(signatures)),
+      j = sprintf(
+        "exposures: %d x %d; dictionary: %d signatures",
+        nrow(exposures),
+        ncol(exposures),
+        ncol(signatures)
+      ),
       c = "pass share columns (sum 1) or count-scale activities"
     )
   }
@@ -89,8 +102,13 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
       c = "pick a generative arm from the frozen set"
     )
   }
-  if (arm == "nb" && (!is.numeric(size) || length(size) != 1L ||
-                      !is.finite(size) || size <= 0L)) {
+  if (
+    arm == "nb" &&
+      (!is.numeric(size) ||
+        length(size) != 1L ||
+        !is.finite(size) ||
+        size <= 0L)
+  ) {
     msuiter_abort(
       "input",
       "size (kappa) must be a single positive finite number",
@@ -99,8 +117,13 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
       c = "NB variance is mu + mu^2/kappa"
     )
   }
-  if (!is.numeric(burden) || length(burden) != 1L || !is.finite(burden) ||
-      burden < 1L || burden != floor(burden)) {
+  if (
+    !is.numeric(burden) ||
+      length(burden) != 1L ||
+      !is.finite(burden) ||
+      burden < 1L ||
+      burden != floor(burden)
+  ) {
     msuiter_abort(
       "input",
       "burden must be a single positive whole number",
@@ -109,8 +132,9 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
       c = "pass e.g. 1000"
     )
   }
-  if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
-      seed < 0L) {
+  if (
+    !is.numeric(seed) || length(seed) != 1L || !is.finite(seed) || seed < 0L
+  ) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -147,11 +171,17 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
     } else if (arm == "poisson") {
       counts[, j] <- stats::rpois(length(mu), mu)
     } else {
-      counts[, j] <- vapply(mu, function(m) {
-        if (m <= 0L) return(0L)
-        lambda <- stats::rgamma(1L, shape = size, scale = m / size)
-        stats::rpois(1L, lambda)
-      }, numeric(1L))
+      counts[, j] <- vapply(
+        mu,
+        function(m) {
+          if (m <= 0L) {
+            return(0L)
+          }
+          lambda <- stats::rgamma(1L, shape = size, scale = m / size)
+          stats::rpois(1L, lambda)
+        },
+        numeric(1L)
+      )
     }
   }
   rownames(counts) <- labels
@@ -165,8 +195,11 @@ ms_simulate <- function(signatures, exposures, arm = "multinomial",
     channels = list(name = table_nm, labels = as.character(labels)),
     samples = samples,
     provenance = list(
-      genome = "simulated", arm = arm, size = if (arm == "nb") size else NULL,
-      seed = seed, burden = burden,
+      genome = "simulated",
+      arm = arm,
+      size = if (arm == "nb") size else NULL,
+      seed = seed,
+      burden = burden,
       exposure_scale = if (any(is_share)) "share" else "count"
     )
   )

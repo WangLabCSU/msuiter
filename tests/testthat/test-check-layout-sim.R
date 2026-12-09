@@ -45,14 +45,21 @@ test_that("check-layout-sim: argument-less boot reaches the locator, not the arg
   dir.create(outside, recursive = TRUE)
   out <- tempfile("sim-boot-out-")
   rc <- local({
-    old <- getwd(); setwd(outside); on.exit(setwd(old))
+    old <- getwd()
+    setwd(outside)
+    on.exit(setwd(old))
     system2(.ms_rscript(), c(sim), stdout = out, stderr = FALSE)
   })
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_identical(rc, 2L, info = txt)
-  expect_false(any(grepl("missing --root=", txt, fixed = TRUE)),
-               info = paste0("argument-less launch hit the argv guard instead ",
-                             "of the optional-root fallback:\n", txt))
+  expect_false(
+    any(grepl("missing --root=", txt, fixed = TRUE)),
+    info = paste0(
+      "argument-less launch hit the argv guard instead ",
+      "of the optional-root fallback:\n",
+      txt
+    )
+  )
   expect_match(txt, "cannot locate package root")
 })
 
@@ -72,14 +79,23 @@ test_that("check-layout-sim: a DESCRIPTION-less --root= fails fast with its own 
   dir.create(notpkg, recursive = TRUE)
   out <- tempfile("sim-badroot-out-")
   err <- tempfile("sim-badroot-err-")
-  rc <- system2(.ms_rscript(), c(sim, paste0("--root=", notpkg)),
-                stdout = out, stderr = err)
-  txt <- paste0(paste(readLines(out, warn = FALSE), collapse = "\n"), "\n",
-                paste(readLines(err, warn = FALSE), collapse = "\n"))
+  rc <- system2(
+    .ms_rscript(),
+    c(sim, paste0("--root=", notpkg)),
+    stdout = out,
+    stderr = err
+  )
+  txt <- paste0(
+    paste(readLines(out, warn = FALSE), collapse = "\n"),
+    "\n",
+    paste(readLines(err, warn = FALSE), collapse = "\n")
+  )
   expect_identical(rc, 2L, info = txt)
   expect_match(txt, "check-layout-sim: ERROR")
-  expect_false(any(grepl("readLines", txt, fixed = TRUE)),
-               info = paste0("raw R trace leaked through the gate:\n", txt))
+  expect_false(
+    any(grepl("readLines", txt, fixed = TRUE)),
+    info = paste0("raw R trace leaked through the gate:\n", txt)
+  )
 })
 
 # Transient copy-denial law units (run 39735155940 forensics, windows-
@@ -96,10 +112,13 @@ test_that("check-layout-sim: a DESCRIPTION-less --root= fails fast with its own 
   # do.call or the knob silently never reaches the spawned child.
   old <- Sys.getenv(names(sets), unset = NA_character_)
   set1 <- function(nm, val) {
-    a <- list(val); names(a) <- nm
+    a <- list(val)
+    names(a) <- nm
     do.call(Sys.setenv, a)
   }
-  for (nm in names(sets)) set1(nm, sets[[nm]])
+  for (nm in names(sets)) {
+    set1(nm, sets[[nm]])
+  }
   on.exit({
     for (i in seq_along(names(sets))) {
       nm <- names(sets)[[i]]
@@ -119,18 +138,37 @@ test_that("check-layout-sim: a transient copy denial is retried and the sim proc
   }
   out <- tempfile("sim-transient-retry-out-")
   err <- tempfile("sim-transient-retry-err-")
-  rc <- .ms_sim_env(c(MSUITER_SIM_TEST_TRANSIENT_COPY_DENIAL = "1",
-                      MSUITER_SIM_TEST_STOP_AFTER = "build"), {
-    system2(.ms_rscript(), c(sim, paste0("--root=", .ms_root)),
-            stdout = out, stderr = err)
-  })
-  txt <- paste0(paste(readLines(out, warn = FALSE), collapse = "\n"), "\n",
-                paste(readLines(err, warn = FALSE), collapse = "\n"))
+  rc <- .ms_sim_env(
+    c(
+      MSUITER_SIM_TEST_TRANSIENT_COPY_DENIAL = "1",
+      MSUITER_SIM_TEST_STOP_AFTER = "build"
+    ),
+    {
+      system2(
+        .ms_rscript(),
+        c(sim, paste0("--root=", .ms_root)),
+        stdout = out,
+        stderr = err
+      )
+    }
+  )
+  txt <- paste0(
+    paste(readLines(out, warn = FALSE), collapse = "\n"),
+    "\n",
+    paste(readLines(err, warn = FALSE), collapse = "\n")
+  )
   expect_identical(rc, 0L, info = txt)
-  expect_true(any(grepl("transient copy denial on build", txt, fixed = TRUE)),
-              info = paste0("the retry witness never fired -- the denial was not retried:\n", txt))
-  expect_true(any(grepl("TEST-ONLY stop-after=build reached", txt, fixed = TRUE)),
-              info = paste0("the sim did not proceed past the retried build:\n", txt))
+  expect_true(
+    any(grepl("transient copy denial on build", txt, fixed = TRUE)),
+    info = paste0(
+      "the retry witness never fired -- the denial was not retried:\n",
+      txt
+    )
+  )
+  expect_true(
+    any(grepl("TEST-ONLY stop-after=build reached", txt, fixed = TRUE)),
+    info = paste0("the sim did not proceed past the retried build:\n", txt)
+  )
 })
 
 test_that("check-layout-sim: a copy denial that outlives the budget dies loud, never masked", {
@@ -145,18 +183,42 @@ test_that("check-layout-sim: a copy denial that outlives the budget dies loud, n
   err <- tempfile("sim-denial-budget-err-")
   # Injected denials >= the retry budget: every attempt is denied, the real
   # build never runs, and the sim must die on its own loud verdict.
-  rc <- .ms_sim_env(c(MSUITER_SIM_TEST_TRANSIENT_COPY_DENIAL = "4",
-                      MSUITER_SIM_TEST_STOP_AFTER = "build"), {
-    system2(.ms_rscript(), c(sim, paste0("--root=", .ms_root)),
-            stdout = out, stderr = err)
-  })
-  txt <- paste0(paste(readLines(out, warn = FALSE), collapse = "\n"), "\n",
-                paste(readLines(err, warn = FALSE), collapse = "\n"))
-  expect_false(identical(rc, 0L), info = paste0("budget-exhausted build exited green:\n", txt))
-  expect_true(any(grepl("ERROR R CMD build failed", txt, fixed = TRUE)),
-               info = paste0("the budget-exhausted path lost its loud verdict:\n", txt))
-  expect_true(any(grepl("transient copy denial on build", txt, fixed = TRUE)),
-               info = paste0("the retry witness never fired on the budget path:\n", txt))
-  expect_false(any(grepl("TEST-ONLY stop-after=build reached", txt, fixed = TRUE)),
-               info = paste0("the sim reached post-build stages past a denied build:\n", txt))
+  rc <- .ms_sim_env(
+    c(
+      MSUITER_SIM_TEST_TRANSIENT_COPY_DENIAL = "4",
+      MSUITER_SIM_TEST_STOP_AFTER = "build"
+    ),
+    {
+      system2(
+        .ms_rscript(),
+        c(sim, paste0("--root=", .ms_root)),
+        stdout = out,
+        stderr = err
+      )
+    }
+  )
+  txt <- paste0(
+    paste(readLines(out, warn = FALSE), collapse = "\n"),
+    "\n",
+    paste(readLines(err, warn = FALSE), collapse = "\n")
+  )
+  expect_false(
+    identical(rc, 0L),
+    info = paste0("budget-exhausted build exited green:\n", txt)
+  )
+  expect_true(
+    any(grepl("ERROR R CMD build failed", txt, fixed = TRUE)),
+    info = paste0("the budget-exhausted path lost its loud verdict:\n", txt)
+  )
+  expect_true(
+    any(grepl("transient copy denial on build", txt, fixed = TRUE)),
+    info = paste0("the retry witness never fired on the budget path:\n", txt)
+  )
+  expect_false(
+    any(grepl("TEST-ONLY stop-after=build reached", txt, fixed = TRUE)),
+    info = paste0(
+      "the sim reached post-build stages past a denied build:\n",
+      txt
+    )
+  )
 })

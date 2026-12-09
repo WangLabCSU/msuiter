@@ -36,11 +36,15 @@
 
 .args <- local({
   ca <- try(commandArgs(trailingOnly = TRUE), silent = TRUE)
-  if (inherits(ca, "try-error")) ca <- character()
+  if (inherits(ca, "try-error")) {
+    ca <- character()
+  }
   ca <- as.character(ca)
   ca <- ca[nzchar(ca)]
   seps <- which(ca == "--args")
-  if (length(seps)) ca <- ca[(seps[1L] + 1L):length(ca)]
+  if (length(seps)) {
+    ca <- ca[(seps[1L] + 1L):length(ca)]
+  }
   sub("^--", "", ca[grep("^--", ca)])
 })
 .kv <- function(k, default = NULL) {
@@ -61,7 +65,9 @@
 # in-suite twin skips on the same marker; this makes a broken marker fail
 # closed instead of recursing).
 if (identical(Sys.getenv("SIM_CHECK_LAYOUT_ACTIVE", ""), "1")) {
-  cat("check-layout-sim: ERROR refusing to nest inside an active simulated run\n")
+  cat(
+    "check-layout-sim: ERROR refusing to nest inside an active simulated run\n"
+  )
   quit(status = 2L)
 }
 
@@ -75,7 +81,9 @@ if (identical(Sys.getenv("SIM_CHECK_LAYOUT_ACTIVE", ""), "1")) {
       if (length(grep(pat, ls))) return(d)
     }
     up <- dirname(d)
-    if (identical(up, d)) return(NA_character_)
+    if (identical(up, d)) {
+      return(NA_character_)
+    }
     d <- up
   }
 }
@@ -88,8 +96,12 @@ if (identical(Sys.getenv("SIM_CHECK_LAYOUT_ACTIVE", ""), "1")) {
   ef <- file.path(work, paste0(tag, ".err"))
   rc <- system2(cmd, args, stdout = of, stderr = ef)
   txt <- character()
-  if (file.exists(of)) txt <- c(txt, readLines(of, warn = FALSE))
-  if (file.exists(ef)) txt <- c(txt, readLines(ef, warn = FALSE))
+  if (file.exists(of)) {
+    txt <- c(txt, readLines(of, warn = FALSE))
+  }
+  if (file.exists(ef)) {
+    txt <- c(txt, readLines(ef, warn = FALSE))
+  }
   list(rc = rc, log = txt)
 }
 
@@ -105,42 +117,70 @@ if (identical(Sys.getenv("SIM_CHECK_LAYOUT_ACTIVE", ""), "1")) {
 ## happens for them) so the units fire the law deterministically.
 .TRANSIENT_TRIES <- 3L
 .TRANSIENT_DELAY <- 20L
-.TRANSIENT_NEEDLES <- c("Permission denied", "copying to build directory failed")
+.TRANSIENT_NEEDLES <- c(
+  "Permission denied",
+  "copying to build directory failed"
+)
 .transient.left <- local({
   n <- suppressWarnings(as.integer(Sys.getenv(
-    "MSUITER_SIM_TEST_TRANSIENT_COPY_DENIAL", unset = "0")))
+    "MSUITER_SIM_TEST_TRANSIENT_COPY_DENIAL",
+    unset = "0"
+  )))
   if (length(n) != 1L || is.na(n) || n < 0L) 0L else n
 })
-.is_transient_denial <- function(log)
-  any(unlist(lapply(.TRANSIENT_NEEDLES,
-                    function(n) grepl(n, log, fixed = TRUE)), use.names = FALSE))
+.is_transient_denial <- function(log) {
+  any(unlist(
+    lapply(.TRANSIENT_NEEDLES, function(n) grepl(n, log, fixed = TRUE)),
+    use.names = FALSE
+  ))
+}
 .wait <- function(seconds) {
   if (exists("Sys.sleep", mode = "function")) {
-    Sys.sleep(seconds); return(invisible(NULL))
+    Sys.sleep(seconds)
+    return(invisible(NULL))
   }
   # pre-4.5 floors (4.3/oldrel) have no Sys.sleep: bounded busy-check. Rare
   # path only (transient retries), bounded by .TRANSIENT_TRIES * delay.
   t0 <- as.numeric(Sys.time()[["elapsed"]])
-  while (as.numeric(Sys.time()[["elapsed"]]) - t0 < seconds) next
+  while (as.numeric(Sys.time()[["elapsed"]]) - t0 < seconds) {
+    next
+  }
 }
 .run_copy <- function(cmd, args, tag) {
   last <- NULL
   for (i in seq_len(.TRANSIENT_TRIES)) {
     if (.transient.left > 0L) {
       .transient.left <<- .transient.left - 1L
-      last <- list(rc = 1L, log = c(
-        "Warning in file.copy(pkgname, Tdir, recursive = TRUE) :",
-        "  problem copying synthetic injected denial: Permission denied",
-        "copying to build directory failed"))
+      last <- list(
+        rc = 1L,
+        log = c(
+          "Warning in file.copy(pkgname, Tdir, recursive = TRUE) :",
+          "  problem copying synthetic injected denial: Permission denied",
+          "copying to build directory failed"
+        )
+      )
     } else {
       last <- .run3(cmd, args, tag)
     }
-    if (identical(last$rc, 0L)) return(last)
-    if (!.is_transient_denial(last$log)) return(last)
+    if (identical(last$rc, 0L)) {
+      return(last)
+    }
+    if (!.is_transient_denial(last$log)) {
+      return(last)
+    }
     if (i < .TRANSIENT_TRIES) {
-      cat("check-layout-sim: transient copy denial on ", tag, " (attempt ",
-          i, "/", .TRANSIENT_TRIES, ") -- retrying in ", .TRANSIENT_DELAY,
-          "s under the windows file-sharing law\n", sep = "")
+      cat(
+        "check-layout-sim: transient copy denial on ",
+        tag,
+        " (attempt ",
+        i,
+        "/",
+        .TRANSIENT_TRIES,
+        ") -- retrying in ",
+        .TRANSIENT_DELAY,
+        "s under the windows file-sharing law\n",
+        sep = ""
+      )
       .wait(.TRANSIENT_DELAY)
     }
   }
@@ -156,9 +196,15 @@ if (identical(Sys.getenv("SIM_CHECK_LAYOUT_ACTIVE", ""), "1")) {
 # PATH-resolved fallback that the stubs would silently intercept.
 .abs_bin <- function(name) {
   p <- file.path(R.home(), "bin", name)
-  if (!file.exists(p)) p <- file.path(R.home(), "bin", paste0(name, ".exe"))
   if (!file.exists(p)) {
-    stop("R.home-absolute ", name, " not locatable -- refusing PATH-resolved spawn")
+    p <- file.path(R.home(), "bin", paste0(name, ".exe"))
+  }
+  if (!file.exists(p)) {
+    stop(
+      "R.home-absolute ",
+      name,
+      " not locatable -- refusing PATH-resolved spawn"
+    )
   }
   p
 }
@@ -178,10 +224,14 @@ if (identical(Sys.getenv("SIM_CHECK_LAYOUT_ACTIVE", ""), "1")) {
 # represent is never silently reinterpreted.
 .r_str <- function(x) {
   if (!is.character(x) || length(x) != 1L || is.na(x)) {
-    stop("check-layout-sim: generated literal needs a non-missing scalar character path")
+    stop(
+      "check-layout-sim: generated literal needs a non-missing scalar character path"
+    )
   }
   if (grepl("[[:cntrl:]]", x)) {
-    stop("check-layout-sim: control character in path -- refusing to emit an unsafe string literal")
+    stop(
+      "check-layout-sim: control character in path -- refusing to emit an unsafe string literal"
+    )
   }
   e <- gsub("\\", "\\\\", x, fixed = TRUE)
   e <- gsub("\'", "\\'", e, fixed = TRUE)
@@ -200,19 +250,29 @@ if (is.na(root)) {
   if (file.exists(desc0)) {
     l0 <- readLines(desc0, n = 40L, warn = FALSE)
     g <- grep("^Package:[[:space:]]", l0)
-    if (length(g)) pkgguess <- trimws(sub("^Package:[[:space:]]*", "", l0[g[1L]]))
+    if (length(g)) {
+      pkgguess <- trimws(sub("^Package:[[:space:]]*", "", l0[g[1L]]))
+    }
   }
   root <- .ancestor_pkg_root(pkgguess, getwd())
   if (is.na(root)) {
-    cat("check-layout-sim: ERROR cannot locate package root from ", getwd(),
-        " -- pass --root=<repo>\n", sep = "")
+    cat(
+      "check-layout-sim: ERROR cannot locate package root from ",
+      getwd(),
+      " -- pass --root=<repo>\n",
+      sep = ""
+    )
     quit(status = 2L)
   }
 }
 desc_tf <- file.path(root, "DESCRIPTION")
 if (!file.exists(desc_tf)) {
-  cat("check-layout-sim: ERROR no DESCRIPTION under --root= (", desc_tf,
-      ") -- not a package root\n", sep = "")
+  cat(
+    "check-layout-sim: ERROR no DESCRIPTION under --root= (",
+    desc_tf,
+    ") -- not a package root\n",
+    sep = ""
+  )
   quit(status = 2L)
 }
 desc <- readLines(desc_tf, warn = FALSE)
@@ -224,7 +284,9 @@ if (!length(pg) || !length(vg)) {
 }
 pkg <- trimws(sub("^Package:[[:space:]]*", "", desc[pg[1L]]))
 lib <- .kv("lib", "")
-if (!nzchar(lib)) lib <- trimws(Sys.getenv("R_LIBS_PATHS", ""))  # sanctioned temp-lib convention
+if (!nzchar(lib)) {
+  lib <- trimws(Sys.getenv("R_LIBS_PATHS", ""))
+} # sanctioned temp-lib convention
 filter <- .kv("filter", "")
 keep <- .flag("keep")
 
@@ -247,7 +309,8 @@ SANCTIONED_HAS <- c(
   "already running inside the simulated check layout"
 )
 .endswith <- function(s, suf) {
-  ns <- nchar(s); nf <- nchar(suf)
+  ns <- nchar(s)
+  nf <- nchar(suf)
   nf <= ns && identical(substr(s, ns - nf + 1L, ns), suf)
 }
 
@@ -259,22 +322,40 @@ for (.i in 1L:1000L) {
   cand <- tempfile(paste0("check-layout-sim-", pkg, "-"), tmpdir = .wbase)
   if (!file.exists(cand)) {
     dir.create(cand, recursive = TRUE)
-    if (dir.exists(cand)) { work <- cand; break }
+    if (dir.exists(cand)) {
+      work <- cand
+      break
+    }
   }
 }
 if (is.na(work)) {
-  cat("check-layout-sim: ERROR cannot create workdir under ", .wbase, "\n", sep = "")
+  cat(
+    "check-layout-sim: ERROR cannot create workdir under ",
+    .wbase,
+    "\n",
+    sep = ""
+  )
   quit(status = 2L)
 }
-if (!keep) on.exit(unlink(work, recursive = TRUE))
+if (!keep) {
+  on.exit(unlink(work, recursive = TRUE))
+}
 
 ## 1. the real tarball ------------------------------------------------------
 .wd0 <- getwd()
-invisible(setwd(work))   # this build's system2 has no wd= argument (measured)
-b <- .run_copy(.Rbin,
-               c("CMD", "build", "--no-build-vignettes", "--no-manual",
-                 "--compact-vc-exclusions", root),
-               "build")
+invisible(setwd(work)) # this build's system2 has no wd= argument (measured)
+b <- .run_copy(
+  .Rbin,
+  c(
+    "CMD",
+    "build",
+    "--no-build-vignettes",
+    "--no-manual",
+    "--compact-vc-exclusions",
+    root
+  ),
+  "build"
+)
 invisible(setwd(.wd0))
 if (!identical(b$rc, 0L)) {
   cat(b$log, sep = "\n")
@@ -283,15 +364,23 @@ if (!identical(b$rc, 0L)) {
 }
 tar <- list.files(work, pattern = paste0("^", pkg, "_.*[.](tar[.]gz|tgz|zip)$"))
 if (length(tar) != 1L) {
-  cat("check-layout-sim: ERROR expected one tarball, found: ",
-      paste0(tar, collapse = ", "), "\n", sep = "")
+  cat(
+    "check-layout-sim: ERROR expected one tarball, found: ",
+    paste0(tar, collapse = ", "),
+    "\n",
+    sep = ""
+  )
   quit(status = 2L)
 }
 if (identical(Sys.getenv("MSUITER_SIM_TEST_STOP_AFTER", unset = ""), "build")) {
   # test-only seam: stop after the copy-phase spawns so the transient
   # retry-law units ride the build cost, not the full simulate.
-  cat("check-layout-sim: TEST-ONLY stop-after=build reached (tarball ",
-      tar[1L], ")\n", sep = "")
+  cat(
+    "check-layout-sim: TEST-ONLY stop-after=build reached (tarball ",
+    tar[1L],
+    ")\n",
+    sep = ""
+  )
   quit(status = 0L)
 }
 
@@ -303,24 +392,39 @@ dir.create(rcheck, recursive = TRUE)
 t3 <- .run3("tar", c("-xzf", file.path(work, tar), "-C", rcheck), "tar")
 if (!identical(t3$rc, 0L)) {
   cat(t3$log, sep = "\n")
-  cat("check-layout-sim: ERROR tarball extraction failed (rc ", t3$rc, ")\n", sep = "")
+  cat(
+    "check-layout-sim: ERROR tarball extraction failed (rc ",
+    t3$rc,
+    ")\n",
+    sep = ""
+  )
   quit(status = 2L)
 }
 .raw <- file.path(rcheck, pkg)
 if (!dir.exists(.raw)) {
-  cat("check-layout-sim: ERROR extraction did not present ", pkg, "/\n", sep = "")
+  cat(
+    "check-layout-sim: ERROR extraction did not present ",
+    pkg,
+    "/\n",
+    sep = ""
+  )
   quit(status = 2L)
 }
 .exx <- file.path(rcheck, paste0(pkg, ".Exx"))
-invisible(file.rename(.raw, .exx))          # this build's file.rename returns visibly
+invisible(file.rename(.raw, .exx)) # this build's file.rename returns visibly
 if (!dir.exists(file.path(.exx, "tests"))) {
   cat("check-layout-sim: ERROR the tarball carries no tests/\n")
   quit(status = 2L)
 }
 .tests <- file.path(rcheck, "tests")
-invisible(file.rename(file.path(.exx, "tests"), .tests))   # move out, as check does
+invisible(file.rename(file.path(.exx, "tests"), .tests)) # move out, as check does
 if (!dir.exists(.exx) || !dir.exists(.tests)) {
-  cat("check-layout-sim: ERROR layout assembly failed under ", rcheck, "\n", sep = "")
+  cat(
+    "check-layout-sim: ERROR layout assembly failed under ",
+    rcheck,
+    "\n",
+    sep = ""
+  )
   quit(status = 2L)
 }
 if (!file.exists(file.path(.tests, "testthat.R"))) {
@@ -329,8 +433,12 @@ if (!file.exists(file.path(.tests, "testthat.R"))) {
 }
 for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
   if (file.exists(file.path(.exx, absent))) {
-    cat("check-layout-sim: ERROR ", absent, " leaked into the tarball -- .Rbuildignore drift\n",
-        sep = "")
+    cat(
+      "check-layout-sim: ERROR ",
+      absent,
+      " leaked into the tarball -- .Rbuildignore drift\n",
+      sep = ""
+    )
     quit(status = 2L)
   }
 }
@@ -369,29 +477,47 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
 # only an executed link can tell. Candidate order: the xcrun answer, then
 # the Xcode platform SDK dir (newest first), then the standard CLT dir; the
 # first candidate passing BOTH legs wins.
-.sdkroot_default <- function(getenv = Sys.getenv,
-                             os = if (is.character(R.version[["os"]]))
-                                    R.version[["os"]] else "",
-                             xcrun = "/usr/bin/xcrun",
-                             clt.sdk = "/Library/Developer/CommandLineTools/MacOSX.sdk",
-                             xcode.sdkdir = file.path(
-                               "/Applications/Xcode.app", "Contents", "Developer",
-                               "Platforms", "MacOSX.platform", "Developer",
-                               "SDKs"),
-                             clang = "clang",
-                             arch = NULL) {
+.sdkroot_default <- function(
+  getenv = Sys.getenv,
+  os = if (is.character(R.version[["os"]])) {
+    R.version[["os"]]
+  } else {
+    ""
+  },
+  xcrun = "/usr/bin/xcrun",
+  clt.sdk = "/Library/Developer/CommandLineTools/MacOSX.sdk",
+  xcode.sdkdir = file.path(
+    "/Applications/Xcode.app",
+    "Contents",
+    "Developer",
+    "Platforms",
+    "MacOSX.platform",
+    "Developer",
+    "SDKs"
+  ),
+  clang = "clang",
+  arch = NULL
+) {
   # The darwin gate is a prefix test done with primitives, not a ^ regex:
   # the renamed base in this build misbehaves on anchors (measured 2026-10-15
   # -- anchored patterns miss matches their unanchored forms find). The live
   # platform field answers the version-suffixed darwinNN form (measured
   # darwin20), and an unrecognized or empty value declines injection.
-  if (!length(os) || !is.character(os) ||
-      !identical(substring(os[1L], 1L, 6L), "darwin"))
+  if (
+    !length(os) ||
+      !is.character(os) ||
+      !identical(substring(os[1L], 1L, 6L), "darwin")
+  ) {
     return(NA_character_)
+  }
   cur <- try(getenv("SDKROOT", ""), silent = TRUE)
-  if (!inherits(cur, "try-error") && is.character(cur) &&
-      length(cur) == 1L && nzchar(cur)) {
-    return(NA_character_)                    # explicit override wins, untouched
+  if (
+    !inherits(cur, "try-error") &&
+      is.character(cur) &&
+      length(cur) == 1L &&
+      nzchar(cur)
+  ) {
+    return(NA_character_) # explicit override wins, untouched
   }
   # The probe's -arch token rides the build's own arch when any source
   # speaks it: a non-empty .Platform$r_arch, else the token after -arch in
@@ -411,24 +537,36 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
     }
     if (!length(arch)) {
       of <- tempfile("sdkroot-cc-")
-      rc <- tryCatch(suppressWarnings(suppressMessages(
-               system2(file.path(R.home(), "bin", "R"),
-                       c("CMD", "config", "CC"), stdout = of,
-                       stderr = "/dev/null"))),
-             error = function(e) 1L)
+      rc <- tryCatch(
+        suppressWarnings(suppressMessages(
+          system2(
+            file.path(R.home(), "bin", "R"),
+            c("CMD", "config", "CC"),
+            stdout = of,
+            stderr = "/dev/null"
+          )
+        )),
+        error = function(e) 1L
+      )
       if (identical(rc, 0L) && file.exists(of)) {
-        toks <- trimws(unlist(strsplit(paste(readLines(of, warn = FALSE),
-                                             collapse = " "),
-                                       " ", fixed = TRUE)))
+        toks <- trimws(unlist(strsplit(
+          paste(readLines(of, warn = FALSE), collapse = " "),
+          " ",
+          fixed = TRUE
+        )))
         hit <- match("-arch", toks)
-        if (!is.na(hit) && hit < length(toks) && nzchar(toks[hit + 1L]))
+        if (!is.na(hit) && hit < length(toks) && nzchar(toks[hit + 1L])) {
           arch <- toks[hit + 1L]
+        }
       }
       if (file.exists(of)) unlink(of)
     }
   }
   .usable.sdk <- function(p) {
-    is.character(p) && length(p) == 1L && nzchar(p) && dir.exists(p) &&
+    is.character(p) &&
+      length(p) == 1L &&
+      nzchar(p) &&
+      dir.exists(p) &&
       dir.exists(file.path(p, "usr", "include"))
   }
   # The functional leg mirrors the build's own link shape (-arch +
@@ -441,10 +579,23 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
     src <- tempfile(fileext = ".c")
     out <- tempfile()
     writeLines("int m(void){return 0;}", src)
-    st <- tryCatch(suppressWarnings(suppressMessages(
-             system2(clang, c(if (length(arch)) c("-arch", arch),
-                             "-dynamiclib", "-isysroot", sdk, src, "-o", out)))),
-           error = function(e) 101L)
+    st <- tryCatch(
+      suppressWarnings(suppressMessages(
+        system2(
+          clang,
+          c(
+            if (length(arch)) c("-arch", arch),
+            "-dynamiclib",
+            "-isysroot",
+            sdk,
+            src,
+            "-o",
+            out
+          )
+        )
+      )),
+      error = function(e) 101L
+    )
     unlink(c(src, out))
     identical(as.integer(st), 0L)
   }
@@ -452,9 +603,12 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
   probe <- NA_character_
   if (file.exists(xcrun)) {
     of <- tempfile("sdkroot-probe-")
-    rc <- tryCatch(suppressWarnings(suppressMessages(
-             system2(xcrun, "--show-sdk-path", stdout = of, stderr = "/dev/null"))),
-           error = function(e) 1L)
+    rc <- tryCatch(
+      suppressWarnings(suppressMessages(
+        system2(xcrun, "--show-sdk-path", stdout = of, stderr = "/dev/null")
+      )),
+      error = function(e) 1L
+    )
     if (identical(rc, 0L) && file.exists(of)) {
       hit <- trimws(readLines(of, warn = FALSE))
       hit <- hit[nzchar(hit)]
@@ -468,11 +622,16 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
   if (is.na(probe) && dir.exists(xcode.sdkdir)) {
     # Newest first: the version-suffixed SDK names sort above any bare
     # alias, so the most recent registered platform SDK answers first.
-    sdks <- sort(list.files(xcode.sdkdir, pattern = "[.]sdk$",
-                            full.names = FALSE), decreasing = TRUE)
+    sdks <- sort(
+      list.files(xcode.sdkdir, pattern = "[.]sdk$", full.names = FALSE),
+      decreasing = TRUE
+    )
     for (s in sdks) {
       p <- .offer(file.path(xcode.sdkdir, s))
-      if (!is.null(p)) { probe <- p; break }
+      if (!is.null(p)) {
+        probe <- p
+        break
+      }
     }
   }
   if (is.na(probe)) {
@@ -495,24 +654,36 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
 ## provision-lib hazard).
 .collate_files <- function(x) {
   hs <- grep("^Collate:", x)
-  if (!length(hs)) return(character(0))
+  if (!length(hs)) {
+    return(character(0))
+  }
   blk <- x[seq(hs[1L], length(x))]
   nxt <- grep("^[^[:space:]]", blk)
   nxt <- nxt[nxt > 1L]
-  if (length(nxt)) blk <- blk[seq_len(nxt[1L] - 1L)]
+  if (length(nxt)) {
+    blk <- blk[seq_len(nxt[1L] - 1L)]
+  }
   toks <- unlist(strsplit(blk, "'", fixed = TRUE))
-  keep <- !is.na(toks) & nchar(toks) >= 3L &
+  keep <- !is.na(toks) &
+    nchar(toks) >= 3L &
     substring(toks, nchar(toks) - 1L) == ".R"
   sort(unique(toks[keep]))
 }
 .stale_candidate <- function(l) {
-  di <- tryCatch(readLines(file.path(l, pkg, "DESCRIPTION"), warn = FALSE),
-                 error = function(e) NULL)
-  if (is.null(di)) return(TRUE)
+  di <- tryCatch(
+    readLines(file.path(l, pkg, "DESCRIPTION"), warn = FALSE),
+    error = function(e) NULL
+  )
+  if (is.null(di)) {
+    return(TRUE)
+  }
   get_v <- function(x) {
     v <- grep("^Version:", x, value = TRUE)
-    if (length(v)) trimws(sub("^Version:[[:space:]]*", "", v[1L]))
-    else NA_character_
+    if (length(v)) {
+      trimws(sub("^Version:[[:space:]]*", "", v[1L]))
+    } else {
+      NA_character_
+    }
   }
   !identical(get_v(di), get_v(desc)) ||
     !identical(.collate_files(di), .collate_files(desc))
@@ -521,20 +692,25 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
   cand <- if (nzchar(lib)) c(lib, .libPaths()) else .libPaths()
   for (l in cand) {
     p <- file.path(l, pkg)
-    if (dir.exists(p) &&
+    if (
+      dir.exists(p) &&
         file.exists(file.path(p, "DESCRIPTION")) &&
-        file.exists(file.path(p, "CITATION"))) {
+        file.exists(file.path(p, "CITATION"))
+    ) {
       if (.stale_candidate(l)) {
-        cat("check-layout-sim: stale candidate", p,
-            "rejected -- its installed Version/Collate lag the tree under",
-            "test; provisioning a fresh INSTALL instead\n")
+        cat(
+          "check-layout-sim: stale candidate",
+          p,
+          "rejected -- its installed Version/Collate lag the tree under",
+          "test; provisioning a fresh INSTALL instead\n"
+        )
         next
       }
       return(l)
     }
   }
   new <- tempfile(paste0("rlib-", pkg, "-"))
-  dir.create(new, recursive = TRUE)   # INSTALL refuses a missing --library dir
+  dir.create(new, recursive = TRUE) # INSTALL refuses a missing --library dir
   # SDKROOT ambient default for the native build (block 2b). This build's
   # system2 cannot carry an env vector (measured, .run3), so the value rides
   # the harness process instead of the spawn -- scoped to the one INSTALL
@@ -545,24 +721,47 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
   # has no local= arm -- measured -- so its attach-frame is not leaned on.)
   # --library= (NOT -l=): this build warns "unknown option" on -l= and then
   # silently targets the USER library (measured near-miss 2026-10-10).
-  .install <- function() .run_copy(.Rbin, c("CMD", "INSTALL", "--no-byte-compile",
-                                            "--no-docs",
-                                            paste0("--library=", new), root), "install")
+  .install <- function() {
+    .run_copy(
+      .Rbin,
+      c(
+        "CMD",
+        "INSTALL",
+        "--no-byte-compile",
+        "--no-docs",
+        paste0("--library=", new),
+        root
+      ),
+      "install"
+    )
+  }
   sdk <- .sdkroot_default()
-  ins <- if (is.na(sdk)) .install() else {
-    cat("check-layout-sim: SDKROOT unset -- self-discovered ", sdk,
-        " (provisioning INSTALL only)\n", sep = "")
+  ins <- if (is.na(sdk)) {
+    .install()
+  } else {
+    cat(
+      "check-layout-sim: SDKROOT unset -- self-discovered ",
+      sdk,
+      " (provisioning INSTALL only)\n",
+      sep = ""
+    )
     Sys.setenv(SDKROOT = sdk)
     tryCatch(.install(), finally = Sys.unsetenv("SDKROOT"))
   }
   if (!identical(ins$rc, 0L)) {
     cat(ins$log, sep = "\n")
-    cat("check-layout-sim: ERROR provisioning R CMD INSTALL failed (rc ",
-        ins$rc, ")\n", sep = "")
+    cat(
+      "check-layout-sim: ERROR provisioning R CMD INSTALL failed (rc ",
+      ins$rc,
+      ")\n",
+      sep = ""
+    )
     quit(status = 2L)
   }
   if (!file.exists(file.path(new, pkg, "CITATION"))) {
-    cat("check-layout-sim: ERROR provisioned tree lacks CITATION (inst/CITATION drift?)\n")
+    cat(
+      "check-layout-sim: ERROR provisioned tree lacks CITATION (inst/CITATION drift?)\n"
+    )
     quit(status = 2L)
   }
   new
@@ -573,10 +772,10 @@ runlib <- .provision_lib()
 # Config travels via a KEY=VALUE file whose path is embedded in the generated
 # runner: this build's system2 cannot carry an env vector intact (measured).
 envf <- file.path(work, "sim-env.txt")
-writeLines(c(paste0("LIB=", runlib),
-             paste0("TESTS=", .tests),
-             paste0("RESULT=", work)),
-           envf)
+writeLines(
+  c(paste0("LIB=", runlib), paste0("TESTS=", .tests), paste0("RESULT=", work)),
+  envf
+)
 runner <- file.path(work, "sim-runner.R")
 # The generated runner embeds the config-file path as an R string literal
 # (its first line). Windows tempfile() hands back backslashed paths and R
@@ -586,117 +785,119 @@ runner <- file.path(work, "sim-runner.R")
 # vector to .runner_lines() makes the generator unit-testable against a
 # synthetic Windows path; emission must route through .r_str()'s
 # fail-closed escaping.
-.runner_lines <- function(envf_path) c(
-  paste0("envf <- ", .r_str(envf_path)),
-  ".cfgf <- local({",
-  "  ls <- readLines(envf, warn = FALSE)",
-  "  g <- function(k, d) {",
-  "    h <- grep(paste0('^', k, '='), ls)",
-  "    if (!length(h)) d else sub(paste0('^', k, '='), '', ls[h[1L]])",
-  "  }",
-  "  list(lib = g('LIB', ''), tests = g('TESTS', ''), result = g('RESULT', ''))",
-  "})",
-  "libch <- function(s) { s <- trimws(s); if (!nzchar(s)) character() else strsplit(s, .Platform$path.sep)[[1]] }",
-  ".libPaths(unique(c(libch(.cfgf$lib), .libPaths())))",
-  "# recursion marker for in-suite units that would otherwise re-drive this harness",
-  "invisible(Sys.setenv(SIM_CHECK_LAYOUT_ACTIVE = '1'))",
-  "suppressMessages(library(testthat))",
-  "if (!suppressMessages(requireNamespace('msuiter'))) {",
-  "  cat('check-layout-sim: ERROR msuiter not loadable from: ', paste0(.libPaths(), collapse = ' | '), '\\n', sep = '')",
-  "  quit(status = 2L)",
-  "}",
-  "# the verdict needs the COMPLETE manifest: never let testthat's max-fails",
-  "# circuit truncate the run (a truncated manifest would hide later files).",
-  "# Failures still fail the verdict -- they are counted, not silenced.",
-  "invisible(testthat::set_max_fails(Inf))",
-  "if (!dir.exists(.cfgf$tests)) stop('TESTS dir missing: ', .cfgf$tests)",
-  "setwd(.cfgf$tests)",          # check runs the test phase from inside tests/,
-  "# ...and drives the SAME entry as the shipped tests/testthat.R",
-  "# (measured: library(testthat); library(msuiter); test_check('msuiter')).",
-  "# Only test_check(load_package='installed') parents the test env to the",
-  "# package namespace, so internal .ms_* helpers the suite legitimately",
-  "# calls resolve exactly as they do under a real R CMD check. The one",
-  "# control override is stop_on_failure: test_dir's default TRUE quits at",
-  "# the first failure and truncates the manifest; the harness implements",
-  "# its own fail semantics through the SIM-VERDICT gate below.",
-  "runner.file <- file.path(.cfgf$tests, 'testthat.R')",
-  "if (!file.exists(runner.file)) stop('shipped tests/testthat.R missing')",
-  "shipped <- parse(file = runner.file)",
-  # Two shapes are the measured truth: the historical three-expression
-  # library/library/test_check runner, and the documented shard-handoff
-  # runner (tests/testthat.R, 2026-10-21) whose only difference is that
-  # the bare call became the env-unset fallback of a documented dispatch.
-  # Both are policed: the handoff shape is only accepted when the file
-  # STILL carries the verbatim bare test_check('msuiter') call -- so a
-  # future edit cannot drop the suite without this preflight dying.
-  ".has_bare_call <- function(e, target) {",
-  "  if (identical(e, target)) return(TRUE)",
-  "  if (!is.call(e)) return(FALSE)",
-  "  any(vapply(as.list(e), .has_bare_call, logical(1), target = target))",
-  "}",
-  "bare <- quote(test_check('msuiter'))",
-  "hist_shape <- length(shipped) == 3L &&",
-  "  identical(as.character(shipped[[3L]][[1L]]), 'test_check') &&",
-  "  identical(as.character(shipped[[3L]][[2L]]), 'msuiter')",
-  "runner.txt <- paste0(readLines(runner.file, warn = FALSE), collapse = '\\n')",
-  "handoff_shape <- grepl('MSUITER_TESTTHAT_FILTER', runner.txt) &&",
-  "  grepl('MSUITER_CENSUS_ATTEST', runner.txt) &&",
-  "  any(vapply(as.list(shipped), .has_bare_call, logical(1), target = bare))",
-  "if (!hist_shape && !handoff_shape) {",
-  "  stop('shipped runner is no longer the measured library/library/test_check shape (nor the documented shard-handoff shape)')",
-  "}",
-  "res <- testthat::test_check(package = 'msuiter', stop_on_failure = FALSE)",
-  "if (!inherits(res, 'testthat_results') && !is.list(res)) {",
-  "  cat('check-layout-sim: ERROR shipped runner returned no result set\\n')",
-  "  quit(status = 2L)",
-  "}",
-  ".hc <- function(p, s) { m <- try(regexpr(p, s), silent = TRUE)",
-  "  if (inherits(m, 'try-error')) return(FALSE)",
-  "  length(m) && !is.na(m[1L]) && m[1L] >= 0L }",
-  "# FAIL-CLOSED manifest: walk test-case -> e$results expectation objects",
-  "# (testthat 3.3.2 measured: res elements are case lists carrying file/test/",
-  "# results; the expectations themselves are the class-bearing objects).",
-  "fkeys <- character(); tkeys <- character(); vals <- list(); rsns <- character()",
-  "for (e in res) {",
-  "  fl <- if (is.null(e$file)) 'NA' else as.character(e$file)",
-  "  tl <- if (is.null(e$test)) 'NA' else as.character(e$test)",
-  "  cnt <- c(0, 0, 0, 0, 0)",
-  "  rsn <- ''",
-  "  rs <- if (is.null(e$results)) list() else e$results",
-  "  for (x in rs) {",
-  "    cs <- paste0(',', paste0(class(x), collapse = ','), ',')",
-  "    iserr <- .hc(',expectation_error,', cs)   # errors carry bare 'error' too --",
-  "    cnt <- cnt + c(as.integer(!iserr && .hc(',expectation_failure,', cs)),  # match expectation_* only",
-  "                   as.integer(.hc(',expectation_skip', cs)),",
-  "                   as.integer(.hc(',expectation_success,', cs)),",
-  "                   as.integer(.hc(',expectation_warning,', cs)),",
-  "                   as.integer(iserr))",
-  "    if (.hc(',expectation_skip', cs) && !nzchar(rsn) && !is.null(x$message)) {",
-  "      rsn <- paste0(as.character(x$message), collapse = ' ')",
-  "      rsn <- sub('^Reason:[[:space:]]*', '', trimws(rsn))",
-  "    }",
-  "  }",
-  "  i <- which(fkeys == fl & tkeys == tl)",
-  "  if (!length(i)) {",
-  "    fkeys <- c(fkeys, fl); tkeys <- c(tkeys, tl)",
-  "    vals[[length(vals) + 1L]] <- cnt; rsns <- c(rsns, rsn)",
-  "  } else {",
-  "    vals[[i[1L]]] <- vals[[i[1L]]] + cnt",
-  "    if (!nzchar(rsns[i[1L]]) && nzchar(rsn)) rsns[i[1L]] <- rsn",
-  "  }",
-  "}",
-  "rows <- character()",
-  "for (j in seq_along(fkeys)) {",
-  "  v <- vals[[j]]",
-  "  rsn <- gsub('[|]', '~', gsub('[\r\n]', ' ; ', rsns[j], fixed = FALSE))",
-  "  rows <- c(rows, paste0('SIMTEST|', gsub('[|]', '~', fkeys[j]), '|',",
-  "                         gsub('[|]', '~', tkeys[j]), '|',",
-  "                         v[1L], '|', v[2L], '|', v[3L], '|', v[4L], '|',",
-  "                         v[5L], '|', rsn))",
-  "}",
-  "writeLines(rows, file.path(.cfgf$result, 'sim-result.tsv'))",
-  "quit(status = 0L)"
-)
+.runner_lines <- function(envf_path) {
+  c(
+    paste0("envf <- ", .r_str(envf_path)),
+    ".cfgf <- local({",
+    "  ls <- readLines(envf, warn = FALSE)",
+    "  g <- function(k, d) {",
+    "    h <- grep(paste0('^', k, '='), ls)",
+    "    if (!length(h)) d else sub(paste0('^', k, '='), '', ls[h[1L]])",
+    "  }",
+    "  list(lib = g('LIB', ''), tests = g('TESTS', ''), result = g('RESULT', ''))",
+    "})",
+    "libch <- function(s) { s <- trimws(s); if (!nzchar(s)) character() else strsplit(s, .Platform$path.sep)[[1]] }",
+    ".libPaths(unique(c(libch(.cfgf$lib), .libPaths())))",
+    "# recursion marker for in-suite units that would otherwise re-drive this harness",
+    "invisible(Sys.setenv(SIM_CHECK_LAYOUT_ACTIVE = '1'))",
+    "suppressMessages(library(testthat))",
+    "if (!suppressMessages(requireNamespace('msuiter'))) {",
+    "  cat('check-layout-sim: ERROR msuiter not loadable from: ', paste0(.libPaths(), collapse = ' | '), '\\n', sep = '')",
+    "  quit(status = 2L)",
+    "}",
+    "# the verdict needs the COMPLETE manifest: never let testthat's max-fails",
+    "# circuit truncate the run (a truncated manifest would hide later files).",
+    "# Failures still fail the verdict -- they are counted, not silenced.",
+    "invisible(testthat::set_max_fails(Inf))",
+    "if (!dir.exists(.cfgf$tests)) stop('TESTS dir missing: ', .cfgf$tests)",
+    "setwd(.cfgf$tests)", # check runs the test phase from inside tests/,
+    "# ...and drives the SAME entry as the shipped tests/testthat.R",
+    "# (measured: library(testthat); library(msuiter); test_check('msuiter')).",
+    "# Only test_check(load_package='installed') parents the test env to the",
+    "# package namespace, so internal .ms_* helpers the suite legitimately",
+    "# calls resolve exactly as they do under a real R CMD check. The one",
+    "# control override is stop_on_failure: test_dir's default TRUE quits at",
+    "# the first failure and truncates the manifest; the harness implements",
+    "# its own fail semantics through the SIM-VERDICT gate below.",
+    "runner.file <- file.path(.cfgf$tests, 'testthat.R')",
+    "if (!file.exists(runner.file)) stop('shipped tests/testthat.R missing')",
+    "shipped <- parse(file = runner.file)",
+    # Two shapes are the measured truth: the historical three-expression
+    # library/library/test_check runner, and the documented shard-handoff
+    # runner (tests/testthat.R, 2026-10-21) whose only difference is that
+    # the bare call became the env-unset fallback of a documented dispatch.
+    # Both are policed: the handoff shape is only accepted when the file
+    # STILL carries the verbatim bare test_check('msuiter') call -- so a
+    # future edit cannot drop the suite without this preflight dying.
+    ".has_bare_call <- function(e, target) {",
+    "  if (identical(e, target)) return(TRUE)",
+    "  if (!is.call(e)) return(FALSE)",
+    "  any(vapply(as.list(e), .has_bare_call, logical(1), target = target))",
+    "}",
+    "bare <- quote(test_check('msuiter'))",
+    "hist_shape <- length(shipped) == 3L &&",
+    "  identical(as.character(shipped[[3L]][[1L]]), 'test_check') &&",
+    "  identical(as.character(shipped[[3L]][[2L]]), 'msuiter')",
+    "runner.txt <- paste0(readLines(runner.file, warn = FALSE), collapse = '\\n')",
+    "handoff_shape <- grepl('MSUITER_TESTTHAT_FILTER', runner.txt) &&",
+    "  grepl('MSUITER_CENSUS_ATTEST', runner.txt) &&",
+    "  any(vapply(as.list(shipped), .has_bare_call, logical(1), target = bare))",
+    "if (!hist_shape && !handoff_shape) {",
+    "  stop('shipped runner is no longer the measured library/library/test_check shape (nor the documented shard-handoff shape)')",
+    "}",
+    "res <- testthat::test_check(package = 'msuiter', stop_on_failure = FALSE)",
+    "if (!inherits(res, 'testthat_results') && !is.list(res)) {",
+    "  cat('check-layout-sim: ERROR shipped runner returned no result set\\n')",
+    "  quit(status = 2L)",
+    "}",
+    ".hc <- function(p, s) { m <- try(regexpr(p, s), silent = TRUE)",
+    "  if (inherits(m, 'try-error')) return(FALSE)",
+    "  length(m) && !is.na(m[1L]) && m[1L] >= 0L }",
+    "# FAIL-CLOSED manifest: walk test-case -> e$results expectation objects",
+    "# (testthat 3.3.2 measured: res elements are case lists carrying file/test/",
+    "# results; the expectations themselves are the class-bearing objects).",
+    "fkeys <- character(); tkeys <- character(); vals <- list(); rsns <- character()",
+    "for (e in res) {",
+    "  fl <- if (is.null(e$file)) 'NA' else as.character(e$file)",
+    "  tl <- if (is.null(e$test)) 'NA' else as.character(e$test)",
+    "  cnt <- c(0, 0, 0, 0, 0)",
+    "  rsn <- ''",
+    "  rs <- if (is.null(e$results)) list() else e$results",
+    "  for (x in rs) {",
+    "    cs <- paste0(',', paste0(class(x), collapse = ','), ',')",
+    "    iserr <- .hc(',expectation_error,', cs)   # errors carry bare 'error' too --",
+    "    cnt <- cnt + c(as.integer(!iserr && .hc(',expectation_failure,', cs)),  # match expectation_* only",
+    "                   as.integer(.hc(',expectation_skip', cs)),",
+    "                   as.integer(.hc(',expectation_success,', cs)),",
+    "                   as.integer(.hc(',expectation_warning,', cs)),",
+    "                   as.integer(iserr))",
+    "    if (.hc(',expectation_skip', cs) && !nzchar(rsn) && !is.null(x$message)) {",
+    "      rsn <- paste0(as.character(x$message), collapse = ' ')",
+    "      rsn <- sub('^Reason:[[:space:]]*', '', trimws(rsn))",
+    "    }",
+    "  }",
+    "  i <- which(fkeys == fl & tkeys == tl)",
+    "  if (!length(i)) {",
+    "    fkeys <- c(fkeys, fl); tkeys <- c(tkeys, tl)",
+    "    vals[[length(vals) + 1L]] <- cnt; rsns <- c(rsns, rsn)",
+    "  } else {",
+    "    vals[[i[1L]]] <- vals[[i[1L]]] + cnt",
+    "    if (!nzchar(rsns[i[1L]]) && nzchar(rsn)) rsns[i[1L]] <- rsn",
+    "  }",
+    "}",
+    "rows <- character()",
+    "for (j in seq_along(fkeys)) {",
+    "  v <- vals[[j]]",
+    "  rsn <- gsub('[|]', '~', gsub('[\r\n]', ' ; ', rsns[j], fixed = FALSE))",
+    "  rows <- c(rows, paste0('SIMTEST|', gsub('[|]', '~', fkeys[j]), '|',",
+    "                         gsub('[|]', '~', tkeys[j]), '|',",
+    "                         v[1L], '|', v[2L], '|', v[3L], '|', v[4L], '|',",
+    "                         v[5L], '|', rsn))",
+    "}",
+    "writeLines(rows, file.path(.cfgf$result, 'sim-result.tsv'))",
+    "quit(status = 0L)"
+  )
+}
 writeLines(.runner_lines(envf), runner)
 r3 <- .run3(.Rscript.bin, runner, "sim")
 rc <- r3$rc
@@ -723,8 +924,12 @@ parse <- strsplit(rows, "|", fixed = TRUE)
 # this build's strsplit DROPS trailing empty fields (base R keeps them;
 # measured) -- pad the optional reason column back in.
 parse <- lapply(parse, function(r) {
-  if (length(r) > 9L) stop("malformed manifest row (", length(r), " fields)")
-  if (length(r) < 9L) r <- c(r, rep("", 9L - length(r)))
+  if (length(r) > 9L) {
+    stop("malformed manifest row (", length(r), " fields)")
+  }
+  if (length(r) < 9L) {
+    r <- c(r, rep("", 9L - length(r)))
+  }
   r
 })
 if (!identical(unique(unlist(lapply(parse, length), use.names = FALSE)), 9L)) {
@@ -740,7 +945,9 @@ if (!identical(unique(unlist(lapply(parse, length), use.names = FALSE)), 9L)) {
     v <- suppressWarnings(as.numeric(v))
     v[is.na(v)] <- 0
     v
-  } else as.character(v)
+  } else {
+    as.character(v)
+  }
 }
 f_file <- .col(2L)
 f_test <- .col(3L)
@@ -748,20 +955,28 @@ f_fail <- .col(4L, numeric. = TRUE)
 f_skip <- .col(5L, numeric. = TRUE)
 f_pass <- .col(6L, numeric. = TRUE)
 f_warn <- .col(7L, numeric. = TRUE)
-f_err  <- .col(8L, numeric. = TRUE)
+f_err <- .col(8L, numeric. = TRUE)
 f_reason <- .col(9L)
 ne <- sum(f_err)
-nf <- sum(f_fail) + ne   # an errored unit is never a pass and never invisible
-ns <- sum(f_skip); np <- sum(f_pass); nw <- sum(f_warn)
+nf <- sum(f_fail) + ne # an errored unit is never a pass and never invisible
+ns <- sum(f_skip)
+np <- sum(f_pass)
+nw <- sum(f_warn)
 
 # vacuity guard: the guard files that the filter permits must have run
 basenames <- sub("^.*[/\\\\]", "", f_file)
 required <- c("test-release-materials.R", "test-docs-sync.R")
-if (nzchar(filter)) required <- required[grep(filter, required, perl = TRUE)]
+if (nzchar(filter)) {
+  required <- required[grep(filter, required, perl = TRUE)]
+}
 for (n in required) {
   if (!any(basenames == n)) {
-    cat("check-layout-sim: ERROR ", n, " did not execute in the simulated layout\n",
-        sep = "")
+    cat(
+      "check-layout-sim: ERROR ",
+      n,
+      " did not execute in the simulated layout\n",
+      sep = ""
+    )
     quit(status = 2L)
   }
 }
@@ -775,42 +990,94 @@ if (ns > 0L && !length(reasons)) {
   reasons <- paste0("<unparsed-skip x", ns, ">")
 }
 .sanctioned <- function(s) {
-  if (.endswith(s, SANCTIONED_ENDS)) return(TRUE)
+  if (.endswith(s, SANCTIONED_ENDS)) {
+    return(TRUE)
+  }
   for (p in SANCTIONED_HAS) {
-    m <- try(regexpr(p, s), silent = TRUE)   # literal patterns only -- measured-safe
-    if (!inherits(m, "try-error") && length(m) && !is.na(m[1L]) && m[1L] >= 0L)
+    m <- try(regexpr(p, s), silent = TRUE) # literal patterns only -- measured-safe
+    if (
+      !inherits(m, "try-error") && length(m) && !is.na(m[1L]) && m[1L] >= 0L
+    ) {
       return(TRUE)
+    }
   }
   FALSE
 }
 unauth <- character()
-for (s in unique(reasons)) if (!.sanctioned(s)) unauth <- c(unauth, s)
+for (s in unique(reasons)) {
+  if (!.sanctioned(s)) unauth <- c(unauth, s)
+}
 
 fail <- nf > 0L || length(unauth) > 0L
-cat("check-layout-sim: layout=", basename(rcheck), "/tests/testthat (sibling of ",
-    pkg, ".Exx/) files=", length(unique(f_file)), " executed\n", sep = "")
-if (ne > 0L) cat("check-layout-sim: ERRORed units: ", ne, "\n", sep = "")
+cat(
+  "check-layout-sim: layout=",
+  basename(rcheck),
+  "/tests/testthat (sibling of ",
+  pkg,
+  ".Exx/) files=",
+  length(unique(f_file)),
+  " executed\n",
+  sep = ""
+)
+if (ne > 0L) {
+  cat("check-layout-sim: ERRORed units: ", ne, "\n", sep = "")
+}
 # Attribute the failures in the LOG itself: the workdir (and sim-result.tsv
 # inside it) is transient without --keep, so identity must not depend on it.
 BAD_CAP <- 40L
 bad <- which(f_fail > 0L | f_err > 0L)
 for (k in head(bad, BAD_CAP)) {
-  cat("check-layout-sim: FAILING UNIT ", f_file[k], " :: ", f_test[k],
-      " fail=", as.integer(f_fail[k]), " err=", as.integer(f_err[k]),
-      if (nzchar(f_reason[k])) paste0(" reason=", f_reason[k]) else "",
-      "\n", sep = "")
+  cat(
+    "check-layout-sim: FAILING UNIT ",
+    f_file[k],
+    " :: ",
+    f_test[k],
+    " fail=",
+    as.integer(f_fail[k]),
+    " err=",
+    as.integer(f_err[k]),
+    if (nzchar(f_reason[k])) paste0(" reason=", f_reason[k]) else "",
+    "\n",
+    sep = ""
+  )
 }
 if (length(bad) > BAD_CAP) {
-  cat("check-layout-sim:   ... ", length(bad) - BAD_CAP,
-      " more (sim-result.tsv in the --keep workdir)\n", sep = "")
+  cat(
+    "check-layout-sim:   ... ",
+    length(bad) - BAD_CAP,
+    " more (sim-result.tsv in the --keep workdir)\n",
+    sep = ""
+  )
 }
 for (s in unique(reasons)) {
-  cat("check-layout-sim: skip[", if (.sanctioned(s)) "sanctioned" else "UNAUTHORIZED",
-      "]: ", s, "\n", sep = "")
+  cat(
+    "check-layout-sim: skip[",
+    if (.sanctioned(s)) "sanctioned" else "UNAUTHORIZED",
+    "]: ",
+    s,
+    "\n",
+    sep = ""
+  )
 }
-cat("SIM-VERDICT: ", if (fail) "FAIL" else "PASS",
-    " files=", length(unique(f_file)), " FAIL=", as.integer(nf),
-    " SKIP=", as.integer(ns), " UNAUTHORIZED_SKIP=", length(unauth),
-    " PASS=", as.integer(np), " WARN=", as.integer(nw), "\n", sep = "")
-if (keep) cat("check-layout-sim: kept workdir ", work, "\n", sep = "")
+cat(
+  "SIM-VERDICT: ",
+  if (fail) "FAIL" else "PASS",
+  " files=",
+  length(unique(f_file)),
+  " FAIL=",
+  as.integer(nf),
+  " SKIP=",
+  as.integer(ns),
+  " UNAUTHORIZED_SKIP=",
+  length(unauth),
+  " PASS=",
+  as.integer(np),
+  " WARN=",
+  as.integer(nw),
+  "\n",
+  sep = ""
+)
+if (keep) {
+  cat("check-layout-sim: kept workdir ", work, "\n", sep = "")
+}
 quit(status = if (fail) 1L else 0L)

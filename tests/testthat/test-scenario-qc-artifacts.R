@@ -33,7 +33,9 @@
 .qa_roster_planted <- paste0("QC", formatC(1:4, width = 2L, flag = "0"))
 
 test_that("the CS-4 runner speaks the committed scenario shape", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   f <- file.path(.ms_root, "bench", "scenarios", "run_qc_artifacts.R")
   expect_true(file.exists(f))
   src <- paste(readLines(f, warn = FALSE), collapse = "\n")
@@ -41,20 +43,33 @@ test_that("the CS-4 runner speaks the committed scenario shape", {
   expect_true(grepl("quit(", src, fixed = TRUE))
   expect_true(grepl("OVERALL PASS", src, fixed = TRUE))
   expect_true(grepl("[attest]", src, fixed = TRUE))
-  for (face in c("ms_qc_sentries", "ms_qc_roster_share", "ms_qc_provenance",
-                 "ms_qc_mechanism_channels", "ms_qc_artifact_roster")) {
+  for (face in c(
+    "ms_qc_sentries",
+    "ms_qc_roster_share",
+    "ms_qc_provenance",
+    "ms_qc_mechanism_channels",
+    "ms_qc_artifact_roster"
+  )) {
     expect_true(grepl(face, src, fixed = TRUE), info = face)
   }
 })
 
 test_that("the committed plant is the frozen 96-channel SBS96 shape", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   counts <- .qa_tsv("qc_plant_counts.tsv")
-  expect_identical(counts[[1L]], as.character(msuiter:::.ms_io_channel_tables()$SBS96))
+  expect_identical(
+    counts[[1L]],
+    as.character(msuiter:::.ms_io_channel_tables()$SBS96)
+  )
   expect_identical(names(counts)[-1L], .qa_samples)
   expect_type(counts[[2L]], "integer")
   dict <- .qa_tsv("qc_plant_dict.tsv")
-  expect_identical(dict[[1L]], as.character(msuiter:::.ms_io_channel_tables()$SBS96))
+  expect_identical(
+    dict[[1L]],
+    as.character(msuiter:::.ms_io_channel_tables()$SBS96)
+  )
   expect_identical(names(dict)[-1L], c("SBS1", "SBS5", "SBS43", "SBS45b"))
   expo <- .qa_tsv("qc_plant_exposures.tsv")
   expect_identical(expo[[1L]], c("SBS1", "SBS5", "SBS43", "SBS45b"))
@@ -62,11 +77,15 @@ test_that("the committed plant is the frozen 96-channel SBS96 shape", {
 })
 
 test_that("the sentries catch exactly the planted spike families", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .qa_csv("qc_sentries.csv")
   expect_identical(w$sample, .qa_samples)
-  expect_identical(w$planted_family,
-    c(rep("gt", 4L), rep("ct", 4L), rep("clean", 4L), "dead"))
+  expect_identical(
+    w$planted_family,
+    c(rep("gt", 4L), rep("ct", 4L), rep("clean", 4L), "dead")
+  )
   expect_equal(sort(w$sample[w$gt_verdict == "hit"]), sort(.qa_gt_planted))
   expect_equal(sort(w$sample[w$ct_verdict == "watch"]), sort(.qa_ct_planted))
   clean_rows <- w[w$sample %in% c(.qa_clean, .qa_dead), , drop = FALSE]
@@ -79,27 +98,47 @@ test_that("the sentries catch exactly the planted spike families", {
 })
 
 test_that("the roster share hits exactly the planted roster exposures", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .qa_csv("qc_artifact_share.csv")
   expect_identical(w$sample, .qa_samples)
-  expect_equal(sort(w$sample[w$artifact_flag == "hit"]), sort(.qa_roster_planted))
-  expect_equal(as.numeric(w$planted_roster_hit[w$sample %in% .qa_roster_planted]),
-               rep(1, 4L))
-  expect_equal(as.numeric(w$planted_roster_hit[!(w$sample %in% .qa_roster_planted)]),
-               rep(0, 9L))
+  expect_equal(
+    sort(w$sample[w$artifact_flag == "hit"]),
+    sort(.qa_roster_planted)
+  )
+  expect_equal(
+    as.numeric(w$planted_roster_hit[w$sample %in% .qa_roster_planted]),
+    rep(1, 4L)
+  )
+  expect_equal(
+    as.numeric(w$planted_roster_hit[!(w$sample %in% .qa_roster_planted)]),
+    rep(0, 9L)
+  )
   hit_sigs <- w$artifact_sigs[w$artifact_flag == "hit"]
-  expect_true(all(grepl("SBS43", hit_sigs, fixed = TRUE) |
-                   grepl("SBS45b", hit_sigs, fixed = TRUE)))
+  expect_true(all(
+    grepl("SBS43", hit_sigs, fixed = TRUE) |
+      grepl("SBS45b", hit_sigs, fixed = TRUE)
+  ))
 })
 
 test_that("fresh public-face calls re-derive the committed witness bytes", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   counts <- .qa_tsv("qc_plant_counts.tsv")
   labels <- as.character(msuiter:::.ms_io_channel_tables()$SBS96)
-  mat <- matrix(as.integer(unlist(counts[-1L], use.names = FALSE)),
-    nrow = 96L, dimnames = list(labels, .qa_samples))
-  cat <- ms_catalog(mat, list(name = "SBS96", labels = labels), .qa_samples,
-    provenance = list(genome = "GRCh37"))
+  mat <- matrix(
+    as.integer(unlist(counts[-1L], use.names = FALSE)),
+    nrow = 96L,
+    dimnames = list(labels, .qa_samples)
+  )
+  cat <- ms_catalog(
+    mat,
+    list(name = "SBS96", labels = labels),
+    .qa_samples,
+    provenance = list(genome = "GRCh37")
+  )
   sen <- ms_qc_sentries(cat)
   wit <- .qa_csv("qc_sentries.csv")
   expect_equal(sen$gt_share, wit$gt_share, tolerance = 1e-12)
@@ -108,11 +147,17 @@ test_that("fresh public-face calls re-derive the committed witness bytes", {
   expect_identical(sen$ct_verdict, wit$ct_verdict)
   expect_identical(sen$qc_flag, wit$qc_flag)
   dict <- .qa_tsv("qc_plant_dict.tsv")
-  dmat <- matrix(as.numeric(unlist(dict[-1L], use.names = FALSE)),
-    nrow = 96L, dimnames = list(labels, c("SBS1", "SBS5", "SBS43", "SBS45b")))
+  dmat <- matrix(
+    as.numeric(unlist(dict[-1L], use.names = FALSE)),
+    nrow = 96L,
+    dimnames = list(labels, c("SBS1", "SBS5", "SBS43", "SBS45b"))
+  )
   expo <- .qa_tsv("qc_plant_exposures.tsv")
-  emat <- matrix(as.numeric(unlist(expo[-1L], use.names = FALSE)),
-    nrow = 4L, dimnames = list(c("SBS1", "SBS5", "SBS43", "SBS45b"), .qa_samples))
+  emat <- matrix(
+    as.numeric(unlist(expo[-1L], use.names = FALSE)),
+    nrow = 4L,
+    dimnames = list(c("SBS1", "SBS5", "SBS43", "SBS45b"), .qa_samples)
+  )
   sh <- ms_qc_roster_share(cat, dmat, emat)
   wit2 <- .qa_csv("qc_artifact_share.csv")
   expect_equal(sh$artifact_share, wit2$artifact_share, tolerance = 1e-12)
@@ -121,7 +166,9 @@ test_that("fresh public-face calls re-derive the committed witness bytes", {
 })
 
 test_that("the clean and sub-threshold branches speak measured silence", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .qa_csv("qc_sentries.csv")
   unspiked <- w[w$planted_family %in% c("clean", "dead"), , drop = FALSE]
   expect_equal(sum(unspiked$gt_verdict == "hit"), 0)
@@ -131,7 +178,9 @@ test_that("the clean and sub-threshold branches speak measured silence", {
 })
 
 test_that("the certified constants and rosters stay pinned under the scenario", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   d <- msuiter:::.ms_qc_defaults
   expect_equal(d$artifact_share_flag, 0.05)
   expect_equal(d$gt_share_flag, 0.30)
@@ -146,12 +195,28 @@ test_that("the certified constants and rosters stay pinned under the scenario", 
 })
 
 test_that("the provenance checklist is complete and speaks no failure", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .qa_csv("qc_provenance.csv")
-  expect_identical(w$check, c("catalog.class", "channel.space", "provenance.genome",
-    "provenance.keys", "refdb.pin", "roster.pin", "thresholds.declared",
-    "msuiter.version"))
+  expect_identical(
+    w$check,
+    c(
+      "catalog.class",
+      "channel.space",
+      "provenance.genome",
+      "provenance.keys",
+      "refdb.pin",
+      "roster.pin",
+      "thresholds.declared",
+      "msuiter.version"
+    )
+  )
   expect_true(!any(w$status == "fail"))
-  expect_true(all(w$status[w$check %in% c("refdb.pin", "roster.pin",
-    "thresholds.declared")] == "pass"))
+  expect_true(all(
+    w$status[
+      w$check %in% c("refdb.pin", "roster.pin", "thresholds.declared")
+    ] ==
+      "pass"
+  ))
 })

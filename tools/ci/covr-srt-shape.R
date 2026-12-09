@@ -6,7 +6,13 @@
 # the caller attests the absence honestly. This function never stops or quits.
 .covr_srt_lines <- function(cov) {
   df <- try(covr:::tally_coverage(cov, by = "line"), silent = TRUE)
-  if (inherits(df, "try-error") || !is.data.frame(df) || !nrow(df) ||
-      !all(c("filename", "line", "value") %in% names(df))) return(NULL)
+  if (
+    inherits(df, "try-error") ||
+      !is.data.frame(df) ||
+      !nrow(df) ||
+      !all(c("filename", "line", "value") %in% names(df))
+  ) {
+    return(NULL)
+  }
   paste0(as.character(as.integer(df$value)), "|", df$filename, ":", df$line)
 }

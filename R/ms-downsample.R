@@ -37,8 +37,13 @@ ms_downsample <- function(catalog, depth = "min", seed = 1L) {
     )
   }
   counts <- catalog@counts
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) || !is.finite(seed) ||
-      seed < 0L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L
+  ) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -49,7 +54,9 @@ ms_downsample <- function(catalog, depth = "min", seed = 1L) {
   }
   totals <- colSums(counts)
   live <- totals > 0L
-  depth_val <- if (is.character(depth) && length(depth) == 1L && depth == "min") {
+  depth_val <- if (
+    is.character(depth) && length(depth) == 1L && depth == "min"
+  ) {
     if (!any(live)) {
       msuiter_abort(
         "input",
@@ -60,8 +67,13 @@ ms_downsample <- function(catalog, depth = "min", seed = 1L) {
       )
     }
     min(totals[live])
-  } else if (is.numeric(depth) && length(depth) == 1L && is.finite(depth) &&
-             depth > 0L && depth == floor(depth)) {
+  } else if (
+    is.numeric(depth) &&
+      length(depth) == 1L &&
+      is.finite(depth) &&
+      depth > 0L &&
+      depth == floor(depth)
+  ) {
     as.numeric(depth)
   } else {
     msuiter_abort(
@@ -84,15 +96,24 @@ ms_downsample <- function(catalog, depth = "min", seed = 1L) {
     if (!live[j] || tj <= depth_val) {
       next
     }
-    out[, j] <- as.numeric(stats::rmultinom(1L, size = depth_val,
-                                     prob = counts[, j] / tj))
+    out[, j] <- as.numeric(stats::rmultinom(
+      1L,
+      size = depth_val,
+      prob = counts[, j] / tj
+    ))
   }
   kept <- sum(live & totals <= depth_val)
-  provenance <- c(catalog@provenance, list(downsample = list(
-    depth = depth_val, seed = seed,
-    n_downsampled = sum(live & totals > depth_val),
-    n_kept_verbatim = kept
-  )))
+  provenance <- c(
+    catalog@provenance,
+    list(
+      downsample = list(
+        depth = depth_val,
+        seed = seed,
+        n_downsampled = sum(live & totals > depth_val),
+        n_kept_verbatim = kept
+      )
+    )
+  )
   ms_catalog(
     counts = out,
     channels = catalog@channels,

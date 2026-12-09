@@ -40,9 +40,16 @@
 # (Skip Law -- check-layout-sim.R SANCTIONED_ENDS/SANCTIONED_HAS).
 .ms_vg_root <- function() {
   root <- normalizePath(testthat::test_path("../.."), mustWork = FALSE)
-  if (!file.exists(file.path(root, "DESCRIPTION")) ||
-      system2("git", c("-C", root, "rev-parse", "--git-dir"),
-              stdout = NULL, stderr = NULL) != 0L) {
+  if (
+    !file.exists(file.path(root, "DESCRIPTION")) ||
+      system2(
+        "git",
+        c("-C", root, "rev-parse", "--git-dir"),
+        stdout = NULL,
+        stderr = NULL
+      ) !=
+        0L
+  ) {
     return(NULL)
   }
   script <- file.path(root, "tools", "vendor.sh")
@@ -59,13 +66,19 @@
 # test-kernel-cli.R .kernel_status). Spawned /bin/sh absolute: PATH is not
 # trusted to name a specific shell.
 .ms_vg_run <- function(script, env = character(), check = TRUE) {
-  res <- suppressWarnings(system2("/bin/sh",
-                                  c(script, if (check) "--check" else character()),
-                                  env = env, stdout = TRUE, stderr = TRUE))
+  res <- suppressWarnings(system2(
+    "/bin/sh",
+    c(script, if (check) "--check" else character()),
+    env = env,
+    stdout = TRUE,
+    stderr = TRUE
+  ))
   st <- attr(res, "status")
-  list(status = if (is.null(st)) 0L else as.integer(st),
-        out = paste0(as.character(res), collapse = "\n"),
-        lines = as.character(res))
+  list(
+    status = if (is.null(st)) 0L else as.integer(st),
+    out = paste0(as.character(res), collapse = "\n"),
+    lines = as.character(res)
+  )
 }
 
 # Capability gate (farm .kpp.posix.rig() lineage: the probe reaches for the
@@ -75,7 +88,9 @@
 # not a coverage gap -- and the reason speaks the sanctioned ledger phrase
 # (SANCTIONED_HAS "not installed").
 if (!file.exists("/bin/sh")) {
-  skip("the vendor-gate rig spawns /bin/sh absolute (PATH untrusted): the POSIX shell rig is not installed on this platform")
+  skip(
+    "the vendor-gate rig spawns /bin/sh absolute (PATH untrusted): the POSIX shell rig is not installed on this platform"
+  )
 }
 
 # Deterministic synthetic vendor tree: fixed byte fills at fixed sizes, so
@@ -85,9 +100,9 @@ if (!file.exists("/bin/sh")) {
 # calibrated from the script's own printed measurements, never re-derived).
 .ms_vg_spec <- c(
   "vendor/alpha/src/lib.rs" = 5120L,
-  "vendor/beta/src/lib.rs"  = 3072L,
-  "vendor/beta/Cargo.toml"  = 2048L,
-  "vendor/gamma/data.bin"   = 777L
+  "vendor/beta/src/lib.rs" = 3072L,
+  "vendor/beta/Cargo.toml" = 2048L,
+  "vendor/gamma/data.bin" = 777L
 )
 
 # Rebuild the scratch tree from a spec (size overrides express both byte
@@ -100,7 +115,9 @@ if (!file.exists("/bin/sh")) {
     # dir.create() reports FALSE (and warns) when the directory already
     # exists -- an existing parent is success, not failure.
     if (!dir.exists(d)) {
-      suppressWarnings({ ok <- dir.create(d, recursive = TRUE) })
+      suppressWarnings({
+        ok <- dir.create(d, recursive = TRUE)
+      })
       if (!ok && !dir.exists(d)) stop("scratch tree not creatable: ", d)
     }
   }
@@ -127,36 +144,62 @@ if (!file.exists("/bin/sh")) {
 # measurements are the only baseline authority -- no sizes are hard-coded.
 .ms_vg_calibrate <- function(script, scratch) {
   .ms_vg_build(scratch)
-  r <- .ms_vg_run(script, paste0("MSUITER_VENDOR_SYNTH=", scratch), check = FALSE)
+  r <- .ms_vg_run(
+    script,
+    paste0("MSUITER_VENDOR_SYNTH=", scratch),
+    check = FALSE
+  )
   if (!identical(r$status, 0L)) {
     stop("calibration run rc ", r$status, ":\n", r$out)
   }
-  m <- c(uncompressed = .ms_vg_measure(r, "uncompressed"),
-         tar          = .ms_vg_measure(r, "tar"),
-         xz           = .ms_vg_measure(r, "tar.xz"))
+  m <- c(
+    uncompressed = .ms_vg_measure(r, "uncompressed"),
+    tar = .ms_vg_measure(r, "tar"),
+    xz = .ms_vg_measure(r, "tar.xz")
+  )
   if (anyNA(m) || any(m <= 0)) {
-    stop("calibration produced non-positive measures: ",
-         paste0(names(m), "=", m, collapse = ", "))
+    stop(
+      "calibration produced non-positive measures: ",
+      paste0(names(m), "=", m, collapse = ", ")
+    )
   }
   m
 }
 
 # Scenario: rebuild, inject the calibration as baselines + the Linux platform
 # identity (the branch where every law is enforced), run --check.
-.ms_vg_check <- function(script, scratch, measures, spec = .ms_vg_spec,
-                         fake_xz = NULL) {
+.ms_vg_check <- function(
+  script,
+  scratch,
+  measures,
+  spec = .ms_vg_spec,
+  fake_xz = NULL
+) {
   .ms_vg_build(scratch, spec)
-  env <- c(paste0("MSUITER_VENDOR_SYNTH=", scratch),
-           "MSUITER_VENDOR_OS=Linux",
-           paste0("MSUITER_VENDOR_BASE_UNCOMPRESSED=",
-                  format(measures[["uncompressed"]], scientific = FALSE, trim = TRUE)),
-           paste0("MSUITER_VENDOR_BASE_TAR=",
-                  format(measures[["tar"]], scientific = FALSE, trim = TRUE)),
-           paste0("MSUITER_VENDOR_BASE_XZ=",
-                  format(measures[["xz"]], scientific = FALSE, trim = TRUE)))
+  env <- c(
+    paste0("MSUITER_VENDOR_SYNTH=", scratch),
+    "MSUITER_VENDOR_OS=Linux",
+    paste0(
+      "MSUITER_VENDOR_BASE_UNCOMPRESSED=",
+      format(measures[["uncompressed"]], scientific = FALSE, trim = TRUE)
+    ),
+    paste0(
+      "MSUITER_VENDOR_BASE_TAR=",
+      format(measures[["tar"]], scientific = FALSE, trim = TRUE)
+    ),
+    paste0(
+      "MSUITER_VENDOR_BASE_XZ=",
+      format(measures[["xz"]], scientific = FALSE, trim = TRUE)
+    )
+  )
   if (!is.null(fake_xz)) {
-    env <- c(env, paste0("MSUITER_VENDOR_FAKE_XZ=",
-                        format(as.integer(fake_xz), scientific = FALSE, trim = TRUE)))
+    env <- c(
+      env,
+      paste0(
+        "MSUITER_VENDOR_FAKE_XZ=",
+        format(as.integer(fake_xz), scientific = FALSE, trim = TRUE)
+      )
+    )
   }
   .ms_vg_run(script, env)
 }
@@ -166,7 +209,8 @@ test_that("discrimination 1: tampered vendor CONTENT turns the gate RED (content
   if (is.null(script)) {
     skip("requires the source checkout (installed-package check context)")
   }
-  scratch <- tempfile("vg-content-"); dir.create(scratch, recursive = TRUE)
+  scratch <- tempfile("vg-content-")
+  dir.create(scratch, recursive = TRUE)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   m <- .ms_vg_calibrate(script, scratch)
 
@@ -194,7 +238,8 @@ test_that("discrimination 2: xz-size drift with UNCHANGED content turns the gate
   if (is.null(script)) {
     skip("requires the source checkout (installed-package check context)")
   }
-  scratch <- tempfile("vg-xzdrift-"); dir.create(scratch, recursive = TRUE)
+  scratch <- tempfile("vg-xzdrift-")
+  dir.create(scratch, recursive = TRUE)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   m <- .ms_vg_calibrate(script, scratch)
 
@@ -224,7 +269,8 @@ test_that("discrimination 3: uncompressed OR tar drift turns the gate RED (both 
   if (is.null(script)) {
     skip("requires the source checkout (installed-package check context)")
   }
-  scratch <- tempfile("vg-bytelaw-"); dir.create(scratch, recursive = TRUE)
+  scratch <- tempfile("vg-bytelaw-")
+  dir.create(scratch, recursive = TRUE)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   m <- .ms_vg_calibrate(script, scratch)
 
@@ -232,16 +278,24 @@ test_that("discrimination 3: uncompressed OR tar drift turns the gate RED (both 
   # The container is regenerated from content on every run, so the drift is
   # injected at the law's comparison operand (the baseline) -- equivalent by
   # the law's own definition: it fires on TAR != BASELINE_TAR.
-  r <- .ms_vg_check(script, scratch,
-                    c(uncompressed = m[["uncompressed"]],
-                      tar = m[["tar"]] + 4096, xz = m[["xz"]]))
+  r <- .ms_vg_check(
+    script,
+    scratch,
+    c(
+      uncompressed = m[["uncompressed"]],
+      tar = m[["tar"]] + 4096,
+      xz = m[["xz"]]
+    )
+  )
   expect_identical(r$status, 1L)
   expect_match(r$out, "tar size drifted")
 
   # The uncompressed law bites independently (baseline off by one byte).
-  r <- .ms_vg_check(script, scratch,
-                    c(uncompressed = m[["uncompressed"]] + 1,
-                      tar = m[["tar"]], xz = m[["xz"]]))
+  r <- .ms_vg_check(
+    script,
+    scratch,
+    c(uncompressed = m[["uncompressed"]] + 1, tar = m[["tar"]], xz = m[["xz"]])
+  )
   expect_identical(r$status, 1L)
   expect_match(r$out, "uncompressed size drifted")
 })
@@ -251,7 +305,8 @@ test_that("discrimination 4: a fully consistent synthetic tree is GREEN end-to-e
   if (is.null(script)) {
     skip("requires the source checkout (installed-package check context)")
   }
-  scratch <- tempfile("vg-green-"); dir.create(scratch, recursive = TRUE)
+  scratch <- tempfile("vg-green-")
+  dir.create(scratch, recursive = TRUE)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   m <- .ms_vg_calibrate(script, scratch)
 
@@ -270,7 +325,8 @@ test_that("the xz sanity law FIRES: degenerate compressor outputs RED (no vacuou
   if (is.null(script)) {
     skip("requires the source checkout (installed-package check context)")
   }
-  scratch <- tempfile("vg-sanity-"); dir.create(scratch, recursive = TRUE)
+  scratch <- tempfile("vg-sanity-")
+  dir.create(scratch, recursive = TRUE)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   m <- .ms_vg_calibrate(script, scratch)
 
@@ -302,14 +358,17 @@ test_that("production defaults are preserved: baked baselines wired into the law
   # baseline number as context is free; enforcing it is not).
   expect_false(grepl("xz size outside", txt, fixed = TRUE))
 
-  scratch <- tempfile("vg-defaults-"); dir.create(scratch, recursive = TRUE)
+  scratch <- tempfile("vg-defaults-")
+  dir.create(scratch, recursive = TRUE)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   # No injected baselines on the enforcement branch: the synthetic tree is
   # miles below the baked 18610848/20142080 defaults -- the baked values must
   # be LIVE in the law (not merely printed), so the run REDs on them.
   .ms_vg_build(scratch)
-  r <- .ms_vg_run(script, c(paste0("MSUITER_VENDOR_SYNTH=", scratch),
-                           "MSUITER_VENDOR_OS=Linux"))
+  r <- .ms_vg_run(
+    script,
+    c(paste0("MSUITER_VENDOR_SYNTH=", scratch), "MSUITER_VENDOR_OS=Linux")
+  )
   expect_identical(r$status, 1L)
   expect_match(r$out, "uncompressed size drifted")
   expect_match(r$out, "baseline 18610848 B")

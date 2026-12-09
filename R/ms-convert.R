@@ -29,8 +29,12 @@
     # inst/extdata for the built package).
     path <- file.path("data-raw", "opps_trinuc_freqs.tsv")
   }
-  tab <- utils::read.delim(path, sep = "\t", header = TRUE,
-                           stringsAsFactors = FALSE)
+  tab <- utils::read.delim(
+    path,
+    sep = "\t",
+    header = TRUE,
+    stringsAsFactors = FALSE
+  )
   list(
     `human-genome` = stats::setNames(tab$genome, tab$label),
     `human-exome` = stats::setNames(tab$exome, tab$label)
@@ -68,8 +72,9 @@
 ms_convert <- S7::new_generic(
   "ms_convert",
   "signatures",
-  function(signatures, from = "human-genome", to = "human-exome")
+  function(signatures, from = "human-genome", to = "human-exome") {
     S7::S7_dispatch()
+  }
 )
 
 # Resolve an opportunity argument into a named 96-vector in registry order.
@@ -78,10 +83,17 @@ ms_convert <- S7::new_generic(
     if (!opps %in% names(.ms_convert_opps)) {
       msuiter_abort(
         "option",
-        sprintf("%s must be a bundled table or a custom frequency vector", arg_nm),
+        sprintf(
+          "%s must be a bundled table or a custom frequency vector",
+          arg_nm
+        ),
         i = "panel opportunities are expected as a custom 96-vector ([V] discipline: no bundled panel table)",
-        j = paste0("received: ", msuiter_quote_trunc(opps),
-                   "; bundled: ", paste(names(.ms_convert_opps), collapse = ", ")),
+        j = paste0(
+          "received: ",
+          msuiter_quote_trunc(opps),
+          "; bundled: ",
+          paste(names(.ms_convert_opps), collapse = ", ")
+        ),
         c = "pass a named numeric vector for custom opportunities"
       )
     }
@@ -112,8 +124,11 @@ ms_convert <- S7::new_generic(
   nm <- names(opps)
   if (!is.null(nm) && setequal(nm, labels)) {
     opps <- opps[match(labels, nm)]
-  } else if (!is.null(nm) && length(nm) == length(labels) &&
-             identical(nm, as.character(labels))) {
+  } else if (
+    !is.null(nm) &&
+      length(nm) == length(labels) &&
+      identical(nm, as.character(labels))
+  ) {
     # already aligned
   } else if (!is.null(nm)) {
     msuiter_abort(
@@ -146,18 +161,20 @@ ms_convert <- S7::new_generic(
 }
 
 # Method: matrices.
-S7::`method<-`(ms_convert, S7::class_any, function(signatures,
-                                                  from = "human-genome",
-                                                  to = "human-exome") {
-  if (S7::S7_inherits(signatures, MsSignature)) {
-    sig <- signatures@signatures
-    out_mat <- .ms_convert_dispatch_matrix(sig, from, to)
-    out <- signatures
-    out@signatures <- out_mat
-    return(out)
+S7::`method<-`(
+  ms_convert,
+  S7::class_any,
+  function(signatures, from = "human-genome", to = "human-exome") {
+    if (S7::S7_inherits(signatures, MsSignature)) {
+      sig <- signatures@signatures
+      out_mat <- .ms_convert_dispatch_matrix(sig, from, to)
+      out <- signatures
+      out@signatures <- out_mat
+      return(out)
+    }
+    .ms_convert_dispatch_matrix(signatures, from, to)
   }
-  .ms_convert_dispatch_matrix(signatures, from, to)
-})
+)
 
 .ms_convert_dispatch_matrix <- function(sig, from, to) {
   if (!is.numeric(sig) || !is.matrix(sig)) {
@@ -176,8 +193,14 @@ S7::`method<-`(ms_convert, S7::class_any, function(signatures,
       "input",
       "signatures must carry the SBS96 registry rownames in canonical order",
       i = "the opportunity tables are matched by label, never by position",
-      j = if (is.null(labels)) "rownames missing" else
-        sprintf("first rownames: %s", msuiter_quote_trunc(utils::head(labels, 3L))),
+      j = if (is.null(labels)) {
+        "rownames missing"
+      } else {
+        sprintf(
+          "first rownames: %s",
+          msuiter_quote_trunc(utils::head(labels, 3L))
+        )
+      },
       c = "order the matrix by the registry labels"
     )
   }

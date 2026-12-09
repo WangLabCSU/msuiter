@@ -2,7 +2,8 @@
 # label). Concrete engine specs are registered by U-M0-04; here we exercise
 # the abstract contract with a local subclass.
 
-.KnownEngine <- S7::new_class("KnownEngine",
+.KnownEngine <- S7::new_class(
+  "KnownEngine",
   package = "msuiter.test",
   parent = MsEngine,
   properties = list()
@@ -34,30 +35,56 @@ test_that("concrete engine specs construct and print", {
 
 test_that("engine spec fields are validated", {
   expect_ms_error(
-    .KnownEngine(name = "Bad Name", mode = "extract", params = list(),
-      deterministic = TRUE),
-    "engine", regexp = "name"
+    .KnownEngine(
+      name = "Bad Name",
+      mode = "extract",
+      params = list(),
+      deterministic = TRUE
+    ),
+    "engine",
+    regexp = "name"
   )
   expect_ms_error(
-    .KnownEngine(name = "x", mode = "transform", params = list(),
-      deterministic = TRUE),
-    "engine", regexp = "mode"
+    .KnownEngine(
+      name = "x",
+      mode = "transform",
+      params = list(),
+      deterministic = TRUE
+    ),
+    "engine",
+    regexp = "mode"
   )
   expect_ms_error(
-    .KnownEngine(name = "x", mode = "extract", params = list(),
-      deterministic = NA),
-    "engine", regexp = "deterministic"
+    .KnownEngine(
+      name = "x",
+      mode = "extract",
+      params = list(),
+      deterministic = NA
+    ),
+    "engine",
+    regexp = "deterministic"
   )
   expect_ms_error(
-    .KnownEngine(name = "x", mode = "extract", params = list(a = 1),
-      deterministic = TRUE, packages = c("ggplot2", NA)),
-    "engine", regexp = "packages"
+    .KnownEngine(
+      name = "x",
+      mode = "extract",
+      params = list(a = 1),
+      deterministic = TRUE,
+      packages = c("ggplot2", NA)
+    ),
+    "engine",
+    regexp = "packages"
   )
 })
 
 test_that("engine specs survive RDS round trips", {
-  eng <- .KnownEngine(name = "ard", mode = "fit", params = list(),
-    deterministic = FALSE, packages = "msuiter")
+  eng <- .KnownEngine(
+    name = "ard",
+    mode = "fit",
+    params = list(),
+    deterministic = FALSE,
+    packages = "msuiter"
+  )
   eng2 <- .roundtrip(eng)
   expect_identical(format(eng2), format(eng))
   expect_is_ms(eng2, "MsEngine")

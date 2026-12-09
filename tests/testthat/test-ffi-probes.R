@@ -186,12 +186,30 @@ test_that("thread probe validates its arguments", {
 
 test_that("real-kernel replicate objectives are identical across thread counts (A7)", {
   counts <- .msffi_synthetic_counts()
-  a <- .msffi_nmf_replicates_probe(counts, k = 2L, replicates = 5L,
-                                   max_iter = 10L, seed = 42L, threads = 1L)
-  b <- .msffi_nmf_replicates_probe(counts, k = 2L, replicates = 5L,
-                                   max_iter = 10L, seed = 42L, threads = 4L)
-  c <- .msffi_nmf_replicates_probe(counts, k = 2L, replicates = 5L,
-                                   max_iter = 10L, seed = 42L, threads = NULL)
+  a <- .msffi_nmf_replicates_probe(
+    counts,
+    k = 2L,
+    replicates = 5L,
+    max_iter = 10L,
+    seed = 42L,
+    threads = 1L
+  )
+  b <- .msffi_nmf_replicates_probe(
+    counts,
+    k = 2L,
+    replicates = 5L,
+    max_iter = 10L,
+    seed = 42L,
+    threads = 4L
+  )
+  c <- .msffi_nmf_replicates_probe(
+    counts,
+    k = 2L,
+    replicates = 5L,
+    max_iter = 10L,
+    seed = 42L,
+    threads = NULL
+  )
   expect_identical(a, b)
   expect_identical(a, c)
   expect_type(a, "double")
@@ -286,7 +304,10 @@ test_that("matrix validator rejects non-matrices and coerces integers", {
 test_that("build info probe reports the compiled toolchain", {
   info <- .msffi_build_info()
   expect_type(info, "list")
-  expect_named(info, c("package_version", "rustc_version", "target_os", "target_arch"))
+  expect_named(
+    info,
+    c("package_version", "rustc_version", "target_os", "target_arch")
+  )
   # The Rust crate version (0.0.0) trails the R package version on purpose:
   # the workspace Cargo.toml is the frozen budget artifact.
   expect_identical(info$package_version, "0.0.0")

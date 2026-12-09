@@ -25,36 +25,45 @@
 
 test_that("L4-1 bit-exactness: the fast route reproduces the reference route
            byte-for-byte on real certified batch bytes", {
-  invisible(.kpp_surface("kp_read_matrix_fast"))  # red-by-absence gate
-  invisible(.kpp_surface("kp_read_trace_fast"))   # red-by-absence gate
+  invisible(.kpp_surface("kp_read_matrix_fast")) # red-by-absence gate
+  invisible(.kpp_surface("kp_read_trace_fast")) # red-by-absence gate
   sc <- .kpp_valid_scenario()
-  res <- .kpp_exec_real(sc$bin, .kpp_batch_argv(sc$manifest, sc$in.root,
-                                                sc$out.root))
+  res <- .kpp_exec_real(
+    sc$bin,
+    .kpp_batch_argv(sc$manifest, sc$in.root, sc$out.root)
+  )
   expect_identical(res$rc, 0L)
   od <- sc$case.out
   W.ref <- kp_read_matrix_csv(file.path(od, "W.csv"), sc$m, sc$k, "W.csv")
   H.ref <- kp_read_matrix_csv(file.path(od, "H.csv"), sc$k, sc$n, "H.csv")
-  tr.ref <- kp_read_trace_csv(file.path(od, "trace.csv"), sc$iters,
-                              "trace.csv")
-  expect_identical(kp_read_matrix_fast(file.path(od, "W.csv"), sc$m, sc$k,
-                                       "W.csv"), W.ref)
-  expect_identical(kp_read_matrix_fast(file.path(od, "H.csv"), sc$k, sc$n,
-                                       "H.csv"), H.ref)
-  expect_identical(kp_read_trace_fast(file.path(od, "trace.csv"), sc$iters,
-                                      "trace.csv"), tr.ref)
+  tr.ref <- kp_read_trace_csv(file.path(od, "trace.csv"), sc$iters, "trace.csv")
+  expect_identical(
+    kp_read_matrix_fast(file.path(od, "W.csv"), sc$m, sc$k, "W.csv"),
+    W.ref
+  )
+  expect_identical(
+    kp_read_matrix_fast(file.path(od, "H.csv"), sc$k, sc$n, "H.csv"),
+    H.ref
+  )
+  expect_identical(
+    kp_read_trace_fast(file.path(od, "trace.csv"), sc$iters, "trace.csv"),
+    tr.ref
+  )
   # The reference objects must be real (guard against comparing NULLs).
   expect_true(is.matrix(W.ref) && identical(dim(W.ref), c(sc$m, sc$k)))
   expect_true(is.matrix(H.ref) && identical(dim(H.ref), c(sc$k, sc$n)))
   # The production face carries exactly the endpoints witnesses of the
   # shape law (.kp_trace_t) -- not an iteration-each walk.
-  expect_identical(length(tr.ref),
-                   length(.kp_trace_t(sc$iters, "endpoints", "trace.csv")))
+  expect_identical(
+    length(tr.ref),
+    length(.kp_trace_t(sc$iters, "endpoints", "trace.csv"))
+  )
 })
 
 test_that("L4-2 bit-exactness: seeded synthetic grids at the %.17e
            round-trip edges reproduce exactly", {
-  invisible(.kpp_surface("kp_read_matrix_fast"))  # red-by-absence gate
-  invisible(.kpp_surface("kp_read_trace_fast"))   # red-by-absence gate
+  invisible(.kpp_surface("kp_read_matrix_fast")) # red-by-absence gate
+  invisible(.kpp_surface("kp_read_trace_fast")) # red-by-absence gate
   # Build-portable near-adjacent value: one eps off x toward the requested
   # side (a deterministic different double in the same magnitude class;
   # nextafter() is a 4.5 export and the package floor is 4.3).
@@ -66,11 +75,24 @@ test_that("L4-2 bit-exactness: seeded synthetic grids at the %.17e
   seed <- 101L
   set.seed(seed)
   base <- runif(24) * 4
-  edges <- c(0, base[1L], base[2L] * 1e-300, base[3L] * 1e300,
-             base[4L], near(base[5L], TRUE), near(base[6L], FALSE),
-             base[7L], base[8L] * 1e-308, base[9L] * 1e-1,
-             base[10L] * 1e12, base[11L], base[12L] * 1e300, 0,
-             .Machine$double.xmax / 4, base[13L])
+  edges <- c(
+    0,
+    base[1L],
+    base[2L] * 1e-300,
+    base[3L] * 1e300,
+    base[4L],
+    near(base[5L], TRUE),
+    near(base[6L], FALSE),
+    base[7L],
+    base[8L] * 1e-308,
+    base[9L] * 1e-1,
+    base[10L] * 1e12,
+    base[11L],
+    base[12L] * 1e300,
+    0,
+    .Machine$double.xmax / 4,
+    base[13L]
+  )
   # (a quarter of the ceiling, not the ceiling: the 17-digit %.17e text of
   # double.xmax itself rounds ABOVE the largest finite double and reads
   # back as Inf -- a banked property of the text route, far below any
@@ -103,24 +125,38 @@ test_that("L4-2 bit-exactness: seeded synthetic grids at the %.17e
   # certified faces -- the opted-in full ceremony and the endpoints
   # production face (the same walk, only its two endpoint witnesses).
   iters <- 8L
-  obj <- c(9.5, near(9.5, FALSE), rep(base[20L] * 1e-300, 6L),
-           base[21L] * 1e300, 0)
+  obj <- c(
+    9.5,
+    near(9.5, FALSE),
+    rep(base[20L] * 1e-300, 6L),
+    base[21L] * 1e300,
+    0
+  )
   obj <- obj[seq_len(iters + 1L)]
   tp <- file.path(d, "trace.csv")
-  writeLines(c("t,objective",
-               paste0(seq_len(iters + 1L) - 1L, ",", sprintf("%.17e", obj))),
-               con = tp)
+  writeLines(
+    c(
+      "t,objective",
+      paste0(seq_len(iters + 1L) - 1L, ",", sprintf("%.17e", obj))
+    ),
+    con = tp
+  )
   tref <- kp_read_trace_csv(tp, iters, "trace.csv", shape = "full")
   tfast <- kp_read_trace_fast(tp, iters, "trace.csv", shape = "full")
   expect_identical(tfast, tref)
-  expect_identical(kp_read_trace_fast(tp, iters, "trace.csv",
-                                     shape = "full"), tfast)
+  expect_identical(
+    kp_read_trace_fast(tp, iters, "trace.csv", shape = "full"),
+    tfast
+  )
   expect_true(all(is.finite(tfast)))
   tpe <- file.path(d, "trace-endpoints.csv")
-  writeLines(c("t,objective",
-               paste0(c(0L, iters), ",",
-                      sprintf("%.17e", obj[c(1L, iters + 1L)]))),
-               con = tpe)
+  writeLines(
+    c(
+      "t,objective",
+      paste0(c(0L, iters), ",", sprintf("%.17e", obj[c(1L, iters + 1L)]))
+    ),
+    con = tpe
+  )
   teref <- kp_read_trace_csv(tpe, iters, "trace-endpoints.csv")
   tefast <- kp_read_trace_fast(tpe, iters, "trace-endpoints.csv")
   expect_identical(tefast, teref)
@@ -129,7 +165,7 @@ test_that("L4-2 bit-exactness: seeded synthetic grids at the %.17e
 
 test_that("L4-3 sharpness: a one-digit byte mutation is not identical() --
            the predicate is byte-grade, not tolerance-grade", {
-  invisible(.kpp_surface("kp_read_matrix_fast"))  # red-by-absence gate
+  invisible(.kpp_surface("kp_read_matrix_fast")) # red-by-absence gate
   set.seed(202L)
   mat <- matrix(runif(12) * 4, nrow = 4L, ncol = 3L)
   d <- tempfile("kpp-sharp-")
@@ -144,7 +180,9 @@ test_that("L4-3 sharpness: a one-digit byte mutation is not identical() --
   fields <- strsplit(lines[[1L]], ",", fixed = TRUE)[[1L]]
   tail <- fields[[length(fields)]]
   mutated <- sub(".$", "1", tail)
-  if (identical(mutated, tail)) mutated <- sub(".$", "2", tail)
+  if (identical(mutated, tail)) {
+    mutated <- sub(".$", "2", tail)
+  }
   expect_false(identical(mutated, tail))
   fields[[length(fields)]] <- mutated
   lines.b <- lines
@@ -153,15 +191,17 @@ test_that("L4-3 sharpness: a one-digit byte mutation is not identical() --
   fa <- kp_read_matrix_fast(p.a, 4L, 3L, "W.csv")
   fb <- kp_read_matrix_fast(p.b, 4L, 3L, "W.csv")
   expect_identical(fa, kp_read_matrix_csv(p.a, 4L, 3L, "W.csv"))
-  expect_false(identical(fa, fb),
-                "the byte-grade predicate failed to notice a changed digit")
+  expect_false(
+    identical(fa, fb),
+    "the byte-grade predicate failed to notice a changed digit"
+  )
 })
 
 test_that("L4-4 fault equivalence: everything the reference route rejects,
            the fast route rejects too (vectorization never trades away
            fail-closed)", {
-  invisible(.kpp_surface("kp_read_matrix_fast"))  # red-by-absence gate
-  invisible(.kpp_surface("kp_read_trace_fast"))   # red-by-absence gate
+  invisible(.kpp_surface("kp_read_matrix_fast")) # red-by-absence gate
+  invisible(.kpp_surface("kp_read_trace_fast")) # red-by-absence gate
   d <- tempfile("kpp-faults-")
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   w <- function(name, lines) {
@@ -173,14 +213,20 @@ test_that("L4-4 fault equivalence: everything the reference route rejects,
   # equals nrows * ncols while the rows are ragged (2+4 and 4+2 fields for
   # a 2 x 3 law). A fast route that only counts the flat total would
   # wrongly accept them; the per-row field-count law must be reconstructed.
-  bad.rows <- w("bad-rows.csv", c("1,2,3"))                    # 1 row, want 2
-  bad.ragged <- w("bad-ragged.csv", c("1,2", "3,4,5,6"))       # 2+4 = 6
-  bad.ragged2 <- w("bad-ragged2.csv", c("1,2,3,4", "5,6"))     # 4+2 = 6
+  bad.rows <- w("bad-rows.csv", c("1,2,3")) # 1 row, want 2
+  bad.ragged <- w("bad-ragged.csv", c("1,2", "3,4,5,6")) # 2+4 = 6
+  bad.ragged2 <- w("bad-ragged2.csv", c("1,2,3,4", "5,6")) # 4+2 = 6
   bad.nonfinite <- w("bad-nonfinite.csv", c("1,NaN,3", "4,5,6"))
   bad.inf <- w("bad-inf.csv", c("1,Inf,3", "4,5,6"))
   bad.negative <- w("bad-negative.csv", c("-1,2,3", "4,5,6"))
-  for (p in list(bad.rows, bad.ragged, bad.ragged2, bad.nonfinite,
-                 bad.inf, bad.negative)) {
+  for (p in list(
+    bad.rows,
+    bad.ragged,
+    bad.ragged2,
+    bad.nonfinite,
+    bad.inf,
+    bad.negative
+  )) {
     expect_error(kp_read_matrix_csv(p, 2L, 3L, "x.csv"), info = p)
     expect_error(kp_read_matrix_fast(p, 2L, 3L, "x.csv"), info = p)
   }
@@ -195,8 +241,7 @@ test_that("L4-4 fault equivalence: everything the reference route rejects,
   # reaches the same stop; this prong adds the FULL-face crossing that no
   # other unit covers (3 rows against the walk 0,1,2 -- the third row
   # carries t=3, and only the iteration-column law can see it).
-  t.bad.seqfull <- w("t-seqfull.csv",
-                     c("t,objective", "0,1", "1,2", "3,3"))
+  t.bad.seqfull <- w("t-seqfull.csv", c("t,objective", "0,1", "1,2", "3,3"))
   # Bare-name calls on purpose: the law must fire through the same name the
   # production route resolves (.kpp_surface hands out the namespace copy,
   # which is the existence gate, not the route under proof).
@@ -204,12 +249,14 @@ test_that("L4-4 fault equivalence: everything the reference route rejects,
     expect_error(kp_read_trace_csv(p, 1L, "t.csv"), info = p)
     expect_error(kp_read_trace_fast(p, 1L, "t.csv"), info = p)
   }
-  expect_error(kp_read_trace_csv(t.bad.seqfull, 2L, "t-seqfull.csv",
-                                 shape = "full"),
-               info = "t-seqfull iteration column")
-  expect_error(kp_read_trace_fast(t.bad.seqfull, 2L, "t-seqfull.csv",
-                                  shape = "full"),
-               info = "t-seqfull iteration column")
+  expect_error(
+    kp_read_trace_csv(t.bad.seqfull, 2L, "t-seqfull.csv", shape = "full"),
+    info = "t-seqfull iteration column"
+  )
+  expect_error(
+    kp_read_trace_fast(t.bad.seqfull, 2L, "t-seqfull.csv", shape = "full"),
+    info = "t-seqfull iteration column"
+  )
   # Cross-shape firing control (iters = 2): each face's witness set is a
   # strict law, not an advisory -- the full walk reads under the full law
   # only, the endpoints pair under the endpoints law only, on BOTH routes.
@@ -221,41 +268,76 @@ test_that("L4-4 fault equivalence: everything the reference route rejects,
   expect_silent(kp_read_trace_fast(t.full3, 2L, "t.csv", shape = "full"))
   expect_silent(kp_read_trace_csv(t.ends2, 2L, "t.csv"))
   expect_silent(kp_read_trace_fast(t.ends2, 2L, "t.csv"))
-  for (pair in list(list(p = t.full3, wrong = "endpoints"),
-                    list(p = t.ends2, wrong = "full"))) {
-    expect_error(kp_read_trace_csv(pair$p, 2L, "t.csv",
-                                   shape = pair$wrong), info = pair$p)
-    expect_error(kp_read_trace_fast(pair$p, 2L, "t.csv",
-                                    shape = pair$wrong), info = pair$p)
+  for (pair in list(
+    list(p = t.full3, wrong = "endpoints"),
+    list(p = t.ends2, wrong = "full")
+  )) {
+    expect_error(
+      kp_read_trace_csv(pair$p, 2L, "t.csv", shape = pair$wrong),
+      info = pair$p
+    )
+    expect_error(
+      kp_read_trace_fast(pair$p, 2L, "t.csv", shape = pair$wrong),
+      info = pair$p
+    )
   }
 })
 
 test_that("L4-5 consumer surface: kp_parse_case_fast returns the
            identical()-grade bundle the reference assembly produces", {
-  invisible(.kpp_surface("kp_parse_case_fast"))   # red-by-absence gate
+  invisible(.kpp_surface("kp_parse_case_fast")) # red-by-absence gate
   sc <- .kpp_valid_scenario()
-  res <- .kpp_exec_real(sc$bin, .kpp_batch_argv(sc$manifest, sc$in.root,
-                                                sc$out.root))
+  res <- .kpp_exec_real(
+    sc$bin,
+    .kpp_batch_argv(sc$manifest, sc$in.root, sc$out.root)
+  )
   expect_identical(res$rc, 0L)
-  ref <- kp_attest_case(case = sc$case, out.dir = sc$case.out,
-                        m = sc$m, n = sc$n, k = sc$k, iters = sc$iters,
-                        init = "nndsvd", seed = "11", replicate = "")
-  fast <- kp_parse_case_fast(sc$case.out, m = sc$m, n = sc$n, k = sc$k,
-                             iters = sc$iters)
+  ref <- kp_attest_case(
+    case = sc$case,
+    out.dir = sc$case.out,
+    m = sc$m,
+    n = sc$n,
+    k = sc$k,
+    iters = sc$iters,
+    init = "nndsvd",
+    seed = "11",
+    replicate = ""
+  )
+  fast <- kp_parse_case_fast(
+    sc$case.out,
+    m = sc$m,
+    n = sc$n,
+    k = sc$k,
+    iters = sc$iters
+  )
   expect_identical(fast$W, ref$W)
   expect_identical(fast$H, ref$H)
   expect_identical(fast$objective, ref$objective)
   expect_identical(fast$meta, ref$meta)
-  expect_identical(length(ref$objective),
-                   length(.kp_trace_t(sc$iters, "endpoints", "trace.csv")))
+  expect_identical(
+    length(ref$objective),
+    length(.kp_trace_t(sc$iters, "endpoints", "trace.csv"))
+  )
   # Shape liveness control: the same bytes under the wrong shape law die
   # on both assembly routes -- the shape parameter is not cosmetic.
-  expect_error(kp_attest_case(case = sc$case, out.dir = sc$case.out,
-                              m = sc$m, n = sc$n, k = sc$k,
-                              iters = sc$iters, init = "nndsvd",
-                              seed = "11", replicate = "",
-                              trace.shape = "full"))
-  expect_error(kp_parse_case_fast(sc$case.out, m = sc$m, n = sc$n,
-                                  k = sc$k, iters = sc$iters,
-                                  trace.shape = "full"))
+  expect_error(kp_attest_case(
+    case = sc$case,
+    out.dir = sc$case.out,
+    m = sc$m,
+    n = sc$n,
+    k = sc$k,
+    iters = sc$iters,
+    init = "nndsvd",
+    seed = "11",
+    replicate = "",
+    trace.shape = "full"
+  ))
+  expect_error(kp_parse_case_fast(
+    sc$case.out,
+    m = sc$m,
+    n = sc$n,
+    k = sc$k,
+    iters = sc$iters,
+    trace.shape = "full"
+  ))
 })

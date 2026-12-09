@@ -15,7 +15,9 @@
 # --- instrument access (fail-closed, DS-3 posture) --------------------------------
 
 .ef_tool <- function() {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   f <- .ms_src("tools/extending-face.R")
   if (is.na(f) || !file.exists(f)) {
     stop("tools/extending-face.R missing (US-H3 defect)")
@@ -29,8 +31,14 @@
   Sys.setenv(MSUITER_TOOL_NO_MAIN = "1")
   on.exit(Sys.unsetenv("MSUITER_TOOL_NO_MAIN"), add = TRUE)
   source(f, local = e)
-  need <- c("ef_namespace_exports", "ef_article_set", "ef_slug",
-            "ef_allowlist", "ef_externals", "ef_audit")
+  need <- c(
+    "ef_namespace_exports",
+    "ef_article_set",
+    "ef_slug",
+    "ef_allowlist",
+    "ef_externals",
+    "ef_audit"
+  )
   for (n in need) {
     if (!exists(n, envir = e, inherits = FALSE)) {
       stop("extending-face tool lost its callable face: ", n)
@@ -40,13 +48,20 @@
 }
 
 .ef_pages <- function() {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
-  f <- file.path(.ms_root, "vignettes",
-                 c("tour.Rmd", "scenarios.Rmd", "extending.Rmd"))
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
+  f <- file.path(
+    .ms_root,
+    "vignettes",
+    c("tour.Rmd", "scenarios.Rmd", "extending.Rmd")
+  )
   miss <- f[!file.exists(f)]
   if (length(miss)) {
-    stop("legacy page missing from the checkout (US-H3 defect): ",
-         paste0(basename(miss), collapse = ", "))
+    stop(
+      "legacy page missing from the checkout (US-H3 defect): ",
+      paste0(basename(miss), collapse = ", ")
+    )
   }
   f
 }
@@ -72,17 +87,39 @@
 test_that("US-H3 the extending page API surface is real", {
   ctx <- .ef_run()
   a <- ctx$audit
-  expect_identical(a$violations, character(0),
-                   info = paste0(a$violations, collapse = "\n"))
-  expect_true(a$n_tokens >= 8L,
-               info = paste0("vacuous token scan: only ", a$n_tokens, " API tokens"))
-  expect_true(a$n_exported >= 5L,
-               info = paste0("vacuous export join: only ", a$n_exported, " exported"))
-  expect_true(a$n_internal >= 1L,
-               info = "vacuous internal join: no msuiter::: face exercised")
-  cat("US-H3 SURFACE CENSUS: tokens=", a$n_tokens, " exported=", a$n_exported,
-      " internal=", a$n_internal, " external=", a$n_external,
-      " selfdef=", a$n_selfdef, " allowlisted=", a$n_allowlisted, "\n", sep = "")
+  expect_identical(
+    a$violations,
+    character(0),
+    info = paste0(a$violations, collapse = "\n")
+  )
+  expect_true(
+    a$n_tokens >= 8L,
+    info = paste0("vacuous token scan: only ", a$n_tokens, " API tokens")
+  )
+  expect_true(
+    a$n_exported >= 5L,
+    info = paste0("vacuous export join: only ", a$n_exported, " exported")
+  )
+  expect_true(
+    a$n_internal >= 1L,
+    info = "vacuous internal join: no msuiter::: face exercised"
+  )
+  cat(
+    "US-H3 SURFACE CENSUS: tokens=",
+    a$n_tokens,
+    " exported=",
+    a$n_exported,
+    " internal=",
+    a$n_internal,
+    " external=",
+    a$n_external,
+    " selfdef=",
+    a$n_selfdef,
+    " allowlisted=",
+    a$n_allowlisted,
+    "\n",
+    sep = ""
+  )
 })
 
 test_that("US-H3 the registries are spoken-for and unrotten", {
@@ -95,26 +132,50 @@ test_that("US-H3 the registries are spoken-for and unrotten", {
   a <- ctx$audit
   unused_al <- setdiff(names(al), a$allowlisted_seen)
   unused_ex <- setdiff(names(ex), a$external_seen)
-  expect_identical(unused_al, character(0),
-                   info = paste0("allowlist rot (unused): ",
-                                 paste0(unused_al, collapse = ", ")))
-  expect_identical(unused_ex, character(0),
-                   info = paste0("externals rot (unused): ",
-                                 paste0(unused_ex, collapse = ", ")))
+  expect_identical(
+    unused_al,
+    character(0),
+    info = paste0(
+      "allowlist rot (unused): ",
+      paste0(unused_al, collapse = ", ")
+    )
+  )
+  expect_identical(
+    unused_ex,
+    character(0),
+    info = paste0(
+      "externals rot (unused): ",
+      paste0(unused_ex, collapse = ", ")
+    )
+  )
 })
 
 test_that("US-H3 the legacy pages navigate the built site", {
   ctx <- .ef_run()
   a <- ctx$audit
-  expect_true(a$n_links >= 3L,
-               info = paste0("vacuous link join: only ", a$n_links, " internal links"))
+  expect_true(
+    a$n_links >= 3L,
+    info = paste0("vacuous link join: only ", a$n_links, " internal links")
+  )
   for (i in seq_along(a$per_page)) {
-    expect_true(a$per_page[[i]]$links >= 1L,
-                 info = paste0("legacy page carries no internal navigation: ",
-                               basename(a$pages[i])))
+    expect_true(
+      a$per_page[[i]]$links >= 1L,
+      info = paste0(
+        "legacy page carries no internal navigation: ",
+        basename(a$pages[i])
+      )
+    )
   }
-  cat("US-H3 LINK CENSUS: links=", a$n_links, " ok=", a$n_links_ok,
-      " anchors=", a$n_anchors, " violations=0\n", sep = "")
+  cat(
+    "US-H3 LINK CENSUS: links=",
+    a$n_links,
+    " ok=",
+    a$n_links_ok,
+    " anchors=",
+    a$n_anchors,
+    " violations=0\n",
+    sep = ""
+  )
 })
 
 # --- red halves: firing controls ----------------------------------------------------------
@@ -124,18 +185,27 @@ test_that("US-H3 deleting an export from a copied NAMESPACE face reddens and nam
   ns <- readLines(file.path(.ms_root, "NAMESPACE"), warn = FALSE)
   hit <- grepl("export(ms_extract)", ns, fixed = TRUE)
   expect_length(which(hit), 1L)
-  tmp <- tempfile(); writeLines(ns[!hit], tmp)
+  tmp <- tempfile()
+  writeLines(ns[!hit], tmp)
   a <- ctx$e$ef_audit(ctx$pages, tmp, .ms_root)
-  expect_true(any(grepl("ms_extract", a$violations, fixed = TRUE)),
-               info = paste0(a$violations, collapse = "\n"))
+  expect_true(
+    any(grepl("ms_extract", a$violations, fixed = TRUE)),
+    info = paste0(a$violations, collapse = "\n")
+  )
 })
 
 test_that("US-H3 a renamed-out article reddens and names it", {
   ctx <- .ef_run()
-  a <- ctx$e$ef_audit(ctx$pages, file.path(.ms_root, "NAMESPACE"), .ms_root,
-                      minus_articles = "extending")
-  expect_true(any(grepl("extending", a$violations, fixed = TRUE)),
-               info = paste0(a$violations, collapse = "\n"))
+  a <- ctx$e$ef_audit(
+    ctx$pages,
+    file.path(.ms_root, "NAMESPACE"),
+    .ms_root,
+    minus_articles = "extending"
+  )
+  expect_true(
+    any(grepl("extending", a$violations, fixed = TRUE)),
+    info = paste0(a$violations, collapse = "\n")
+  )
 })
 
 test_that("US-H3 a fabricated anchor is named", {
@@ -146,13 +216,22 @@ test_that("US-H3 a fabricated anchor is named", {
   hit <- grepl("](tour.html)", lines, fixed = TRUE)
   expect_true(any(hit))
   bad <- lines
-  bad[hit] <- paste0(bad[hit], " or the errors walkthrough [as written](",
-                     "#no-such-heading-anywhere)")
-  tmp <- tempfile(fileext = ".Rmd"); writeLines(bad, tmp)
-  a <- ctx$e$ef_audit(c(pages[basename(pages) != "extending.Rmd"], tmp),
-                      file.path(.ms_root, "NAMESPACE"), .ms_root)
-  expect_true(any(grepl("no-such-heading-anywhere", a$violations, fixed = TRUE)),
-               info = paste0(a$violations, collapse = "\n"))
+  bad[hit] <- paste0(
+    bad[hit],
+    " or the errors walkthrough [as written](",
+    "#no-such-heading-anywhere)"
+  )
+  tmp <- tempfile(fileext = ".Rmd")
+  writeLines(bad, tmp)
+  a <- ctx$e$ef_audit(
+    c(pages[basename(pages) != "extending.Rmd"], tmp),
+    file.path(.ms_root, "NAMESPACE"),
+    .ms_root
+  )
+  expect_true(
+    any(grepl("no-such-heading-anywhere", a$violations, fixed = TRUE)),
+    info = paste0(a$violations, collapse = "\n")
+  )
 })
 
 test_that("US-H3 an articles-prefixed sibling href is named as too deep", {
@@ -162,14 +241,24 @@ test_that("US-H3 an articles-prefixed sibling href is named as too deep", {
   lines <- readLines(ext, warn = FALSE)
   hit <- grepl("](tour.html)", lines, fixed = TRUE)
   expect_true(any(hit))
-  bad <- vapply(lines, function(l) {
-    gsub("](tour.html)", "](articles/tour.html)", l, fixed = TRUE)
-  }, character(1))
-  tmp <- tempfile(fileext = ".Rmd"); writeLines(bad, tmp)
-  a <- ctx$e$ef_audit(c(pages[basename(pages) != "extending.Rmd"], tmp),
-                      file.path(.ms_root, "NAMESPACE"), .ms_root)
-  expect_true(any(grepl("one directory too deep", a$violations, fixed = TRUE)),
-               info = paste0(a$violations, collapse = "\n"))
+  bad <- vapply(
+    lines,
+    function(l) {
+      gsub("](tour.html)", "](articles/tour.html)", l, fixed = TRUE)
+    },
+    character(1)
+  )
+  tmp <- tempfile(fileext = ".Rmd")
+  writeLines(bad, tmp)
+  a <- ctx$e$ef_audit(
+    c(pages[basename(pages) != "extending.Rmd"], tmp),
+    file.path(.ms_root, "NAMESPACE"),
+    .ms_root
+  )
+  expect_true(
+    any(grepl("one directory too deep", a$violations, fixed = TRUE)),
+    info = paste0(a$violations, collapse = "\n")
+  )
 })
 
 test_that("US-H3 the articles-prefixed roster entries join the auditable set", {
@@ -182,16 +271,29 @@ test_that("US-H3 the articles-prefixed roster entries join the auditable set", {
   # here sat at exactly 10 with zero headroom, so a deleted qmd article would
   # have reddened on the count rather than on the roster law that owns it.
   stems <- sub("^  - articles/", "", pref)
-  qmds <- sort(sub("[.]qmd$", "",
-                   list.files(file.path(.ms_root, "vignettes", "articles"),
-                              pattern = "[.]qmd$")))
-  expect_identical(sort(stems), qmds,
-                   info = "articles/ roster and vignettes/articles/*.qmd diverged")
+  qmds <- sort(sub(
+    "[.]qmd$",
+    "",
+    list.files(
+      file.path(.ms_root, "vignettes", "articles"),
+      pattern = "[.]qmd$"
+    )
+  ))
+  expect_identical(
+    sort(stems),
+    qmds,
+    info = "articles/ roster and vignettes/articles/*.qmd diverged"
+  )
   set <- ctx$e$ef_article_set(.ms_root)
   hidden <- setdiff(stems, set)
-  expect_identical(hidden, character(0),
-                   info = paste0("roster entries invisible to the link law: ",
-                                 paste0(utils::head(hidden, 5L), collapse = ", ")))
+  expect_identical(
+    hidden,
+    character(0),
+    info = paste0(
+      "roster entries invisible to the link law: ",
+      paste0(utils::head(hidden, 5L), collapse = ", ")
+    )
+  )
   gone <- ctx$e$ef_article_set(.ms_root, minus_articles = stems[1L])
   expect_false(stems[1L] %in% gone)
 })
@@ -199,15 +301,33 @@ test_that("US-H3 the articles-prefixed roster entries join the auditable set", {
 test_that("US-H3 a token-free link-free page is vacuous-RED, never empty-green", {
   ctx <- .ef_run()
   tmp <- tempfile(fileext = ".Rmd")
-  writeLines(c("---", "title: t", "---", "", "just prose without any surface."), tmp)
-  expect_error(ctx$e$ef_audit(tmp, file.path(.ms_root, "NAMESPACE"), .ms_root),
-               "vacuous")
-  r <- suppressWarnings(system2(.ms_rscript(),
-                                c(.ef_tool(), paste0("--root=", .ms_root),
-                                  paste0("--page=", tmp), "--check"),
-                                stdout = TRUE, stderr = TRUE))
+  writeLines(
+    c("---", "title: t", "---", "", "just prose without any surface."),
+    tmp
+  )
+  expect_error(
+    ctx$e$ef_audit(tmp, file.path(.ms_root, "NAMESPACE"), .ms_root),
+    "vacuous"
+  )
+  r <- suppressWarnings(system2(
+    .ms_rscript(),
+    c(
+      .ef_tool(),
+      paste0("--root=", .ms_root),
+      paste0("--page=", tmp),
+      "--check"
+    ),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
   st <- attr(r, "status")
-  expect_true(!is.null(st) && as.integer(st) != 0L,
-               info = "CLI accepted a vacuous page")
-  expect_true(grepl("vacuous", paste0(as.character(r), collapse = "\n"), fixed = TRUE))
+  expect_true(
+    !is.null(st) && as.integer(st) != 0L,
+    info = "CLI accepted a vacuous page"
+  )
+  expect_true(grepl(
+    "vacuous",
+    paste0(as.character(r), collapse = "\n"),
+    fixed = TRUE
+  ))
 })

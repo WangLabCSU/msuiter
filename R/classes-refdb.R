@@ -37,8 +37,12 @@ msuiter_validate_refdb <- function(self) {
       "refdb",
       "matrices must be a non-empty named list",
       i = "an MsRefDb bundles at least one reference signature matrix",
-      j = paste0("received: ", class(matrices)[1L], " of length ",
-        length(matrices)),
+      j = paste0(
+        "received: ",
+        class(matrices)[1L],
+        " of length ",
+        length(matrices)
+      ),
       c = "pass the reference matrices as a named list"
     )
   }
@@ -71,7 +75,8 @@ msuiter_validate_refdb <- function(self) {
         i = "labels are the only legal matching key (never position)",
         j = sprintf(
           "rownames missing: %s; colnames missing: %s",
-          is.null(rownames(m)), is.null(colnames(m))
+          is.null(rownames(m)),
+          is.null(colnames(m))
         ),
         c = "set the matrix dimnames"
       )
@@ -79,9 +84,15 @@ msuiter_validate_refdb <- function(self) {
     if (anyNA(m) || !all(is.finite(m))) {
       msuiter_abort(
         "refdb",
-        sprintf("reference matrix '%s' must not contain NA or non-finite values", nm),
+        sprintf(
+          "reference matrix '%s' must not contain NA or non-finite values",
+          nm
+        ),
         i = "the FFI contract rejects NA",
-        j = paste0("offending cells: ", msuiter_quote_trunc(which(is.na(m) | !is.finite(m)))),
+        j = paste0(
+          "offending cells: ",
+          msuiter_quote_trunc(which(is.na(m) | !is.finite(m)))
+        ),
         c = "fix the reference matrix source"
       )
     }
@@ -104,7 +115,8 @@ msuiter_validate_refdb <- function(self) {
         i = "channel labels are matched by label, element by element",
         j = sprintf(
           "matrix '%s' disagrees; offending labels: %s",
-          nm, msuiter_quote_trunc(offenders)
+          nm,
+          msuiter_quote_trunc(offenders)
         ),
         c = "project all matrices onto one common channel space"
       )
@@ -112,10 +124,21 @@ msuiter_validate_refdb <- function(self) {
   }
 
   metadata <- self@metadata
-  required <- c("version", "class", "build", "schema_version", "sha256",
-    "license", "build_independent", "availability")
-  if (!is.list(metadata) || !is.character(names(metadata)) ||
-    !all(nzchar(names(metadata)))) {
+  required <- c(
+    "version",
+    "class",
+    "build",
+    "schema_version",
+    "sha256",
+    "license",
+    "build_independent",
+    "availability"
+  )
+  if (
+    !is.list(metadata) ||
+      !is.character(names(metadata)) ||
+      !all(nzchar(names(metadata)))
+  ) {
     msuiter_abort(
       "refdb",
       "metadata must be a named list",
@@ -157,8 +180,11 @@ msuiter_validate_refdb <- function(self) {
     )
   }
   build <- metadata$build
-  if (!is.character(build) || length(build) != 1L ||
-    (!is.na(build) && !nzchar(build))) {
+  if (
+    !is.character(build) ||
+      length(build) != 1L ||
+      (!is.na(build) && !nzchar(build))
+  ) {
     msuiter_abort(
       "refdb",
       "metadata field 'build' must be a single string, or NA if build independent",
@@ -176,8 +202,12 @@ msuiter_validate_refdb <- function(self) {
       c = "record the build, or set build_independent = TRUE"
     )
   }
-  if (!is.character(metadata$sha256) || length(metadata$sha256) != 1L ||
-    is.na(metadata$sha256) || !grepl("^[0-9a-f]{64}$", metadata$sha256)) {
+  if (
+    !is.character(metadata$sha256) ||
+      length(metadata$sha256) != 1L ||
+      is.na(metadata$sha256) ||
+      !grepl("^[0-9a-f]{64}$", metadata$sha256)
+  ) {
     msuiter_abort(
       "refdb",
       "metadata field 'sha256' must be a sha256 hex digest",
@@ -225,7 +255,9 @@ ms_refdb <- function(matrices, metadata) {
 S7::`method<-`(format, MsRefDb, function(x, ...) {
   sprintf(
     "<MsRefDb> class: %s | version: %s | %d matrices",
-    x@metadata$class, x@metadata$version, length(x@matrices)
+    x@metadata$class,
+    x@metadata$version,
+    length(x@matrices)
   )
 })
 

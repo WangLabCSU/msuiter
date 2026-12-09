@@ -1,15 +1,23 @@
-
 .args <- local({
   ca <- try(commandArgs(trailingOnly = TRUE), silent = TRUE)
-  if (inherits(ca, "try-error")) ca <- character()
-  ca <- as.character(ca); ca <- ca[nzchar(ca)]
+  if (inherits(ca, "try-error")) {
+    ca <- character()
+  }
+  ca <- as.character(ca)
+  ca <- ca[nzchar(ca)]
   seps <- which(ca == "--args")
-  if (length(seps)) ca <- ca[(seps[1L] + 1L):length(ca)]
+  if (length(seps)) {
+    ca <- ca[(seps[1L] + 1L):length(ca)]
+  }
   ca
 })
 .kv <- function(flag, default) {
   hit <- grep(paste0("^--?", flag, "="), .args)
-  if (length(hit) == 0L) default else sub(paste0("^--?", flag, "="), "", .args[hit[1L]])
+  if (length(hit) == 0L) {
+    default
+  } else {
+    sub(paste0("^--?", flag, "="), "", .args[hit[1L]])
+  }
 }
 
 # Sections every other section may call without a whitelist entry, exactly as
@@ -25,10 +33,12 @@
 # caller's own section) is STALE and reddens: the roster is kept honest.
 .AS_WL <- function(chr) {
   p <- strsplit(chr, "|", fixed = TRUE)
-  data.frame(from = vapply(p, `[`, "", 1L),
-             to   = vapply(p, `[`, "", 2L),
-             fn   = vapply(p, `[`, "", 3L),
-             stringsAsFactors = FALSE)
+  data.frame(
+    from = vapply(p, `[`, "", 1L),
+    to = vapply(p, `[`, "", 2L),
+    fn = vapply(p, `[`, "", 3L),
+    stringsAsFactors = FALSE
+  )
 }
 .WLRAW <- c(
   "calibrate|fit|.ms_fit_bootstrap_rust",
@@ -76,7 +86,9 @@
 # domain so a vacuous walk (nothing found) can be refused.
 .r_universe <- function(root) {
   rdir <- file.path(root, "R")
-  if (!dir.exists(rdir)) stop("check-r-dep-direction: no R/ directory under ", root)
+  if (!dir.exists(rdir)) {
+    stop("check-r-dep-direction: no R/ directory under ", root)
+  }
   files <- sort(list.files(rdir, pattern = "[.]R$", full.names = TRUE))
   defs <- list()
   n_def <- 0L
@@ -84,14 +96,24 @@
     rel <- paste0("R/", basename(f))
     sec <- .section_of(basename(f))
     ex <- tryCatch(parse(f, keep.source = FALSE), error = function(e) NULL)
-    if (is.null(ex)) stop("check-r-dep-direction: cannot parse ", rel)
+    if (is.null(ex)) {
+      stop("check-r-dep-direction: cannot parse ", rel)
+    }
     for (e in as.list(ex)) {
-      if (!is.call(e) || length(e) != 3L) next
+      if (!is.call(e) || length(e) != 3L) {
+        next
+      }
       op <- as.character(e[[1L]])
-      if (!(identical(op, "<-") || identical(op, "="))) next
-      if (!is.name(e[[2L]])) next
+      if (!(identical(op, "<-") || identical(op, "="))) {
+        next
+      }
+      if (!is.name(e[[2L]])) {
+        next
+      }
       rhs <- e[[3L]]
-      if (!is.call(rhs) || !identical(rhs[[1L]], as.name("function"))) next
+      if (!is.call(rhs) || !identical(rhs[[1L]], as.name("function"))) {
+        next
+      }
       nm <- as.character(e[[2L]])
       defs[[nm]] <- unique(c(defs[[nm]], sec))
       n_def <- n_def + 1L
@@ -109,25 +131,50 @@
   for (f in u$files) {
     rel <- paste0("R/", basename(f))
     sec <- .section_of(basename(f))
-    pd <- tryCatch(utils::getParseData(parse(f, keep.source = TRUE)),
-                   error = function(e) NULL)
-    if (is.null(pd)) next
+    pd <- tryCatch(
+      utils::getParseData(parse(f, keep.source = TRUE)),
+      error = function(e) NULL
+    )
+    if (is.null(pd)) {
+      next
+    }
     cc <- pd[pd$token == "SYMBOL_FUNCTION_CALL" & !is.na(pd$text), ]
-    if (!nrow(cc)) next
+    if (!nrow(cc)) {
+      next
+    }
     # qualified calls (a::b) are not section edges: the caller names the owner.
     qp <- unique(pd$parent[pd$token %in% c("NS_GET", "NS_GET_INT")])
     for (r in seq_len(nrow(cc))) {
-      if (cc$parent[r] %in% qp) next
+      if (cc$parent[r] %in% qp) {
+        next
+      }
       nm <- cc$text[r]
       tos <- u$defs[[nm]]
-      if (is.null(tos)) next
-      for (to in tos) if (!identical(to, sec))
-        rows[[length(rows) + 1L]] <- data.frame(from = sec, to = to, fn = nm,
-          loc = sprintf("%s:%d", rel, cc$line1[r]), stringsAsFactors = FALSE)
+      if (is.null(tos)) {
+        next
+      }
+      for (to in tos) {
+        if (!identical(to, sec)) {
+          rows[[length(rows) + 1L]] <- data.frame(
+            from = sec,
+            to = to,
+            fn = nm,
+            loc = sprintf("%s:%d", rel, cc$line1[r]),
+            stringsAsFactors = FALSE
+          )
+        }
+      }
     }
   }
-  if (!length(rows)) return(data.frame(from = character(), to = character(),
-    fn = character(), loc = character(), stringsAsFactors = FALSE))
+  if (!length(rows)) {
+    return(data.frame(
+      from = character(),
+      to = character(),
+      fn = character(),
+      loc = character(),
+      stringsAsFactors = FALSE
+    ))
+  }
   unique(do.call(rbind, rows))
 }
 
@@ -144,8 +191,11 @@
   # (to is a blanket-allowed section, or from == to).
   key_e_all <- paste(ed$from, ed$to, ed$fn, sep = "|")
   key_w <- paste(wl$from, wl$to, wl$fn, sep = "|")
-  stale <- wl[!(key_w %in% key_e_all) | wl$to %in% .ALLOWED | wl$from == wl$to, ,
-              drop = FALSE]
+  stale <- wl[
+    !(key_w %in% key_e_all) | wl$to %in% .ALLOWED | wl$from == wl$to,
+    ,
+    drop = FALSE
+  ]
   list(hits = bad, stale = stale, edges = ed)
 }
 
@@ -155,72 +205,106 @@ selftest <- function() {
   on.exit(unlink(fix, recursive = TRUE), add = TRUE)
   w <- function(name, lines) writeLines(lines, file.path(fix, "R", name))
   # kernels: two sections with a defined helper, plus the blanket-allowed ones
-  w("foo-CORE.R", c(
-    "foo_helper <- function(x) x + 1L",
-    "foo_leaf <- function(x) x"
-  ))
-  w("bar-CORE.R", c(
-    "bar_uses_own <- function(x) bar_local(x)",
-    "bar_local <- function(x) x",
-    "bar_ok_classes <- function(x) cls_make(x)",
-    "bar_ok_ffi <- function(x) ffi_call(x)",
-    "bar_ok_ext <- function(x) ext_call(x)",
-    "bar_ok_wl <- function(x) foo_helper(x)",          # whitelisted below
-    "bar_ok_ext_name <- function(x) stats::median(x)",  # qualified -> not an edge
-    "bar_ok_undef <- function(x) some_external_cradle(x)", # undefined -> no edge
-    "bar_bad <- function(x) foo_leaf(x)"                # RED: not whitelisted
-  ))
+  w(
+    "foo-CORE.R",
+    c(
+      "foo_helper <- function(x) x + 1L",
+      "foo_leaf <- function(x) x"
+    )
+  )
+  w(
+    "bar-CORE.R",
+    c(
+      "bar_uses_own <- function(x) bar_local(x)",
+      "bar_local <- function(x) x",
+      "bar_ok_classes <- function(x) cls_make(x)",
+      "bar_ok_ffi <- function(x) ffi_call(x)",
+      "bar_ok_ext <- function(x) ext_call(x)",
+      "bar_ok_wl <- function(x) foo_helper(x)", # whitelisted below
+      "bar_ok_ext_name <- function(x) stats::median(x)", # qualified -> not an edge
+      "bar_ok_undef <- function(x) some_external_cradle(x)", # undefined -> no edge
+      "bar_bad <- function(x) foo_leaf(x)" # RED: not whitelisted
+    )
+  )
   w("classes-X.R", "cls_make <- function(x) x")
   w("ffi-X.R", "ffi_call <- function(x) x")
   w("extendr-X.R", "ext_call <- function(x) x")
-  w("vlite.R", c(  # no '-' -> own section 'vlite'; a string naming foo_leaf
-    "vlite_note <- \"call foo_leaf(x) here\"",
-    "# a comment naming foo_leaf(x) is not a call",
-    "vlite_real <- function(x) x"
-  ))
+  w(
+    "vlite.R",
+    c(
+      # no '-' -> own section 'vlite'; a string naming foo_leaf
+      "vlite_note <- \"call foo_leaf(x) here\"",
+      "# a comment naming foo_leaf(x) is not a call",
+      "vlite_real <- function(x) x"
+    )
+  )
   wl <- .AS_WL("bar|foo|foo_helper")
   cl <- .r_classify(fix, wl)
   defects <- character()
   expect <- function(cond, msg) if (!isTRUE(cond)) defects <- c(defects, msg)
 
-  expect(identical(cl$hits$loc, "R/bar-CORE.R:9"),
-         paste0("self-test: hits wrong (got: ", paste0(cl$hits$loc, collapse = " | "), ")"))
-  expect(nrow(cl$stale) == 0L,
-         "self-test: a live whitelist row was judged stale")
+  expect(
+    identical(cl$hits$loc, "R/bar-CORE.R:9"),
+    paste0(
+      "self-test: hits wrong (got: ",
+      paste0(cl$hits$loc, collapse = " | "),
+      ")"
+    )
+  )
+  expect(
+    nrow(cl$stale) == 0L,
+    "self-test: a live whitelist row was judged stale"
+  )
   expect(nrow(cl$edges) >= 2L, "self-test: edge domain collapsed")
 
   # a stale whitelist row must redden
-  wl2 <- .AS_WL(c("bar|foo|foo_helper", "bar|foo|does_not_exist",
-                  "bar|classes|cls_make"))
+  wl2 <- .AS_WL(c(
+    "bar|foo|foo_helper",
+    "bar|foo|does_not_exist",
+    "bar|classes|cls_make"
+  ))
   cl2 <- .r_classify(fix, wl2)
   st <- paste(cl2$stale$from, cl2$stale$to, cl2$stale$fn, sep = "|")
-  expect("bar|foo|does_not_exist" %in% st,
-         "self-test: a nonexistent whitelist row did not redden as stale")
-  expect("bar|classes|cls_make" %in% st,
-         "self-test: a redundant (blanket-allowed) whitelist row did not redden")
+  expect(
+    "bar|foo|does_not_exist" %in% st,
+    "self-test: a nonexistent whitelist row did not redden as stale"
+  )
+  expect(
+    "bar|classes|cls_make" %in% st,
+    "self-test: a redundant (blanket-allowed) whitelist row did not redden"
+  )
 
-  expect(length(.WLRAW) >= 20L,
-         paste0("self-test: whitelist collapsed to ", length(.WLRAW)))
+  expect(
+    length(.WLRAW) >= 20L,
+    paste0("self-test: whitelist collapsed to ", length(.WLRAW))
+  )
 
   if (length(defects)) {
-    for (dd in defects) cat("RDEP SELF-TEST FAILED:", dd, "\n", sep = " ",
-                            file = stderr())
+    for (dd in defects) {
+      cat("RDEP SELF-TEST FAILED:", dd, "\n", sep = " ", file = stderr())
+    }
     quit(status = 1L)
   }
-  cat("RDEP SELF-TEST OK (cross-section hit fires; own/classes/ffi/extendr/",
-      "whitelisted/qualified/undefined/string & comment clean; stale row reddens)\n",
-      sep = "")
+  cat(
+    "RDEP SELF-TEST OK (cross-section hit fires; own/classes/ffi/extendr/",
+    "whitelisted/qualified/undefined/string & comment clean; stale row reddens)\n",
+    sep = ""
+  )
   quit(status = 0L)
 }
 
-if ("--selftest" %in% .args) selftest()
+if ("--selftest" %in% .args) {
+  selftest()
+}
 
 root <- .kv("root", getwd())
 if (!file.exists(file.path(root, "DESCRIPTION"))) {
   p <- normalizePath(root)
   while (!file.exists(file.path(p, "DESCRIPTION"))) {
     up <- dirname(p)
-    if (identical(up, p)) quit(status = 2L)
+    if (identical(up, p)) {
+      quit(status = 2L)
+    }
     p <- up
   }
   root <- p
@@ -228,32 +312,75 @@ if (!file.exists(file.path(root, "DESCRIPTION"))) {
 
 u <- .r_universe(root)
 if (u$n_def < 20L) {
-  cat("r-dep-direction: only ", u$n_def,
-      " top-level definitions found -- the static walk is blind (no R/ section",
-      " surface), refusing to report clean\n", sep = "", file = stderr())
+  cat(
+    "r-dep-direction: only ",
+    u$n_def,
+    " top-level definitions found -- the static walk is blind (no R/ section",
+    " surface), refusing to report clean\n",
+    sep = "",
+    file = stderr()
+  )
   quit(status = 2L)
 }
 cl <- .r_classify(root)
 if (nrow(cl$stale)) {
-  cat("r-dep-direction: ", nrow(cl$stale),
-      " stale whitelist row(s) -- no live cross-section edge matches (the edge",
-      " vanished, the function moved into the caller's section, or the row is",
-      " redundant); remove the row:\n", sep = "", file = stderr())
-  for (i in seq_len(nrow(cl$stale)))
-    cat("  ", cl$stale$from[i], "|", cl$stale$to[i], "|", cl$stale$fn[i], "\n",
-        sep = "", file = stderr())
+  cat(
+    "r-dep-direction: ",
+    nrow(cl$stale),
+    " stale whitelist row(s) -- no live cross-section edge matches (the edge",
+    " vanished, the function moved into the caller's section, or the row is",
+    " redundant); remove the row:\n",
+    sep = "",
+    file = stderr()
+  )
+  for (i in seq_len(nrow(cl$stale))) {
+    cat(
+      "  ",
+      cl$stale$from[i],
+      "|",
+      cl$stale$to[i],
+      "|",
+      cl$stale$fn[i],
+      "\n",
+      sep = "",
+      file = stderr()
+    )
+  }
   quit(status = 2L)
 }
 if (nrow(cl$hits)) {
-  cat("r-dep-direction: ", nrow(cl$hits),
-      " cross-section call(s) outside the whitelist (ARCHITECTURE 3.1: a section",
-      " may call only itself + classes/ + ffi/ + extendr/ + the whitelist):\n",
-      sep = "", file = stderr())
-  for (i in seq_len(nrow(cl$hits)))
-    cat("  ", cl$hits$loc[i], "  ", cl$hits$from[i], " -> ", cl$hits$to[i],
-        "  (", cl$hits$fn[i], ")\n", sep = "", file = stderr())
+  cat(
+    "r-dep-direction: ",
+    nrow(cl$hits),
+    " cross-section call(s) outside the whitelist (ARCHITECTURE 3.1: a section",
+    " may call only itself + classes/ + ffi/ + extendr/ + the whitelist):\n",
+    sep = "",
+    file = stderr()
+  )
+  for (i in seq_len(nrow(cl$hits))) {
+    cat(
+      "  ",
+      cl$hits$loc[i],
+      "  ",
+      cl$hits$from[i],
+      " -> ",
+      cl$hits$to[i],
+      "  (",
+      cl$hits$fn[i],
+      ")\n",
+      sep = "",
+      file = stderr()
+    )
+  }
   quit(status = 1L)
 }
-cat("r-dep-direction: clean (", length(u$defs), " top-level fn(s); ",
-    nrow(cl$edges), " cross-section edge(s), ",
-    sum(!cl$edges$to %in% .ALLOWED), " whitelisted)\n", sep = "")
+cat(
+  "r-dep-direction: clean (",
+  length(u$defs),
+  " top-level fn(s); ",
+  nrow(cl$edges),
+  " cross-section edge(s), ",
+  sum(!cl$edges$to %in% .ALLOWED),
+  " whitelisted)\n",
+  sep = ""
+)

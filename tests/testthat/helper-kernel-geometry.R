@@ -19,24 +19,31 @@
 # PROVENANCE.tsv; the law is that the working tree reproduces those
 # bytes, so the bank itself is what the numerics are measured against.
 
-.kbg_iters <- 2000L        # the attested face's iteration scale
+.kbg_iters <- 2000L # the attested face's iteration scale
 
 # The fixtures root: the testthat path inside a test run, else a walk up
 # from the cwd (the tools/ capture face). NA when neither has it.
 .kbg_root <- local({
   found <- NA_character_
   p <- try(testthat::test_path("fixtures", "kernel-geometry"), silent = TRUE)
-  if (!inherits(p, "try-error") && nzchar(p) &&
-      file.exists(file.path(p, "fa2", "counts.csv"))) {
+  if (
+    !inherits(p, "try-error") &&
+      nzchar(p) &&
+      file.exists(file.path(p, "fa2", "counts.csv"))
+  ) {
     found <- normalizePath(p, mustWork = FALSE)
   }
   if (is.na(found)) {
     d <- try(normalizePath(getwd()), silent = TRUE)
     while (is.na(found) && !inherits(d, "try-error") && nzchar(d)) {
       cand <- file.path(d, "tests", "testthat", "fixtures", "kernel-geometry")
-      if (file.exists(file.path(cand, "fa2", "counts.csv"))) found <- cand
+      if (file.exists(file.path(cand, "fa2", "counts.csv"))) {
+        found <- cand
+      }
       parent <- dirname(d)
-      if (identical(parent, d)) break
+      if (identical(parent, d)) {
+        break
+      }
       d <- parent
     }
   }
@@ -54,12 +61,16 @@
   # comparison into a separator artefact instead of a statement about roots.
   d <- try(normalizePath(fixtures_root, winslash = "/"), silent = TRUE)
   while (!inherits(d, "try-error") && nzchar(d)) {
-    if (file.exists(file.path(d, ".git")) &&
-        file.exists(file.path(d, "DESCRIPTION"))) {
+    if (
+      file.exists(file.path(d, ".git")) &&
+        file.exists(file.path(d, "DESCRIPTION"))
+    ) {
       return(d)
     }
     parent <- dirname(d)
-    if (identical(parent, d)) break
+    if (identical(parent, d)) {
+      break
+    }
     d <- parent
   }
   NA_character_
@@ -70,28 +81,40 @@
 .kbg_task_defs <- function() {
   tasks <- list()
   for (k in 2:5L) {
-    tasks[[length(tasks) + 1L]] <- list(tag = paste0("fa2-k", k),
-                                         kind = "fa2", boot = NA_integer_,
-                                         k = as.integer(k), seed = 123L)
+    tasks[[length(tasks) + 1L]] <- list(
+      tag = paste0("fa2-k", k),
+      kind = "fa2",
+      boot = NA_integer_,
+      k = as.integer(k),
+      seed = 123L
+    )
   }
   for (b in 1:4L) {
     for (k in 2:5L) {
-      tasks[[length(tasks) + 1L]] <- list(tag = paste0("boot", b, "-k", k),
-                                          kind = "boot", boot = as.integer(b),
-                                          k = as.integer(k),
-                                          seed = 123L + b - 1L)
+      tasks[[length(tasks) + 1L]] <- list(
+        tag = paste0("boot", b, "-k", k),
+        kind = "boot",
+        boot = as.integer(b),
+        k = as.integer(k),
+        seed = 123L + b - 1L
+      )
     }
   }
   tasks
 }
 
 .kbg_required <- function() {
-  req <- c(file.path("fa2", "counts.csv"), file.path("fa2",
-                                                    "COUNTS.sha256"),
-            "PROVENANCE.tsv", file.path("f1", "F1.sha256"))
+  req <- c(
+    file.path("fa2", "counts.csv"),
+    file.path("fa2", "COUNTS.sha256"),
+    "PROVENANCE.tsv",
+    file.path("f1", "F1.sha256")
+  )
   for (t in .kbg_task_defs()) {
-    req <- c(req, file.path("f1", t$tag,
-                            c("W.csv", "H.csv", "trace.csv", "meta.csv")))
+    req <- c(
+      req,
+      file.path("f1", t$tag, c("W.csv", "H.csv", "trace.csv", "meta.csv"))
+    )
   }
   req
 }
@@ -101,9 +124,13 @@
 # unattested law is a broken law, not a passing one).
 .kbg_ev <- function() {
   if (is.na(.kbg_root)) {
-    stop(paste0("attestation fixtures unreachable: the kernel-geometry ",
-                "root was found neither through testthat nor by walking up"),
-         call. = FALSE)
+    stop(
+      paste0(
+        "attestation fixtures unreachable: the kernel-geometry ",
+        "root was found neither through testthat nor by walking up"
+      ),
+      call. = FALSE
+    )
   }
   root <- .kbg_root
   miss <- character()
@@ -111,8 +138,13 @@
     if (!file.exists(file.path(root, f))) miss <- c(miss, f)
   }
   if (length(miss)) {
-    stop("attestation evidence incomplete under ", root, ": missing ",
-         paste(miss, collapse = ", "), call. = FALSE)
+    stop(
+      "attestation evidence incomplete under ",
+      root,
+      ": missing ",
+      paste(miss, collapse = ", "),
+      call. = FALSE
+    )
   }
   # The F1 ledger speaks for every banked byte (the dead-metric control
   # for the ledger itself lives in test-kernel-bit-identity.R).
@@ -123,19 +155,31 @@
     rel <- sub("^[^[:space:]]+[[:space:]]+", "", ln)
     live <- .kbg_sha(file.path(root, rel))
     if (!identical(live, want)) {
-      stop("banked byte drift: ", rel, " ledger ", want, ", live ", live,
-           call. = FALSE)
+      stop(
+        "banked byte drift: ",
+        rel,
+        " ledger ",
+        want,
+        ", live ",
+        live,
+        call. = FALSE
+      )
     }
     seen <- c(seen, rel)
   }
   banked <- character()
   for (t in .kbg_task_defs()) {
-    banked <- c(banked, file.path("f1", t$tag,
-                                  c("W.csv", "H.csv", "trace.csv", "meta.csv")))
+    banked <- c(
+      banked,
+      file.path("f1", t$tag, c("W.csv", "H.csv", "trace.csv", "meta.csv"))
+    )
   }
   if (!all(banked %in% seen)) {
-    stop("F1 ledger does not speak for: ",
-         paste(setdiff(banked, seen), collapse = ", "), call. = FALSE)
+    stop(
+      "F1 ledger does not speak for: ",
+      paste(setdiff(banked, seen), collapse = ", "),
+      call. = FALSE
+    )
   }
   prov <- local({
     lines <- readLines(file.path(root, "PROVENANCE.tsv"), warn = FALSE)
@@ -151,9 +195,13 @@
       stop("PROVENANCE.tsv does not speak field ", key, call. = FALSE)
     }
   }
-  list(root = root, counts = file.path(root, "fa2", "counts.csv"),
-       banked = file.path(root, "fa2", "COUNTS.sha256"),
-       f1root = file.path(root, "f1"), prov = prov)
+  list(
+    root = root,
+    counts = file.path(root, "fa2", "counts.csv"),
+    banked = file.path(root, "fa2", "COUNTS.sha256"),
+    f1root = file.path(root, "f1"),
+    prov = prov
+  )
 }
 
 # SHA-256 over exact file bytes through the canonical governed digest
@@ -186,8 +234,15 @@
     if (!is.null(sp) && identical(sp$left, key)) hit <- c(hit, sp$right)
   }
   if (!identical(length(hit), 1L)) {
-    stop("meta field '", key, "' on ", path,
-         ": expected exactly one row, got ", length(hit), call. = FALSE)
+    stop(
+      "meta field '",
+      key,
+      "' on ",
+      path,
+      ": expected exactly one row, got ",
+      length(hit),
+      call. = FALSE
+    )
   }
   hit
 }
@@ -199,26 +254,48 @@
 # The raw fa2 counts as the kernel V face (channels x samples, 96 x 100),
 # read through the banked census idiom after pinning the byte digest.
 .kbg_X <- function(ev) {
-  if (!is.null(.kbg_x_env$x)) return(.kbg_x_env$x)
+  if (!is.null(.kbg_x_env$x)) {
+    return(.kbg_x_env$x)
+  }
   want <- .kbg_banked_digest(ev$banked)
   got <- .kbg_sha(ev$counts)
   if (!identical(want, got)) {
-    stop("attested fa2 bytes drifted: banked ", want, ", live ", got,
-         call. = FALSE)
+    stop(
+      "attested fa2 bytes drifted: banked ",
+      want,
+      ", live ",
+      got,
+      call. = FALSE
+    )
   }
-  df <- utils::read.table(ev$counts, sep = ",", header = TRUE,
-                          check.names = FALSE, quote = "", comment.char = "")
+  df <- utils::read.table(
+    ev$counts,
+    sep = ",",
+    header = TRUE,
+    check.names = FALSE,
+    quote = "",
+    comment.char = ""
+  )
   ids <- df[[1L]]
   # unlist(df[-1L]) is column-major blocks of length(ids): the fill must
   # ride the same order or the grid is shuffled between rows.
-  m <- matrix(as.numeric(unlist(df[-1L], use.names = FALSE)),
-              nrow = length(ids), ncol = ncol(df) - 1L)
+  m <- matrix(
+    as.numeric(unlist(df[-1L], use.names = FALSE)),
+    nrow = length(ids),
+    ncol = ncol(df) - 1L
+  )
   rownames(m) <- ids
-  x <- t(m)                                     # channels x samples
-  if (!identical(dim(x), c(96L, 100L)) || any(x < 0) ||
-      !all(is.finite(as.vector(x)))) {
-    stop("fa2 face lost the attested geometry: dim ",
-         paste(dim(x), collapse = "x"), call. = FALSE)
+  x <- t(m) # channels x samples
+  if (
+    !identical(dim(x), c(96L, 100L)) ||
+      any(x < 0) ||
+      !all(is.finite(as.vector(x)))
+  ) {
+    stop(
+      "fa2 face lost the attested geometry: dim ",
+      paste(dim(x), collapse = "x"),
+      call. = FALSE
+    )
   }
   .kbg_x_env$x <- x
   x
@@ -258,16 +335,25 @@
     stop("boot index must be an integer in 1:4, got: ", b, domain = NA)
   }
   cached <- .kbg_boot_env[[as.character(b)]]
-  if (!is.null(cached)) return(cached)
+  if (!is.null(cached)) {
+    return(cached)
+  }
   built <- .kbg_boot_env$built
-  if (built == 0L) set.seed(152L)
+  if (built == 0L) {
+    set.seed(152L)
+  }
   X <- .kbg_X(ev)
   for (bb in (built + 1L):b) {
     set.seed(123L + bb - 1L)
-    vb <- t(.kbg_simulate_catalogue_matrix(t(X)))  # sample-side redraw
+    vb <- t(.kbg_simulate_catalogue_matrix(t(X))) # sample-side redraw
     if (!identical(dim(vb), c(96L, 100L)) || any(vb < 0)) {
-      stop("bootstrapped face lost the attested geometry: boot ", bb,
-           " is ", paste(dim(vb), collapse = "x"), call. = FALSE)
+      stop(
+        "bootstrapped face lost the attested geometry: boot ",
+        bb,
+        " is ",
+        paste(dim(vb), collapse = "x"),
+        call. = FALSE
+      )
     }
     .kbg_boot_env[[as.character(bb)]] <- vb
   }
@@ -294,8 +380,23 @@
 
 # The stable-entry single-face argv for one attested fit.
 .kbg_single_argv <- function(indir, outdir, m, n, k, iters, seed) {
-  c("fit-kl", "--in", indir, "--out", outdir,
-    "--m", as.character(m), "--n", as.character(n),
-    "--k", as.character(k), "--iters", as.character(iters),
-    "--init", "nndsvd", "--seed", as.character(seed))
+  c(
+    "fit-kl",
+    "--in",
+    indir,
+    "--out",
+    outdir,
+    "--m",
+    as.character(m),
+    "--n",
+    as.character(n),
+    "--k",
+    as.character(k),
+    "--iters",
+    as.character(iters),
+    "--init",
+    "nndsvd",
+    "--seed",
+    as.character(seed)
+  )
 }

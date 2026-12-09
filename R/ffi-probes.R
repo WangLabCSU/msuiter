@@ -42,8 +42,14 @@
     }
     return(0L)
   }
-  if (!is.numeric(value) || length(value) != 1L || is.na(value) ||
-      !is.finite(value) || value < 0L || value != floor(value)) {
+  if (
+    !is.numeric(value) ||
+      length(value) != 1L ||
+      is.na(value) ||
+      !is.finite(value) ||
+      value < 0L ||
+      value != floor(value)
+  ) {
     msuiter_abort(
       "option",
       "`msuiter.threads` must be NULL or a single non-negative integer.",
@@ -109,7 +115,12 @@
     j <- (k - 1L) %/% nrow + 1L
     msuiter_abort(
       "na",
-      sprintf("`%s` must not contain NA/NaN (first offender at row %d, column %d).", arg, i, j),
+      sprintf(
+        "`%s` must not contain NA/NaN (first offender at row %d, column %d).",
+        arg,
+        i,
+        j
+      ),
       i = "NA/NaN cannot cross the FFI boundary (contract 3)",
       j = sprintf("first offender in `%s`: row %d, column %d", arg, i, j),
       c = "drop or impute the offending entries before the call",
@@ -129,15 +140,23 @@
 #' probe so the contract-4 error path stays reachable from R.
 #' @noRd
 .ms_validate_count <- function(x, arg) {
-  if (!is.numeric(x) || length(x) != 1L || is.na(x) || !is.finite(x) ||
-      x != floor(x) || x < 0L) {
+  if (
+    !is.numeric(x) ||
+      length(x) != 1L ||
+      is.na(x) ||
+      !is.finite(x) ||
+      x != floor(x) ||
+      x < 0L
+  ) {
     msuiter_abort(
       "input",
       sprintf("`%s` must be a single non-negative integer.", arg),
       i = "FFI integer arguments must be scalar, finite, non-negative integers",
       j = paste0("`", arg, "` received: ", msuiter_quote_trunc(x)),
       c = paste0("pass a single non-negative integer in `", arg, "`"),
-      data = list(context = "FFI argument validation (non-negative integer scalar)")
+      data = list(
+        context = "FFI argument validation (non-negative integer scalar)"
+      )
     )
   }
   as.integer(x)
@@ -209,8 +228,15 @@
 #' @noRd
 .msffi_thread_probe <- function(n_items, seed, threads = NULL) {
   n_items <- .ms_validate_count(n_items, "n_items")
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L ||
+      seed != floor(seed) ||
+      seed > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -237,8 +263,14 @@
 #' `.ms_resolve_threads()` when NULL.
 #' @keywords internal
 #' @noRd
-.msffi_nmf_replicates_probe <- function(counts, k, replicates, max_iter,
-                                        seed, threads = NULL) {
+.msffi_nmf_replicates_probe <- function(
+  counts,
+  k,
+  replicates,
+  max_iter,
+  seed,
+  threads = NULL
+) {
   counts <- .ms_validate_matrix(counts, "counts")
   k <- .ms_validate_count(k, "k")
   replicates <- .ms_validate_count(replicates, "replicates")
@@ -263,8 +295,15 @@
       data = list(context = "FFI argument validation (replicates >= 1)")
     )
   }
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L ||
+      seed != floor(seed) ||
+      seed > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -276,7 +315,12 @@
   }
   n_threads <- .ms_resolve_threads(threads)
   .msffi_check(msffi_nmf_replicates_probe(
-    counts, k, replicates, max_iter, as.integer(seed), n_threads
+    counts,
+    k,
+    replicates,
+    max_iter,
+    as.integer(seed),
+    n_threads
   ))
 }
 
@@ -302,7 +346,14 @@
       "input",
       sprintf("`%s` must be a single TRUE or FALSE.", arg),
       i = "the table switches select which channel matrices the kernel counts",
-      j = paste0("`", arg, "` received: ", class(x)[1L], " of length ", length(x)),
+      j = paste0(
+        "`",
+        arg,
+        "` received: ",
+        class(x)[1L],
+        " of length ",
+        length(x)
+      ),
       c = paste0("pass TRUE or FALSE in `", arg, "`"),
       data = list(context = "FFI argument validation (tally table switch)")
     )
@@ -366,11 +417,27 @@
 #'   order; `n_skipped`; `n_variants`.
 #' @keywords internal
 #' @noRd
-.ms_tally_rust <- function(genome_path, chrom, pos, ref_, alt, sample, strand,
-                           want_sbs96 = TRUE, want_sbs192 = FALSE,
-                           want_sbs384 = FALSE, want_sbs1536 = FALSE,
-                           want_dbs78 = FALSE, want_id83 = TRUE, threads = NULL) {
-  if (!is.character(genome_path) || length(genome_path) != 1L || is.na(genome_path)) {
+.ms_tally_rust <- function(
+  genome_path,
+  chrom,
+  pos,
+  ref_,
+  alt,
+  sample,
+  strand,
+  want_sbs96 = TRUE,
+  want_sbs192 = FALSE,
+  want_sbs384 = FALSE,
+  want_sbs1536 = FALSE,
+  want_dbs78 = FALSE,
+  want_id83 = TRUE,
+  threads = NULL
+) {
+  if (
+    !is.character(genome_path) ||
+      length(genome_path) != 1L ||
+      is.na(genome_path)
+  ) {
     msuiter_abort(
       "input",
       "`genome_path` must be a single string.",
@@ -388,7 +455,12 @@
         "input",
         sprintf("`%s` must be a character vector without NA.", nm),
         i = "the per-record tally columns cross the FFI as string vectors",
-        j = sprintf("`%s` received: %s (anyNA = %s)", nm, class(x)[1L], anyNA(x)),
+        j = sprintf(
+          "`%s` received: %s (anyNA = %s)",
+          nm,
+          class(x)[1L],
+          anyNA(x)
+        ),
         c = "pass equal-length character columns without NA",
         data = list(context = "FFI argument validation (tally record columns)")
       )
@@ -396,7 +468,12 @@
     if (length(x) != n) {
       msuiter_abort(
         "input",
-        sprintf("`%s` has length %d, expected %d (columns must agree).", nm, length(x), n),
+        sprintf(
+          "`%s` has length %d, expected %d (columns must agree).",
+          nm,
+          length(x),
+          n
+        ),
         i = "the per-record tally columns must be the same length",
         j = sprintf("`%s` has length %d vs %d", nm, length(x), n),
         c = "align all record columns to one entry per variant",
@@ -410,7 +487,11 @@
       "na",
       "`pos` must be a finite numeric vector without NA/NaN.",
       i = "NA/NaN cannot cross the FFI boundary (contract 3)",
-      j = paste0("`pos` has ", sum(!is.finite(pos)), " NA/NaN or non-finite entries"),
+      j = paste0(
+        "`pos` has ",
+        sum(!is.finite(pos)),
+        " NA/NaN or non-finite entries"
+      ),
       c = "drop or fix the offending positions before the call",
       data = list(
         context = "anyNA() validation on the R side of the FFI boundary (contract 3, first layer)"
@@ -425,7 +506,9 @@
       i = "positions are 1-based and converted to 0-based inside the kernel",
       j = sprintf("first offender: pos = %s", format(pos[bad])),
       c = "pass 1-based integer-valued positions",
-      data = list(context = "FFI argument validation (1-based variant positions)")
+      data = list(
+        context = "FFI argument validation (1-based variant positions)"
+      )
     )
   }
   if (!all(strand %in% c("T", "U", "B", "N"))) {
@@ -438,7 +521,9 @@
         msuiter_quote_trunc(unique(strand[!strand %in% c("T", "U", "B", "N")]))
       ),
       c = "annotate every record with one of T, U, B or N",
-      data = list(context = "FFI argument validation (transcription strand codes)")
+      data = list(
+        context = "FFI argument validation (transcription strand codes)"
+      )
     )
   }
   want_sbs96 <- .ms_validate_switch(want_sbs96, "want_sbs96")
@@ -449,9 +534,20 @@
   want_id83 <- .ms_validate_switch(want_id83, "want_id83")
 
   res <- .msffi_check(ms_tally_rust(
-    genome_path, chrom, as.numeric(pos), ref_, alt, sample, strand,
-    want_sbs96, want_sbs192, want_sbs384, want_sbs1536, want_dbs78,
-    want_id83, .ms_resolve_threads(threads)
+    genome_path,
+    chrom,
+    as.numeric(pos),
+    ref_,
+    alt,
+    sample,
+    strand,
+    want_sbs96,
+    want_sbs192,
+    want_sbs384,
+    want_sbs1536,
+    want_dbs78,
+    want_id83,
+    .ms_resolve_threads(threads)
   ))
 
   # Canonical row labels come from the R channel registry (sysdata.rda,
@@ -460,8 +556,11 @@
   # buffers, the labels stay R-side (single source of truth, D5).
   tables <- get("channel_tables", envir = asNamespace("msuiter"))
   tbl_of <- list(
-    sbs96 = "SBS96", sbs192 = "SBS192", sbs384 = "SBS384",
-    sbs1536 = "SBS1536", dbs78 = "DBS78"
+    sbs96 = "SBS96",
+    sbs192 = "SBS192",
+    sbs384 = "SBS384",
+    sbs1536 = "SBS1536",
+    dbs78 = "DBS78"
   )
   samples <- unique(sample)
   for (nm in names(tbl_of)) {

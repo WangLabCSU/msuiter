@@ -22,13 +22,28 @@ test_that("the report face delivers the pinned table contract", {
   expect_s3_class(rep1, "MsTreatmentReport")
   tab <- as.data.frame(rep1)
   expect_s3_class(tab, "data.frame")
-  expect_named(tab, c("treatment", "signature", "n_exposed", "n_unexposed",
-                      "prevalence_exposed", "prevalence_unexposed",
-                      "mean_exposed", "mean_unexposed", "contrast",
-                      "contrast_lower", "contrast_upper", "is_associated"))
+  expect_named(
+    tab,
+    c(
+      "treatment",
+      "signature",
+      "n_exposed",
+      "n_unexposed",
+      "prevalence_exposed",
+      "prevalence_unexposed",
+      "mean_exposed",
+      "mean_unexposed",
+      "contrast",
+      "contrast_lower",
+      "contrast_upper",
+      "is_associated"
+    )
+  )
   expect_identical(nrow(tab), 12L) # three treatments x four governed signatures
-  expect_identical(sort(unique(tab$signature)),
-                   sort(unique(unlist(.MS_TRT_MAP, use.names = FALSE))))
+  expect_identical(
+    sort(unique(tab$signature)),
+    sort(unique(unlist(.MS_TRT_MAP, use.names = FALSE)))
+  )
   expect_setequal(unique(tab$treatment), names(.MS_TRT_MAP))
 })
 
@@ -36,8 +51,13 @@ test_that("planted fidelity: exactly the planted cells associate", {
   fx <- .ms_trt_cohort()
   rep1 <- ms_treatment_report(fx$catalog, fx$treatments, n_boot = 99, seed = 7)
   tab <- as.data.frame(rep1)
-  truth <- vapply(seq_len(nrow(tab)), function(i)
-    fx$planted_truth(tab$treatment[i], tab$signature[i]), logical(1))
+  truth <- vapply(
+    seq_len(nrow(tab)),
+    function(i) {
+      fx$planted_truth(tab$treatment[i], tab$signature[i])
+    },
+    logical(1)
+  )
   expect_identical(tab$is_associated, truth)
   # CI discipline: bounds bracket the point estimate wherever finite.
   ok <- !is.na(tab$contrast_lower)
@@ -55,17 +75,32 @@ test_that("point columns delegate truthfully to the public fit face", {
   tab <- as.data.frame(rep1)
   E <- fit@exposures
   for (i in seq_len(nrow(tab))) {
-    idx <- which(fx$samples %in%
-                   fx$treatments$sample[!is.na(fx$treatments$treatment) &
-                                          fx$treatments$treatment == tab$treatment[i]])
-    other <- which(!(fx$samples %in%
-                       fx$treatments$sample[!is.na(fx$treatments$treatment)]))
-    expect_equal(tab$mean_exposed[i], mean(E[tab$signature[i], idx]),
-                 tolerance = 1e-12)
-    expect_equal(tab$mean_unexposed[i], mean(E[tab$signature[i], other]),
-                 tolerance = 1e-12)
-    expect_equal(tab$contrast[i],
-                 tab$mean_exposed[i] - tab$mean_unexposed[i], tolerance = 1e-12)
+    idx <- which(
+      fx$samples %in%
+        fx$treatments$sample[
+          !is.na(fx$treatments$treatment) &
+            fx$treatments$treatment == tab$treatment[i]
+        ]
+    )
+    other <- which(
+      !(fx$samples %in%
+        fx$treatments$sample[!is.na(fx$treatments$treatment)])
+    )
+    expect_equal(
+      tab$mean_exposed[i],
+      mean(E[tab$signature[i], idx]),
+      tolerance = 1e-12
+    )
+    expect_equal(
+      tab$mean_unexposed[i],
+      mean(E[tab$signature[i], other]),
+      tolerance = 1e-12
+    )
+    expect_equal(
+      tab$contrast[i],
+      tab$mean_exposed[i] - tab$mean_unexposed[i],
+      tolerance = 1e-12
+    )
   }
 })
 
@@ -76,36 +111,65 @@ test_that("clonality injection splits the activity additively", {
   clon <- expand.grid(sample = fx$samples, signature = sigs)
   clon <- clon[c("sample", "signature")]
   clon$clonal_fraction <- runif(nrow(clon), 0.1, 0.9)
-  rep1 <- ms_treatment_report(fx$catalog, fx$treatments, clonality = clon,
-                              n_boot = 20, seed = 7)
+  rep1 <- ms_treatment_report(
+    fx$catalog,
+    fx$treatments,
+    clonality = clon,
+    n_boot = 20,
+    seed = 7
+  )
   tim <- attr(rep1, "timing")
   expect_s3_class(tim, "data.frame")
-  expect_named(tim, c("treatment", "signature", "n_exposed", "exposure_pre",
-                      "exposure_post", "pre_lower", "pre_upper",
-                      "post_lower", "post_upper"))
+  expect_named(
+    tim,
+    c(
+      "treatment",
+      "signature",
+      "n_exposed",
+      "exposure_pre",
+      "exposure_post",
+      "pre_lower",
+      "pre_upper",
+      "post_lower",
+      "post_upper"
+    )
+  )
   tab <- as.data.frame(rep1)
   key <- paste(tab$treatment, tab$signature)
   expect_identical(sort(paste(tim$treatment, tim$signature)), sort(key))
   m <- match(paste(tim$treatment, tim$signature), key)
-  expect_equal(tim$exposure_pre + tim$exposure_post, tab$mean_exposed[m],
-               tolerance = 1e-12)
+  expect_equal(
+    tim$exposure_pre + tim$exposure_post,
+    tab$mean_exposed[m],
+    tolerance = 1e-12
+  )
 })
 
 test_that("degraded modes attest instead of fabricating", {
   fx <- .ms_trt_cohort()
-  rep1 <- ms_treatment_report(fx$catalog, treatments = NULL, n_boot = 20,
-                              seed = 7)
+  rep1 <- ms_treatment_report(
+    fx$catalog,
+    treatments = NULL,
+    n_boot = 20,
+    seed = 7
+  )
   expect_identical(nrow(as.data.frame(rep1)), 0L)
   att <- attr(rep1, "attestation")
   expect_s3_class(att, "data.frame")
   expect_named(att, c("face", "status", "detail"))
-  expect_true(any(att$face == "association" & att$status == "degraded" &
-                     grepl("no-treatment-records", att$detail, fixed = TRUE)))
+  expect_true(any(
+    att$face == "association" &
+      att$status == "degraded" &
+      grepl("no-treatment-records", att$detail, fixed = TRUE)
+  ))
   # No clonality table: the timing face degrades, association stays full.
   rep2 <- ms_treatment_report(fx$catalog, fx$treatments, n_boot = 20, seed = 7)
   att2 <- attr(rep2, "attestation")
-  expect_true(any(att2$face == "timing" & att2$status == "degraded" &
-                     grepl("no-clonality-records", att2$detail, fixed = TRUE)))
+  expect_true(any(
+    att2$face == "timing" &
+      att2$status == "degraded" &
+      grepl("no-clonality-records", att2$detail, fixed = TRUE)
+  ))
   expect_identical(nrow(attr(rep2, "timing")), 0L)
 })
 
@@ -131,8 +195,10 @@ test_that("reruns with the same seed are byte-identical", {
   expect_identical(attr(a, "timing"), attr(b, "timing"))
   expect_identical(attr(a, "provenance"), attr(b, "provenance"))
   c <- ms_treatment_report(fx$catalog, fx$treatments, n_boot = 40, seed = 43)
-  expect_false(identical(as.data.frame(a)$contrast_lower,
-                         as.data.frame(c)$contrast_lower))
+  expect_false(identical(
+    as.data.frame(a)$contrast_lower,
+    as.data.frame(c)$contrast_lower
+  ))
 })
 
 test_that("provenance rides the sealed refdb and the run parameters", {
@@ -144,8 +210,10 @@ test_that("provenance rides the sealed refdb and the run parameters", {
   expect_identical(prov$method, "nnls")
   expect_identical(prov$n_boot, 20L)
   expect_identical(prov$seed, 7L)
-  expect_identical(prov$dictionary,
-                   sort(unique(unlist(.MS_TRT_MAP, use.names = FALSE))))
+  expect_identical(
+    prov$dictionary,
+    sort(unique(unlist(.MS_TRT_MAP, use.names = FALSE)))
+  )
   expect_match(prov$dictionary_sha256, "^[0-9a-f]{64}$")
 })
 
@@ -153,25 +221,41 @@ test_that("error paths speak structured conditions", {
   fx <- .ms_trt_cohort()
   .ms_trt_expect_err(ms_treatment_report("junk", fx$treatments), "input")
   .ms_trt_expect_err(
-    ms_treatment_report(fx$catalog, data.frame(sample = "NOPE",
-                                               treatment = "platinum")),
-    "input")
+    ms_treatment_report(
+      fx$catalog,
+      data.frame(sample = "NOPE", treatment = "platinum")
+    ),
+    "input"
+  )
   .ms_trt_expect_err(
-    ms_treatment_report(fx$catalog,
-                        data.frame(sample = fx$samples[1], treatment = "radiotherapy")),
-    "input")
+    ms_treatment_report(
+      fx$catalog,
+      data.frame(sample = fx$samples[1], treatment = "radiotherapy")
+    ),
+    "input"
+  )
   # SBS40 is not a bundled label (the bundle carries SBS40a/b/c): governance
   # must fail closed against the refdb roster.
   .ms_trt_expect_err(
-    ms_treatment_report(fx$catalog, fx$treatments,
-                        exposure_map = list(mydrug = "SBS40")),
-    "refdb")
-  .ms_trt_expect_err(ms_treatment_report(fx$catalog, fx$treatments, build = "hg38"),
-                     "refdb")
-  .ms_trt_expect_err(ms_treatment_report(fx$catalog, fx$treatments, n_boot = 0),
-                     "input")
-  .ms_trt_expect_err(ms_treatment_report(fx$catalog, fx$treatments, seed = -1),
-                     "input")
+    ms_treatment_report(
+      fx$catalog,
+      fx$treatments,
+      exposure_map = list(mydrug = "SBS40")
+    ),
+    "refdb"
+  )
+  .ms_trt_expect_err(
+    ms_treatment_report(fx$catalog, fx$treatments, build = "hg38"),
+    "refdb"
+  )
+  .ms_trt_expect_err(
+    ms_treatment_report(fx$catalog, fx$treatments, n_boot = 0),
+    "input"
+  )
+  .ms_trt_expect_err(
+    ms_treatment_report(fx$catalog, fx$treatments, seed = -1),
+    "input"
+  )
 })
 
 test_that("clonality validation is fail-closed", {
@@ -182,13 +266,24 @@ test_that("clonality validation is fail-closed", {
   bad <- clon
   bad$clonal_fraction <- 1.5
   .ms_trt_expect_err(
-    ms_treatment_report(fx$catalog, fx$treatments, clonality = bad,
-                        n_boot = 10), "input")
+    ms_treatment_report(
+      fx$catalog,
+      fx$treatments,
+      clonality = bad,
+      n_boot = 10
+    ),
+    "input"
+  )
   clon$clonal_fraction <- 0.5
   .ms_trt_expect_err(
-    ms_treatment_report(fx$catalog, fx$treatments,
-                        clonality = clon[-1L, , drop = FALSE], n_boot = 10),
-    "input")
+    ms_treatment_report(
+      fx$catalog,
+      fx$treatments,
+      clonality = clon[-1L, , drop = FALSE],
+      n_boot = 10
+    ),
+    "input"
+  )
 })
 
 test_that("a full-clonality cohort puts the whole activity pre-treatment", {
@@ -197,11 +292,19 @@ test_that("a full-clonality cohort puts the whole activity pre-treatment", {
   clon <- expand.grid(sample = fx$samples, signature = sigs)
   clon <- clon[c("sample", "signature")]
   clon$clonal_fraction <- 1
-  rep1 <- ms_treatment_report(fx$catalog, fx$treatments, clonality = clon,
-                              n_boot = 20, seed = 7)
+  rep1 <- ms_treatment_report(
+    fx$catalog,
+    fx$treatments,
+    clonality = clon,
+    n_boot = 20,
+    seed = 7
+  )
   tim <- attr(rep1, "timing")
   tab <- as.data.frame(rep1)
-  m <- match(paste(tim$treatment, tim$signature), paste(tab$treatment, tab$signature))
+  m <- match(
+    paste(tim$treatment, tim$signature),
+    paste(tab$treatment, tab$signature)
+  )
   expect_equal(tim$exposure_pre, tab$mean_exposed[m], tolerance = 1e-12)
   expect_equal(tim$exposure_post, rep(0, nrow(tim)), tolerance = 1e-12)
 })

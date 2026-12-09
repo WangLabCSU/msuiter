@@ -32,12 +32,12 @@
 # Frozen scenario constants -- mirrored byte-identically in
 # bench/scenarios/run_downsample.R (single source of truth is the pair of
 # files; a drift reddens the constants unit below).
-.DS_SIG <- c("SBS1", "SBS2", "SBS5", "SBS18")   # dictionary roster (SBS18 planted-zero control)
+.DS_SIG <- c("SBS1", "SBS2", "SBS5", "SBS18") # dictionary roster (SBS18 planted-zero control)
 .DS_STRONG <- c("SBS1", "SBS5")
 .DS_BORD <- "SBS2"
-.DS_T_STRONG <- c(3000, 3200, 2800, 3400, 3000, 2600)   # S01..S06 totals
-.DS_T_BORD <- c(900, 1100)                                # S07..S08 (SBS2 borderline)
-.DS_T_SUB <- c(300, 500)                                  # S09..S10 (SBS2 sub-threshold)
+.DS_T_STRONG <- c(3000, 3200, 2800, 3400, 3000, 2600) # S01..S06 totals
+.DS_T_BORD <- c(900, 1100) # S07..S08 (SBS2 borderline)
+.DS_T_SUB <- c(300, 500) # S09..S10 (SBS2 sub-threshold)
 .DS_SAMPLES <- paste0("S", formatC(1:10, width = 2L, flag = "0"))
 .DS_DEPTHS <- c(400, 800, 1200, 1600, 2400, 3200)
 .DS_PLANT_SEED <- 7L
@@ -64,8 +64,12 @@
 # columns would be scaled by `burden`; count columns carry their own totals
 # -- the generator's documented contract, pinned here.
 .ds_exposures <- function() {
-  E <- matrix(0, nrow = length(.DS_SIG), ncol = 10L,
-              dimnames = list(.DS_SIG, .DS_SAMPLES))
+  E <- matrix(
+    0,
+    nrow = length(.DS_SIG),
+    ncol = 10L,
+    dimnames = list(.DS_SIG, .DS_SAMPLES)
+  )
   sbs1 <- round(.DS_T_STRONG * 0.8)
   E["SBS1", seq_len(6L)] <- as.numeric(sbs1)
   E["SBS5", seq_len(6L)] <- .DS_T_STRONG - sbs1
@@ -77,8 +81,11 @@
 # The planted cohort: re-runs the generator at the frozen seed. Totals are
 # deterministic under the multinomial arm (size = round(sum(mu))).
 .ds_plant <- function() {
-  ms_simulate(signatures = .ds_dict(), exposures = .ds_exposures(),
-              seed = .DS_PLANT_SEED)
+  ms_simulate(
+    signatures = .ds_dict(),
+    exposures = .ds_exposures(),
+    seed = .DS_PLANT_SEED
+  )
 }
 
 # Hand-built direct-counts cohort for the byte-law legs: column j has the
@@ -87,21 +94,30 @@
 .ds_hand <- function(totals, samples) {
   registry <- get("channel_tables", envir = asNamespace("msuiter"))
   labels <- as.character(registry[["SBS96"]]$labels)
-  counts <- matrix(0, nrow = 96L, ncol = length(totals),
-                   dimnames = list(labels, samples))
+  counts <- matrix(
+    0,
+    nrow = 96L,
+    ncol = length(totals),
+    dimnames = list(labels, samples)
+  )
   for (j in seq_along(totals)) {
     if (totals[j] > 0) {
       counts[1L, j] <- totals[j] - 94L
       counts[2:95, j] <- 1
     }
   }
-  ms_catalog(counts = counts,
-             channels = list(name = "SBS96", labels = labels),
-             samples = samples, provenance = list(genome = "hand"))
+  ms_catalog(
+    counts = counts,
+    channels = list(name = "SBS96", labels = labels),
+    samples = samples,
+    provenance = list(genome = "hand")
+  )
 }
 
 test_that("the CS-6 runner speaks the committed scenario shape", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   f <- file.path(.ms_root, "bench", "scenarios", "run_downsample.R")
   expect_true(file.exists(f))
   src <- paste(readLines(f, warn = FALSE), collapse = "\n")
@@ -119,7 +135,9 @@ test_that("the CS-6 runner speaks the committed scenario shape", {
 })
 
 test_that("the committed plant is the seeded generator at the frozen seed", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   plant <- .ds_csv("cs6_plant.csv")
   expect_identical(names(plant)[1L], "channel")
   expect_identical(names(plant)[-1L], .DS_SAMPLES)
@@ -128,14 +146,21 @@ test_that("the committed plant is the seeded generator at the frozen seed", {
   for (s in .DS_SAMPLES) {
     expect_identical(as.integer(plant[[s]]), as.integer(cat@counts[, s]))
   }
-  expect_identical(as.integer(unname(colSums(cat@counts))),
-                   as.integer(c(.DS_T_STRONG, .DS_T_BORD, .DS_T_SUB)))
+  expect_identical(
+    as.integer(unname(colSums(cat@counts))),
+    as.integer(c(.DS_T_STRONG, .DS_T_BORD, .DS_T_SUB))
+  )
 })
 
 test_that("the ladder witnesses dual-derive bit-exactly through the faces", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   lad <- .ds_csv("cs6_ladder.csv")
-  expect_identical(names(lad), c("depth", "signature", "stat", "p_bh", "pass_bh"))
+  expect_identical(
+    names(lad),
+    c("depth", "signature", "stat", "p_bh", "pass_bh")
+  )
   expect_identical(nrow(lad), length(.DS_DEPTHS) * length(.DS_SIG))
   cat <- .ds_plant()
   for (d in .DS_DEPTHS) {
@@ -153,18 +178,24 @@ test_that("the ladder witnesses dual-derive bit-exactly through the faces", {
     # in-domain, finite column. Full-precision float equality is sealed at
     # the sealing platform by the runner's DET=IDENTICAL double run.
     expect_true(all(is.finite(pres$stat)) && all(pres$stat >= 0))
-    expect_true(all(is.finite(pres$p_bh)) && all(pres$p_bh >= 0) &&
-                  all(pres$p_bh <= 1))
+    expect_true(
+      all(is.finite(pres$p_bh)) && all(pres$p_bh >= 0) && all(pres$p_bh <= 1)
+    )
   }
 })
 
 test_that("the planted extremes adjudicate: recall-1 and census-0", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   lad <- .ds_csv("cs6_ladder.csv")
   for (s in .DS_STRONG) {
     bits <- as.integer(lad$pass_bh[lad$signature == s])
-    expect_identical(bits, rep(1L, length(.DS_DEPTHS)),
-                     info = paste0("strong-signature recall at 1: ", s))
+    expect_identical(
+      bits,
+      rep(1L, length(.DS_DEPTHS)),
+      info = paste0("strong-signature recall at 1: ", s)
+    )
   }
   ctrl <- lad[lad$signature == "SBS18", , drop = FALSE]
   expect_identical(as.integer(ctrl$pass_bh), rep(0L, length(.DS_DEPTHS)))
@@ -172,10 +203,12 @@ test_that("the planted extremes adjudicate: recall-1 and census-0", {
 })
 
 test_that("the borderline bit is monotone and its flip depth is committed", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   lad <- .ds_csv("cs6_ladder.csv")
   bits <- as.integer(lad$pass_bh[lad$signature == .DS_BORD])
-  expect_true(all(diff(bits) >= 0))                      # non-decreasing in depth
+  expect_true(all(diff(bits) >= 0)) # non-decreasing in depth
   last_pass <- if (any(bits == 1L)) max(.DS_DEPTHS[bits == 1L]) else NA_real_()
   scal <- .ds_csv("cs6_scalars.csv")
   expect_identical(nrow(scal), 1L)
@@ -187,26 +220,40 @@ test_that("the borderline bit is monotone and its flip depth is committed", {
   }
   # dual-derivation: the fresh face reproduces the witnessed bit pattern
   cat <- .ds_plant()
-  fresh <- vapply(.DS_DEPTHS, function(d) {
-    pres <- ms_test_presence(ms_downsample(cat, depth = d, seed = .DS_LADDER_SEED),
-                             signatures = .ds_dict())
-    as.integer(pres$pass_bh[pres$signature == .DS_BORD])
-  }, integer(1))
+  fresh <- vapply(
+    .DS_DEPTHS,
+    function(d) {
+      pres <- ms_test_presence(
+        ms_downsample(cat, depth = d, seed = .DS_LADDER_SEED),
+        signatures = .ds_dict()
+      )
+      as.integer(pres$pass_bh[pres$signature == .DS_BORD])
+    },
+    integer(1)
+  )
   expect_identical(fresh, bits)
 })
 
 test_that("the boundary cohort speaks the thinning byte laws", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   bou <- .ds_csv("cs6_boundary.csv")
-  expect_identical(names(bou),
-                   c("sample", "total", "is_verbatim", "is_dead", "post_total"))
+  expect_identical(
+    names(bou),
+    c("sample", "total", "is_verbatim", "is_dead", "post_total")
+  )
   expect_identical(bou$sample, .DS_BOUND_SAMPLES)
   expect_identical(as.integer(bou$total), as.integer(.DS_BOUND_TOT))
-  expect_identical(as.integer(bou$is_verbatim),
-                   as.integer(.DS_BOUND_TOT > 0 & .DS_BOUND_TOT <= .DS_BOUND_DEPTH))
+  expect_identical(
+    as.integer(bou$is_verbatim),
+    as.integer(.DS_BOUND_TOT > 0 & .DS_BOUND_TOT <= .DS_BOUND_DEPTH)
+  )
   expect_identical(as.integer(bou$is_dead), as.integer(.DS_BOUND_TOT == 0))
-  expect_identical(as.integer(bou$post_total),
-                   as.integer(pmin(.DS_BOUND_TOT, .DS_BOUND_DEPTH)))
+  expect_identical(
+    as.integer(bou$post_total),
+    as.integer(pmin(.DS_BOUND_TOT, .DS_BOUND_DEPTH))
+  )
   # re-derive through the face: verbatim columns byte-identical, thinned
   # column clamped to exactly the depth, dead column untouched
   hand <- .ds_hand(.DS_BOUND_TOT, .DS_BOUND_SAMPLES)
@@ -229,25 +276,31 @@ test_that("the boundary cohort speaks the thinning byte laws", {
 })
 
 test_that("the seed leg: laws are seed-free, bytes are not", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   cat <- .ds_plant()
-  clamped <- as.integer(pmin(c(.DS_T_STRONG, .DS_T_BORD, .DS_T_SUB), .DS_SEED_RUNG))
+  clamped <- as.integer(pmin(
+    c(.DS_T_STRONG, .DS_T_BORD, .DS_T_SUB),
+    .DS_SEED_RUNG
+  ))
   for (s in .DS_SEEDS) {
     ds <- ms_downsample(cat, depth = .DS_SEED_RUNG, seed = s)
     expect_identical(as.integer(unname(colSums(ds@counts))), clamped)
     # the verbatim column (t = 900 <= 1200) is byte-stable across seeds
-    expect_identical(as.integer(ds@counts[, 7L]),
-                     as.integer(cat@counts[, 7L]))
+    expect_identical(as.integer(ds@counts[, 7L]), as.integer(cat@counts[, 7L]))
   }
   a <- ms_downsample(cat, depth = .DS_SEED_RUNG, seed = 1)
   b <- ms_downsample(cat, depth = .DS_SEED_RUNG, seed = 1)
-  expect_identical(a@counts, b@counts)                        # same seed, same bytes
+  expect_identical(a@counts, b@counts) # same seed, same bytes
   c2 <- ms_downsample(cat, depth = .DS_SEED_RUNG, seed = 2)
-  expect_false(identical(a@counts[, 1L], c2@counts[, 1L]))    # thinned column differs
+  expect_false(identical(a@counts[, 1L], c2@counts[, 1L])) # thinned column differs
 })
 
 test_that("min-depth, all-dead abort, and certified silence", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   hand <- .ds_hand(.DS_BOUND_TOT, .DS_BOUND_SAMPLES)
   ds <- ms_downsample(hand, depth = "min", seed = .DS_BOUND_SEED)
   prov <- ds@provenance$downsample
@@ -255,18 +308,26 @@ test_that("min-depth, all-dead abort, and certified silence", {
   expect_identical(as.integer(prov$n_downsampled), 3L)
   expect_identical(as.integer(prov$n_kept_verbatim), 1L)
   dead <- .ds_hand(c(0, 0), c("D1", "D2"))
-  err <- tryCatch(ms_downsample(dead, depth = "min", seed = 1L),
-                  error = function(e) e)
+  err <- tryCatch(
+    ms_downsample(dead, depth = "min", seed = 1L),
+    error = function(e) e
+  )
   expect_true(inherits(err, "error"))
-  expect_true(grepl("at least one live sample",
-                     paste(conditionMessage(err), collapse = " "), fixed = TRUE))
+  expect_true(grepl(
+    "at least one live sample",
+    paste(conditionMessage(err), collapse = " "),
+    fixed = TRUE
+  ))
   expect_silent(ms_test_presence(
     ms_downsample(.ds_plant(), depth = .DS_SEED_RUNG, seed = .DS_LADDER_SEED),
-    signatures = .ds_dict()))
+    signatures = .ds_dict()
+  ))
 })
 
 test_that("the degenerate witness carries the side facts", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   deg <- .ds_tsv("cs6_degenerates.tsv")
   expect_identical(names(deg), c("check", "value"))
   vals <- setNames(deg$value, deg$check)
@@ -280,7 +341,9 @@ test_that("the degenerate witness carries the side facts", {
 })
 
 test_that("the scalars witness pins the frozen scenario constants", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   scal <- .ds_csv("cs6_scalars.csv")
   expect_identical(scal$depths, paste0(.DS_DEPTHS, collapse = ","))
   expect_identical(as.integer(scal$plant_seed), as.integer(.DS_PLANT_SEED))
@@ -290,7 +353,9 @@ test_that("the scalars witness pins the frozen scenario constants", {
   expect_identical(scal$dict_roster, paste(.DS_SIG, collapse = ","))
   expect_identical(as.numeric(scal$bh_alpha), .DS_BH_ALPHA)
   expect_identical(as.integer(scal$nb_size), 8L)
-  expect_identical(as.integer(scal$plant_min_total),
-                   as.integer(min(c(.DS_T_STRONG, .DS_T_BORD, .DS_T_SUB))))
+  expect_identical(
+    as.integer(scal$plant_min_total),
+    as.integer(min(c(.DS_T_STRONG, .DS_T_BORD, .DS_T_SUB)))
+  )
   expect_identical(as.numeric(msuiter:::.MS_PRESENCE_BH_ALPHA), .DS_BH_ALPHA)
 })

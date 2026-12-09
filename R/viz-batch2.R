@@ -58,8 +58,17 @@ plot_qc_dashboard <- function(qc) {
   .ms_viz_require_ggplot()
   .ms_viz_require_frame(
     qc,
-    c("sample", "total", "log10_total", "burden_class", "gt_share",
-      "ct_share", "artifact_share", "artifact_sigs", "qc_flag"),
+    c(
+      "sample",
+      "total",
+      "log10_total",
+      "burden_class",
+      "gt_share",
+      "ct_share",
+      "artifact_share",
+      "artifact_sigs",
+      "qc_flag"
+    ),
     "qc report"
   )
   n <- nrow(qc)
@@ -80,10 +89,20 @@ plot_qc_dashboard <- function(qc) {
     stringsAsFactors = FALSE
   )
   sentries <- rbind(
-    data.frame(panel = "sentries", x = seq_len(n), y = qc$gt_share,
-               colour = as.character(qc$qc_flag), stringsAsFactors = FALSE),
-    data.frame(panel = "sentries", x = seq_len(n), y = qc$artifact_share,
-               colour = as.character(qc$qc_flag), stringsAsFactors = FALSE)
+    data.frame(
+      panel = "sentries",
+      x = seq_len(n),
+      y = qc$gt_share,
+      colour = as.character(qc$qc_flag),
+      stringsAsFactors = FALSE
+    ),
+    data.frame(
+      panel = "sentries",
+      x = seq_len(n),
+      y = qc$artifact_share,
+      colour = as.character(qc$qc_flag),
+      stringsAsFactors = FALSE
+    )
   )
   # Dead samples carry certified-NA shares: no point to draw, so the
   # unmeasured rows are dropped at the data layer -- explicit, in place
@@ -98,8 +117,12 @@ plot_qc_dashboard <- function(qc) {
     ) +
     ggplot2::scale_fill_manual(
       name = "Burden",
-      values = c(dead = "#8A8A8A", low = "#03BDEF", standard = "#046282",
-                 high = "#E42926"),
+      values = c(
+        dead = "#8A8A8A",
+        low = "#03BDEF",
+        standard = "#046282",
+        high = "#E42926"
+      ),
       drop = FALSE
     ) +
     ggplot2::geom_point(
@@ -113,11 +136,20 @@ plot_qc_dashboard <- function(qc) {
       drop = FALSE
     ) +
     ggplot2::facet_grid(panel ~ ., scales = "free_y", switch = "y") +
-    ggplot2::scale_x_continuous(breaks = seq_len(n), labels = qc$sample,
-                                expand = c(0.02, 0L)) +
-    ggplot2::labs(x = NULL, y = NULL,
-                  title = if (is.character(prov)) paste0("MSuiter QC | ", prov)
-                          else "MSuiter QC") +
+    ggplot2::scale_x_continuous(
+      breaks = seq_len(n),
+      labels = qc$sample,
+      expand = c(0.02, 0L)
+    ) +
+    ggplot2::labs(
+      x = NULL,
+      y = NULL,
+      title = if (is.character(prov)) {
+        paste0("MSuiter QC | ", prov)
+      } else {
+        "MSuiter QC"
+      }
+    ) +
     .ms_viz_theme()
 }
 
@@ -142,8 +174,13 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
   .ms_viz_require_ggplot()
   .ms_viz_require_frame(
     qc_roster,
-    c("sample", "exposure_total", "artifact_share", "artifact_sigs",
-      "artifact_flag"),
+    c(
+      "sample",
+      "exposure_total",
+      "artifact_share",
+      "artifact_sigs",
+      "artifact_flag"
+    ),
     "roster share"
   )
   top <- as.integer(top)
@@ -171,14 +208,22 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
     sample = factor(lev, levels = lev),
     stringsAsFactors = FALSE
   )
-  labels <- vapply(seq_len(n), function(i) {
-    sigs <- strsplit(qc_roster$artifact_sigs[ord[[i]]], "; ?")[[1L]]
-    sigs <- sigs[nzchar(sigs)]
-    if (!length(sigs)) return("")
-    extra <- max(0L, length(sigs) - top)
-    paste0(paste(sigs[seq_len(min(length(sigs), top))], collapse = ";"),
-           if (extra > 0L) paste0(" +", extra))
-  }, character(1L))
+  labels <- vapply(
+    seq_len(n),
+    function(i) {
+      sigs <- strsplit(qc_roster$artifact_sigs[ord[[i]]], "; ?")[[1L]]
+      sigs <- sigs[nzchar(sigs)]
+      if (!length(sigs)) {
+        return("")
+      }
+      extra <- max(0L, length(sigs) - top)
+      paste0(
+        paste(sigs[seq_len(min(length(sigs), top))], collapse = ";"),
+        if (extra > 0L) paste0(" +", extra)
+      )
+    },
+    character(1L)
+  )
   texts <- data.frame(
     x = seq_len(n),
     y = y + 0.02,
@@ -199,10 +244,15 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
     ggplot2::geom_text(
       data = texts,
       ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
-      size = 3L, hjust = 0.5, colour = "grey25"
+      size = 3L,
+      hjust = 0.5,
+      colour = "grey25"
     ) +
-    ggplot2::scale_x_continuous(breaks = seq_len(n), labels = lev,
-                                expand = c(0.02, 0L)) +
+    ggplot2::scale_x_continuous(
+      breaks = seq_len(n),
+      labels = lev,
+      expand = c(0.02, 0L)
+    ) +
     ggplot2::labs(x = NULL, y = "Artifact share of exposure") +
     .ms_viz_theme() +
     ggplot2::theme(legend.position = "right")
@@ -251,8 +301,10 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
       "input",
       "stratification is corrupt: hyper roster names absent from @totals",
       i = "@hyper must be a subset of the names of @totals",
-      j = paste0("orphans: ",
-                 paste(setdiff(strat@hyper, names(totals)), collapse = ", ")),
+      j = paste0(
+        "orphans: ",
+        paste(setdiff(strat@hyper, names(totals)), collapse = ", ")
+      ),
       c = "re-run ms_stratify_hypermutants(); report the corruption upstream"
     )
   }
@@ -265,15 +317,23 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
   vdf <- data.frame(xintercept = strat@cutoff)
   subtitle <- if (isTRUE(show_gmm)) {
     g <- strat@gmm
-    sprintf("GMM cutoff %g | retained mean %g sd %g n %d; n_fits %d, converged %s",
-            strat@cutoff, g$retained_mean, g$retained_sd, g$retained_n,
-            g$n_fits, as.character(g$converged))
+    sprintf(
+      "GMM cutoff %g | retained mean %g sd %g n %d; n_fits %d, converged %s",
+      strat@cutoff,
+      g$retained_mean,
+      g$retained_sd,
+      g$retained_n,
+      g$n_fits,
+      as.character(g$converged)
+    )
   }
   ggplot2::ggplot() +
     ggplot2::geom_histogram(
       data = df,
       ggplot2::aes(x = .data$total, fill = .data$fill),
-      boundary = 0L, bins = 30L, colour = "grey90"
+      boundary = 0L,
+      bins = 30L,
+      colour = "grey90"
     ) +
     ggplot2::scale_fill_manual(
       name = "Hypermutator",
@@ -282,7 +342,8 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
     ggplot2::geom_vline(
       data = vdf,
       ggplot2::aes(xintercept = .data$xintercept),
-      colour = "#E42926", linetype = 2L
+      colour = "#E42926",
+      linetype = 2L
     ) +
     ggplot2::labs(x = "Sample burden", y = "Samples", subtitle = subtitle) +
     .ms_viz_theme()
@@ -307,9 +368,10 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
 #'
 #' @return A ggplot object.
 #' @export
-plot_opportunity_distribution <- function(opps = NULL,
-                                         from = c("human-genome",
-                                                  "human-exome")) {
+plot_opportunity_distribution <- function(
+  opps = NULL,
+  from = c("human-genome", "human-exome")
+) {
   .ms_viz_require_ggplot()
   if (is.null(opps)) {
     from <- if (is.character(from) && length(from) >= 1L) from[[1L]] else ""
@@ -325,15 +387,22 @@ plot_opportunity_distribution <- function(opps = NULL,
     }
     opps <- table[[from]]
   } else {
-    if (!is.numeric(opps) || length(opps) != 96L ||
-        is.null(names(opps)) || anyNA(names(opps)) ||
-        !all(names(opps) != "")) {
+    if (
+      !is.numeric(opps) ||
+        length(opps) != 96L ||
+        is.null(names(opps)) ||
+        anyNA(names(opps)) ||
+        !all(names(opps) != "")
+    ) {
       msuiter_abort(
         "input",
         "opps must be a named numeric vector of 96 opportunities",
         i = "names = the SBS96 labels in canonical order",
-        j = sprintf("received: %s of length %d", class(opps)[[1L]],
-                    length(opps)),
+        j = sprintf(
+          "received: %s of length %d",
+          class(opps)[[1L]],
+          length(opps)
+        ),
         c = "use plot_opportunity_distribution(from = ...) for the bundled tables"
       )
     }
@@ -359,8 +428,11 @@ plot_opportunity_distribution <- function(opps = NULL,
       name = "Class",
       values = .ms_viz_sbs_palette
     ) +
-    ggplot2::scale_x_continuous(breaks = seq_len(96L), labels = ticks,
-                                expand = c(0.01, 0L)) +
+    ggplot2::scale_x_continuous(
+      breaks = seq_len(96L),
+      labels = ticks,
+      expand = c(0.01, 0L)
+    ) +
     ggplot2::labs(x = NULL, y = "log10 opportunities") +
     .ms_viz_theme()
 }

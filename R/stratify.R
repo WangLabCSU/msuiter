@@ -70,14 +70,22 @@ msuiter_validate_stratification <- function(self) {
   msuiter_check_whole_number(self@seed, "seed", "stratify")
 
   totals <- self@totals
-  if (!is.numeric(totals) || is.null(names(totals)) || anyNA(names(totals)) ||
-      !all(nzchar(names(totals)))) {
+  if (
+    !is.numeric(totals) ||
+      is.null(names(totals)) ||
+      anyNA(names(totals)) ||
+      !all(nzchar(names(totals)))
+  ) {
     msuiter_abort(
       "stratify",
       "totals must be a named numeric vector of per-sample mutation totals",
       i = "sample names are the identity key for the two group lists",
-      j = paste0("received: ", class(totals)[1L], " with names present: ",
-        !is.null(names(totals))),
+      j = paste0(
+        "received: ",
+        class(totals)[1L],
+        " with names present: ",
+        !is.null(names(totals))
+      ),
       c = "derive totals from an MsCatalog or pass named per-sample totals"
     )
   }
@@ -95,43 +103,69 @@ msuiter_validate_stratification <- function(self) {
       "stratify",
       "totals must be finite and non-negative",
       i = "totals are mutation counts",
-      j = paste0("offending samples: ",
-        msuiter_quote_trunc(names(totals)[is.na(totals) | !is.finite(totals) |
-          totals < 0L])),
+      j = paste0(
+        "offending samples: ",
+        msuiter_quote_trunc(names(totals)[
+          is.na(totals) | !is.finite(totals) | totals < 0L
+        ])
+      ),
       c = "fix the upstream tally output"
     )
   }
 
-  if (!setequal(self@hyper, names(totals)[totals > self@cutoff]) ||
+  if (
+    !setequal(self@hyper, names(totals)[totals > self@cutoff]) ||
       !setequal(self@nonhyper, names(totals)[totals <= self@cutoff]) ||
-      length(intersect(self@hyper, self@nonhyper)) != 0L) {
+      length(intersect(self@hyper, self@nonhyper)) != 0L
+  ) {
     msuiter_abort(
       "stratify",
       "hyper/nonhyper must partition the sample names by the strict cutoff",
       i = "classification is total > cutoff (upstream SigProfilerExtractor",
-      j = paste0("n_hyper = ", self@n_hyper, ", n_nonhyper = ", self@n_nonhyper,
-        ", n_samples = ", length(totals)),
+      j = paste0(
+        "n_hyper = ",
+        self@n_hyper,
+        ", n_nonhyper = ",
+        self@n_nonhyper,
+        ", n_samples = ",
+        length(totals)
+      ),
       c = "build the object through ms_stratify_hypermutants()"
     )
   }
   msuiter_check_whole_number(self@n_hyper, "n_hyper", "stratify")
   msuiter_check_whole_number(self@n_nonhyper, "n_nonhyper", "stratify")
-  if (self@n_hyper != length(self@hyper) ||
+  if (
+    self@n_hyper != length(self@hyper) ||
       self@n_nonhyper != length(self@nonhyper) ||
-      self@n_hyper + self@n_nonhyper != length(totals)) {
+      self@n_hyper + self@n_nonhyper != length(totals)
+  ) {
     msuiter_abort(
       "stratify",
       "group counts must agree with the group lists and the totals",
       i = "counts are derived, not asserted",
-      j = paste0("n_hyper = ", self@n_hyper, " vs ", length(self@hyper),
-        "; n_nonhyper = ", self@n_nonhyper, " vs ", length(self@nonhyper)),
+      j = paste0(
+        "n_hyper = ",
+        self@n_hyper,
+        " vs ",
+        length(self@hyper),
+        "; n_nonhyper = ",
+        self@n_nonhyper,
+        " vs ",
+        length(self@nonhyper)
+      ),
       c = "build the object through ms_stratify_hypermutants()"
     )
   }
 
   gmm <- self@gmm
-  if (!is.list(gmm) || !setequal(names(gmm),
-      c("retained_mean", "retained_sd", "retained_n", "n_fits", "converged"))) {
+  if (
+    !is.list(gmm) ||
+      !setequal(
+        names(gmm),
+        c("retained_mean", "retained_sd", "retained_n", "n_fits", "converged")
+      )
+  ) {
     msuiter_abort(
       "stratify",
       "gmm must be the cutoff diagnostics list (retained_mean, retained_sd, retained_n, n_fits, converged)",
@@ -154,8 +188,14 @@ msuiter_validate_stratification <- function(self) {
 
 # Shared whole-number check for stratification fields.
 msuiter_check_whole_number <- function(x, what, topic) {
-  if (!is.numeric(x) || length(x) != 1L || is.na(x) || !is.finite(x) ||
-      x < 0L || x != floor(x)) {
+  if (
+    !is.numeric(x) ||
+      length(x) != 1L ||
+      is.na(x) ||
+      !is.finite(x) ||
+      x < 0L ||
+      x != floor(x)
+  ) {
     msuiter_abort(
       topic,
       sprintf("%s must be a single non-negative whole number", what),
@@ -171,7 +211,8 @@ msuiter_check_whole_number <- function(x, what, topic) {
 S7::`method<-`(format, MsStratification, function(x, ...) {
   line <- sprintf(
     "<MsStratification> GMM cutoff %d: %d/%d hypermutated",
-    as.integer(x@cutoff), as.integer(x@n_hyper),
+    as.integer(x@cutoff),
+    as.integer(x@n_hyper),
     as.integer(x@n_hyper + x@n_nonhyper)
   )
   if (x@policy == "exclude_de_novo_then_refit") {
@@ -199,7 +240,16 @@ S7::`method<-`(print, MsStratification, function(x, ...) {
 # ---------------------------------------------------------------------------
 
 msuiter_pcg_layout_id <- c(0x5631L, 0x4E47L, 0x5552L, 0x4D53L) # "MSURNGV1"
-msuiter_pcg_mult <- c(0xF645L, 0x9FCCL, 0xDF64L, 0x4385L, 0x5DA4L, 0x1FC6L, 0xED05L, 0x2360L)
+msuiter_pcg_mult <- c(
+  0xF645L,
+  0x9FCCL,
+  0xDF64L,
+  0x4385L,
+  0x5DA4L,
+  0x1FC6L,
+  0xED05L,
+  0x2360L
+)
 msuiter_splitmix_gamma <- c(0x7C15L, 0x7F4AL, 0x79B9L, 0x9E37L) # golden ratio gamma
 msuiter_mix_m1 <- c(0xE5B9L, 0x1CE4L, 0x476DL, 0xBF58L)
 msuiter_mix_m2 <- c(0x11EBL, 0x1331L, 0x49BBL, 0x94D0L)
@@ -231,7 +281,9 @@ msuiter_lim_mul <- function(a, b) {
   acc <- numeric(2L * nl)
   for (i in seq_len(nl)) {
     ai <- a[i]
-    if (ai == 0L) next
+    if (ai == 0L) {
+      next
+    }
     for (j in seq_len(nl)) {
       acc[i + j - 1L] <- acc[i + j - 1L] + ai * b[j]
     }
@@ -301,7 +353,12 @@ msuiter_mix64 <- function(z) {
 # holding state + inc. R is pass-by-value for lists, so the generator must
 # live in an environment for successive next_u64 calls to advance one
 # shared state (the R mirror of the Rust `&mut MsRng`).
-msuiter_pcg_from_stream <- function(master_seed, replicate = 0L, rank = 0L, fold = 0L) {
+msuiter_pcg_from_stream <- function(
+  master_seed,
+  replicate = 0L,
+  rank = 0L,
+  fold = 0L
+) {
   h <- msuiter_mix64(msuiter_pcg_layout_id)
   h <- msuiter_mix64(msuiter_lim_xor(h, msuiter_lim_u64(master_seed)))
   h <- msuiter_mix64(msuiter_lim_xor(h, msuiter_lim_u64(replicate)))
@@ -358,12 +415,22 @@ msuiter_lim_mod <- function(word, n) {
 }
 
 # First `n` words of a stream as hex strings (test/diagnostic helper).
-msuiter_rng_words_hex <- function(master_seed, n, replicate = 0L, rank = 0L, fold = 0L) {
+msuiter_rng_words_hex <- function(
+  master_seed,
+  n,
+  replicate = 0L,
+  rank = 0L,
+  fold = 0L
+) {
   rng <- msuiter_pcg_from_stream(master_seed, replicate, rank, fold)
-  vapply(seq_len(n), function(i) {
-    w <- msuiter_pcg_next_u64(rng)
-    paste(sprintf("%04x", rev(w)), collapse = "")
-  }, character(1L))
+  vapply(
+    seq_len(n),
+    function(i) {
+      w <- msuiter_pcg_next_u64(rng)
+      paste(sprintf("%04x", rev(w)), collapse = "")
+    },
+    character(1L)
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -387,15 +454,21 @@ msuiter_population_mean_sd <- function(values) {
   n <- length(values)
   mean <- msuiter_seq_sum(values) / n
   var <- 0L
-  for (v in values) var <- var + (v - mean) * (v - mean)
+  for (v in values) {
+    var <- var + (v - mean) * (v - mean)
+  }
   var <- var / n
   c(mean, sqrt(var))
 }
 
 # 1-D two-component EM, seeded via the MsRng stream. Mirrors
 # stats::fit_gmm1d_with_rng (canonical components 1 = low, 2 = high).
-msuiter_gmm_fit_1d <- function(x, rng, max_iter = msuiter_gmm_max_iter,
-                               tol = msuiter_gmm_tol) {
+msuiter_gmm_fit_1d <- function(
+  x,
+  rng,
+  max_iter = msuiter_gmm_max_iter,
+  tol = msuiter_gmm_tol
+) {
   n <- length(x)
   ia <- as.integer(msuiter_lim_mod(msuiter_pcg_next_u64(rng), n)) + 1L
   ib <- 1L
@@ -407,7 +480,9 @@ msuiter_gmm_fit_1d <- function(x, rng, max_iter = msuiter_gmm_max_iter,
       ib <- j
     }
   }
-  if (ib == ia) ib <- (ia %% n) + 1L
+  if (ib == ia) {
+    ib <- (ia %% n) + 1L
+  }
   lo <- min(x[ia], x[ib])
   hi <- max(x[ia], x[ib])
   pop_sd <- msuiter_population_mean_sd(x)[2L]
@@ -426,7 +501,8 @@ msuiter_gmm_fit_1d <- function(x, rng, max_iter = msuiter_gmm_max_iter,
       l0 <- msuiter_log_normal_pdf(x[k], means[1L], vars[1L])
       l1 <- msuiter_log_normal_pdf(x[k], means[2L], vars[2L])
       top <- max(l0, l1)
-      mix <- top + log(weights[1L] * exp(l0 - top) + weights[2L] * exp(l1 - top))
+      mix <- top +
+        log(weights[1L] * exp(l0 - top) + weights[2L] * exp(l1 - top))
       ll_sum <- ll_sum + mix
       # Clamp into [0, 1] (mirror of stats.rs): rounding can push the raw
       # responsibility a few ulp past 1, and r1 = 1 - r0 < 0 would drive a
@@ -463,7 +539,8 @@ msuiter_gmm_fit_1d <- function(x, rng, max_iter = msuiter_gmm_max_iter,
     for (k in seq_len(n)) {
       r0 <- resp[k]
       v0_num <- v0_num + r0 * (x[k] - new_means[1L]) * (x[k] - new_means[1L])
-      v1_num <- v1_num + (1L - r0) * (x[k] - new_means[2L]) * (x[k] - new_means[2L])
+      v1_num <- v1_num +
+        (1L - r0) * (x[k] - new_means[2L]) * (x[k] - new_means[2L])
     }
     new_vars <- c(
       if (r0_sum > 0L) v0_num / n0 + msuiter_gmm_var_reg else vars[1L],
@@ -494,8 +571,13 @@ msuiter_gmm_fit_1d <- function(x, rng, max_iter = msuiter_gmm_max_iter,
     labels <- 3L - labels
   }
   list(
-    means = means, vars = vars, weights = weights, labels = labels,
-    mean_loglik = mean_loglik, converged = converged, n_iter = n_iter
+    means = means,
+    vars = vars,
+    weights = weights,
+    labels = labels,
+    mean_loglik = mean_loglik,
+    converged = converged,
+    n_iter = n_iter
   )
 }
 
@@ -507,7 +589,9 @@ msuiter_normalization_cutoff <- function(totals, manual_cutoff, seed) {
   n_fits <- 0L
   converged <- TRUE
   repeat {
-    if (length(values) < 2L) break
+    if (length(values) < 2L) {
+      break
+    }
     fit <- tryCatch(
       msuiter_gmm_fit_1d(values, rng),
       error = function(e) NULL
@@ -520,17 +604,23 @@ msuiter_normalization_cutoff <- function(totals, manual_cutoff, seed) {
     converged <- converged && isTRUE(fit$converged)
     c1 <- sum(fit$labels == 1L)
     c2 <- length(values) - c1
-    if (c1 == 0L || c2 == 0L) break
+    if (c1 == 0L || c2 == 0L) {
+      break
+    }
     bigger <- if (c1 >= c2) 1L else 2L # first-max tie-break, ascending labels
     smaller <- 3L - bigger
     stat_big <- msuiter_subset_mean_sd(values, fit$labels, bigger)
     mean_small <- msuiter_subset_mean_sd(values, fit$labels, smaller)[1L]
-    if (abs(stat_big[1L] - mean_small) < 4L * stat_big[2L]) break
+    if (abs(stat_big[1L] - mean_small) < 4L * stat_big[2L]) {
+      break
+    }
     values <- values[fit$labels == bigger]
   }
   stat <- msuiter_population_mean_sd(values)
   cutoff <- trunc(max(0L, stat[1L] + 2L * stat[2L]))
-  if (cutoff < manual_cutoff) cutoff <- manual_cutoff
+  if (cutoff < manual_cutoff) {
+    cutoff <- manual_cutoff
+  }
   list(
     cutoff = cutoff,
     retained_n = length(values),
@@ -610,7 +700,10 @@ msuiter_stratify_twin <- function(totals, manual_cutoff = 0L, seed = 1L) {
   msuiter_check_whole_number(seed, "seed", "input")
   n_threads <- .ms_resolve_threads(threads)
   .msffi_check(ms_stratify_rust(
-    counts, as.numeric(manual_cutoff), as.numeric(seed), n_threads
+    counts,
+    as.numeric(manual_cutoff),
+    as.numeric(seed),
+    n_threads
   ))
 }
 
@@ -674,11 +767,15 @@ ms_stratify_hypermutants <- function(catalog, manual_cutoff = NULL, seed = 1L) {
     # accumulation order, so colSums matches the kernel's sequential sums
     # (the kernel re-derives the same totals on its side of the boundary).
     totals <- colSums(counts)
-    if (is.null(manual_cutoff)) manual_cutoff <- 100L * nrow(counts)
+    if (is.null(manual_cutoff)) {
+      manual_cutoff <- 100L * nrow(counts)
+    }
     ffi_counts <- counts
   } else if (is.numeric(catalog) && !is.null(names(catalog))) {
     totals <- catalog
-    if (is.null(manual_cutoff)) manual_cutoff <- 0L
+    if (is.null(manual_cutoff)) {
+      manual_cutoff <- 0L
+    }
     # The totals path crosses the FFI as a 1 x n matrix: one "channel",
     # every sample its own column, so the kernel column sums reproduce the
     # totals bit for bit.
@@ -710,20 +807,31 @@ ms_stratify_hypermutants <- function(catalog, manual_cutoff = NULL, seed = 1L) {
       "input",
       "totals must be finite and non-negative mutation counts",
       i = "the cutoff rule consumes raw per-sample totals",
-      j = paste0("offending samples: ",
-        msuiter_quote_trunc(names(totals)[is.na(totals) | !is.finite(totals) |
-          totals < 0L])),
+      j = paste0(
+        "offending samples: ",
+        msuiter_quote_trunc(names(totals)[
+          is.na(totals) | !is.finite(totals) | totals < 0L
+        ])
+      ),
       c = "fix the upstream tally output"
     )
   }
-  if (anyDuplicated(names(totals)) != 0L || anyNA(names(totals)) ||
-      !all(nzchar(names(totals)))) {
+  if (
+    anyDuplicated(names(totals)) != 0L ||
+      anyNA(names(totals)) ||
+      !all(nzchar(names(totals)))
+  ) {
     msuiter_abort(
       "input",
       "totals must carry unique, non-empty sample names",
       i = "sample names are the identity key for the two group lists",
-      j = paste0("n = ", length(totals), " totals, ",
-        anyDuplicated(names(totals)), " duplicated"),
+      j = paste0(
+        "n = ",
+        length(totals),
+        " totals, ",
+        anyDuplicated(names(totals)),
+        " duplicated"
+      ),
       c = "name each sample uniquely before stratifying"
     )
   }

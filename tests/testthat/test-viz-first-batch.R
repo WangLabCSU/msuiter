@@ -15,8 +15,12 @@ skip_if_no_ggplot <- function() {
 
 .ms_viz_sig3 <- function() {
   set.seed(31)
-  sig <- matrix(abs(rnorm(96 * 3)) + 0.001, 96, 3,
-                dimnames = list(.ms_viz_labels(), c("S1", "S2", "S3")))
+  sig <- matrix(
+    abs(rnorm(96 * 3)) + 0.001,
+    96,
+    3,
+    dimnames = list(.ms_viz_labels(), c("S1", "S2", "S3"))
+  )
   sig <- sweep(sig, 2, colSums(sig), "/")
   sig
 }
@@ -28,7 +32,7 @@ test_that("the COSMIC SBS palette is pinned literally", {
     "C>T" = "#E42926", # [228, 41, 38]/256
     "T>A" = "#CBCACA", # [203, 202, 202]/256
     "T>C" = "#A2CF63", # [162, 207, 99]/256
-    "T>G" = "#ECC7C5"  # [236, 199, 197]/256
+    "T>G" = "#ECC7C5" # [236, 199, 197]/256
   )
   expect_identical(msuiter:::.ms_viz_sbs_palette, want)
   # The per-channel vector follows each label's substitution class.
@@ -54,13 +58,17 @@ test_that("the rendered fills ARE the palette (identity scale applied)", {
   # computed colors that never reached the render).
   labels <- .ms_viz_labels()
   counts <- sig[, 1] * 500
-  pr <- plot_reconstruction_panel(counts, sig,
+  pr <- plot_reconstruction_panel(
+    counts,
+    sig,
     matrix(c(500, 0, 0), 3, 1, dimnames = list(c("S1", "S2", "S3"), "T1")),
-    mode = "count")
+    mode = "count"
+  )
   built2 <- ggplot2::ggplot_build(pr)
   fills2 <- unique(as.character(built2$data[[1]]$fill))
-  expect_true(all(fills2 %in% c(unname(msuiter:::.ms_viz_sbs_palette),
-                                NA_character_)))
+  expect_true(all(
+    fills2 %in% c(unname(msuiter:::.ms_viz_sbs_palette), NA_character_)
+  ))
 })
 
 test_that("the DBS78 simplified face renders in the mono color", {
@@ -81,16 +89,29 @@ test_that("plot_catalog_profile renders the documented structure", {
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
   expect_true(nrow(built$data[[1]]) == 96L) # one bar per channel
-  expect_true(any(vapply(p$layers, function(l)
-    inherits(l$geom, "GeomBar"), logical(1L))))
-  expect_true(any(vapply(p$layers, function(l)
-    inherits(l$geom, "GeomVline"), logical(1L))))
+  expect_true(any(vapply(
+    p$layers,
+    function(l) {
+      inherits(l$geom, "GeomBar")
+    },
+    logical(1L)
+  )))
+  expect_true(any(vapply(
+    p$layers,
+    function(l) {
+      inherits(l$geom, "GeomVline")
+    },
+    logical(1L)
+  )))
   # 3 flank-boundary lines (the registry is 5'-flank blocked: A/C/G/T
   # x 24 channels — the audited first draft drew 5 class lines that
   # landed on no real boundary in this order).
-  vlines <- unlist(lapply(p$layers, function(l) {
-    if (inherits(l$geom, "GeomVline")) l$data$xintercept else numeric(0)
-  }), use.names = FALSE)
+  vlines <- unlist(
+    lapply(p$layers, function(l) {
+      if (inherits(l$geom, "GeomVline")) l$data$xintercept else numeric(0)
+    }),
+    use.names = FALSE
+  )
   expect_setequal(vlines, c(24.5, 48.5, 72.5))
   # count mode renders too.
   p2 <- plot_catalog_profile(sig, column = 2, mode = "count")
@@ -112,24 +133,34 @@ test_that("profile faces accept vectors, MsSignature, and reject bad order", {
   shuffled <- sig[sample(96), , drop = FALSE]
   expect_ms_error(plot_catalog_profile(shuffled, column = 1), "input")
   expect_ms_error(plot_signature_catalog(shuffled), "input")
-  expect_ms_error(plot_reference_comparison(sig[sample(96), 1], sig[, 2]),
-    "input")
+  expect_ms_error(
+    plot_reference_comparison(sig[sample(96), 1], sig[, 2]),
+    "input"
+  )
   # non-registry spaces rejected (ID83 has no registry table — the
   # supported list is SBS96/DBS78 only, audited P2)
   labels8 <- sprintf("CH%02d", 1:8)
-  expect_ms_error(plot_catalog_profile(matrix(1, 8, 1,
-    dimnames = list(labels8, "X"))), "input")
+  expect_ms_error(
+    plot_catalog_profile(matrix(1, 8, 1, dimnames = list(labels8, "X"))),
+    "input"
+  )
   id83 <- sprintf("1:Del:C:%d", 0:82)
-  expect_ms_error(plot_catalog_profile(matrix(1, 83, 1,
-    dimnames = list(id83, "X"))), "input")
+  expect_ms_error(
+    plot_catalog_profile(matrix(1, 83, 1, dimnames = list(id83, "X"))),
+    "input"
+  )
 })
 
 test_that("reconstruction residuals are hand-derived exact", {
   skip_if_no_ggplot()
   labels <- .ms_viz_labels()
   sig <- .ms_viz_sig3()
-  expo <- matrix(c(500, 100, 0), 3, 1, dimnames = list(c("S1", "S2", "S3"),
-    "T1"))
+  expo <- matrix(
+    c(500, 100, 0),
+    3,
+    1,
+    dimnames = list(c("S1", "S2", "S3"), "T1")
+  )
   counts <- sig %*% expo
   counts <- as.numeric(counts)
   names(counts) <- labels
@@ -151,25 +182,56 @@ test_that("reconstruction residuals are hand-derived exact", {
 
 test_that("exposure and similarity faces render with the contract columns", {
   skip_if_no_ggplot()
-  expo <- matrix(runif(3 * 5), 3, 5, dimnames = list(c("S1", "S2", "S3"),
-    paste0("T", 1:5)))
+  expo <- matrix(
+    runif(3 * 5),
+    3,
+    5,
+    dimnames = list(c("S1", "S2", "S3"), paste0("T", 1:5))
+  )
   p5 <- plot_exposure_stacked(expo)
   expect_s3_class(p5, "ggplot")
-  expect_true(any(vapply(p5$layers, function(l)
-    inherits(l$geom, "GeomBar"), logical(1L))))
+  expect_true(any(vapply(
+    p5$layers,
+    function(l) {
+      inherits(l$geom, "GeomBar")
+    },
+    logical(1L)
+  )))
   p6 <- plot_exposure_heatmap(expo)
   expect_s3_class(p6, "ggplot")
-  expect_true("GeomTile" %in% vapply(p6$layers, function(l)
-    class(l$geom)[1L], character(1L)))
-  sim <- matrix(runif(9), 3, 3, dimnames = list(c("a", "b", "c"),
-    c("x", "y", "z")))
+  expect_true(
+    "GeomTile" %in%
+      vapply(
+        p6$layers,
+        function(l) {
+          class(l$geom)[1L]
+        },
+        character(1L)
+      )
+  )
+  sim <- matrix(
+    runif(9),
+    3,
+    3,
+    dimnames = list(c("a", "b", "c"), c("x", "y", "z"))
+  )
   p7 <- plot_similarity_heatmap(sim)
   expect_s3_class(p7, "ggplot")
-  expect_true("GeomTile" %in% vapply(p7$layers, function(l)
-    class(l$geom)[1L], character(1L)))
+  expect_true(
+    "GeomTile" %in%
+      vapply(
+        p7$layers,
+        function(l) {
+          class(l$geom)[1L]
+        },
+        character(1L)
+      )
+  )
   # signature_order missing names rejected.
-  expect_ms_error(plot_exposure_stacked(expo, signature_order = c("S1", "S9")),
-    "input")
+  expect_ms_error(
+    plot_exposure_stacked(expo, signature_order = c("S1", "S9")),
+    "input"
+  )
 })
 
 test_that("reference comparison paints the reference lighter (single layer)", {
@@ -197,14 +259,20 @@ test_that("the COSMIC scatter annotates the hand-derived cosine", {
   ann_text <- unlist(lapply(built$data, function(d) {
     if ("label" %in% names(d)) as.character(d$label) else NULL
   }))
-  expect_true(any(grepl("cosine", ann_text)),
-    info = paste(ann_text, collapse = " | "))
+  expect_true(
+    any(grepl("cosine", ann_text)),
+    info = paste(ann_text, collapse = " | ")
+  )
 })
 
 test_that("the riverplot face renders with the ggalluvial layers", {
   skip_if_not_installed("ggalluvial")
-  expo <- matrix(runif(3 * 5), 3, 5, dimnames = list(c("S1", "S2", "S3"),
-    paste0("T", 1:5)))
+  expo <- matrix(
+    runif(3 * 5),
+    3,
+    5,
+    dimnames = list(c("S1", "S2", "S3"), paste0("T", 1:5))
+  )
   p <- plot_exposure_riverplot(expo)
   expect_s3_class(p, "ggplot")
   # ggalluvial registers GeomStratum/GeomFlow (stat alluvium drives them).
@@ -223,8 +291,10 @@ test_that("the null p-value annotation carries the add-one floor and off state",
   ann <- unlist(lapply(built$data, function(d) {
     if ("label" %in% names(d)) as.character(d$label) else NULL
   }))
-  expect_true(any(grepl("null p = 0.000499", ann, fixed = TRUE)),
-    info = paste(ann, collapse = " | "))
+  expect_true(
+    any(grepl("null p = 0.000499", ann, fixed = TRUE)),
+    info = paste(ann, collapse = " | ")
+  )
   expect_true(any(grepl("2000 draws", ann)))
   # The off switch renders the plain annotation.
   p2 <- plot_cosmic_scatter(sig[, 1], sig[, 2], null_p = FALSE)
@@ -235,11 +305,12 @@ test_that("the null p-value annotation carries the add-one floor and off state",
   expect_false(any(grepl("null p", ann2)))
   expect_true(any(grepl("cosine", ann2)))
   # Bad draw counts are structured.
-  expect_ms_error(plot_cosmic_scatter(sig[, 1], sig[, 2],
-    null_n_draws = 10), "input")
+  expect_ms_error(
+    plot_cosmic_scatter(sig[, 1], sig[, 2], null_n_draws = 10),
+    "input"
+  )
   # The helper itself: the add-one rule never returns 0.
-  pmin <- msuiter:::.ms_null_emp_pvalue(1.0, m = 96, n_draws = 500,
-    seed = 3)
+  pmin <- msuiter:::.ms_null_emp_pvalue(1.0, m = 96, n_draws = 500, seed = 3)
   expect_identical(pmin, 1 / 501)
 })
 
@@ -249,16 +320,24 @@ test_that("audit #74 P2: a multi-column scatter input refuses, never renders", {
   # The audited first draft rode the 0/0 cosine of a NULL prep into the
   # annotation and painted an empty panel; the face contract is one
   # column per side, so the refusal is the only legal output.
-  expect_ms_error(plot_cosmic_scatter(sig, sig[, 1]), "input",
-    regexp = "one column")
-  expect_ms_error(plot_cosmic_scatter(sig[, 1], sig), "input",
-    regexp = "one column")
+  expect_ms_error(
+    plot_cosmic_scatter(sig, sig[, 1]),
+    "input",
+    regexp = "one column"
+  )
+  expect_ms_error(
+    plot_cosmic_scatter(sig[, 1], sig),
+    "input",
+    regexp = "one column"
+  )
 })
 
 test_that("real COSMIC signatures render and ggsave writes a non-empty PNG", {
   skip_if_no_ggplot()
-  path <- system.file("reference/refdb/COSMIC_v3.6/COSMIC_v3.6_SBS_GRCh37.txt",
-    package = "msuiter")
+  path <- system.file(
+    "reference/refdb/COSMIC_v3.6/COSMIC_v3.6_SBS_GRCh37.txt",
+    package = "msuiter"
+  )
   skip_if(!nzchar(path), "bundled COSMIC file unavailable")
   sigs <- ms_import(path, format = "cosmic", kind = "signatures")
   p <- plot_signature_catalog(sigs@signatures[, 1:2, drop = FALSE])
@@ -269,7 +348,10 @@ test_that("real COSMIC signatures render and ggsave writes a non-empty PNG", {
   expect_true(file.exists(out))
   expect_gt(file.size(out), 0)
   # The scatter face against a real reference pair.
-  p2 <- plot_cosmic_scatter(sigs@signatures[, 1], sigs@signatures[, 2],
-    label = colnames(sigs@signatures)[1])
+  p2 <- plot_cosmic_scatter(
+    sigs@signatures[, 1],
+    sigs@signatures[, 2],
+    label = colnames(sigs@signatures)[1]
+  )
   expect_s3_class(p2, "ggplot")
 })

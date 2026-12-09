@@ -9,8 +9,12 @@
   set.seed(5)
   # Three sample groups with distinct dominant signatures.
   n <- 4
-  expo <- matrix(0, nrow = 3, ncol = 3 * n,
-    dimnames = list(c("S1", "S2", "S3"), paste0("T", seq_len(3 * n))))
+  expo <- matrix(
+    0,
+    nrow = 3,
+    ncol = 3 * n,
+    dimnames = list(c("S1", "S2", "S3"), paste0("T", seq_len(3 * n)))
+  )
   expo["S1", 1:n] <- runif(n, 80, 120)
   expo["S1", (n + 1):(2 * n)] <- runif(n, 0, 5)
   expo["S1", (2 * n + 1):(3 * n)] <- runif(n, 0, 5)
@@ -51,8 +55,7 @@ test_that("umap embedding is seeded-reproducible and finite", {
 
 test_that("the share transform bounds the geometry", {
   expo <- .ms_emb_expo()
-  a <- ms_embed(expo, method = "kmeans", transform = "share",
-    clusters = 3L)
+  a <- ms_embed(expo, method = "kmeans", transform = "share", clusters = 3L)
   # embed_1/embed_2 are share columns: in [0, 1].
   expect_true(all(a$embed_1 >= 0 & a$embed_1 <= 1))
   expect_true(all(a$embed_2 >= 0 & a$embed_2 <= 1))
@@ -62,16 +65,22 @@ test_that("error paths are structured", {
   expo <- .ms_emb_expo()
   expect_ms_error(ms_embed("junk"), "input")
   expect_ms_error(ms_embed(expo, seed = -1), "input")
-  expect_ms_error(ms_embed(expo, method = "kmeans", clusters = 99),
-    "input")
+  expect_ms_error(ms_embed(expo, method = "kmeans", clusters = 99), "input")
   # audit #74 P2: the sample axis has its own gate (the fixture above
   # cannot reach it -- signatures are the binding axis there). Five
   # signatures, two samples, three clusters: legal per dimension, illegal
   # per data point -- stats::kmeans would raise a bare simpleError.
-  thin <- matrix(seq_len(10), nrow = 5, ncol = 2,
-    dimnames = list(paste0("S", 1:5), paste0("T", 1:2)))
-  expect_ms_error(ms_embed(thin, method = "kmeans", clusters = 3L),
-    "input", regexp = "sample")
+  thin <- matrix(
+    seq_len(10),
+    nrow = 5,
+    ncol = 2,
+    dimnames = list(paste0("S", 1:5), paste0("T", 1:2))
+  )
+  expect_ms_error(
+    ms_embed(thin, method = "kmeans", clusters = 3L),
+    "input",
+    regexp = "sample"
+  )
 })
 
 test_that("plot_embedding renders and colours by cluster", {
@@ -80,8 +89,11 @@ test_that("plot_embedding renders and colours by cluster", {
   e <- ms_embed(expo, method = "kmeans", clusters = 3L)
   p <- plot_embedding(e)
   expect_s3_class(p, "ggplot")
-  expect_true(any(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"),
-    logical(1L))))
+  expect_true(any(vapply(
+    p$layers,
+    function(l) inherits(l$geom, "GeomPoint"),
+    logical(1L)
+  )))
   # kmeans table has clusters -> colour mapping present in the labels.
   expect_false(is.null(p$labels$colour))
   # bad input rejected

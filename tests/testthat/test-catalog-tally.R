@@ -15,8 +15,11 @@
 test_that("ms_tally replays the golden batch losslessly for every mode", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-golden.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   d <- .tally_golden_records()
 
@@ -27,35 +30,58 @@ test_that("ms_tally replays the golden batch losslessly for every mode", {
     # Assembly must be lossless: identical to a direct FFI call with the
     # same records and the strand the layer passes for this mode (the real
     # codes for the transcription modes, N otherwise).
-    ref <- .ms_tally_rust(path,
-      chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
+    ref <- .ms_tally_rust(
+      path,
+      chrom = d$chrom,
+      pos = d$pos,
+      ref_ = d$ref_,
+      alt = d$alt,
       sample = d$sample,
-      strand = if (mode %in% c("SBS192", "SBS384")) d$strand else rep("N", nrow(d)),
-      want_sbs96 = mode == "SBS96", want_sbs192 = mode == "SBS192",
-      want_sbs384 = mode == "SBS384", want_sbs1536 = mode == "SBS1536",
+      strand = if (mode %in% c("SBS192", "SBS384")) {
+        d$strand
+      } else {
+        rep("N", nrow(d))
+      },
+      want_sbs96 = mode == "SBS96",
+      want_sbs192 = mode == "SBS192",
+      want_sbs384 = mode == "SBS384",
+      want_sbs1536 = mode == "SBS1536",
       want_dbs78 = mode == "DBS78"
     )
-    key <- switch(mode,
-      SBS96 = "sbs96", SBS192 = "sbs192", SBS384 = "sbs384",
-      SBS1536 = "sbs1536", DBS78 = "dbs78"
+    key <- switch(
+      mode,
+      SBS96 = "sbs96",
+      SBS192 = "sbs192",
+      SBS384 = "sbs384",
+      SBS1536 = "sbs1536",
+      DBS78 = "dbs78"
     )
     expect_identical(cat1@counts, ref[[key]])
 
     # Dimnames: rows in canonical registry order, columns in first-appearance
     # sample order -- matched by label, never by position.
-    expect_identical(rownames(cat1@counts), .tally_channel_tables()[[mode]]$labels)
+    expect_identical(
+      rownames(cat1@counts),
+      .tally_channel_tables()[[mode]]$labels
+    )
     expect_identical(colnames(cat1@counts), c("S2", "S1"))
     expect_identical(cat1@samples, c("S2", "S1"))
     expect_identical(cat1@channels$name, mode)
-    expect_identical(cat1@channels$labels, .tally_channel_tables()[[mode]]$labels)
+    expect_identical(
+      cat1@channels$labels,
+      .tally_channel_tables()[[mode]]$labels
+    )
   }
 })
 
 test_that("hand-derived count cells survive the assembly (SBS96/SBS192/DBS78)", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-cells.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   sbs96 <- ms_tally(v, path, mode = "SBS96")@counts
   expect_identical(sum(sbs96), 5L)
@@ -82,25 +108,54 @@ test_that("hand-derived count cells survive the assembly (SBS96/SBS192/DBS78)", 
 test_that("SBS192 without a strand column is a structured error, not a fallback", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-192.2bit"))
   on.exit(unlink(path), add = TRUE)
-  tab <- .tally_golden_table()[, c("chrom", "start", "end", "ref", "alt", "sample")]
-  v <- ms_variants(tab, "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  tab <- .tally_golden_table()[, c(
+    "chrom",
+    "start",
+    "end",
+    "ref",
+    "alt",
+    "sample"
+  )]
+  v <- ms_variants(
+    tab,
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
-  expect_ms_error(ms_tally(v, path, mode = "SBS192"), "input", regexp = "strand")
+  expect_ms_error(
+    ms_tally(v, path, mode = "SBS192"),
+    "input",
+    regexp = "strand"
+  )
 })
 
 test_that("SBS384 without a strand column defaults to N (documented)", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-384.2bit"))
   on.exit(unlink(path), add = TRUE)
-  tab <- .tally_golden_table()[, c("chrom", "start", "end", "ref", "alt", "sample")]
-  v <- ms_variants(tab, "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  tab <- .tally_golden_table()[, c(
+    "chrom",
+    "start",
+    "end",
+    "ref",
+    "alt",
+    "sample"
+  )]
+  v <- ms_variants(
+    tab,
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   cat1 <- ms_tally(v, path, mode = "SBS384")
   d <- .tally_golden_records()
-  ref <- .ms_tally_rust(path,
-    chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
-    sample = d$sample, strand = rep("N", nrow(d)),
+  ref <- .ms_tally_rust(
+    path,
+    chrom = d$chrom,
+    pos = d$pos,
+    ref_ = d$ref_,
+    alt = d$alt,
+    sample = d$sample,
+    strand = rep("N", nrow(d)),
     want_sbs384 = TRUE
   )
   expect_identical(cat1@counts, ref$sbs384)
@@ -112,13 +167,21 @@ test_that("SBS384 without a strand column defaults to N (documented)", {
 test_that("non-transcription modes ignore the strand column", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-ignore.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   d <- .tally_golden_records()
-  ref <- .ms_tally_rust(path,
-    chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
-    sample = d$sample, strand = rep("N", nrow(d)),
+  ref <- .ms_tally_rust(
+    path,
+    chrom = d$chrom,
+    pos = d$pos,
+    ref_ = d$ref_,
+    alt = d$alt,
+    sample = d$sample,
+    strand = rep("N", nrow(d)),
     want_sbs96 = TRUE
   )
   cat1 <- ms_tally(v, path, mode = "SBS96") # strand column present, ignored
@@ -133,8 +196,11 @@ test_that("non-transcription modes ignore the strand column", {
 test_that("an illegal mode lists every legal value", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-mode.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   expect_ms_error(
     ms_tally(v, path, mode = "SBS288"),
@@ -143,7 +209,12 @@ test_that("an illegal mode lists every legal value", {
     (\(err) {
       msg <- conditionMessage(err)
       for (legal in c("SBS96", "SBS192", "SBS384", "SBS1536", "DBS78")) {
-        expect_match(msg, legal, fixed = TRUE, info = "illegal mode must list every legal value")
+        expect_match(
+          msg,
+          legal,
+          fixed = TRUE,
+          info = "illegal mode must list every legal value"
+        )
       }
     })()
 })
@@ -156,18 +227,32 @@ test_that("empty variants: a legal all-zero MsCatalog, SBS192 needs no strand", 
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-empty.2bit"))
   on.exit(unlink(path), add = TRUE)
   empty <- .tally_golden_table()[0L, , drop = FALSE]
-  v <- ms_variants(empty, "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    empty,
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
 
   # The assembly layer routes an empty queue cleanly: the FFI returns the
   # all-zero channels x 0 matrix and ms_tally() hands it to ms_catalog()
   # with samples = character(0).
-  d0 <- list(chrom = character(0), pos = numeric(0), ref_ = character(0),
-    alt = character(0), sample = character(0))
-  res <- .ms_tally_rust(path,
-    chrom = d0$chrom, pos = d0$pos, ref_ = d0$ref_, alt = d0$alt,
-    sample = d0$sample, strand = character(0), want_sbs96 = TRUE
+  d0 <- list(
+    chrom = character(0),
+    pos = numeric(0),
+    ref_ = character(0),
+    alt = character(0),
+    sample = character(0)
+  )
+  res <- .ms_tally_rust(
+    path,
+    chrom = d0$chrom,
+    pos = d0$pos,
+    ref_ = d0$ref_,
+    alt = d0$alt,
+    sample = d0$sample,
+    strand = character(0),
+    want_sbs96 = TRUE
   )
   expect_identical(dim(res$sbs96), c(96L, 0L))
   expect_identical(res$ledger, "")
@@ -192,7 +277,10 @@ test_that("empty variants: a legal all-zero MsCatalog, SBS192 needs no strand", 
   cat192 <- ms_tally(v, path, mode = "SBS192")
   expect_is_ms(cat192, "MsCatalog")
   expect_identical(dim(cat192@counts), c(192L, 0L))
-  expect_identical(rownames(cat192@counts), .tally_channel_tables()$SBS192$labels)
+  expect_identical(
+    rownames(cat192@counts),
+    .tally_channel_tables()$SBS192$labels
+  )
   expect_identical(cat192@samples, character(0))
 })
 
@@ -203,8 +291,12 @@ test_that("empty variants: a legal all-zero MsCatalog, SBS192 needs no strand", 
 test_that("provenance carries tally context and the variants' somaticness fields", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-prov.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "mutect2-synthetic", matched_normal = "NORMAL1", vaf_floor = 0.05
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "mutect2-synthetic",
+    matched_normal = "NORMAL1",
+    vaf_floor = 0.05
   )
   cat1 <- ms_tally(v, path, mode = "SBS96")
 
@@ -228,8 +320,11 @@ test_that("provenance carries tally context and the variants' somaticness fields
 test_that("two tallies of the same input agree on the derived channel hash", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-hash.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   a <- ms_tally(v, path, mode = "SBS96")
   b <- ms_tally(v, path, mode = "SBS96")
@@ -245,8 +340,11 @@ test_that("two tallies of the same input agree on the derived channel hash", {
 test_that("different labels across modes give different channel hashes", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-hash-xmode.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   sbs96 <- ms_tally(v, path, mode = "SBS96")
   dbs78 <- ms_tally(v, path, mode = "DBS78")
@@ -261,8 +359,11 @@ test_that("different labels across modes give different channel hashes", {
 test_that("unknown arguments are spelling errors, never ignored values", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-dots.2bit"))
   on.exit(unlink(path), add = TRUE)
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   expect_ms_error(ms_tally(v, path, mode = "SBS96", motif = 1L), "input")
 })
@@ -270,13 +371,20 @@ test_that("unknown arguments are spelling errors, never ignored values", {
 test_that("variants must be an MsVariants object (structured fallback)", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-fallback.2bit"))
   on.exit(unlink(path), add = TRUE)
-  expect_ms_error(ms_tally(.tally_golden_table(), path), "input", regexp = "MsVariants")
+  expect_ms_error(
+    ms_tally(.tally_golden_table(), path),
+    "input",
+    regexp = "MsVariants"
+  )
   expect_ms_error(ms_tally(42, path), "input")
 })
 
 test_that("the genome path must be an existing 2bit file", {
-  v <- ms_variants(.tally_golden_table(), "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    .tally_golden_table(),
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   expect_ms_error(ms_tally(v, file.path(tempdir(), "no-such.2bit")), "io")
   expect_ms_error(ms_tally(v, NA_character_), "input")
@@ -291,17 +399,25 @@ test_that("a table without a sample column lands in one canonical sample", {
   path <- .tally_write_2bit(file.path(tempdir(), "cat-tally-sample.2bit"))
   on.exit(unlink(path), add = TRUE)
   tab <- .tally_golden_table()[, c("chrom", "start", "end", "ref", "alt")]
-  v <- ms_variants(tab, "GRCh38-test",
-    caller = "synthetic", matched_normal = "none"
+  v <- ms_variants(
+    tab,
+    "GRCh38-test",
+    caller = "synthetic",
+    matched_normal = "none"
   )
   cat1 <- ms_tally(v, path, mode = "SBS96")
   expect_identical(cat1@samples, "sample")
   expect_identical(colnames(cat1@counts), "sample")
 
   d <- .tally_golden_records()
-  ref <- .ms_tally_rust(path,
-    chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
-    sample = rep("sample", nrow(d)), strand = rep("N", nrow(d)),
+  ref <- .ms_tally_rust(
+    path,
+    chrom = d$chrom,
+    pos = d$pos,
+    ref_ = d$ref_,
+    alt = d$alt,
+    sample = rep("sample", nrow(d)),
+    strand = rep("N", nrow(d)),
     want_sbs96 = TRUE
   )
   expect_identical(cat1@counts, ref$sbs96)

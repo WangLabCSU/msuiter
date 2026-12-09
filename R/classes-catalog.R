@@ -63,8 +63,10 @@ msuiter_validate_catalog <- function(self) {
       "counts must carry both channel labels (rownames) and sample labels (colnames)",
       i = "labels are the only legal matching key (never position)",
       j = paste0(
-        "rownames missing: ", is.null(row_lab),
-        "; colnames missing: ", is.null(col_lab)
+        "rownames missing: ",
+        is.null(row_lab),
+        "; colnames missing: ",
+        is.null(col_lab)
       ),
       c = "name the matrix dimensions before constructing MsCatalog"
     )
@@ -78,8 +80,10 @@ msuiter_validate_catalog <- function(self) {
       "channel and sample labels must be unique",
       i = "duplicated labels make label matching ambiguous",
       j = paste0(
-        "duplicated channel labels: ", msuiter_quote_trunc(unique(dup_rows)),
-        "; duplicated sample labels: ", msuiter_quote_trunc(unique(dup_cols))
+        "duplicated channel labels: ",
+        msuiter_quote_trunc(unique(dup_rows)),
+        "; duplicated sample labels: ",
+        msuiter_quote_trunc(unique(dup_cols))
       ),
       c = "de-duplicate or rename labels"
     )
@@ -90,7 +94,10 @@ msuiter_validate_catalog <- function(self) {
       "catalog",
       "counts must not contain NA or non-finite values",
       i = "the FFI contract rejects NA; the catalog layer adds no pseudo-counts",
-      j = paste0("offending cells: ", msuiter_quote_trunc(which(is.na(counts) | !is.finite(counts)))),
+      j = paste0(
+        "offending cells: ",
+        msuiter_quote_trunc(which(is.na(counts) | !is.finite(counts)))
+      ),
       c = "fix the upstream tally output"
     )
   }
@@ -107,7 +114,10 @@ msuiter_validate_catalog <- function(self) {
 
   # Channel-registry snapshot structure: exactly name + labels + hash.
   channels <- self@channels
-  if (!is.list(channels) || !setequal(names(channels), c("name", "labels", "hash"))) {
+  if (
+    !is.list(channels) ||
+      !setequal(names(channels), c("name", "labels", "hash"))
+  ) {
     msuiter_abort(
       "catalog",
       "the channel snapshot must be a list with fields name, labels, hash",
@@ -117,7 +127,12 @@ msuiter_validate_catalog <- function(self) {
     )
   }
   name1 <- channels$name
-  if (!is.character(name1) || length(name1) != 1L || is.na(name1) || !nzchar(name1)) {
+  if (
+    !is.character(name1) ||
+      length(name1) != 1L ||
+      is.na(name1) ||
+      !nzchar(name1)
+  ) {
     msuiter_abort(
       "catalog",
       "the channel snapshot field 'name' must be a single non-empty string",
@@ -132,8 +147,14 @@ msuiter_validate_catalog <- function(self) {
       "catalog",
       "channel labels in the snapshot must be a character vector without NA",
       i = "channel labels are canonical identities",
-      j = paste0("received: ", class(labels)[1L], " of length ",
-        length(labels), " with anyNA = ", anyNA(labels)),
+      j = paste0(
+        "received: ",
+        class(labels)[1L],
+        " of length ",
+        length(labels),
+        " with anyNA = ",
+        anyNA(labels)
+      ),
       c = "pass the canonical labels from the channel registry"
     )
   }
@@ -142,7 +163,10 @@ msuiter_validate_catalog <- function(self) {
       "catalog",
       "channel labels in the snapshot must be unique",
       i = "duplicated channel labels are not canonical order",
-      j = paste0("duplicated: ", msuiter_quote_trunc(unique(labels[duplicated(labels)]))),
+      j = paste0(
+        "duplicated: ",
+        msuiter_quote_trunc(unique(labels[duplicated(labels)]))
+      ),
       c = "use the canonical registry ordering"
     )
   }
@@ -155,7 +179,10 @@ msuiter_validate_catalog <- function(self) {
       i = "counts is channels x samples",
       j = sprintf(
         "nrow = %d vs %d labels; ncol = %d vs %d samples",
-        nrow(counts), length(labels), ncol(counts), length(self@samples)
+        nrow(counts),
+        length(labels),
+        ncol(counts),
+        length(self@samples)
       ),
       c = "align the count matrix with the registry labels and sample ids"
     )
@@ -166,7 +193,10 @@ msuiter_validate_catalog <- function(self) {
       "catalog",
       "channel labels of counts do not match the registry snapshot",
       i = "matching is by label, element by element, never by position",
-      j = paste0("first offending labels: ", msuiter_quote_trunc(offenders, 5L)),
+      j = paste0(
+        "first offending labels: ",
+        msuiter_quote_trunc(offenders, 5L)
+      ),
       c = "reorder or rename counts rows to the canonical registry labels"
     )
   }
@@ -176,15 +206,22 @@ msuiter_validate_catalog <- function(self) {
       "catalog",
       "sample labels of counts do not match the samples property",
       i = "matching is by label, element by element, never by position",
-      j = paste0("first offending labels: ", msuiter_quote_trunc(offenders, 5L)),
+      j = paste0(
+        "first offending labels: ",
+        msuiter_quote_trunc(offenders, 5L)
+      ),
       c = "align colnames(counts) with the samples vector"
     )
   }
 
   # The stored digest must be the true digest of the stored labels.
   hash <- channels$hash
-  if (!is.character(hash) || length(hash) != 1L || is.na(hash) ||
-    !grepl("^[0-9a-f]{32}$", hash)) {
+  if (
+    !is.character(hash) ||
+      length(hash) != 1L ||
+      is.na(hash) ||
+      !grepl("^[0-9a-f]{32}$", hash)
+  ) {
     msuiter_abort(
       "catalog",
       "the channel snapshot field 'hash' must be an md5 hex digest",
@@ -209,15 +246,20 @@ msuiter_validate_catalog <- function(self) {
       "catalog",
       "sample labels must be non-empty strings without NA",
       i = "sample ids are identities matched by label",
-      j = paste0("offending labels: ",
-        msuiter_quote_trunc(samples[!nzchar(samples) | is.na(samples)])),
+      j = paste0(
+        "offending labels: ",
+        msuiter_quote_trunc(samples[!nzchar(samples) | is.na(samples)])
+      ),
       c = "provide one non-empty id per sample"
     )
   }
 
   provenance <- self@provenance
-  if (!is.list(provenance) || !is.character(names(provenance)) ||
-    !all(nzchar(names(provenance)))) {
+  if (
+    !is.list(provenance) ||
+      !is.character(names(provenance)) ||
+      !all(nzchar(names(provenance)))
+  ) {
     msuiter_abort(
       "catalog",
       "catalog provenance must be a named list",
@@ -227,7 +269,12 @@ msuiter_validate_catalog <- function(self) {
     )
   }
   genome <- provenance$genome
-  if (!is.character(genome) || length(genome) != 1L || is.na(genome) || !nzchar(genome)) {
+  if (
+    !is.character(genome) ||
+      length(genome) != 1L ||
+      is.na(genome) ||
+      !nzchar(genome)
+  ) {
     msuiter_abort(
       "catalog",
       "catalog provenance must carry the genome build as 'genome'",
@@ -266,7 +313,9 @@ ms_catalog <- function(counts, channels, samples, provenance) {
     hash = msuiter_hash_labels(as.character(labels))
   )
   out <- MsCatalog(
-    counts = counts, channels = snapshot, samples = samples,
+    counts = counts,
+    channels = snapshot,
+    samples = samples,
     provenance = provenance
   )
   out
@@ -278,15 +327,27 @@ ms_catalog <- function(counts, channels, samples, provenance) {
 S7::`method<-`(format, MsCatalog, function(x, ...) {
   line <- sprintf(
     "<MsCatalog> %s: %d channels x %d samples",
-    x@channels$name, nrow(x@counts), ncol(x@counts)
+    x@channels$name,
+    nrow(x@counts),
+    ncol(x@counts)
   )
   n_skipped <- x@provenance$n_skipped
   n_variants <- x@provenance$n_variants
-  if (is.numeric(n_skipped) && length(n_skipped) == 1L && is.finite(n_skipped) &&
-      is.numeric(n_variants) && length(n_variants) == 1L && is.finite(n_variants)) {
+  if (
+    is.numeric(n_skipped) &&
+      length(n_skipped) == 1L &&
+      is.finite(n_skipped) &&
+      is.numeric(n_variants) &&
+      length(n_variants) == 1L &&
+      is.finite(n_variants)
+  ) {
     line <- paste0(
       line,
-      sprintf("; skipped %d/%d variants", as.integer(n_skipped), as.integer(n_variants))
+      sprintf(
+        "; skipped %d/%d variants",
+        as.integer(n_skipped),
+        as.integer(n_variants)
+      )
     )
   }
   line

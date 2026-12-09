@@ -23,8 +23,11 @@
       "package",
       "ggplot2 is required for plot_calibration_curve() but is not installed",
       i = "the calibration-curve face renders through ggplot2 (a Suggests dependency)",
-      j = paste0("requireNamespace('ggplot2') returned FALSE (search path: ",
-        paste(.libPaths(), collapse = .Platform$path.sep), ")"),
+      j = paste0(
+        "requireNamespace('ggplot2') returned FALSE (search path: ",
+        paste(.libPaths(), collapse = .Platform$path.sep),
+        ")"
+      ),
       c = "install ggplot2 (install.packages('ggplot2')) and retry"
     )
   }
@@ -44,7 +47,9 @@
     )
   }
   required <- c("n", "share", "mean_coverage", "pass_window")
-  if (needs_se) required <- c(required, "se")
+  if (needs_se) {
+    required <- c(required, "se")
+  }
   missing <- setdiff(required, names(calibration_df))
   if (length(missing) > 0L) {
     msuiter_abort(
@@ -55,8 +60,11 @@
       c = "pass the unmodified table returned by ms_calibration_grid()"
     )
   }
-  if (!is.numeric(calibration_df$n) || anyNA(calibration_df$n) ||
-      any(calibration_df$n <= 0L)) {
+  if (
+    !is.numeric(calibration_df$n) ||
+      anyNA(calibration_df$n) ||
+      any(calibration_df$n <= 0L)
+  ) {
     msuiter_abort(
       "input",
       "calibration_df$n must be positive numeric catalog sizes",
@@ -65,13 +73,18 @@
       c = "pass the unmodified table returned by ms_calibration_grid()"
     )
   }
-  if (!is.numeric(calibration_df$mean_coverage) ||
-      anyNA(calibration_df$mean_coverage)) {
+  if (
+    !is.numeric(calibration_df$mean_coverage) ||
+      anyNA(calibration_df$mean_coverage)
+  ) {
     msuiter_abort(
       "input",
       "calibration_df$mean_coverage must be numeric without NA",
       i = "the y axis is the empirical coverage fraction per cell",
-      j = paste0("received: ", msuiter_quote_trunc(calibration_df$mean_coverage)),
+      j = paste0(
+        "received: ",
+        msuiter_quote_trunc(calibration_df$mean_coverage)
+      ),
       c = "pass the unmodified table returned by ms_calibration_grid()"
     )
   }
@@ -137,27 +150,35 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
     # x transform produces NaN warnings on +/-Inf inputs.
     ggplot2::annotate(
       "rect",
-      xmin = min(df$n) / 10L, xmax = max(df$n) * 10L,
-      ymin = pmax(0L, lo), ymax = pmin(1L, hi),
-      fill = "grey60", alpha = 0.30
+      xmin = min(df$n) / 10L,
+      xmax = max(df$n) * 10L,
+      ymin = pmax(0L, lo),
+      ymax = pmin(1L, hi),
+      fill = "grey60",
+      alpha = 0.30
     ) +
     ggplot2::geom_hline(
-      yintercept = 0.95, linetype = 2L, colour = "grey35", linewidth = 0.4
+      yintercept = 0.95,
+      linetype = 2L,
+      colour = "grey35",
+      linewidth = 0.4
     )
   if (se) {
-    p <- p + ggplot2::geom_errorbar(
-      ggplot2::aes(
-        ymin = pmax(0L, .data$mean_coverage - .data$se),
-        ymax = pmin(1L, .data$mean_coverage + .data$se)
-      ),
-      width = 0.04, colour = "grey45"
-    )
+    p <- p +
+      ggplot2::geom_errorbar(
+        ggplot2::aes(
+          ymin = pmax(0L, .data$mean_coverage - .data$se),
+          ymax = pmin(1L, .data$mean_coverage + .data$se)
+        ),
+        width = 0.04,
+        colour = "grey45"
+      )
   }
   p <- p +
     ggplot2::geom_line(ggplot2::aes(group = .data$share_f), linewidth = 0.6) +
     ggplot2::geom_point(size = 2.1, colour = "steelblue4") +
     ggplot2::scale_x_log10() +
-    ggplot2::facet_wrap(~ share_f, dir = "v") +
+    ggplot2::facet_wrap(~share_f, dir = "v") +
     ggplot2::coord_cartesian(ylim = c(0L, 1L))
 
   if (!is.logical(df$pass_window) || anyNA(df$pass_window)) {
@@ -165,8 +186,12 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
       "input",
       "calibration_df$pass_window must be logical without NAs",
       i = "hand-built tables must pass the kernel verdict column verbatim",
-      j = paste0("class: ", paste(class(df$pass_window), collapse = "/"),
-                 "; NAs: ", sum(is.na(df$pass_window))),
+      j = paste0(
+        "class: ",
+        paste(class(df$pass_window), collapse = "/"),
+        "; NAs: ",
+        sum(is.na(df$pass_window))
+      ),
       c = "carry the logical pass_window column through unchanged"
     )
   }
@@ -181,18 +206,34 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
   }
   fail <- df[!df$pass_window, , drop = FALSE]
   if (nrow(fail) > 0L) {
-    p <- p + ggplot2::geom_point(
-      data = fail,
-      ggplot2::aes(x = .data$n, y = .data$mean_coverage),
-      inherit.aes = FALSE,
-      colour = "firebrick", shape = 4L, size = 3.4, stroke = 1.2
-    )
+    p <- p +
+      ggplot2::geom_point(
+        data = fail,
+        ggplot2::aes(x = .data$n, y = .data$mean_coverage),
+        inherit.aes = FALSE,
+        colour = "firebrick",
+        shape = 4L,
+        size = 3.4,
+        stroke = 1.2
+      )
   }
   # Caption echoes: NULL attributes (a hand-built table) degrade to NA/0.
-  arm_echo <- attr(df, "arm"); if (is.null(arm_echo)) arm_echo <- NA_character_
-  bca_echo <- attr(df, "bca"); if (is.null(bca_echo)) bca_echo <- NA
-  boot_echo <- attr(df, "n_boot"); if (is.null(boot_echo)) boot_echo <- 0L
-  seed_echo <- attr(df, "seed"); if (is.null(seed_echo)) seed_echo <- 0L
+  arm_echo <- attr(df, "arm")
+  if (is.null(arm_echo)) {
+    arm_echo <- NA_character_
+  }
+  bca_echo <- attr(df, "bca")
+  if (is.null(bca_echo)) {
+    bca_echo <- NA
+  }
+  boot_echo <- attr(df, "n_boot")
+  if (is.null(boot_echo)) {
+    boot_echo <- 0L
+  }
+  seed_echo <- attr(df, "seed")
+  if (is.null(seed_echo)) {
+    seed_echo <- 0L
+  }
   p <- p +
     ggplot2::labs(
       x = "Catalog size N (mutations, log scale)",
@@ -200,12 +241,17 @@ plot_calibration_curve <- function(calibration_df, window = NULL, se = TRUE) {
       title = "MSU-Fit calibration grid: coverage vs N",
       subtitle = sprintf(
         "Acceptance window [%.3f, %.3f] shaded; red crosses mark failing cells (%d/%d)",
-        lo, hi, nrow(fail), nrow(df)
+        lo,
+        hi,
+        nrow(fail),
+        nrow(df)
       ),
       caption = sprintf(
         "arm: %s | bca: %s | n_boot: %d | seed: %d",
-        format(arm_echo), format(bca_echo),
-        as.integer(boot_echo), as.integer(seed_echo)
+        format(arm_echo),
+        format(bca_echo),
+        as.integer(boot_echo),
+        as.integer(seed_echo)
       )
     ) +
     ggplot2::theme_bw(base_size = 10L) +

@@ -37,8 +37,13 @@ test_that("the default ms_extract() path assembles the pipeline evidence", {
   expect_setequal(
     names(st),
     c(
-      "avg_stability", "per_signature_stability", "n_replicates",
-      "consensus_restarts", "best_restart", "n_rounds", "converged",
+      "avg_stability",
+      "per_signature_stability",
+      "n_replicates",
+      "consensus_restarts",
+      "best_restart",
+      "n_rounds",
+      "converged",
       "hyper_parameters"
     )
   )
@@ -55,11 +60,21 @@ test_that("the default ms_extract() path assembles the pipeline evidence", {
   expect_setequal(
     names(ev),
     c(
-      "k", "cv_test_deviance", "cv_test_mse", "cv_train_mse",
-      "fold_test_deviance", "n_seeds_converged", "avg_stability",
-      "min_cluster_stability", "per_signature_stability",
-      "wilcoxon_p_vs_prev", "wilcoxon_l2_median_delta", "passes_veto",
-      "is_argmin", "selected", "veto_reason"
+      "k",
+      "cv_test_deviance",
+      "cv_test_mse",
+      "cv_train_mse",
+      "fold_test_deviance",
+      "n_seeds_converged",
+      "avg_stability",
+      "min_cluster_stability",
+      "per_signature_stability",
+      "wilcoxon_p_vs_prev",
+      "wilcoxon_l2_median_delta",
+      "passes_veto",
+      "is_argmin",
+      "selected",
+      "veto_reason"
     )
   )
   expect_identical(ev$k, 3L)
@@ -102,16 +117,26 @@ test_that("the assembly twin: kernel raw factors, threads and the R object agree
 
   # The same pipeline call at the default hyper-parameters, raw.
   raw <- .ms_pipeline_rust(
-    cat1@counts, k = 3, replicates = 8L, max_iter = 200L, seed = 1,
-    k_folds = 10L, n_seeds = 10L
+    cat1@counts,
+    k = 3,
+    replicates = 8L,
+    max_iter = 200L,
+    seed = 1,
+    k_folds = 10L,
+    n_seeds = 10L
   )
   # Thread-count invariance end to end: a 1-thread pool must return the
   # bit-identical pipeline (A7 through the whole assembly).
   one <- withr::with_options(
     list(msuiter.threads = 1L),
     .ms_pipeline_rust(
-      cat1@counts, k = 3, replicates = 8L, max_iter = 200L, seed = 1,
-      k_folds = 10L, n_seeds = 10L
+      cat1@counts,
+      k = 3,
+      replicates = 8L,
+      max_iter = 200L,
+      seed = 1,
+      k_folds = 10L,
+      n_seeds = 10L
     )
   )
   expect_identical(raw$consensus_W, one$consensus_W)
@@ -140,7 +165,10 @@ test_that("ms_select_k() selects the true rank on a separable grid 2:5", {
   fixture <- .ms_kselect_fixture()
   out <- do.call(
     ms_select_k,
-    c(list(fixture$catalog, 2:5), fixture[c("replicates", "max_iter", "seed", "k_folds", "n_seeds")])
+    c(
+      list(fixture$catalog, 2:5),
+      fixture[c("replicates", "max_iter", "seed", "k_folds", "n_seeds")]
+    )
   )
   expect_identical(out$k, 3L)
 
@@ -151,11 +179,21 @@ test_that("ms_select_k() selects the true rank on a separable grid 2:5", {
   expect_identical(
     names(ev),
     c(
-      "k", "cv_test_deviance", "cv_test_mse", "cv_train_mse",
-      "fold_test_deviance", "n_seeds_converged", "avg_stability",
-      "min_cluster_stability", "per_signature_stability",
-      "wilcoxon_p_vs_prev", "wilcoxon_l2_median_delta", "passes_veto",
-      "is_argmin", "selected", "veto_reason"
+      "k",
+      "cv_test_deviance",
+      "cv_test_mse",
+      "cv_train_mse",
+      "fold_test_deviance",
+      "n_seeds_converged",
+      "avg_stability",
+      "min_cluster_stability",
+      "per_signature_stability",
+      "wilcoxon_p_vs_prev",
+      "wilcoxon_l2_median_delta",
+      "passes_veto",
+      "is_argmin",
+      "selected",
+      "veto_reason"
     )
   )
   # layer 1: the CV argmin is the true rank
@@ -183,8 +221,10 @@ test_that("ms_select_k() selects the true rank on a separable grid 2:5", {
   # [0, 1]. DIAGNOSTIC ONLY — it never arbitrates.
   expect_true(is.na(ev$wilcoxon_p_vs_prev[1L]))
   expect_true(all(is.finite(ev$wilcoxon_p_vs_prev[-1L])))
-  expect_true(all(ev$wilcoxon_p_vs_prev[-1L] >= 0 &
-    ev$wilcoxon_p_vs_prev[-1L] <= 1))
+  expect_true(all(
+    ev$wilcoxon_p_vs_prev[-1L] >= 0 &
+      ev$wilcoxon_p_vs_prev[-1L] <= 1
+  ))
   # The per-rank median L2 residual column is populated for every rank.
   expect_true(all(is.finite(ev$wilcoxon_l2_median_delta)))
 })
@@ -207,8 +247,10 @@ test_that("cv = FALSE demotes layer 1 and arbitrates on the veto alone", {
   fixture <- .ms_kselect_fixture()
   out <- do.call(
     ms_select_k,
-    c(list(fixture$catalog, 2:5, cv = FALSE),
-      fixture[c("replicates", "max_iter", "seed", "k_folds", "n_seeds")])
+    c(
+      list(fixture$catalog, 2:5, cv = FALSE),
+      fixture[c("replicates", "max_iter", "seed", "k_folds", "n_seeds")]
+    )
   )
   ev <- out$k_evidence
   # layer 1 absent: CV columns NA, no argmin; the veto alone selects
@@ -253,7 +295,10 @@ test_that("veto thresholds reject each violated clause and accept the boundary",
   expect_match(.ms_veto_reason(0.7, 0.5), "avg_stability")
   expect_match(.ms_veto_reason(0.9, 0.1), "min_cluster_stability")
   expect_match(.ms_veto_reason(0.75, 0.2), "avg \\+ min_cluster_stability")
-  expect_match(.ms_veto_reason(0.7, 0.1), "avg_stability.*min_cluster_stability")
+  expect_match(
+    .ms_veto_reason(0.7, 0.1),
+    "avg_stability.*min_cluster_stability"
+  )
   expect_identical(.ms_veto_reason(0.8, 0.2), "") # boundary is inclusive
   expect_match(.ms_veto_reason(NA_real_, 0.5), "unavailable")
 })
@@ -299,7 +344,10 @@ test_that("an undecidable grid errors explicitly and degrades with a warning in 
     avg = c(0.3, 0.4),
     mn = c(0.1, 0.1)
   )
-  cnd <- expect_ms_error(.ms_k_arbitrate(ev, cv = TRUE, explicit = TRUE), "kselect")
+  cnd <- expect_ms_error(
+    .ms_k_arbitrate(ev, cv = TRUE, explicit = TRUE),
+    "kselect"
+  )
   expect_true(!is.null(cnd$k_evidence))
   expect_identical(nrow(cnd$k_evidence), 2L)
 
@@ -324,7 +372,10 @@ test_that("the rank grid is validated with structured input errors", {
   )
   expect_ms_error(do.call(ms_select_k, c(list(cat1, 0), hyper)), "input")
   expect_ms_error(do.call(ms_select_k, c(list(cat1, 2.5), hyper)), "input")
-  expect_ms_error(do.call(ms_select_k, c(list(cat1, NA_integer_), hyper)), "input")
+  expect_ms_error(
+    do.call(ms_select_k, c(list(cat1, NA_integer_), hyper)),
+    "input"
+  )
   expect_ms_error(do.call(ms_select_k, c(list(cat1, 48.5), hyper)), "input")
   expect_ms_error(
     do.call(ms_select_k, c(list(cat1, c(2, 200)), hyper)),
@@ -336,26 +387,36 @@ test_that("the rank grid is validated with structured input errors", {
   expect_ms_error(
     do.call(
       ms_select_k,
-      c(list(cat1, 2:3, k_folds = 100L), hyper[setdiff(names(hyper), "k_folds")])
+      c(
+        list(cat1, 2:3, k_folds = 100L),
+        hyper[setdiff(names(hyper), "k_folds")]
+      )
     ),
     "input",
     regexp = "channel count"
   )
   # bad cv flag / bad scalars (overrides replace their fixture entry)
   expect_ms_error(
-    do.call(ms_select_k, c(list(cat1, 2:3, cv = NA), hyper)), "input"
+    do.call(ms_select_k, c(list(cat1, 2:3, cv = NA), hyper)),
+    "input"
   )
   expect_ms_error(
     do.call(
       ms_select_k,
-      c(list(cat1, 2:3, replicates = 1L), hyper[setdiff(names(hyper), "replicates")])
+      c(
+        list(cat1, 2:3, replicates = 1L),
+        hyper[setdiff(names(hyper), "replicates")]
+      )
     ),
     "input"
   )
   expect_ms_error(
     do.call(
       ms_select_k,
-      c(list(cat1, 2:3, max_iter = 0L), hyper[setdiff(names(hyper), "max_iter")])
+      c(
+        list(cat1, 2:3, max_iter = 0L),
+        hyper[setdiff(names(hyper), "max_iter")]
+      )
     ),
     "input"
   )
@@ -375,76 +436,139 @@ test_that("the pipeline FFI wrapper validates scalars before the boundary", {
   fixture <- .ms_kselect_fixture()
   counts <- fixture$catalog@counts
   expect_error(
-    .ms_pipeline_rust(counts, k = 0, replicates = 4, max_iter = 10, seed = 1, k_folds = 3, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts,
+      k = 0,
+      replicates = 4,
+      max_iter = 10,
+      seed = 1,
+      k_folds = 3,
+      n_seeds = 2
+    ),
     class = "msuiter_error_input"
   )
   expect_error(
-    .ms_pipeline_rust(counts, k = 2, replicates = 1, max_iter = 10, seed = 1, k_folds = 3, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts,
+      k = 2,
+      replicates = 1,
+      max_iter = 10,
+      seed = 1,
+      k_folds = 3,
+      n_seeds = 2
+    ),
     class = "msuiter_error_input",
     regexp = "replicates"
   )
   expect_error(
-    .ms_pipeline_rust(counts, k = 2, replicates = 4, max_iter = 0, seed = 1, k_folds = 3, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts,
+      k = 2,
+      replicates = 4,
+      max_iter = 0,
+      seed = 1,
+      k_folds = 3,
+      n_seeds = 2
+    ),
     class = "msuiter_error_input"
   )
   expect_error(
-    .ms_pipeline_rust(counts, k = 2, replicates = 4, max_iter = 10, seed = -1, k_folds = 3, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts,
+      k = 2,
+      replicates = 4,
+      max_iter = 10,
+      seed = -1,
+      k_folds = 3,
+      n_seeds = 2
+    ),
     class = "msuiter_error_input"
   )
   expect_error(
-    .ms_pipeline_rust(counts, k = 2, replicates = 4, max_iter = 10, seed = 1, k_folds = 1, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts,
+      k = 2,
+      replicates = 4,
+      max_iter = 10,
+      seed = 1,
+      k_folds = 1,
+      n_seeds = 2
+    ),
     class = "msuiter_error_input"
   )
   expect_error(
-    .ms_pipeline_rust(counts, k = 2, replicates = 4, max_iter = 10, seed = 1, k_folds = 3, n_seeds = 0),
+    .ms_pipeline_rust(
+      counts,
+      k = 2,
+      replicates = 4,
+      max_iter = 10,
+      seed = 1,
+      k_folds = 3,
+      n_seeds = 0
+    ),
     class = "msuiter_error_input"
   )
   expect_error(
-    .ms_pipeline_rust(counts * NA_real_, k = 2, replicates = 4, max_iter = 10, seed = 1, k_folds = 3, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts * NA_real_,
+      k = 2,
+      replicates = 4,
+      max_iter = 10,
+      seed = 1,
+      k_folds = 3,
+      n_seeds = 2
+    ),
     class = "msuiter_error_na"
   )
   # kernel-side rank bound: k > min(m, n) surfaces as a structured rust error
   cnd <- tryCatch(
-    .ms_pipeline_rust(counts, k = 10, replicates = 4, max_iter = 10, seed = 1, k_folds = 3, n_seeds = 2),
+    .ms_pipeline_rust(
+      counts,
+      k = 10,
+      replicates = 4,
+      max_iter = 10,
+      seed = 1,
+      k_folds = 3,
+      n_seeds = 2
+    ),
     error = function(e) e
   )
   expect_s3_class(cnd, "msuiter_error_rust")
   expect_identical(cnd$topic, "argument")
 
-
-test_that("fold_test_deviance matrix is rank-major (audited P1-1 regression guard)", {
-  # The FFI vector is rank-major: rank r's fold block comes first. With
-  # k_folds != max(grid), a column-major matrix() fill scrambles every row
-  # (the audited P1-1); this guard pins the byrow reconstruction by value.
-  ch <- 24L
-  ns <- 9L
-  k_folds <- 3L
-  grid <- 2:4 # max(grid) = 4 != k_folds = 3
-  labels <- paste0("C", seq_len(ch))
-  counts <- matrix(1:(ch * ns), ch, ns)
-  dimnames(counts) <- list(labels, paste0("S", seq_len(ns)))
-  cat1 <- ms_catalog(
-    counts = counts,
-    channels = list(name = "SYN24", labels = labels),
-    samples = paste0("S", seq_len(ns)),
-    provenance = list(genome = "SYN")
-  )
-  sel <- ms_select_k(cat1, k_grid = grid, k_folds = k_folds, cv = TRUE)
-  ev <- sel$k_evidence
-  expect_identical(nrow(ev), length(grid))
-  # Per-rank fold block sums must equal that rank's cv_test_deviance
-  # (Σ_folds == CV.te, memo §2.3): a transposed/scrambled fill breaks this
-  # identity for k_folds != max(grid). Platform note (CI audit
-  # 2026-10-06): R's sum() accumulates in long double on x86_64 Linux
-  # but in double on aarch64 macOS, so the identity is mathematical, not
-  # bitwise -- expect_equal, never expect_identical.
-  for (i in seq_len(nrow(ev))) {
-    expect_equal(
-      sum(ev$fold_test_deviance[[i]], na.rm = TRUE),
-      ev$cv_test_deviance[i],
-      tolerance = 1e-9,
-      info = paste0("rank ", ev$k[i])
+  test_that("fold_test_deviance matrix is rank-major (audited P1-1 regression guard)", {
+    # The FFI vector is rank-major: rank r's fold block comes first. With
+    # k_folds != max(grid), a column-major matrix() fill scrambles every row
+    # (the audited P1-1); this guard pins the byrow reconstruction by value.
+    ch <- 24L
+    ns <- 9L
+    k_folds <- 3L
+    grid <- 2:4 # max(grid) = 4 != k_folds = 3
+    labels <- paste0("C", seq_len(ch))
+    counts <- matrix(1:(ch * ns), ch, ns)
+    dimnames(counts) <- list(labels, paste0("S", seq_len(ns)))
+    cat1 <- ms_catalog(
+      counts = counts,
+      channels = list(name = "SYN24", labels = labels),
+      samples = paste0("S", seq_len(ns)),
+      provenance = list(genome = "SYN")
     )
-  }
-})
+    sel <- ms_select_k(cat1, k_grid = grid, k_folds = k_folds, cv = TRUE)
+    ev <- sel$k_evidence
+    expect_identical(nrow(ev), length(grid))
+    # Per-rank fold block sums must equal that rank's cv_test_deviance
+    # (Σ_folds == CV.te, memo §2.3): a transposed/scrambled fill breaks this
+    # identity for k_folds != max(grid). Platform note (CI audit
+    # 2026-10-06): R's sum() accumulates in long double on x86_64 Linux
+    # but in double on aarch64 macOS, so the identity is mathematical, not
+    # bitwise -- expect_equal, never expect_identical.
+    for (i in seq_len(nrow(ev))) {
+      expect_equal(
+        sum(ev$fold_test_deviance[[i]], na.rm = TRUE),
+        ev$cv_test_deviance[i],
+        tolerance = 1e-9,
+        info = paste0("rank ", ev$k[i])
+      )
+    }
+  })
 })

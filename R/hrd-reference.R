@@ -48,7 +48,14 @@
 # provenance columns; adjudication section 1 -- seg_median_ratio/tumor_purity/
 # cellularity do NOT feed either score and are neither required nor validated).
 .HRD_REQUIRED_COLS <- c(
-  "sample", "chromosome", "start", "end", "state", "minor_cn", "caller", "assay"
+  "sample",
+  "chromosome",
+  "start",
+  "end",
+  "state",
+  "minor_cn",
+  "caller",
+  "assay"
 )
 
 # Composite classifier cut-offs (adjudication section 4). hrd_score is 1L iff
@@ -79,8 +86,14 @@
 # invented here -- see R/hrd-report.R geometry resolution).
 hrd_ploh_score <- function(segments, chr_size) {
   seg <- segments[segments$chromosome %in% .HRD_AUTOSOMES, , drop = FALSE]
-  seg <- seg[!(is.na(seg$start) | is.na(seg$end) |
-               is.na(seg$state) | is.na(seg$minor_cn)), , drop = FALSE]
+  seg <- seg[
+    !(is.na(seg$start) |
+      is.na(seg$end) |
+      is.na(seg$state) |
+      is.na(seg$minor_cn)),
+    ,
+    drop = FALSE
+  ]
   seg$minor_cn <- pmin(seg$state - seg$minor_cn, seg$minor_cn)
   loh <- seg[seg$state >= 1L & seg$minor_cn == 0L, , drop = FALSE]
   sum(loh$end - loh$start + 1L) / chr_size
@@ -114,17 +127,28 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
 
   for (idx in seq_len(n)) {
     s <- samples[[idx]]
-    segs <- segments[segments$sample == s &
-                       segments$chromosome %in% .HRD_AUTOSOMES, , drop = FALSE]
-    segs <- segs[!(is.na(segs$start) | is.na(segs$end) | is.na(segs$state)), ,
-                 drop = FALSE]
+    segs <- segments[
+      segments$sample == s &
+        segments$chromosome %in% .HRD_AUTOSOMES,
+      ,
+      drop = FALSE
+    ]
+    segs <- segs[
+      !(is.na(segs$start) | is.na(segs$end) | is.na(segs$state)),
+      ,
+      drop = FALSE
+    ]
     cnt <- 0L
     win <- 0L
     for (chrom in .HRD_AUTOSOMES) {
       cs <- segs[segs$chromosome == chrom, , drop = FALSE]
-      if (nrow(cs) == 0L) next
+      if (nrow(cs) == 0L) {
+        next
+      }
       ca <- arms[arms$chrom == chrom, , drop = FALSE]
-      if (nrow(ca) == 0L) next
+      if (nrow(ca) == 0L) {
+        next
+      }
       p_start <- min(ca$arm_start[ca$location == "p"])
       q_end <- max(ca$arm_end[ca$location == "q"])
       is_whole <- any(cs$start <= p_start & cs$end >= q_end)
@@ -133,21 +157,37 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
       for (i in seq_len(nrow(cs))) {
         for (j in seq_len(nrow(ca))) {
           loc <- ca$location[[j]]
-          if (rm_black_arms && as.integer(sub("chr", "", chrom)) %in%
-              .HRD_BLACKLIST_PARMS && loc == "p") next
+          if (
+            rm_black_arms &&
+              as.integer(sub("chr", "", chrom)) %in%
+                .HRD_BLACKLIST_PARMS &&
+              loc == "p"
+          ) {
+            next
+          }
           ov <- min(cs$end[[i]], ca$arm_end[[j]]) -
-            max(cs$start[[i]], ca$arm_start[[j]]) + 1L
-          if (ov <= 0L) next
-          fr <- if (is_whole) 0.5 else
+            max(cs$start[[i]], ca$arm_start[[j]]) +
+            1L
+          if (ov <= 0L) {
+            next
+          }
+          fr <- if (is_whole) {
+            0.5
+          } else {
             ov / (ca$arm_end[[j]] - ca$arm_start[[j]] + 1L)
+          }
           total <- total + cs$state[[i]] * fr
           covered <- c(covered, loc)
         }
       }
-      if (length(covered) == 0L) next
+      if (length(covered) == 0L) {
+        next
+      }
       win <- win + length(covered)
       flg <- as.integer(round(total - ploidy[[1L]]))
-      if (flg != 0L) cnt <- cnt + 1L
+      if (flg != 0L) {
+        cnt <- cnt + 1L
+      }
       det_sample <- c(det_sample, s)
       det_chrom <- c(det_chrom, chrom)
       det_covered <- c(det_covered, length(covered))
@@ -159,8 +199,12 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
   }
 
   detail <- data.frame(
-    sample = det_sample, chrom = det_chrom, arms_covered = det_covered,
-    fraction = det_fraction, flag = det_flag, stringsAsFactors = FALSE
+    sample = det_sample,
+    chrom = det_chrom,
+    arms_covered = det_covered,
+    fraction = det_fraction,
+    flag = det_flag,
+    stringsAsFactors = FALSE
   )
   list(count = unname(count), windows = unname(windows), detail = detail)
 }

@@ -53,7 +53,10 @@ msuiter_validate_benchmark <- function(self) {
       if (!is.character(v) || anyNA(v) || !all(nzchar(v))) {
         msuiter_abort(
           "benchmark",
-          sprintf("column '%s' must be character without NA or empty strings", nm),
+          sprintf(
+            "column '%s' must be character without NA or empty strings",
+            nm
+          ),
           i = "engine/scenario/metric are the grid identities",
           j = paste0("received: ", class(v)[1L]),
           c = "keep identity columns as plain labels"
@@ -72,7 +75,10 @@ msuiter_validate_benchmark <- function(self) {
     }
   }
   settings <- self@settings
-  if (!is.list(settings) || (!is.null(names(settings)) && !all(nzchar(names(settings))))) {
+  if (
+    !is.list(settings) ||
+      (!is.null(names(settings)) && !all(nzchar(names(settings))))
+  ) {
     msuiter_abort(
       "benchmark",
       "benchmark settings must be a (named) list",

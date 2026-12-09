@@ -15,11 +15,15 @@
   ch <- 48L
   k <- 3L
   withr::with_seed(seed, {
-    t(vapply(seq_len(k) - 1L, function(s) {
-      v <- numeric(ch)
-      v[(s * 16L + 1L):((s + 1L) * 16L)] <- 0.5 + stats::runif(16L)
-      v / sum(v)
-    }, numeric(ch)))
+    t(vapply(
+      seq_len(k) - 1L,
+      function(s) {
+        v <- numeric(ch)
+        v[(s * 16L + 1L):((s + 1L) * 16L)] <- 0.5 + stats::runif(16L)
+        v / sum(v)
+      },
+      numeric(ch)
+    ))
   })
 }
 
@@ -31,7 +35,9 @@
   k <- 3L
   planted <- .make_extend_truth(seed)
   H_true <- matrix(2, k, ns)
-  for (j in seq_len(ns)) H_true[(j - 1L) %% k + 1L, j] <- 60
+  for (j in seq_len(ns)) {
+    H_true[(j - 1L) %% k + 1L, j] <- 60
+  }
   counts <- round(100 * crossprod(planted, H_true))
   dimnames(counts) <- list(paste0("C", seq_len(ch)), paste0("S", seq_len(ns)))
   ms_catalog(
@@ -44,8 +50,11 @@
 
 # Engine spec class with defaults valid for string sugar (name/mode/
 # deterministic) plus the assembly-required `seed` property.
-.make_extend_class <- function(name = "tut_eu", mode = "extract",
-                               with_seed = TRUE) {
+.make_extend_class <- function(
+  name = "tut_eu",
+  mode = "extract",
+  with_seed = TRUE
+) {
   props <- list(
     name = S7::new_property(S7::class_character, default = name),
     mode = S7::new_property(S7::class_character, default = mode),
@@ -58,8 +67,10 @@
     props$seed <- S7::new_property(S7::class_numeric, default = 1)
   }
   S7::new_class(
-    paste0("TutEngine_", name), package = "fake.othersig",
-    parent = MsEngine, properties = props
+    paste0("TutEngine_", name),
+    package = "fake.othersig",
+    parent = MsEngine,
+    properties = props
   )
 }
 
@@ -85,7 +96,9 @@
     n <- ncol(counts)
     eps <- 1e-12
     had_seed <- exists(".Random.seed", envir = globalenv())
-    if (had_seed) old_seed <- get(".Random.seed", envir = globalenv())
+    if (had_seed) {
+      old_seed <- get(".Random.seed", envir = globalenv())
+    }
     on.exit(
       if (had_seed) assign(".Random.seed", old_seed, envir = globalenv()),
       add = TRUE
@@ -105,9 +118,13 @@
   }
 }
 
-.register_extend_engine <- function(name = "tut_eu", mode = "extract",
-                                   certified = "self-reported",
-                                   with_seed = TRUE, fit_fn = NULL) {
+.register_extend_engine <- function(
+  name = "tut_eu",
+  mode = "extract",
+  certified = "self-reported",
+  with_seed = TRUE,
+  fit_fn = NULL
+) {
   register_ms_engine(
     name = name,
     mode = mode,
@@ -175,11 +192,15 @@ test_that("degenerate raw factors abort with msuiter_error_signature", {
     raw$signatures[, 2] <- 0
     raw
   }
-  .register_extend_engine("tut_degen", fit_fn = degenerate,
-                          certified = "certified")
+  .register_extend_engine(
+    "tut_degen",
+    fit_fn = degenerate,
+    certified = "certified"
+  )
   expect_ms_error(
     ms_extract(.make_extend_catalog(), 3, "tut_degen"),
-    "signature", regexp = "degenerated"
+    "signature",
+    regexp = "degenerated"
   )
 })
 
@@ -197,22 +218,22 @@ test_that("engine failures surface with their own msuiter_error_* class", {
       )
     )
   }
-  .register_extend_engine("tut_fail", fit_fn = failing,
-                          certified = "certified")
+  .register_extend_engine("tut_fail", fit_fn = failing, certified = "certified")
   # ms_extract() propagates engine-side conditions as-is (no re-wrapping)
   expect_ms_error(
     ms_extract(.make_extend_catalog(), 3, "tut_fail"),
-    "engine", regexp = "third-party kernel failed"
+    "engine",
+    regexp = "third-party kernel failed"
   )
 })
 
 test_that("ms_extract rejects fit-mode third-party engines", {
   msuiter_registry_reset()
-  .register_extend_engine("tut_fitmode", mode = "fit",
-                          certified = "certified")
+  .register_extend_engine("tut_fitmode", mode = "fit", certified = "certified")
   expect_ms_error(
     ms_extract(.make_extend_catalog(), 3, "tut_fitmode"),
-    "input", regexp = "mode"
+    "input",
+    regexp = "mode"
   )
 })
 
@@ -223,8 +244,11 @@ test_that("spec classes without a seed property warn and default to seed = 1", {
   # registry warning plus the seed = 1 default instead of failing the
   # assembly (the registration path already warns about such specs).
   expect_warning(
-    .register_extend_engine("tut_noseed", with_seed = FALSE,
-                            certified = "certified"),
+    .register_extend_engine(
+      "tut_noseed",
+      with_seed = FALSE,
+      certified = "certified"
+    ),
     class = "msuiter_warning_registry"
   )
   expect_warning(

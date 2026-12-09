@@ -59,35 +59,51 @@
 # overridable via `chrom_col`.
 msuiter_segment_profiles <- list(
   ASCAT = list(
-    chrom = "chr", start = "startpos", end = "endpos",
+    chrom = "chr",
+    start = "startpos",
+    end = "endpos",
     signature = c("nMajor", "nMinor")
   ),
   ASCAT_NGS = list(
-    chrom = "Chromosome", start = "Start Position", end = "End Position",
+    chrom = "Chromosome",
+    start = "Start Position",
+    end = "End Position",
     signature = c("Tumour TCN", "Tumour BCN")
   ),
   ABSOLUTE = list(
-    chrom = "Chromosome", start = "Start", end = "End",
+    chrom = "Chromosome",
+    start = "Start",
+    end = "End",
     signature = c("Modal_HSCN_1", "Modal_HSCN_2")
   ),
   PCAWG = list(
-    chrom = "chromosome", start = "chromosome_start", end = "chromosome_end",
+    chrom = "chromosome",
+    start = "chromosome_start",
+    end = "chromosome_end",
     signature = c("copy_number", "mutation_type")
   ),
   FACETS = list(
-    chrom = "chrom", start = "start", end = "end",
+    chrom = "chrom",
+    start = "start",
+    end = "end",
     signature = c("tcn.em", "lcn.em")
   ),
   BATTENBERG = list(
-    chrom = "chr", start = "startpos", end = "endpos",
+    chrom = "chr",
+    start = "startpos",
+    end = "endpos",
     signature = c("nMaj1_A", "nMin1_A")
   ),
   PURPLE = list(
-    chrom = "chromosome", start = "start", end = "end",
+    chrom = "chromosome",
+    start = "start",
+    end = "end",
     signature = c("minorAlleleCopyNumber", "majorAlleleCopyNumber")
   ),
   SEQUENZA = list(
-    chrom = "chromosome", start = "start.pos", end = "end.pos",
+    chrom = "chromosome",
+    start = "start.pos",
+    end = "end.pos",
     signature = c("CNt", "A", "B")
   )
 )
@@ -230,101 +246,134 @@ ms_segments <- S7::new_generic(
 
 # Method: read one segmentation file. Dispatch by `caller`, map columns,
 # validate, attach provenance.
-S7::`method<-`(ms_segments, S7::class_character, function(
-    x, caller = "auto", chrom_col = NULL, ...) {
-  msuiter_segments_abort_dots(list(...))
-  if (length(x) != 1L || is.na(x) || !nzchar(x)) {
-    msuiter_abort(
-      "input",
-      "x must be a single non-empty file path",
-      i = "the character method of ms_segments() reads exactly one file",
-      j = paste0("received a character vector of length ", length(x)),
-      c = "pass the path of one segmentation file (optionally .gz)"
+S7::`method<-`(
+  ms_segments,
+  S7::class_character,
+  function(
+    x,
+    caller = "auto",
+    chrom_col = NULL,
+    ...
+  ) {
+    msuiter_segments_abort_dots(list(...))
+    if (length(x) != 1L || is.na(x) || !nzchar(x)) {
+      msuiter_abort(
+        "input",
+        "x must be a single non-empty file path",
+        i = "the character method of ms_segments() reads exactly one file",
+        j = paste0("received a character vector of length ", length(x)),
+        c = "pass the path of one segmentation file (optionally .gz)"
+      )
+    }
+    if (!file.exists(x)) {
+      msuiter_abort(
+        "io",
+        "the segmentation file does not exist",
+        i = "the io layer reads the file eagerly at call time",
+        j = x,
+        c = "check the path spelling and the working directory"
+      )
+    }
+    if (dir.exists(x)) {
+      msuiter_abort(
+        "io",
+        "the segmentation path is a directory, not a file",
+        i = "the io layer reads regular files only",
+        j = x,
+        c = "pass the path of one segmentation file"
+      )
+    }
+    fmt <- msuiter_segment_format(x)
+    tab <- msuiter_read_tsv_table(x, fmt$compressed, "segmentation")
+    caller <- msuiter_segment_caller_label(caller, names(tab))
+    table <- msuiter_segments_from_caller(tab, caller, chrom_col, x)
+    attr(table, "provenance") <- list(
+      caller = caller,
+      source = x,
+      format = "segments",
+      parse = attr(table, "parse_stats")
     )
+    attr(table, "parse_stats") <- NULL
+    table
   }
-  if (!file.exists(x)) {
-    msuiter_abort(
-      "io",
-      "the segmentation file does not exist",
-      i = "the io layer reads the file eagerly at call time",
-      j = x,
-      c = "check the path spelling and the working directory"
-    )
-  }
-  if (dir.exists(x)) {
-    msuiter_abort(
-      "io",
-      "the segmentation path is a directory, not a file",
-      i = "the io layer reads regular files only",
-      j = x,
-      c = "pass the path of one segmentation file"
-    )
-  }
-  fmt <- msuiter_segment_format(x)
-  tab <- msuiter_read_tsv_table(x, fmt$compressed, "segmentation")
-  caller <- msuiter_segment_caller_label(caller, names(tab))
-  table <- msuiter_segments_from_caller(tab, caller, chrom_col, x)
-  attr(table, "provenance") <- list(
-    caller = caller,
-    source = x,
-    format = "segments",
-    parse = attr(table, "parse_stats")
-  )
-  attr(table, "parse_stats") <- NULL
-  table
-})
+)
 
 # Method: canonical data.frame, validated direct construction. File-only
 # column-mapping arguments are rejected instead of silently ignored.
-S7::`method<-`(ms_segments, S7::class_data.frame, function(
-    x, caller = "auto", chrom_col = NULL, ...) {
-  msuiter_segments_abort_dots(list(...))
-  if (!is.null(chrom_col)) {
-    msuiter_abort(
-      "input",
-      "the chrom_col mapping applies only when reading a file",
-      i = "a canonical data.frame already names its chromosome column 'chrom'",
-      j = "chrom_col is set on the direct-construction path",
-      c = "drop chrom_col, or pass a file path instead"
+S7::`method<-`(
+  ms_segments,
+  S7::class_data.frame,
+  function(
+    x,
+    caller = "auto",
+    chrom_col = NULL,
+    ...
+  ) {
+    msuiter_segments_abort_dots(list(...))
+    if (!is.null(chrom_col)) {
+      msuiter_abort(
+        "input",
+        "the chrom_col mapping applies only when reading a file",
+        i = "a canonical data.frame already names its chromosome column 'chrom'",
+        j = "chrom_col is set on the direct-construction path",
+        c = "drop chrom_col, or pass a file path instead"
+      )
+    }
+    if (
+      missing(caller) ||
+        !is.character(caller) ||
+        length(caller) != 1L ||
+        is.na(caller) ||
+        !nzchar(caller) ||
+        identical(toupper(caller), "AUTO")
+    ) {
+      msuiter_abort(
+        "input",
+        "the caller label is required for direct construction",
+        i = "a canonical table carries no per-caller columns to auto-detect from",
+        j = if (missing(caller)) {
+          "argument 'caller' is missing"
+        } else {
+          paste0("received: ", msuiter_quote_trunc(caller))
+        },
+        c = 'record the calling tool, e.g. caller = "ASCAT"'
+      )
+    }
+    table <- msuiter_segments_canonical(x)
+    attr(table, "provenance") <- list(
+      caller = caller,
+      format = "segments",
+      parse = attr(table, "parse_stats")
     )
+    attr(table, "parse_stats") <- NULL
+    table
   }
-  if (missing(caller) || !is.character(caller) || length(caller) != 1L ||
-    is.na(caller) || !nzchar(caller) || identical(toupper(caller), "AUTO")) {
-    msuiter_abort(
-      "input",
-      "the caller label is required for direct construction",
-      i = "a canonical table carries no per-caller columns to auto-detect from",
-      j = if (missing(caller)) "argument 'caller' is missing" else
-        paste0("received: ", msuiter_quote_trunc(caller)),
-      c = 'record the calling tool, e.g. caller = "ASCAT"'
-    )
-  }
-  table <- msuiter_segments_canonical(x)
-  attr(table, "provenance") <- list(
-    caller = caller,
-    format = "segments",
-    parse = attr(table, "parse_stats")
-  )
-  attr(table, "parse_stats") <- NULL
-  table
-})
+)
 
 # Fallback: anything that is neither a path nor a table gets a project
 # error instead of the raw S7 dispatch failure.
-S7::`method<-`(ms_segments, S7::class_any, function(
-    x, caller = "auto", chrom_col = NULL, ...) {
-  msuiter_segments_abort_dots(list(...))
-  msuiter_abort(
-    "input",
-    "x must be a segmentation file path or a canonical segment table",
-    i = "ms_segments() dispatches on character paths and data.frames",
-    j = paste0("received: ", class(x)[1L]),
-    c = paste0(
-      "pass a segmentation file path or a data.frame with columns ",
-      "chrom/start/end/minor/major"
+S7::`method<-`(
+  ms_segments,
+  S7::class_any,
+  function(
+    x,
+    caller = "auto",
+    chrom_col = NULL,
+    ...
+  ) {
+    msuiter_segments_abort_dots(list(...))
+    msuiter_abort(
+      "input",
+      "x must be a segmentation file path or a canonical segment table",
+      i = "ms_segments() dispatches on character paths and data.frames",
+      j = paste0("received: ", class(x)[1L]),
+      c = paste0(
+        "pass a segmentation file path or a data.frame with columns ",
+        "chrom/start/end/minor/major"
+      )
     )
-  )
-})
+  }
+)
 
 # ---------------------------------------------------------------------------
 # Format resolution and table reading (TSV only, like upstream
@@ -369,20 +418,26 @@ msuiter_read_tsv_table <- function(path, compressed, what) {
   # into the row names (its headerless-input convention), which would
   # mis-parse plausible-looking output. Every line must match the
   # header's tab-separated field count.
-  counts <- vapply(lines, function(l) {
-    length(strsplit(l, "\t", fixed = TRUE)[[1L]])
-  }, integer(1L))
+  counts <- vapply(
+    lines,
+    function(l) {
+      length(strsplit(l, "\t", fixed = TRUE)[[1L]])
+    },
+    integer(1L)
+  )
   if (length(unique(counts)) != 1L) {
     offenders <- which(counts != counts[1L])
     msuiter_abort(
       "parse",
       paste0("the ", what, " file has ragged data line(s)"),
       i = paste0(
-        "the header declares ", counts[1L],
+        "the header declares ",
+        counts[1L],
         " tab-separated fields; every data line must match"
       ),
       j = paste0(
-        basename(path), ", offending file line(s): ",
+        basename(path),
+        ", offending file line(s): ",
         msuiter_quote_trunc(offenders)
       ),
       c = "repair the ragged data line(s), or re-export the file"
@@ -391,8 +446,13 @@ msuiter_read_tsv_table <- function(path, compressed, what) {
   tryCatch(
     utils::read.table(
       text = paste(lines, collapse = "\n"),
-      sep = "\t", header = TRUE, quote = "", comment.char = "",
-      check.names = FALSE, colClasses = "character", stringsAsFactors = FALSE
+      sep = "\t",
+      header = TRUE,
+      quote = "",
+      comment.char = "",
+      check.names = FALSE,
+      colClasses = "character",
+      stringsAsFactors = FALSE
     ),
     error = function(e) {
       msg <- conditionMessage(e)
@@ -416,8 +476,12 @@ msuiter_read_tsv_table <- function(path, compressed, what) {
 # an explicit label forces the mapping. Unknown labels get an actionable
 # rejection that names the documented-limited CNVkit case.
 msuiter_segment_caller_label <- function(caller, tab_names) {
-  if (!is.character(caller) || length(caller) != 1L || is.na(caller) ||
-    !nzchar(caller)) {
+  if (
+    !is.character(caller) ||
+      length(caller) != 1L ||
+      is.na(caller) ||
+      !nzchar(caller)
+  ) {
     msuiter_abort(
       "input",
       "caller must be a single non-empty string",
@@ -438,10 +502,14 @@ msuiter_segment_caller_label <- function(caller, tab_names) {
         "io",
         'caller = "auto" could not identify the copy-number caller',
         i = "auto-detection matches the caller's copy-number column signature",
-        j = if (length(hits) == 0L) "no caller signature matched the file's columns" else
+        j = if (length(hits) == 0L) {
+          "no caller signature matched the file's columns"
+        } else {
           paste0(
-            "ambiguous signatures: ", msuiter_quote_trunc(hits)
-          ),
+            "ambiguous signatures: ",
+            msuiter_quote_trunc(hits)
+          )
+        },
         c = paste0(
           "pass caller explicitly: ",
           paste(names(msuiter_segment_profiles), collapse = ", ")
@@ -481,8 +549,13 @@ msuiter_segment_caller_label <- function(caller, tab_names) {
 # whose upstream semantics treat missing values meaningfully (FACETS
 # lcn.em -> LOH, :262-271; Battenberg clone blocks -> dropped rows,
 # :404-405); everywhere else anyNA is rejected.
-msuiter_segment_parse_int <- function(x, col, src, min_value,
-                                      na_allowed = FALSE) {
+msuiter_segment_parse_int <- function(
+  x,
+  col,
+  src,
+  min_value,
+  na_allowed = FALSE
+) {
   x <- trimws(as.character(x))
   na_idx <- which(is.na(x) | !nzchar(x) | x %in% c("NA", "NaN", "na"))
   bad <- setdiff(seq_along(x), na_idx)
@@ -493,8 +566,12 @@ msuiter_segment_parse_int <- function(x, col, src, min_value,
       "the column must contain non-negative integers",
       i = "copy numbers and segment coordinates are non-negative integer states",
       j = paste0(
-        "column '", col, "' in ", basename(src),
-        ", offending rows: ", msuiter_quote_trunc(bad)
+        "column '",
+        col,
+        "' in ",
+        basename(src),
+        ", offending rows: ",
+        msuiter_quote_trunc(bad)
       ),
       c = "write values as plain integers"
     )
@@ -510,8 +587,12 @@ msuiter_segment_parse_int <- function(x, col, src, min_value,
         "the 9+/het branches)"
       ),
       j = paste0(
-        "column '", col, "' in ", basename(src),
-        ", offending rows: ", msuiter_quote_trunc(na_idx)
+        "column '",
+        col,
+        "' in ",
+        basename(src),
+        ", offending rows: ",
+        msuiter_quote_trunc(na_idx)
       ),
       c = "impute or drop the affected rows before reading"
     )
@@ -523,8 +604,12 @@ msuiter_segment_parse_int <- function(x, col, src, min_value,
       paste0("values must be integers >= ", min_value),
       i = "canonical segment coordinates are positive 1-based integers",
       j = paste0(
-        "column '", col, "' in ", basename(src),
-        ", offending rows: ", msuiter_quote_trunc(small)
+        "column '",
+        col,
+        "' in ",
+        basename(src),
+        ", offending rows: ",
+        msuiter_quote_trunc(small)
       ),
       c = "write coordinates as positive integers (1-based closed intervals)"
     )
@@ -538,7 +623,11 @@ msuiter_segment_parse_int <- function(x, col, src, min_value,
 # error locations.
 msuiter_segments_validate <- function(table, rows, src) {
   where <- function(idx) {
-    loc <- if (is.null(src)) "row(s) " else paste0(basename(src), ", source row(s) ")
+    loc <- if (is.null(src)) {
+      "row(s) "
+    } else {
+      paste0(basename(src), ", source row(s) ")
+    }
     paste0(loc, msuiter_quote_trunc(unique(rows[idx])))
   }
   bad_chrom <- which(is.na(table$chrom) | !nzchar(table$chrom))
@@ -594,23 +683,36 @@ msuiter_segments_validate <- function(table, rows, src) {
 # Assemble the typed table from parsed columns; integer-valued doubles
 # are coerced to integer after the range check (segments are far below
 # the 2^31 boundary).
-msuiter_segments_assemble <- function(sample, chrom, start, end, minor,
-                                      major, rows) {
+msuiter_segments_assemble <- function(
+  sample,
+  chrom,
+  start,
+  end,
+  minor,
+  major,
+  rows
+) {
   to_int <- function(v, col) {
     if (!all(is.finite(v)) || any(v > .Machine$integer.max)) {
       msuiter_abort(
         "segments",
         paste0("column '", col, "' is out of the integer range"),
         i = "copy numbers and coordinates are small integers",
-        j = paste0("offending rows: ", msuiter_quote_trunc(which(!is.finite(v) | v > .Machine$integer.max))),
+        j = paste0(
+          "offending rows: ",
+          msuiter_quote_trunc(which(!is.finite(v) | v > .Machine$integer.max))
+        ),
         c = "check the caller output for corrupted values"
       )
     }
     as.integer(v)
   }
   out <- data.frame(
-    chrom = as.character(chrom), start = start, end = end,
-    minor = to_int(minor, "minor"), major = to_int(major, "major"),
+    chrom = as.character(chrom),
+    start = start,
+    end = end,
+    minor = to_int(minor, "minor"),
+    major = to_int(major, "major"),
     stringsAsFactors = FALSE
   )
   if (!is.null(sample)) {
@@ -653,8 +755,10 @@ msuiter_segments_canonical <- function(x) {
       msuiter_abort(
         "segments",
         paste0(
-          "the canonical column '", col,
-          "' must contain integer values >= ", min_value
+          "the canonical column '",
+          col,
+          "' must contain integer values >= ",
+          min_value
         ),
         i = "canonical segments carry integer coordinates and copy numbers",
         j = paste0("offending rows: ", msuiter_quote_trunc(bad)),
@@ -668,7 +772,13 @@ msuiter_segments_canonical <- function(x) {
   minor <- parse_num(x$minor, "minor", 0L)
   major <- parse_num(x$major, "major", 0L)
   rows <- seq_len(nrow(x))
-  table <- msuiter_segments_assemble(sample, chrom, start, end, minor, major,
+  table <- msuiter_segments_assemble(
+    sample,
+    chrom,
+    start,
+    end,
+    minor,
+    major,
     rows = rows
   )
   msuiter_segments_validate(table, rows, NULL)
@@ -708,8 +818,11 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     )
   }
   need <- c(
-    chrom_name, profile$start, profile$end,
-    switch(caller,
+    chrom_name,
+    profile$start,
+    profile$end,
+    switch(
+      caller,
       ASCAT = c("nMajor", "nMinor"),
       ASCAT_NGS = c("Tumour TCN", "Tumour BCN"),
       ABSOLUTE = c("Modal_HSCN_1", "Modal_HSCN_2"),
@@ -736,10 +849,16 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
 
   sample <- if ("sample" %in% names(tab)) trimws(tab$sample) else NULL
   chrom <- trimws(tab[[chrom_name]])
-  start <- msuiter_segment_parse_int(tab[[profile$start]], profile$start,
-    src, min_value = 1L
+  start <- msuiter_segment_parse_int(
+    tab[[profile$start]],
+    profile$start,
+    src,
+    min_value = 1L
   )
-  end <- msuiter_segment_parse_int(tab[[profile$end]], profile$end, src,
+  end <- msuiter_segment_parse_int(
+    tab[[profile$end]],
+    profile$end,
+    src,
     min_value = 1L
   )
   rows <- seq_len(nrow(tab))
@@ -772,7 +891,11 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
         "io",
         "Tumour BCN exceeds Tumour TCN",
         i = "the B-allele copy number cannot exceed the total copy number",
-        j = paste0(basename(src), ", offending rows: ", msuiter_quote_trunc(neg)),
+        j = paste0(
+          basename(src),
+          ", offending rows: ",
+          msuiter_quote_trunc(neg)
+        ),
         c = "repair the caller output"
       )
     }
@@ -807,24 +930,35 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     bad_tcn_loh <- which(loh & tcn == 0L)
     bad_tcn_het <- which(het & tcn < 2L)
     bad_loss <- which(!loh & mtype == "loss" & tcn >= 2L)
-    bad_type <- which(!loh & !zero & !one & !het &
-      mtype != "loss")
+    bad_type <- which(!loh & !zero & !one & !het & mtype != "loss")
     problems <- list(
-      list(bad_tcn_loh, "LOH-labelled PCAWG row with total copy number 0",
+      list(
+        bad_tcn_loh,
+        "LOH-labelled PCAWG row with total copy number 0",
         "upstream would tally it as LOH (mutation_type test :243-252) while the total says homdel",
-        "repair the copy_number/mutation_type pair"),
-      list(bad_tcn_het, "het-labelled PCAWG row with total copy number below 2",
+        "repair the copy_number/mutation_type pair"
+      ),
+      list(
+        bad_tcn_het,
+        "het-labelled PCAWG row with total copy number below 2",
         "upstream would target the nonexistent '1:het' channel (:253-254)",
-        "repair the copy_number/mutation_type pair"),
-      list(bad_loss, "'loss' PCAWG row with total copy number >= 2",
+        "repair the copy_number/mutation_type pair"
+      ),
+      list(
+        bad_loss,
+        "'loss' PCAWG row with total copy number >= 2",
         "upstream leaves its LOH list unsynchronised and crashes on the assignment (:255-259, :304)",
-        "reclassify the segment with the proper mutation_type"),
-      list(bad_type, "unsupported PCAWG mutation_type",
+        "reclassify the segment with the proper mutation_type"
+      ),
+      list(
+        bad_type,
+        "unsupported PCAWG mutation_type",
         paste0(
           "handled values: copy neutral LOH, amp LOH, hemizygous del LOH, ",
           "loss (total CN 0/1), copy neutral, gain (:243-258)"
         ),
-        "reclassify the segment with a handled mutation_type")
+        "reclassify the segment with a handled mutation_type"
+      )
     )
     for (p in problems) {
       if (length(p[[1L]]) > 0L) {
@@ -832,7 +966,11 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
           "segments",
           p[[2L]],
           i = p[[3L]],
-          j = paste0(basename(src), ", offending rows: ", msuiter_quote_trunc(p[[1L]])),
+          j = paste0(
+            basename(src),
+            ", offending rows: ",
+            msuiter_quote_trunc(p[[1L]])
+          ),
           c = p[[4L]]
         )
       }
@@ -842,7 +980,11 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     # :262-271) and maps to minor = 0. lcn.em above half of tcn.em
     # contradicts the "less-copy number" semantics and is rejected.
     tcn <- msuiter_segment_parse_int(tab[["tcn.em"]], "tcn.em", src, 0L)
-    lcn <- msuiter_segment_parse_int(tab[["lcn.em"]], "lcn.em", src, 0L,
+    lcn <- msuiter_segment_parse_int(
+      tab[["lcn.em"]],
+      "lcn.em",
+      src,
+      0L,
       na_allowed = TRUE
     )
     lcn[is.na(lcn)] <- 0L
@@ -853,8 +995,10 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     # blocks; both present blocks tally as separate events upstream
     # (:401-425). A block whose values are missing is counted into the
     # ledger (upstream dropna, :404-405), never silently dropped.
-    if (any(c("nMaj2_A", "nMin2_A") %in% names(tab)) &&
-      !all(c("nMaj2_A", "nMin2_A") %in% names(tab))) {
+    if (
+      any(c("nMaj2_A", "nMin2_A") %in% names(tab)) &&
+        !all(c("nMaj2_A", "nMin2_A") %in% names(tab))
+    ) {
       msuiter_abort(
         "io",
         "the Battenberg subclonal block is incomplete",
@@ -863,28 +1007,51 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
         c = "export both subclonal columns, or neither"
       )
     }
-    maj1 <- msuiter_segment_parse_int(tab$nMaj1_A, "nMaj1_A", src, 0L,
+    maj1 <- msuiter_segment_parse_int(
+      tab$nMaj1_A,
+      "nMaj1_A",
+      src,
+      0L,
       na_allowed = TRUE
     )
-    min1 <- msuiter_segment_parse_int(tab$nMin1_A, "nMin1_A", src, 0L,
+    min1 <- msuiter_segment_parse_int(
+      tab$nMin1_A,
+      "nMin1_A",
+      src,
+      0L,
       na_allowed = TRUE
     )
     keep1 <- !(is.na(maj1) | is.na(min1))
     blocks <- list(list(
-      rows = which(keep1), minor = min1[keep1], major = maj1[keep1]
+      rows = which(keep1),
+      minor = min1[keep1],
+      major = maj1[keep1]
     ))
     n_dropped <- sum(!keep1)
     if (all(c("nMaj2_A", "nMin2_A") %in% names(tab))) {
-      maj2 <- msuiter_segment_parse_int(tab$nMaj2_A, "nMaj2_A", src, 0L,
+      maj2 <- msuiter_segment_parse_int(
+        tab$nMaj2_A,
+        "nMaj2_A",
+        src,
+        0L,
         na_allowed = TRUE
       )
-      min2 <- msuiter_segment_parse_int(tab$nMin2_A, "nMin2_A", src, 0L,
+      min2 <- msuiter_segment_parse_int(
+        tab$nMin2_A,
+        "nMin2_A",
+        src,
+        0L,
         na_allowed = TRUE
       )
       keep2 <- !(is.na(maj2) | is.na(min2))
-      blocks <- c(blocks, list(list(
-        rows = which(keep2), minor = min2[keep2], major = maj2[keep2]
-      )))
+      blocks <- c(
+        blocks,
+        list(list(
+          rows = which(keep2),
+          minor = min2[keep2],
+          major = maj2[keep2]
+        ))
+      )
       n_dropped <- n_dropped + sum(!keep2)
     }
     n_expanded <- if (length(blocks) > 1L) length(blocks[[2L]]$rows) else 0L
@@ -905,8 +1072,14 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
       skip_reasons <- table(rep("missing_cn_block", n_dropped))
     }
     n_records <- length(minor)
-    table <- msuiter_segments_assemble(sample, chrom, start, end, minor,
-      major, rows = rows
+    table <- msuiter_segments_assemble(
+      sample,
+      chrom,
+      start,
+      end,
+      minor,
+      major,
+      rows = rows
     )
     msuiter_segments_validate(table, rows, src)
     attr(table, "parse_stats") <- list(
@@ -920,10 +1093,16 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
   } else if (caller == "PURPLE") {
     # Declared roles (:167-183, :282-295): validate, do not reorder.
     minor <- msuiter_segment_parse_int(
-      tab[["minorAlleleCopyNumber"]], "minorAlleleCopyNumber", src, 0L
+      tab[["minorAlleleCopyNumber"]],
+      "minorAlleleCopyNumber",
+      src,
+      0L
     )
     major <- msuiter_segment_parse_int(
-      tab[["majorAlleleCopyNumber"]], "majorAlleleCopyNumber", src, 0L
+      tab[["majorAlleleCopyNumber"]],
+      "majorAlleleCopyNumber",
+      src,
+      0L
     )
   } else if (caller == "SEQUENZA") {
     # CNt total with alleles A, B (:92-103, :206-213); the pair is
@@ -937,7 +1116,11 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
         "io",
         "Sequenza alleles A + B do not sum to CNt (msuiter io-layer legality rule; upstream :92-103/:206-213 does not validate and would count inconsistent rows)",
         i = "the allele copy numbers must reconstruct the total copy number",
-        j = paste0(basename(src), ", offending rows: ", msuiter_quote_trunc(bad)),
+        j = paste0(
+          basename(src),
+          ", offending rows: ",
+          msuiter_quote_trunc(bad)
+        ),
         c = "repair the caller output"
       )
     }
@@ -945,7 +1128,13 @@ msuiter_segments_from_caller <- function(tab, caller, chrom_col, src) {
     major <- pmax(a, b)
   }
 
-  table <- msuiter_segments_assemble(sample, chrom, start, end, minor, major,
+  table <- msuiter_segments_assemble(
+    sample,
+    chrom,
+    start,
+    end,
+    minor,
+    major,
     rows = rows
   )
   msuiter_segments_validate(table, rows, src)

@@ -30,15 +30,24 @@
 
 .args <- local({
   ca <- try(commandArgs(trailingOnly = TRUE), silent = TRUE)
-  if (inherits(ca, "try-error")) ca <- character()
-  ca <- as.character(ca); ca <- ca[nzchar(ca)]
+  if (inherits(ca, "try-error")) {
+    ca <- character()
+  }
+  ca <- as.character(ca)
+  ca <- ca[nzchar(ca)]
   seps <- which(ca == "--args")
-  if (length(seps)) ca <- ca[(seps[1L] + 1L):length(ca)]
+  if (length(seps)) {
+    ca <- ca[(seps[1L] + 1L):length(ca)]
+  }
   ca
 })
 .kv <- function(flag, default) {
   hit <- grep(paste0("^--?", flag, "="), .args)
-  if (length(hit) == 0L) default else sub(paste0("^--?", flag, "="), "", .args[hit[1L]])
+  if (length(hit) == 0L) {
+    default
+  } else {
+    sub(paste0("^--?", flag, "="), "", .args[hit[1L]])
+  }
 }
 weights <- .kv("weights", NULL)
 out <- .kv("out", NULL)
@@ -50,11 +59,18 @@ if (is.null(root)) {
   root <- local({
     p <- normalizePath(getwd())
     while (TRUE) {
-      if (file.exists(file.path(p, "DESCRIPTION"))) break
+      if (file.exists(file.path(p, "DESCRIPTION"))) {
+        break
+      }
       up <- dirname(p)
       if (identical(up, p)) {
-        cat("gen-shard-manifest: DEFECT: no package DESCRIPTION up from ",
-            getwd(), " -- pass --root=\n", sep = "", file = stderr())
+        cat(
+          "gen-shard-manifest: DEFECT: no package DESCRIPTION up from ",
+          getwd(),
+          " -- pass --root=\n",
+          sep = "",
+          file = stderr()
+        )
         quit(status = 2L)
       }
       p <- up
@@ -63,15 +79,25 @@ if (is.null(root)) {
   })
 }
 if (is.null(weights) || is.null(out) || !file.exists(weights)) {
-  cat("gen-shard-manifest: usage: Rscript tools/ci/gen-shard-manifest.R",
-      " --weights=<tsv> --out=<tsv> [--root=<pkg>]\n", sep = "", file = stderr())
+  cat(
+    "gen-shard-manifest: usage: Rscript tools/ci/gen-shard-manifest.R",
+    " --weights=<tsv> --out=<tsv> [--root=<pkg>]\n",
+    sep = "",
+    file = stderr()
+  )
   quit(status = 2L)
 }
 tt.dir <- file.path(root, "tests", "testthat")
 heavy.dir <- file.path(root, "tests", "heavy")
 if (!dir.exists(tt.dir) || !dir.exists(heavy.dir)) {
-  cat("gen-shard-manifest: DEFECT: ", root, " must hold both tests/testthat\n",
-      "and tests/heavy (the tier location law)\n", sep = "", file = stderr())
+  cat(
+    "gen-shard-manifest: DEFECT: ",
+    root,
+    " must hold both tests/testthat\n",
+    "and tests/heavy (the tier location law)\n",
+    sep = "",
+    file = stderr()
+  )
   quit(status = 2L)
 }
 tt.roster <- list.files(tt.dir, pattern = "^test-.*[.]R$")
@@ -79,37 +105,54 @@ heavy.roster <- list.files(heavy.dir, pattern = "^test-.*[.]R$")
 
 lines <- readLines(weights, warn = FALSE)
 data <- lines[!grepl("^\\s*(#|$)", lines)]
-if (!length(data) || !identical(strsplit(data[1L], "\t", fixed = TRUE)[[1]],
-                                c("file", "seconds", "expects", "tier"))) {
+if (
+  !length(data) ||
+    !identical(
+      strsplit(data[1L], "\t", fixed = TRUE)[[1]],
+      c("file", "seconds", "expects", "tier")
+    )
+) {
   stop("weights file lacks the 'file\\tseconds\\texpects\\ttier' header row")
 }
 rows <- strsplit(data[-1L], "\t", fixed = TRUE)
 bad <- lengths(rows) != 4L
-if (any(bad)) stop("malformed weights rows: ",
-                   paste0(data[-1L][bad], collapse = " | "))
+if (any(bad)) {
+  stop("malformed weights rows: ", paste0(data[-1L][bad], collapse = " | "))
+}
 wfile <- vapply(rows, `[`, character(1), 1L)
 wsec <- suppressWarnings(as.numeric(vapply(rows, `[`, character(1), 2L)))
-if (any(is.na(wsec))) stop("non-numeric seconds in weights")
+if (any(is.na(wsec))) {
+  stop("non-numeric seconds in weights")
+}
 wtier <- vapply(rows, `[`, character(1), 4L)
 if (!all(wtier %in% c("T0", "T1", "T2"))) {
-  stop("weights tier outside {T0,T1,T2}: ",
-       paste0(unique(setdiff(wtier, c("T0", "T1", "T2"))), collapse = ", "))
+  stop(
+    "weights tier outside {T0,T1,T2}: ",
+    paste0(unique(setdiff(wtier, c("T0", "T1", "T2"))), collapse = ", ")
+  )
 }
 roster <- c(tt.roster, heavy.roster)
 if (!identical(sort(wfile), sort(roster))) {
-  stop("weights roster drifts from disk: missing=",
-       paste0(setdiff(roster, wfile), collapse = ", "),
-       " extra=", paste0(setdiff(wfile, roster), collapse = ", "))
+  stop(
+    "weights roster drifts from disk: missing=",
+    paste0(setdiff(roster, wfile), collapse = ", "),
+    " extra=",
+    paste0(setdiff(wfile, roster), collapse = ", ")
+  )
 }
 # Directory--tier lockstep: the tier column is a location law, not a label.
 in.t2 <- wtier == "T2"
 if (any(in.t2 & !(wfile %in% heavy.roster))) {
-  stop("tier-T2 files must live in tests/heavy: ",
-       paste0(wfile[in.t2 & !(wfile %in% heavy.roster)], collapse = ", "))
+  stop(
+    "tier-T2 files must live in tests/heavy: ",
+    paste0(wfile[in.t2 & !(wfile %in% heavy.roster)], collapse = ", ")
+  )
 }
 if (any(!in.t2 & (wfile %in% heavy.roster))) {
-  stop("only tier-T2 files may live in tests/heavy: ",
-       paste0(wfile[!in.t2 & (wfile %in% heavy.roster)], collapse = ", "))
+  stop(
+    "only tier-T2 files may live in tests/heavy: ",
+    paste0(wfile[!in.t2 & (wfile %in% heavy.roster)], collapse = ", ")
+  )
 }
 secs <- setNames(wsec, wfile)
 tiers <- setNames(wtier, wfile)
@@ -117,33 +160,54 @@ tiers <- setNames(wtier, wfile)
 # T0 budget law (hang-budget spirit: the budget is measured and committed;
 # drift goes red). Integers on the manifest's own rounding, so the
 # aggregator's sum and this sum are the same arithmetic.
-budget.path <- .kv("budget", file.path(root, "tools", "ci", "pr-gate-budget.tsv"))
+budget.path <- .kv(
+  "budget",
+  file.path(root, "tools", "ci", "pr-gate-budget.tsv")
+)
 if (!file.exists(budget.path)) {
-  cat("gen-shard-manifest: DEFECT: committed T0 budget file missing: ",
-      budget.path, "\n", sep = "", file = stderr())
+  cat(
+    "gen-shard-manifest: DEFECT: committed T0 budget file missing: ",
+    budget.path,
+    "\n",
+    sep = "",
+    file = stderr()
+  )
   quit(status = 2L)
 }
 budget <- local({
   b <- readLines(budget.path, warn = FALSE)
   b <- b[!grepl("^\\s*(#|$)", b)]
   kv <- strsplit(b, "\t", fixed = TRUE)
-  setNames(suppressWarnings(as.numeric(vapply(kv, `[`, character(1), 2L))),
-           vapply(kv, `[`, character(1), 1L))
+  setNames(
+    suppressWarnings(as.numeric(vapply(kv, `[`, character(1), 2L))),
+    vapply(kv, `[`, character(1), 1L)
+  )
 })
 if (!all(c("t0-measured", "t0-ceiling") %in% names(budget))) {
   stop("budget file lacks the t0-measured/t0-ceiling rows")
 }
 t0sum <- sum(as.integer(round(secs[roster][tiers[roster] == "T0"])))
 if (t0sum > budget[["t0-ceiling"]]) {
-  stop("DEFECT: T0 weight ", t0sum, " s exceeds the committed ceiling ",
-       budget[["t0-ceiling"]], " s (tools/ci/pr-gate-budget.tsv) -- the PR ",
-       "gate battery may not grow past its measured budget; re-measure and ",
-       "re-seal deliberately")
+  stop(
+    "DEFECT: T0 weight ",
+    t0sum,
+    " s exceeds the committed ceiling ",
+    budget[["t0-ceiling"]],
+    " s (tools/ci/pr-gate-budget.tsv) -- the PR ",
+    "gate battery may not grow past its measured budget; re-measure and ",
+    "re-seal deliberately"
+  )
 }
 if (t0sum != budget[["t0-measured"]]) {
-  stop("DEFECT: T0 weight moved to ", t0sum, " s but the committed ",
-       "measurement says ", budget[["t0-measured"]], " s -- weights drifted ",
-       "without a re-seal; update tools/ci/pr-gate-budget.tsv deliberately")
+  stop(
+    "DEFECT: T0 weight moved to ",
+    t0sum,
+    " s but the committed ",
+    "measurement says ",
+    budget[["t0-measured"]],
+    " s -- weights drifted ",
+    "without a re-seal; update tools/ci/pr-gate-budget.tsv deliberately"
+  )
 }
 
 # LPT bin packing: heaviest first, always onto the currently lightest shard
@@ -157,17 +221,34 @@ for (i in order_idx) {
   load[s] <- load[s] + secs[[roster[i]]]
 }
 
-body <- data.frame(shard = assign, file = roster,
-                   stringsAsFactors = FALSE)
+body <- data.frame(shard = assign, file = roster, stringsAsFactors = FALSE)
 body$seconds <- as.integer(round(secs[body$file]))
 body$tier <- tiers[body$file]
 body <- body[order(body$shard, body$file, method = "radix"), ]
-writeLines(c(paste0("# k=", k),
-             "shard\tfile\tseconds\ttier",
-             paste0(body$shard, "\t", body$file, "\t", body$seconds,
-                    "\t", body$tier)),
-           out)
+writeLines(
+  c(
+    paste0("# k=", k),
+    "shard\tfile\tseconds\ttier",
+    paste0(body$shard, "\t", body$file, "\t", body$seconds, "\t", body$tier)
+  ),
+  out
+)
 makespan <- max(tapply(body$seconds, list(body$shard), sum))
-cat(paste0("gen-shard-manifest: k=", k, " files=", length(roster),
-           " t0-weight=", t0sum, "s (ceiling ", budget[["t0-ceiling"]],
-           ") makespan=", makespan, "s -> ", out, "\n"), sep = "")
+cat(
+  paste0(
+    "gen-shard-manifest: k=",
+    k,
+    " files=",
+    length(roster),
+    " t0-weight=",
+    t0sum,
+    "s (ceiling ",
+    budget[["t0-ceiling"]],
+    ") makespan=",
+    makespan,
+    "s -> ",
+    out,
+    "\n"
+  ),
+  sep = ""
+)

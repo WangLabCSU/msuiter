@@ -60,7 +60,8 @@ MsNmf <- S7::new_class(
     deterministic = S7::new_property(S7::class_logical, default = TRUE),
     packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(
-      S7::class_character, default = "NMF multiplicative updates"
+      S7::class_character,
+      default = "NMF multiplicative updates"
     ),
     variant = S7::new_property(S7::class_character, default = "kl"),
     max_iter = S7::new_property(S7::class_numeric, default = 500L),
@@ -79,8 +80,12 @@ msuiter_validate_nmf <- function(self) {
   msuiter_validate_engine(self)
 
   variant <- self@variant
-  if (!is.character(variant) || length(variant) != 1L || is.na(variant) ||
-    !variant %in% .ms_nmf_variants) {
+  if (
+    !is.character(variant) ||
+      length(variant) != 1L ||
+      is.na(variant) ||
+      !variant %in% .ms_nmf_variants
+  ) {
     msuiter_abort(
       "engine",
       paste0(
@@ -97,8 +102,14 @@ msuiter_validate_nmf <- function(self) {
   }
 
   max_iter <- self@max_iter
-  if (!is.numeric(max_iter) || length(max_iter) != 1L || is.na(max_iter) ||
-    !is.finite(max_iter) || max_iter != trunc(max_iter) || max_iter < 1L) {
+  if (
+    !is.numeric(max_iter) ||
+      length(max_iter) != 1L ||
+      is.na(max_iter) ||
+      !is.finite(max_iter) ||
+      max_iter != trunc(max_iter) ||
+      max_iter < 1L
+  ) {
     msuiter_abort(
       "engine",
       "max_iter must be a single positive whole number",
@@ -109,8 +120,15 @@ msuiter_validate_nmf <- function(self) {
   }
 
   seed <- self@seed
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-    !is.finite(seed) || seed != trunc(seed) || seed < 0L || seed > 2L^31L - 1L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed != trunc(seed) ||
+      seed < 0L ||
+      seed > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "engine",
       "seed must be a single whole number in [0, 2^31 - 1]",
@@ -155,8 +173,12 @@ S7::`method<-`(format, MsNmf, function(x, ...) {
   det <- if (isTRUE(x@deterministic)) "deterministic" else "stochastic"
   sprintf(
     "<MsNmf> %s [%s] | mode: %s | %s | max_iter: %s, seed: %s",
-    x@name, x@variant, x@mode, det,
-    format(x@max_iter), format(x@seed)
+    x@name,
+    x@variant,
+    x@mode,
+    det,
+    format(x@max_iter),
+    format(x@seed)
   )
 })
 

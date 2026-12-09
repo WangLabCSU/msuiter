@@ -49,7 +49,10 @@
   if (length(lines) < 2L) {
     msuiter_abort(
       "refdb",
-      sprintf("reference file '%s' is degenerate (fewer than two lines)", basename(path)),
+      sprintf(
+        "reference file '%s' is degenerate (fewer than two lines)",
+        basename(path)
+      ),
       i = "bundled reference matrices are SigProfiler TSV exports",
       j = basename(path),
       c = "rebuild the bundle with data-raw/build_refdb.R"
@@ -59,7 +62,10 @@
   if (length(header) < 2L || header[1L] != "Type") {
     msuiter_abort(
       "refdb",
-      sprintf("reference file '%s' has no 'Type' header column", basename(path)),
+      sprintf(
+        "reference file '%s' has no 'Type' header column",
+        basename(path)
+      ),
       i = "bundled reference matrices are SigProfiler TSV exports",
       j = basename(path),
       c = "rebuild the bundle with data-raw/build_refdb.R"
@@ -70,7 +76,10 @@
   if (any(lengths(rows) != length(sigs) + 1L)) {
     msuiter_abort(
       "refdb",
-      sprintf("reference file '%s' is ragged (inconsistent column count)", basename(path)),
+      sprintf(
+        "reference file '%s' is ragged (inconsistent column count)",
+        basename(path)
+      ),
       i = "every channel row must carry one value per signature",
       j = basename(path),
       c = "rebuild the bundle with data-raw/build_refdb.R"
@@ -81,14 +90,21 @@
   if (anyNA(vals) || !all(is.finite(vals))) {
     msuiter_abort(
       "refdb",
-      sprintf("reference file '%s' contains NA or non-finite values", basename(path)),
+      sprintf(
+        "reference file '%s' contains NA or non-finite values",
+        basename(path)
+      ),
       i = "the MsRefDb contract rejects NA cells (the FFI does the same)",
       j = basename(path),
       c = "rebuild the bundle with data-raw/build_refdb.R"
     )
   }
-  matrix(vals, nrow = length(channels), ncol = length(sigs),
-    dimnames = list(channels, sigs))
+  matrix(
+    vals,
+    nrow = length(channels),
+    ncol = length(sigs),
+    dimnames = list(channels, sigs)
+  )
 }
 
 .ms_refdb_load_bundle <- function(dir = NULL) {
@@ -101,7 +117,11 @@
       "refdb",
       "the bundled reference database is missing",
       i = "msuiter ships inst/reference/refdb with the package",
-      j = if (bundled) "system.file(reference/refdb) resolved to nothing" else dir,
+      j = if (bundled) {
+        "system.file(reference/refdb) resolved to nothing"
+      } else {
+        dir
+      },
       c = "reinstall the package, or rebuild the bundle with data-raw/build_refdb.R"
     )
   }
@@ -116,8 +136,12 @@
     )
   }
   manifest <- readRDS(manifest_path)
-  if (!is.list(manifest) || !is.character(manifest$schema_version) ||
-      length(manifest$schema_version) != 1L || is.na(manifest$schema_version)) {
+  if (
+    !is.list(manifest) ||
+      !is.character(manifest$schema_version) ||
+      length(manifest$schema_version) != 1L ||
+      is.na(manifest$schema_version)
+  ) {
     msuiter_abort(
       "refdb",
       "the reference manifest carries no readable schema_version",
@@ -130,7 +154,8 @@
     msuiter_abort(
       "refdb",
       paste0(
-        "reference manifest schema_version '", manifest$schema_version,
+        "reference manifest schema_version '",
+        manifest$schema_version,
         "' is outside the supported set (",
         paste(.MS_REFDB_SUPPORTED_SCHEMAS, collapse = ", "),
         ") -- refusing to read a forward-incompatible bundle"
@@ -142,8 +167,12 @@
   }
 
   files <- manifest$files
-  if (!is.list(files) || length(files) == 0L ||
-      is.null(names(files)) || !all(nzchar(names(files)))) {
+  if (
+    !is.list(files) ||
+      length(files) == 0L ||
+      is.null(names(files)) ||
+      !all(nzchar(names(files)))
+  ) {
     msuiter_abort(
       "refdb",
       "the reference manifest carries no file entries",
@@ -177,16 +206,25 @@
       )
     }
     m <- .ms_refdb_read_matrix(path)
-    if (!identical(rownames(m), entry$channels) ||
+    if (
+      !identical(rownames(m), entry$channels) ||
         !identical(colnames(m), entry$signatures) ||
-        nrow(m) != entry$n_channels || ncol(m) != entry$n_signatures) {
+        nrow(m) != entry$n_channels ||
+        ncol(m) != entry$n_signatures
+    ) {
       msuiter_abort(
         "refdb",
-        sprintf("bundled reference file '%s' disagrees with the manifest labels", nm),
+        sprintf(
+          "bundled reference file '%s' disagrees with the manifest labels",
+          nm
+        ),
         i = "labels (order included) are the only legal matching key (never position)",
         j = sprintf(
           "%d x %d parsed, %d x %d in the manifest",
-          nrow(m), ncol(m), entry$n_channels, entry$n_signatures
+          nrow(m),
+          ncol(m),
+          entry$n_channels,
+          entry$n_signatures
         ),
         c = "rebuild the bundle with data-raw/build_refdb.R"
       )
@@ -255,8 +293,12 @@ ms_refdb_bundled <- function(version = NULL, build = NULL) {
   manifest <- bundle$manifest
 
   if (!is.null(version)) {
-    if (!is.character(version) || length(version) != 1L || is.na(version) ||
-        !nzchar(version)) {
+    if (
+      !is.character(version) ||
+        length(version) != 1L ||
+        is.na(version) ||
+        !nzchar(version)
+    ) {
       msuiter_abort(
         "refdb",
         "version must be NULL or a single non-empty string",
@@ -273,14 +315,22 @@ ms_refdb_bundled <- function(version = NULL, build = NULL) {
           "precedence: the bundle is the only source in v1 -- an explicit",
           "version that is not bundled is refused, never substituted"
         ),
-        j = sprintf("bundled: %s (cache/update path ships in a later unit)", manifest$version),
+        j = sprintf(
+          "bundled: %s (cache/update path ships in a later unit)",
+          manifest$version
+        ),
         c = "call ms_refdb_bundled() without `version` to pin the bundled database"
       )
     }
   }
 
   if (!is.null(build)) {
-    if (!is.character(build) || length(build) != 1L || is.na(build) || !nzchar(build)) {
+    if (
+      !is.character(build) ||
+        length(build) != 1L ||
+        is.na(build) ||
+        !nzchar(build)
+    ) {
       msuiter_abort(
         "refdb",
         "build must be NULL or a single non-empty string",
@@ -299,14 +349,19 @@ ms_refdb_bundled <- function(version = NULL, build = NULL) {
     if (length(hits) == 0L) {
       next # defensive: the v1 manifest always carries SBS/DBS/ID
     }
-    exact <- Filter(function(x) is.null(build) || identical(x$entry$build, build), hits)
+    exact <- Filter(
+      function(x) is.null(build) || identical(x$entry$build, build),
+      hits
+    )
     target <- exact
     if (length(target) == 0L) {
       independent <- Filter(function(x) isTRUE(x$entry$build_independent), hits)
       if (length(independent) == 0L) {
         message(sprintf(
           "ms_refdb_bundled: no %s reference set for build %s (official builds: %s) -- skipped",
-          cls, build, paste(hits[[1L]]$entry$availability, collapse = ", ")
+          cls,
+          build,
+          paste(hits[[1L]]$entry$availability, collapse = ", ")
         ))
         next
       }
@@ -314,7 +369,9 @@ ms_refdb_bundled <- function(version = NULL, build = NULL) {
       # build-independent set for a build with no official reference set.
       message(sprintf(
         "ms_refdb_bundled: no official %s reference set for build %s -- serving the declared build-independent set (nearest official build(s): %s)",
-        cls, build, paste(independent[[1L]]$entry$availability, collapse = ", ")
+        cls,
+        build,
+        paste(independent[[1L]]$entry$availability, collapse = ", ")
       ))
       target <- independent
     }
@@ -326,7 +383,11 @@ ms_refdb_bundled <- function(version = NULL, build = NULL) {
       object_name <- if (isTRUE(entry$build_independent)) cls else stem
       # metadata$build is NA exactly when the set is declared
       # build-independent (A13; the validator enforces the pairing).
-      meta_build <- if (isTRUE(entry$build_independent)) NA_character_ else entry$build
+      meta_build <- if (isTRUE(entry$build_independent)) {
+        NA_character_
+      } else {
+        entry$build
+      }
       out[[object_name]] <- MsRefDb(
         matrices = stats::setNames(list(m), stem),
         metadata = list(

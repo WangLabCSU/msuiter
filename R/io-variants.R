@@ -27,8 +27,12 @@
 # required arguments into project errors (the MsVariants validator would
 # otherwise see an unevaluated missing value). Value types are checked by
 # the validator; this helper only guards against missingness.
-msuiter_variants_provenance <- function(genome, caller, matched_normal,
-                                        vaf_floor) {
+msuiter_variants_provenance <- function(
+  genome,
+  caller,
+  matched_normal,
+  vaf_floor
+) {
   if (missing(genome)) {
     msuiter_abort(
       "input",
@@ -139,10 +143,24 @@ msuiter_variants_provenance <- function(genome, caller, matched_normal,
 ms_variants <- S7::new_generic(
   "ms_variants",
   "x",
-  function(x, genome, caller, matched_normal, vaf_floor = NULL,
-           format = NULL, chrom_col = NULL, pos_col = NULL, end_col = NULL,
-           ref_col = NULL, alt_col = NULL, filter_col = NULL,
-           vaf_col = NULL, ...) S7::S7_dispatch()
+  function(
+    x,
+    genome,
+    caller,
+    matched_normal,
+    vaf_floor = NULL,
+    format = NULL,
+    chrom_col = NULL,
+    pos_col = NULL,
+    end_col = NULL,
+    ref_col = NULL,
+    alt_col = NULL,
+    filter_col = NULL,
+    vaf_col = NULL,
+    ...
+  ) {
+    S7::S7_dispatch()
+  }
 )
 
 # Dots discipline: ms_variants() has no passthrough arguments; anything
@@ -168,118 +186,183 @@ msuiter_abort_dots <- function(dots) {
 # Method: read one variant file. Dispatch by extension (or forced
 # `format`), then funnel the canonical table + io provenance through the
 # internal constructor.
-S7::`method<-`(ms_variants, S7::class_character, function(
-    x, genome, caller, matched_normal, vaf_floor = NULL,
-    format = NULL, chrom_col = NULL, pos_col = NULL, end_col = NULL,
-    ref_col = NULL, alt_col = NULL, filter_col = NULL, vaf_col = NULL,
-    ...) {
-  msuiter_abort_dots(list(...))
-  provenance <- msuiter_variants_provenance(
-    genome, caller, matched_normal, vaf_floor
-  )
-  if (length(x) != 1L || is.na(x) || !nzchar(x)) {
-    msuiter_abort(
-      "input",
-      "x must be a single non-empty file path",
-      i = "the character method of ms_variants() reads exactly one file",
-      j = paste0("received a character vector of length ", length(x)),
-      c = "pass the path of one .vcf/.tsv/.maf file (optionally .gz)"
+S7::`method<-`(
+  ms_variants,
+  S7::class_character,
+  function(
+    x,
+    genome,
+    caller,
+    matched_normal,
+    vaf_floor = NULL,
+    format = NULL,
+    chrom_col = NULL,
+    pos_col = NULL,
+    end_col = NULL,
+    ref_col = NULL,
+    alt_col = NULL,
+    filter_col = NULL,
+    vaf_col = NULL,
+    ...
+  ) {
+    msuiter_abort_dots(list(...))
+    provenance <- msuiter_variants_provenance(
+      genome,
+      caller,
+      matched_normal,
+      vaf_floor
     )
-  }
-  if (!file.exists(x)) {
-    msuiter_abort(
-      "io",
-      "the variant file does not exist",
-      i = "the io layer reads the file eagerly at call time",
-      j = x,
-      c = "check the path spelling and the working directory"
-    )
-  }
-  if (dir.exists(x)) {
-    msuiter_abort(
-      "io",
-      "the variant path is a directory, not a file",
-      i = "the io layer reads regular files only",
-      j = x,
-      c = "pass the path of one variant file"
-    )
-  }
+    if (length(x) != 1L || is.na(x) || !nzchar(x)) {
+      msuiter_abort(
+        "input",
+        "x must be a single non-empty file path",
+        i = "the character method of ms_variants() reads exactly one file",
+        j = paste0("received a character vector of length ", length(x)),
+        c = "pass the path of one .vcf/.tsv/.maf file (optionally .gz)"
+      )
+    }
+    if (!file.exists(x)) {
+      msuiter_abort(
+        "io",
+        "the variant file does not exist",
+        i = "the io layer reads the file eagerly at call time",
+        j = x,
+        c = "check the path spelling and the working directory"
+      )
+    }
+    if (dir.exists(x)) {
+      msuiter_abort(
+        "io",
+        "the variant path is a directory, not a file",
+        i = "the io layer reads regular files only",
+        j = x,
+        c = "pass the path of one variant file"
+      )
+    }
 
-  fmt <- msuiter_variant_format(x, format)
-  cols <- list(
-    chrom = chrom_col, pos = pos_col, end = end_col, ref = ref_col,
-    alt = alt_col, filter = filter_col, vaf = vaf_col
-  )
-  parsed <- switch(fmt$format,
-    vcf = msuiter_read_vcf(x, fmt$compressed),
-    tsv = msuiter_read_tabular(x, fmt$compressed, "tsv", cols),
-    maf = msuiter_read_tabular(x, fmt$compressed, "maf", cols),
-    # Unreachable: msuiter_variant_format() rejects everything else.
-    msuiter_abort(
-      "unsupported",
-      "unsupported variant format",
-      i = "supported formats are vcf, tsv and maf",
-      j = paste0("resolved format: ", fmt$format),
-      c = "convert to VCF with bcftools view"
+    fmt <- msuiter_variant_format(x, format)
+    cols <- list(
+      chrom = chrom_col,
+      pos = pos_col,
+      end = end_col,
+      ref = ref_col,
+      alt = alt_col,
+      filter = filter_col,
+      vaf = vaf_col
     )
-  )
+    parsed <- switch(
+      fmt$format,
+      vcf = msuiter_read_vcf(x, fmt$compressed),
+      tsv = msuiter_read_tabular(x, fmt$compressed, "tsv", cols),
+      maf = msuiter_read_tabular(x, fmt$compressed, "maf", cols),
+      # Unreachable: msuiter_variant_format() rejects everything else.
+      msuiter_abort(
+        "unsupported",
+        "unsupported variant format",
+        i = "supported formats are vcf, tsv and maf",
+        j = paste0("resolved format: ", fmt$format),
+        c = "convert to VCF with bcftools view"
+      )
+    )
 
-  provenance$source <- x
-  provenance$format <- fmt$format
-  provenance$parse <- parsed$parse
-  if (length(parsed$fileformat) > 0L) {
-    provenance$fileformat <- parsed$fileformat
+    provenance$source <- x
+    provenance$format <- fmt$format
+    provenance$parse <- parsed$parse
+    if (length(parsed$fileformat) > 0L) {
+      provenance$fileformat <- parsed$fileformat
+    }
+    ms_variants_from_table(parsed$table, genome, provenance)
   }
-  ms_variants_from_table(parsed$table, genome, provenance)
-})
+)
 
 # Method: canonical data.frame, validated direct construction. File-only
 # column-mapping arguments are rejected instead of silently ignored.
-S7::`method<-`(ms_variants, S7::class_data.frame, function(
-    x, genome, caller, matched_normal, vaf_floor = NULL,
-    format = NULL, chrom_col = NULL, pos_col = NULL, end_col = NULL,
-    ref_col = NULL, alt_col = NULL, filter_col = NULL, vaf_col = NULL,
-    ...) {
-  msuiter_abort_dots(list(...))
-  provenance <- msuiter_variants_provenance(
-    genome, caller, matched_normal, vaf_floor
-  )
-  file_only <- list(
-    format = format, chrom_col = chrom_col, pos_col = pos_col,
-    end_col = end_col, ref_col = ref_col, alt_col = alt_col,
-    filter_col = filter_col, vaf_col = vaf_col
-  )
-  given <- file_only[!vapply(file_only, is.null, logical(1L))]
-  if (length(given) > 0L) {
-    msuiter_abort(
-      "input",
-      "file-mapping arguments apply only when reading a file",
-      i = "a data.frame is already canonical: only validation happens",
-      j = paste0("unexpected arguments: ", paste(names(given), collapse = ", ")),
-      c = "drop these arguments, or pass a file path instead"
+S7::`method<-`(
+  ms_variants,
+  S7::class_data.frame,
+  function(
+    x,
+    genome,
+    caller,
+    matched_normal,
+    vaf_floor = NULL,
+    format = NULL,
+    chrom_col = NULL,
+    pos_col = NULL,
+    end_col = NULL,
+    ref_col = NULL,
+    alt_col = NULL,
+    filter_col = NULL,
+    vaf_col = NULL,
+    ...
+  ) {
+    msuiter_abort_dots(list(...))
+    provenance <- msuiter_variants_provenance(
+      genome,
+      caller,
+      matched_normal,
+      vaf_floor
     )
+    file_only <- list(
+      format = format,
+      chrom_col = chrom_col,
+      pos_col = pos_col,
+      end_col = end_col,
+      ref_col = ref_col,
+      alt_col = alt_col,
+      filter_col = filter_col,
+      vaf_col = vaf_col
+    )
+    given <- file_only[!vapply(file_only, is.null, logical(1L))]
+    if (length(given) > 0L) {
+      msuiter_abort(
+        "input",
+        "file-mapping arguments apply only when reading a file",
+        i = "a data.frame is already canonical: only validation happens",
+        j = paste0(
+          "unexpected arguments: ",
+          paste(names(given), collapse = ", ")
+        ),
+        c = "drop these arguments, or pass a file path instead"
+      )
+    }
+    ms_variants_from_table(x, genome, provenance)
   }
-  ms_variants_from_table(x, genome, provenance)
-})
+)
 
 # Fallback: anything that is neither a path nor a table gets a project
 # error instead of the raw S7 dispatch failure.
-S7::`method<-`(ms_variants, S7::class_any, function(
-    x, genome, caller, matched_normal, vaf_floor = NULL,
-    format = NULL, chrom_col = NULL, pos_col = NULL, end_col = NULL,
-    ref_col = NULL, alt_col = NULL, filter_col = NULL, vaf_col = NULL,
-    ...) {
-  msuiter_abort(
-    "input",
-    "x must be a variant file path or a canonical variant table",
-    i = "ms_variants() dispatches on character paths and data.frames",
-    j = paste0("received: ", class(x)[1L]),
-    c = paste0(
-      "pass a .vcf/.tsv/.maf path or a data.frame with columns ",
-      "chrom/start/end/ref/alt"
+S7::`method<-`(
+  ms_variants,
+  S7::class_any,
+  function(
+    x,
+    genome,
+    caller,
+    matched_normal,
+    vaf_floor = NULL,
+    format = NULL,
+    chrom_col = NULL,
+    pos_col = NULL,
+    end_col = NULL,
+    ref_col = NULL,
+    alt_col = NULL,
+    filter_col = NULL,
+    vaf_col = NULL,
+    ...
+  ) {
+    msuiter_abort(
+      "input",
+      "x must be a variant file path or a canonical variant table",
+      i = "ms_variants() dispatches on character paths and data.frames",
+      j = paste0("received: ", class(x)[1L]),
+      c = paste0(
+        "pass a .vcf/.tsv/.maf path or a data.frame with columns ",
+        "chrom/start/end/ref/alt"
+      )
     )
-  )
-})
+  }
+)
 
 # ---------------------------------------------------------------------------
 # Format resolution
@@ -290,9 +373,13 @@ S7::`method<-`(ms_variants, S7::class_any, function(
 # unrecognized extensions are rejected (msuiter_error_unsupported).
 msuiter_variant_format <- function(path, format) {
   forced <- !is.null(format)
-  if (forced &&
-    (!is.character(format) || length(format) != 1L || is.na(format) ||
-      !format %in% c("vcf", "tsv", "maf", "bcf"))) {
+  if (
+    forced &&
+      (!is.character(format) ||
+        length(format) != 1L ||
+        is.na(format) ||
+        !format %in% c("vcf", "tsv", "maf", "bcf"))
+  ) {
     msuiter_abort(
       "input",
       "format must be one of 'vcf', 'tsv', 'maf' or 'bcf'",
@@ -378,8 +465,12 @@ msuiter_parse_pos <- function(x, col, path) {
       "the coordinate column must contain non-negative integers",
       i = "canonical coordinates are 1-based closed integers",
       j = paste0(
-        "column '", col, "' in ", basename(path),
-        ", offending rows: ", msuiter_quote_trunc(bad)
+        "column '",
+        col,
+        "' in ",
+        basename(path),
+        ", offending rows: ",
+        msuiter_quote_trunc(bad)
       ),
       c = "write coordinates as plain integers"
     )
@@ -424,7 +515,11 @@ msuiter_read_vcf <- function(path, compressed) {
   }
   f_at <- at("FILTER")
 
-  body <- if (hdr < length(lines)) lines[(hdr + 1L):length(lines)] else character(0L)
+  body <- if (hdr < length(lines)) {
+    lines[(hdr + 1L):length(lines)]
+  } else {
+    character(0L)
+  }
   body <- body[nzchar(body)]
   if (length(body) == 0L) {
     msuiter_abort(
@@ -521,9 +616,15 @@ msuiter_read_vcf <- function(path, compressed) {
 # ledger (no routing to DBS/ID pipelines yet -- that lands with the
 # catalog layer).
 msuiter_maf_non_sbs_classes <- c(
-  "Frame_Shift_Del", "Frame_Shift_Ins", "In_Frame_Del", "In_Frame_Ins",
-  "De_novo_Start_InFrame", "De_novo_Start_OutOfFrame",
-  "Structural_Variation", "Silent", "Splice_Site"
+  "Frame_Shift_Del",
+  "Frame_Shift_Ins",
+  "In_Frame_Del",
+  "In_Frame_Ins",
+  "De_novo_Start_InFrame",
+  "De_novo_Start_OutOfFrame",
+  "Structural_Variation",
+  "Silent",
+  "Splice_Site"
 )
 
 msuiter_read_tabular <- function(path, compressed, format, cols) {
@@ -550,8 +651,13 @@ msuiter_read_tabular <- function(path, compressed, format, cols) {
   tab <- tryCatch(
     utils::read.table(
       text = paste(lines, collapse = "\n"),
-      sep = "\t", header = TRUE, quote = "", comment.char = "",
-      check.names = FALSE, colClasses = "character", stringsAsFactors = FALSE
+      sep = "\t",
+      header = TRUE,
+      quote = "",
+      comment.char = "",
+      check.names = FALSE,
+      colClasses = "character",
+      stringsAsFactors = FALSE
     ),
     error = function(e) {
       msg <- conditionMessage(e)
@@ -572,8 +678,11 @@ msuiter_read_tabular <- function(path, compressed, format, cols) {
 
   defaults <- if (format == "maf") {
     list(
-      chrom = "Chromosome", pos = "Start_Position", end = "End_Position",
-      ref = "Reference_Allele", alt = "Tumor_Seq_Allele2"
+      chrom = "Chromosome",
+      pos = "Start_Position",
+      end = "End_Position",
+      ref = "Reference_Allele",
+      alt = "Tumor_Seq_Allele2"
     )
   } else {
     list(chrom = "chrom", pos = "pos", end = "end", ref = "ref", alt = "alt")
@@ -674,7 +783,11 @@ msuiter_read_tabular <- function(path, compressed, format, cols) {
   }
 
   table <- data.frame(
-    chrom = chrom, start = pos, end = end, ref = ref, alt = alt,
+    chrom = chrom,
+    start = pos,
+    end = end,
+    ref = ref,
+    alt = alt,
     stringsAsFactors = FALSE
   )
   if (!is.null(cols$filter)) {
@@ -688,8 +801,12 @@ msuiter_read_tabular <- function(path, compressed, format, cols) {
         "the vaf passthrough column must contain numeric values",
         i = "vaf is a somaticness signal passthrough in [0, 1]",
         j = paste0(
-          "column '", cols$vaf, "' in ", basename(path),
-          ", offending rows: ", msuiter_quote_trunc(which(is.na(vaf)))
+          "column '",
+          cols$vaf,
+          "' in ",
+          basename(path),
+          ", offending rows: ",
+          msuiter_quote_trunc(which(is.na(vaf)))
         ),
         c = "write vaf as decimal numbers, or omit vaf_col"
       )

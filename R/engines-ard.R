@@ -53,7 +53,8 @@ MsArd <- S7::new_class(
     deterministic = S7::new_property(S7::class_logical, default = TRUE),
     packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(
-      S7::class_character, default = "ARD-NMF (SignatureAnalyzer semantics)"
+      S7::class_character,
+      default = "ARD-NMF (SignatureAnalyzer semantics)"
     ),
     a0 = S7::new_property(S7::class_numeric, default = 10L),
     b0 = S7::new_property(S7::class_numeric, default = 5L),
@@ -92,8 +93,13 @@ msuiter_validate_ard <- function(self) {
     )
   }
   v <- self@max_iter
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1L ||
-    v != floor(v)) {
+  if (
+    !is.numeric(v) ||
+      length(v) != 1L ||
+      !is.finite(v) ||
+      v < 1L ||
+      v != floor(v)
+  ) {
     msuiter_abort(
       "engine",
       "`max_iter` must be a single positive whole number",
@@ -103,8 +109,14 @@ msuiter_validate_ard <- function(self) {
     )
   }
   v <- self@seed
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0L ||
-    v != floor(v) || v > 2L^31L - 1L) {
+  if (
+    !is.numeric(v) ||
+      length(v) != 1L ||
+      !is.finite(v) ||
+      v < 0L ||
+      v != floor(v) ||
+      v > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "engine",
       "`seed` must be a single whole number in [0, 2^31 - 1]",
@@ -149,8 +161,13 @@ ms_ard <- function(a0 = 10L, b0 = 5L, tol = 1e-5, max_iter = 2000L, seed = 1L) {
       c = "pass a channels x samples numeric matrix"
     )
   }
-  if (!is.numeric(k0) || length(k0) != 1L || is.na(k0) || k0 < 1L ||
-    k0 != floor(k0)) {
+  if (
+    !is.numeric(k0) ||
+      length(k0) != 1L ||
+      is.na(k0) ||
+      k0 < 1L ||
+      k0 != floor(k0)
+  ) {
     msuiter_abort(
       "input",
       "`k0` must be a single positive whole number",
@@ -160,9 +177,9 @@ ms_ard <- function(a0 = 10L, b0 = 5L, tol = 1e-5, max_iter = 2000L, seed = 1L) {
     )
   }
   ms_ard_rust(
-  # Layout contract (extract.rs docs): the FFI consumes t(counts) --
-  # n_samples x m_channels, whose column-major flat buffer is the kernel's
-  # row-major m x n V. Signatures return at m x k_est.
+    # Layout contract (extract.rs docs): the FFI consumes t(counts) --
+    # n_samples x m_channels, whose column-major flat buffer is the kernel's
+    # row-major m x n V. Signatures return at m x k_est.
     counts = t(counts),
     k0 = as.integer(k0),
     max_iter = as.integer(max_iter),

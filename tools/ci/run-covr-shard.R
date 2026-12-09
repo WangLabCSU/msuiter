@@ -25,15 +25,24 @@
 
 .args <- local({
   ca <- try(commandArgs(trailingOnly = TRUE), silent = TRUE)
-  if (inherits(ca, "try-error")) ca <- character()
-  ca <- as.character(ca); ca <- ca[nzchar(ca)]
+  if (inherits(ca, "try-error")) {
+    ca <- character()
+  }
+  ca <- as.character(ca)
+  ca <- ca[nzchar(ca)]
   seps <- which(ca == "--args")
-  if (length(seps)) ca <- ca[(seps[1L] + 1L):length(ca)]
+  if (length(seps)) {
+    ca <- ca[(seps[1L] + 1L):length(ca)]
+  }
   ca
 })
 .kv <- function(flag, default) {
   hit <- grep(paste0("^--?", flag, "="), .args)
-  if (length(hit) == 0L) default else sub(paste0("^--?", flag, "="), "", .args[hit[1L]])
+  if (length(hit) == 0L) {
+    default
+  } else {
+    sub(paste0("^--?", flag, "="), "", .args[hit[1L]])
+  }
 }
 
 root <- .kv("root", getwd())
@@ -42,7 +51,9 @@ if (!file.exists(file.path(root, "DESCRIPTION"))) {
     p <- normalizePath(getwd())
     while (!file.exists(file.path(p, "DESCRIPTION"))) {
       up <- dirname(p)
-      if (identical(up, p)) quit(status = 2L)
+      if (identical(up, p)) {
+        quit(status = 2L)
+      }
       p <- up
     }
     p
@@ -54,31 +65,66 @@ source(file.path(root, "tests", "testthat", "helper-ci-shard-census.R"))
 #     no measured numeric claim of ours left this file with it.
 source(file.path(root, "tools", "ci", "covr-srt-shape.R"))
 
-manifest <- .kv("manifest", file.path(root, "tools", "ci", "shard-manifest.tsv"))
+manifest <- .kv(
+  "manifest",
+  file.path(root, "tools", "ci", "shard-manifest.tsv")
+)
 shard <- as.integer(.kv("shard", NA_character_))
-out.srt <- .kv("out-srt", file.path(tempdir(), paste0("covr-shard-", shard, ".srt")))
-attest <- .kv("attest", file.path(tempdir(), paste0("covr-shard-", shard, ".attest")))
-if (is.na(shard)) quit(status = 2L)
+out.srt <- .kv(
+  "out-srt",
+  file.path(tempdir(), paste0("covr-shard-", shard, ".srt"))
+)
+attest <- .kv(
+  "attest",
+  file.path(tempdir(), paste0("covr-shard-", shard, ".attest"))
+)
+if (is.na(shard)) {
+  quit(status = 2L)
+}
 m <- .ci_parse_manifest(manifest)
-if (shard < 1L || shard > m$k) quit(status = 2L)
+if (shard < 1L || shard > m$k) {
+  quit(status = 2L)
+}
 .tier.req <- .kv("tier", NULL)
 if (is.null(.tier.req)) {
-  cat(paste0("run-covr-shard: DEFECT --tier is mandatory (issue #76): the covr ",
-               "lane never instruments tier T2 and the roster must be spoken",
-               "\n"), sep = "", file = stderr())
+  cat(
+    paste0(
+      "run-covr-shard: DEFECT --tier is mandatory (issue #76): the covr ",
+      "lane never instruments tier T2 and the roster must be spoken",
+      "\n"
+    ),
+    sep = "",
+    file = stderr()
+  )
   quit(status = 2L)
 }
 .tiers <- trimws(strsplit(.tier.req, ",", fixed = TRUE)[[1L]])
 if (!length(.tiers) || !all(.tiers %in% c("T0", "T1"))) {
-  cat(paste0("run-covr-shard: DEFECT covr tiers must be a non-empty T0/T1 ",
-               "subset, got ", .tier.req, "\n"), sep = "", file = stderr())
+  cat(
+    paste0(
+      "run-covr-shard: DEFECT covr tiers must be a non-empty T0/T1 ",
+      "subset, got ",
+      .tier.req,
+      "\n"
+    ),
+    sep = "",
+    file = stderr()
+  )
   quit(status = 2L)
 }
 .covr.files <- m$rows$file[m$rows$shard == shard & m$rows$tier %in% .tiers]
 if (!length(.covr.files)) {
   # Speak the skip (CLI-face law); the census expects no attestation here.
-  cat(paste0("run-covr-shard: shard ", shard, " holds no ",
-             paste0(.tiers, collapse = "/"), " file -- tier skip\n"), sep = "")
+  cat(
+    paste0(
+      "run-covr-shard: shard ",
+      shard,
+      " holds no ",
+      paste0(.tiers, collapse = "/"),
+      " file -- tier skip\n"
+    ),
+    sep = ""
+  )
   quit(status = 0L)
 }
 dir.create(dirname(out.srt), recursive = TRUE, showWarnings = FALSE)
@@ -86,22 +132,48 @@ dir.create(dirname(attest), recursive = TRUE, showWarnings = FALSE)
 unlink(c(out.srt, attest))
 
 attest.vacuous <- function(why) {
-  writeLines(paste0("MSUITER-ATTEST kind=coverage shard=", shard,
-                    " files=0 tests=0 executed=0 pass=0 fail=0 error=0 skip=0",
-                    " warn=0 status=vacuous why=", why), attest)
-  cat("run-covr-shard: shard ", shard, " attests vacuous (", why, ") -- for the census\n",
-      sep = "", file = stderr())
+  writeLines(
+    paste0(
+      "MSUITER-ATTEST kind=coverage shard=",
+      shard,
+      " files=0 tests=0 executed=0 pass=0 fail=0 error=0 skip=0",
+      " warn=0 status=vacuous why=",
+      why
+    ),
+    attest
+  )
+  cat(
+    "run-covr-shard: shard ",
+    shard,
+    " attests vacuous (",
+    why,
+    ") -- for the census\n",
+    sep = "",
+    file = stderr()
+  )
   quit(status = 0L)
 }
 
-if (!requireNamespace("covr", quietly = TRUE)) attest.vacuous("covr-uninstalled")
-old <- getwd(); setwd(root); on.exit(setwd(old))
+if (!requireNamespace("covr", quietly = TRUE)) {
+  attest.vacuous("covr-uninstalled")
+}
+old <- getwd()
+setwd(root)
+on.exit(setwd(old))
 child.attest <- tempfile("covr-child-attest-")
-Sys.setenv(MSUITER_TESTTHAT_FILTER = .ci_roster_filter(.covr.files),
-           MSUITER_CENSUS_ATTEST = child.attest,
-           MSUITER_CENSUS_SHARD = as.character(shard))
-on.exit(Sys.unsetenv(c("MSUITER_TESTTHAT_FILTER", "MSUITER_CENSUS_ATTEST",
-                      "MSUITER_CENSUS_SHARD")), add = TRUE)
+Sys.setenv(
+  MSUITER_TESTTHAT_FILTER = .ci_roster_filter(.covr.files),
+  MSUITER_CENSUS_ATTEST = child.attest,
+  MSUITER_CENSUS_SHARD = as.character(shard)
+)
+on.exit(
+  Sys.unsetenv(c(
+    "MSUITER_TESTTHAT_FILTER",
+    "MSUITER_CENSUS_ATTEST",
+    "MSUITER_CENSUS_SHARD"
+  )),
+  add = TRUE
+)
 
 # Per-shard private cargo home + target dir (src/Makevars.in reads these
 # through MSUITER_CARGO_HOME/MSUITER_TARGET_DIR ?= hooks). The in-tree
@@ -117,10 +189,13 @@ covr.target <- file.path(tempdir(), paste0("covr-target-", shard, "-", stamp))
 dir.create(covr.cargo, recursive = TRUE)
 dir.create(covr.target, recursive = TRUE)
 Sys.setenv(MSUITER_CARGO_HOME = covr.cargo, MSUITER_TARGET_DIR = covr.target)
-on.exit({
-  Sys.unsetenv(c("MSUITER_CARGO_HOME", "MSUITER_TARGET_DIR"))
-  unlink(c(covr.cargo, covr.target), recursive = TRUE)
-}, add = TRUE)
+on.exit(
+  {
+    Sys.unsetenv(c("MSUITER_CARGO_HOME", "MSUITER_TARGET_DIR"))
+    unlink(c(covr.cargo, covr.target), recursive = TRUE)
+  },
+  add = TRUE
+)
 
 # Per-shard snapshot of the package tree. covr's instrumented install writes
 # MUTABLE state into the checkout itself -- src/*.o, src/*.gcno, the
@@ -135,22 +210,41 @@ dir.create(snap, recursive = TRUE)
 entries <- list.files(root, all.files = TRUE, include.dirs = FALSE)
 entries <- setdiff(entries, c(".git", ".Rproj"))
 for (e in entries) {
-  ok <- suppressWarnings(system2("cp", c("-Rc", file.path(root, e), snap),
-                                 stdout = NULL, stderr = NULL))
-  if (!identical(as.integer(ok), 0L))
-    suppressWarnings(system2("cp", c("-R", file.path(root, e), snap),
-                             stdout = NULL, stderr = NULL))
+  ok <- suppressWarnings(system2(
+    "cp",
+    c("-Rc", file.path(root, e), snap),
+    stdout = NULL,
+    stderr = NULL
+  ))
+  if (!identical(as.integer(ok), 0L)) {
+    suppressWarnings(system2(
+      "cp",
+      c("-R", file.path(root, e), snap),
+      stdout = NULL,
+      stderr = NULL
+    ))
+  }
 }
 unlink(file.path(snap, "src/rust/target"), recursive = TRUE)
 unlink(file.path(snap, "src/rust/.cargo"), recursive = TRUE)
-unlink(list.files(file.path(snap, "src"), pattern = "[.](gcda|gcno|o|so|dll)$",
-                   full.names = TRUE))
+unlink(list.files(
+  file.path(snap, "src"),
+  pattern = "[.](gcda|gcno|o|so|dll)$",
+  full.names = TRUE
+))
 unlink(file.path(snap, "src/Makevars"))
 on.exit(unlink(snap, recursive = TRUE), add = TRUE)
 
-cov <- try(covr::package_coverage(path = snap, type = "tests", quiet = TRUE,
-                                  install_path = tempfile("covr-lib-"),
-                                  pre_clean = FALSE), silent = TRUE)
+cov <- try(
+  covr::package_coverage(
+    path = snap,
+    type = "tests",
+    quiet = TRUE,
+    install_path = tempfile("covr-lib-"),
+    pre_clean = FALSE
+  ),
+  silent = TRUE
+)
 # pre_clean = FALSE is load-bearing for the parallel lane: covr's pre-clean
 # deletes stale instrumentation state including the shared src/rust/target
 # tree, and K shards run simultaneously on one checkout -- they would delete
@@ -164,20 +258,36 @@ if (inherits(cov, "try-error") || is.null(cov)) {
   # the real condition in attr "condition"; dispatch only on that.
   if (inherits(cov, "try-error")) {
     inner <- attr(cov, "condition")
-    msg <- if (is.null(inner)) "(no condition carried)" else conditionMessage(inner)
-    cat("run-covr-shard: covr::package_coverage failed:\n",
-        paste0("  : ", msg, collapse = "\n"), "\n", sep = "", file = stderr())
+    msg <- if (is.null(inner)) {
+      "(no condition carried)"
+    } else {
+      conditionMessage(inner)
+    }
+    cat(
+      "run-covr-shard: covr::package_coverage failed:\n",
+      paste0("  : ", msg, collapse = "\n"),
+      "\n",
+      sep = "",
+      file = stderr()
+    )
   }
   attest.vacuous("covr-failed")
 }
-if (!length(cov)) attest.vacuous("empty-cov")
+if (!length(cov)) {
+  attest.vacuous("empty-cov")
+}
 srt <- .covr_srt_lines(cov)
-if (is.null(srt)) attest.vacuous("no-line-rows")
-if (!length(srt)) attest.vacuous("empty-srt")
+if (is.null(srt)) {
+  attest.vacuous("no-line-rows")
+}
+if (!length(srt)) {
+  attest.vacuous("empty-srt")
+}
 writeLines(srt, out.srt)
 if (file.exists(child.attest)) {
   file.copy(child.attest, attest, overwrite = TRUE)
 } else {
   attest.vacuous("child-wrote-nothing")
 }
-cat(readLines(attest, warn = FALSE), sep = "\n"); cat("\n", sep = "")
+cat(readLines(attest, warn = FALSE), sep = "\n")
+cat("\n", sep = "")

@@ -30,8 +30,12 @@ test_that("plot_calibration_curve renders the documented layer structure", {
   expect_s3_class(p, "ggplot")
   # Layers: the shaded window band (annotate rect) + error bars + the
   # line/point pair over the 0.95 reference line.
-  geom_classes <- vapply(p$layers, function(l) class(l$geom)[1L],
-    character(1L), USE.NAMES = FALSE)
+  geom_classes <- vapply(
+    p$layers,
+    function(l) class(l$geom)[1L],
+    character(1L),
+    USE.NAMES = FALSE
+  )
   expect_true("GeomRect" %in% geom_classes) # the acceptance window band
   expect_true("GeomErrorbar" %in% geom_classes)
   expect_true("GeomLine" %in% geom_classes)
@@ -51,8 +55,12 @@ test_that("failing cells add the red cross marker; se = FALSE drops the bars", {
   failing <- plot_calibration_curve(.ms_plot_df(c(FALSE, TRUE, TRUE, TRUE)))
   expect_lt(length(ok$layers), length(failing$layers))
   no_se <- plot_calibration_curve(.ms_plot_df(), se = FALSE)
-  geom_classes <- vapply(no_se$layers, function(l) class(l$geom)[1L],
-    character(1L), USE.NAMES = FALSE)
+  geom_classes <- vapply(
+    no_se$layers,
+    function(l) class(l$geom)[1L],
+    character(1L),
+    USE.NAMES = FALSE
+  )
   expect_false("GeomErrorbar" %in% geom_classes)
   expect_true("GeomRect" %in% geom_classes) # the band stays
   # Default window: the recorded attribute; an explicit window overrides.
@@ -69,8 +77,12 @@ test_that("se = FALSE accepts a hand-built table without any se column", {
   expect_false("se" %in% names(df))
   p <- plot_calibration_curve(df, se = FALSE)
   expect_s3_class(p, "ggplot")
-  geom_classes <- vapply(p$layers, function(l) class(l$geom)[1L],
-    character(1L), USE.NAMES = FALSE)
+  geom_classes <- vapply(
+    p$layers,
+    function(l) class(l$geom)[1L],
+    character(1L),
+    USE.NAMES = FALSE
+  )
   expect_false("GeomErrorbar" %in% geom_classes)
   expect_true("GeomRect" %in% geom_classes)
   # With se = TRUE the same table must still abort on the missing column.
@@ -82,8 +94,15 @@ test_that("the plot renders a real tiny grid and ggsave writes a non-empty PNG",
   sigs <- matrix(0, nrow = 8, ncol = 2)
   sigs[1, 1] <- 1
   sigs[, 2] <- c(0, 0.30, 0.25, 0.15, 0.10, 0.08, 0.07, 0.05)
-  df <- ms_calibration_grid(sigs, n_grid = c(1000), shares = c(0.25, 0.5),
-    m = 2, n_boot = 10, seed = 5, n_threads = 1)
+  df <- ms_calibration_grid(
+    sigs,
+    n_grid = c(1000),
+    shares = c(0.25, 0.5),
+    m = 2,
+    n_boot = 10,
+    seed = 5,
+    n_threads = 1
+  )
   p <- plot_calibration_curve(df)
   expect_s3_class(p, "ggplot")
   out <- tempfile(fileext = ".png")
@@ -97,8 +116,13 @@ test_that("the plot renders a real tiny grid and ggsave writes a non-empty PNG",
 
 test_that("plot error paths are structured msuiter_error_* conditions", {
   skip_if_not_installed("ggplot2")
-  df <- data.frame(n = 100, share = 0.5, mean_coverage = 0.95,
-    pass_window = TRUE, stringsAsFactors = FALSE)
+  df <- data.frame(
+    n = 100,
+    share = 0.5,
+    mean_coverage = 0.95,
+    pass_window = TRUE,
+    stringsAsFactors = FALSE
+  )
   expect_ms_error(plot_calibration_curve("not-a-df"), "input")
   expect_ms_error(plot_calibration_curve(df, se = NA), "input")
   expect_ms_error(plot_calibration_curve(df, window = c(0.97, 0.93)), "input")

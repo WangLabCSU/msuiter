@@ -14,9 +14,14 @@
 
 # Case-insensitive substring presence without capture-group regexes.
 .ds3_contains_ci <- function(lines, token) {
-  any(vapply(lines, function(l) {
-    grepl(token, tolower(l), fixed = TRUE)
-  }, logical(1), USE.NAMES = FALSE))
+  any(vapply(
+    lines,
+    function(l) {
+      grepl(token, tolower(l), fixed = TRUE)
+    },
+    logical(1),
+    USE.NAMES = FALSE
+  ))
 }
 
 .ds3_is_comment <- function(l) startsWith(trimws(l), "#")
@@ -26,24 +31,45 @@
 # entry; they may not assert one.
 .ds3_fabrication_violations <- function(lines) {
   v <- character(0)
-  bad <- c("doi", "10.", "submitted", "in press", "in-press", "accepted",
-           "manuscript", "paper")
+  bad <- c(
+    "doi",
+    "10.",
+    "submitted",
+    "in press",
+    "in-press",
+    "accepted",
+    "manuscript",
+    "paper"
+  )
   body <- lines[!.ds3_is_comment_vec(lines)]
-  for (t in bad) if (.ds3_contains_ci(body, t)) {
-    v <- c(v, paste0("CITATION body asserts forbidden token: ", t))
+  for (t in bad) {
+    if (.ds3_contains_ci(body, t)) {
+      v <- c(v, paste0("CITATION body asserts forbidden token: ", t))
+    }
   }
   com <- lines[.ds3_is_comment_vec(lines)]
   for (i in seq_along(com)) {
     low <- tolower(com[i])
-    claims <- any(vapply(c("manuscript", "paper", "submitted", "doi"),
-                         function(t) grepl(t, low, fixed = TRUE),
-                         logical(1), USE.NAMES = FALSE))
+    claims <- any(vapply(
+      c("manuscript", "paper", "submitted", "doi"),
+      function(t) grepl(t, low, fixed = TRUE),
+      logical(1),
+      USE.NAMES = FALSE
+    ))
     if (claims && !grepl("todo", low, fixed = TRUE)) {
-      v <- c(v, paste0("CITATION comment claims a paper state without an ",
-                       "honest TODO marker: ", com[i]))
+      v <- c(
+        v,
+        paste0(
+          "CITATION comment claims a paper state without an ",
+          "honest TODO marker: ",
+          com[i]
+        )
+      )
     }
   }
-  if (length(lines) == 0L) v <- c(v, "vacuous scan: zero CITATION lines inspected")
+  if (length(lines) == 0L) {
+    v <- c(v, "vacuous scan: zero CITATION lines inspected")
+  }
   v
 }
 
@@ -54,16 +80,24 @@
 # Evaluate inst/CITATION (a bibentry(...) + citFooter(...) script) against
 # collector shims -- the same call shape utils::citation uses at read time.
 .ds3_eval_citation <- function(lines) {
-  captured <- new.env(parent = globalenv())  # search path reaches person()
-  assign("bibentry", function(...) {
-    a <- list(...)
-    assign("bibentry", a, envir = captured)
-    invisible(a)
-  }, envir = captured)
-  assign("citFooter", function(...) {
-    assign("citFooter", c(...), envir = captured)
-    invisible(NULL)
-  }, envir = captured)
+  captured <- new.env(parent = globalenv()) # search path reaches person()
+  assign(
+    "bibentry",
+    function(...) {
+      a <- list(...)
+      assign("bibentry", a, envir = captured)
+      invisible(a)
+    },
+    envir = captured
+  )
+  assign(
+    "citFooter",
+    function(...) {
+      assign("citFooter", c(...), envir = captured)
+      invisible(NULL)
+    },
+    envir = captured
+  )
   exprs <- parse(text = lines)
   eval(exprs, envir = captured)
   if (exists("bibentry", envir = captured, inherits = FALSE)) {
@@ -95,8 +129,10 @@ test_that("DS-3 the CITATION bibentry carries the required package fields", {
   ent <- .ds3_eval_citation(lines)
   expect_false(is.null(ent), info = "inst/CITATION yielded no bibentry() call")
   for (f in c("bibtype", "title", "author", "year", "url")) {
-    expect_true(!is.null(ent[[f]]) && !identical(ent[[f]], ""),
-                info = paste0("required field missing/empty: ", f))
+    expect_true(
+      !is.null(ent[[f]]) && !identical(ent[[f]], ""),
+      info = paste0("required field missing/empty: ", f)
+    )
   }
   expect_identical(ent$bibtype, "Manual")
   expect_true(grepl("msuiter", ent$title, fixed = TRUE))
@@ -107,10 +143,15 @@ test_that("DS-3 the CITATION bibentry carries the required package fields", {
   hit <- Filter(function(l) startsWith(l, "Version:"), desc)
   expect_length(hit, 1L)
   ver <- trimws(sub("^Version:", "", hit[1]))
-  expect_true(grepl(ver, paste0(ent$note, collapse = " "), fixed = TRUE) ||
-               grepl(ver, paste0(ent$textVersion, collapse = " "), fixed = TRUE),
-              info = paste0("CITATION carries neither note nor textVersion ",
-                            "mentioning the DESCRIPTION Version ", ver))
+  expect_true(
+    grepl(ver, paste0(ent$note, collapse = " "), fixed = TRUE) ||
+      grepl(ver, paste0(ent$textVersion, collapse = " "), fixed = TRUE),
+    info = paste0(
+      "CITATION carries neither note nor textVersion ",
+      "mentioning the DESCRIPTION Version ",
+      ver
+    )
+  )
 })
 
 test_that("DS-3 the CITATION body is fabrication-free and the scan fires on a planted DOI (positive control)", {
@@ -118,19 +159,23 @@ test_that("DS-3 the CITATION body is fabrication-free and the scan fires on a pl
   v <- .ds3_fabrication_violations(lines)
   expect_identical(v, character(0), info = paste0(v, collapse = "\n"))
   # constructed-broken control: the scanner must name what was planted.
-  tampered <- append(lines, "  doi = \"10.1038/does-not-exist\",",
-                     after = 1L)
+  tampered <- append(lines, "  doi = \"10.1038/does-not-exist\",", after = 1L)
   v2 <- .ds3_fabrication_violations(tampered)
   expect_true(length(v2) > 0L)
   expect_true(any(grepl("forbidden token: doi", v2, fixed = TRUE)))
-  tampered2 <- append(lines, "# method paper, submitted to Nature Methods",
-                      after = 1L)
+  tampered2 <- append(
+    lines,
+    "# method paper, submitted to Nature Methods",
+    after = 1L
+  )
   v3 <- .ds3_fabrication_violations(tampered2)
   expect_true(any(grepl("without an honest TODO marker", v3, fixed = TRUE)))
   # the honest form of the same claim must stay green:
-  honest <- append(lines,
+  honest <- append(
+    lines,
     "# TODO(paper): the method-paper entry lands here once a real venue exists",
-    after = 1L)
+    after = 1L
+  )
   expect_identical(.ds3_fabrication_violations(honest), character(0))
 })
 

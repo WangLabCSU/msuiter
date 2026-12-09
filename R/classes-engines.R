@@ -43,8 +43,12 @@ MsEngine <- S7::new_class(
 
 msuiter_validate_engine <- function(self) {
   name <- self@name
-  if (!is.character(name) || length(name) != 1L || is.na(name) ||
-    !grepl("^[a-z][a-z0-9_]*$", name)) {
+  if (
+    !is.character(name) ||
+      length(name) != 1L ||
+      is.na(name) ||
+      !grepl("^[a-z][a-z0-9_]*$", name)
+  ) {
     msuiter_abort(
       "engine",
       "engine name must be a single lower-case snake_case string",
@@ -55,8 +59,12 @@ msuiter_validate_engine <- function(self) {
   }
   mode <- self@mode
   known_modes <- c("extract", "fit")
-  if (!is.character(mode) || length(mode) != 1L || is.na(mode) ||
-    !mode %in% known_modes) {
+  if (
+    !is.character(mode) ||
+      length(mode) != 1L ||
+      is.na(mode) ||
+      !mode %in% known_modes
+  ) {
     msuiter_abort(
       "engine",
       "engine mode must be one of the known modes",
@@ -66,7 +74,9 @@ msuiter_validate_engine <- function(self) {
     )
   }
   params <- self@params
-  if (!is.list(params) || (!is.null(names(params)) && !all(nzchar(names(params))))) {
+  if (
+    !is.list(params) || (!is.null(names(params)) && !all(nzchar(names(params))))
+  ) {
     msuiter_abort(
       "engine",
       "engine params must be a (named) list",
@@ -114,7 +124,10 @@ S7::`method<-`(format, MsEngine, function(x, ...) {
   det <- if (isTRUE(x@deterministic)) "deterministic" else "stochastic"
   sprintf(
     "<MsEngine> %s (%s) | mode: %s | %s",
-    shown, x@name, x@mode, det
+    shown,
+    x@name,
+    x@mode,
+    det
   )
 })
 

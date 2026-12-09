@@ -40,8 +40,16 @@
 # columns: sample, chromosome, start, end, state (integer CN), minor_cn,
 # caller, assay. start/end are 1-based closed bp.
 
-.make_hrd_segments <- function(sample, chromosome, start, end, state, minor_cn,
-                               caller = "ascat", assay = "wgs") {
+.make_hrd_segments <- function(
+  sample,
+  chromosome,
+  start,
+  end,
+  state,
+  minor_cn,
+  caller = "ascat",
+  assay = "wgs"
+) {
   data.frame(
     sample = sample,
     chromosome = chromosome,
@@ -93,23 +101,41 @@
   )
 }
 
-.HRD_PLOH_GOLDEN <- c(S1 = 151 / .HRD_TEST_CHR_SIZE, S2 = 500 / .HRD_TEST_CHR_SIZE)
+.HRD_PLOH_GOLDEN <- c(
+  S1 = 151 / .HRD_TEST_CHR_SIZE,
+  S2 = 500 / .HRD_TEST_CHR_SIZE
+)
 
 # whole-chromosome segment spanning both arms of chr1 (see .hrd_arms_chr1).
 .make_hrd_whole_chrom <- function(state, sample = "S1", chrom = "chr1") {
   # arm spans are 1..500000 (p) and 500001..1000000 (q) for chr1.
   .make_hrd_segments(
-    sample = sample, chromosome = chrom, start = 1, end = 1000000,
-    state = state, minor_cn = 0L
+    sample = sample,
+    chromosome = chrom,
+    start = 1,
+    end = 1000000,
+    state = state,
+    minor_cn = 0L
   )
 }
 
 # single arm-only segment (for the blacklisted 13p differential).
-.make_hrd_arm_segment <- function(state, sample, chrom, arm_start, arm_end,
-                                  start, end) {
+.make_hrd_arm_segment <- function(
+  state,
+  sample,
+  chrom,
+  arm_start,
+  arm_end,
+  start,
+  end
+) {
   .make_hrd_segments(
-    sample = sample, chromosome = chrom, start = start, end = end,
-    state = state, minor_cn = 0L
+    sample = sample,
+    chromosome = chrom,
+    start = start,
+    end = end,
+    state = state,
+    minor_cn = 0L
   )
 }
 
@@ -139,7 +165,9 @@
 # a `sample` column rather than assuming row names equal sample ids.
 .hrd_row <- function(df, sample, column) {
   i <- which(df$sample == sample)
-  if (!length(i)) return(NA)
+  if (!length(i)) {
+    return(NA)
+  }
   df[[column]][[i[1L]]]
 }
 
@@ -149,8 +177,14 @@
 #   LOH when segVal >= 1 & folded minor == 0; score = sum(end-start+1)/chr_size.
 .hrd_ref_ploh <- function(segments, chr_size = .HRD_TEST_CHR_SIZE) {
   seg <- segments[segments$chromosome %in% .HRD_AUTOSOMES, , drop = FALSE]
-  seg <- seg[!(is.na(seg$start) | is.na(seg$end) |
-               is.na(seg$state) | is.na(seg$minor_cn)), , drop = FALSE]
+  seg <- seg[
+    !(is.na(seg$start) |
+      is.na(seg$end) |
+      is.na(seg$state) |
+      is.na(seg$minor_cn)),
+    ,
+    drop = FALSE
+  ]
   # verbatim LOH-multiplicity fold: pmin(segVal - minor_cn, minor_cn)
   seg$minor_cn <- pmin(seg$state - seg$minor_cn, seg$minor_cn)
   loh <- seg[seg$state >= 1L & seg$minor_cn == 0L, , drop = FALSE]
@@ -170,42 +204,78 @@
 }
 
 # per-sample aneuploidy count = number of autosomes whose per-arm flag != 0.
-.hrd_ref_aneuploidy_count <- function(segments, arms, ploidy,
-                                      rm_black_arms = FALSE) {
+.hrd_ref_aneuploidy_count <- function(
+  segments,
+  arms,
+  ploidy,
+  rm_black_arms = FALSE
+) {
   samples <- unique(segments$sample)
-  out <- vapply(samples, function(s) {
-    segs <- segments[segments$sample == s &
-                       segments$chromosome %in% .HRD_AUTOSOMES, , drop = FALSE]
-    segs <- segs[!(is.na(segs$start) | is.na(segs$end) | is.na(segs$state)), ,
-                 drop = FALSE]
-    count <- 0L
-    for (chrom in .HRD_AUTOSOMES) {
-      cs <- segs[segs$chromosome == chrom, , drop = FALSE]
-      if (nrow(cs) == 0L) next
-      ca <- arms[arms$chrom == chrom, , drop = FALSE]
-      if (nrow(ca) == 0L) next
-      # whole-chromosome detection: some segment spans both arms end to end
-      p_start <- min(ca$arm_start[ca$location == "p"])
-      q_end <- max(ca$arm_end[ca$location == "q"])
-      is_whole <- any(cs$start <= p_start & cs$end >= q_end)
-      total <- 0
-      covered <- character(0)
-      for (i in seq_len(nrow(cs))) {
-        for (j in seq_len(nrow(ca))) {
-          loc <- ca$location[j]
-          if (rm_black_arms && as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS &&
-              loc == "p") next
-          ov <- min(cs$end[i], ca$arm_end[j]) - max(cs$start[i], ca$arm_start[j]) + 1L
-          if (ov <= 0L) next
-          fr <- if (is_whole) 0.5 else ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
-          total <- total + cs$state[i] * fr
-          covered <- c(covered, loc)
+  out <- vapply(
+    samples,
+    function(s) {
+      segs <- segments[
+        segments$sample == s &
+          segments$chromosome %in% .HRD_AUTOSOMES,
+        ,
+        drop = FALSE
+      ]
+      segs <- segs[
+        !(is.na(segs$start) | is.na(segs$end) | is.na(segs$state)),
+        ,
+        drop = FALSE
+      ]
+      count <- 0L
+      for (chrom in .HRD_AUTOSOMES) {
+        cs <- segs[segs$chromosome == chrom, , drop = FALSE]
+        if (nrow(cs) == 0L) {
+          next
+        }
+        ca <- arms[arms$chrom == chrom, , drop = FALSE]
+        if (nrow(ca) == 0L) {
+          next
+        }
+        # whole-chromosome detection: some segment spans both arms end to end
+        p_start <- min(ca$arm_start[ca$location == "p"])
+        q_end <- max(ca$arm_end[ca$location == "q"])
+        is_whole <- any(cs$start <= p_start & cs$end >= q_end)
+        total <- 0
+        covered <- character(0)
+        for (i in seq_len(nrow(cs))) {
+          for (j in seq_len(nrow(ca))) {
+            loc <- ca$location[j]
+            if (
+              rm_black_arms &&
+                as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS &&
+                loc == "p"
+            ) {
+              next
+            }
+            ov <- min(cs$end[i], ca$arm_end[j]) -
+              max(cs$start[i], ca$arm_start[j]) +
+              1L
+            if (ov <= 0L) {
+              next
+            }
+            fr <- if (is_whole) {
+              0.5
+            } else {
+              ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
+            }
+            total <- total + cs$state[i] * fr
+            covered <- c(covered, loc)
+          }
+        }
+        if (length(covered) == 0L) {
+          next
+        }
+        if (.hrd_ref_aneuploidy_flag(total, 1, ploidy) != 0L) {
+          count <- count + 1L
         }
       }
-      if (length(covered) == 0L) next
-      if (.hrd_ref_aneuploidy_flag(total, 1, ploidy) != 0L) count <- count + 1L
-    }
-    count
-  }, integer(1))
+      count
+    },
+    integer(1)
+  )
   unname(out) # positional per-sample vector; tests compare single-sample scalars
 }

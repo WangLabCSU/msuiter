@@ -51,18 +51,34 @@
 # Build (once per test-file session) and locate the stable batch entry.
 .kernel_bin_env <- new.env(parent = emptyenv())
 .kernel_bin <- function() {
-  if (!is.null(.kernel_bin_env$bin)) return(.kernel_bin_env$bin)
-  if (!.kernel_have_cargo()) skip("cargo not available on PATH")
+  if (!is.null(.kernel_bin_env$bin)) {
+    return(.kernel_bin_env$bin)
+  }
+  if (!.kernel_have_cargo()) {
+    skip("cargo not available on PATH")
+  }
   manifest <- .kernel_repo(file.path("src", "rust", "Cargo.toml"))
   target <- Sys.getenv("MSUITER_KERNEL_TARGET_DIR", NA_character_)
   if (is.na(target) || !nzchar(target)) {
     target <- file.path(dirname(manifest), "target")
   }
-  build <- system2("cargo",
-    c("build", "--quiet", "--manifest-path", manifest,
-      "--target-dir", target, "--package", "msuiter-engine",
-      "--bin", "msuiter-kernel"),
-    stdout = TRUE, stderr = TRUE)
+  build <- system2(
+    "cargo",
+    c(
+      "build",
+      "--quiet",
+      "--manifest-path",
+      manifest,
+      "--target-dir",
+      target,
+      "--package",
+      "msuiter-engine",
+      "--bin",
+      "msuiter-kernel"
+    ),
+    stdout = TRUE,
+    stderr = TRUE
+  )
   if (!identical(.kernel_status(build), 0L)) {
     stop("msuiter-kernel build failed:\n", paste(build, collapse = "\n"))
   }
@@ -77,8 +93,7 @@
   # is falsifiable on every platform while file-existence probing is.
   # Forensics: run 38509332600, both windows arms: "built binary not
   # found at ...msuiter-kernel".)
-  cands <- file.path(target, "debug",
-    paste0("msuiter-kernel", c(".exe", "")))
+  cands <- file.path(target, "debug", paste0("msuiter-kernel", c(".exe", "")))
   hit <- cands[file.exists(cands)]
   if (!length(hit)) {
     stop("built binary not found under ", file.path(target, "debug"))
@@ -91,9 +106,11 @@
 .kernel_cli <- function(args) {
   bin <- .kernel_bin()
   res <- suppressWarnings(system2(bin, args, stdout = TRUE, stderr = TRUE))
-  list(status = .kernel_status(res),
-       stdout = paste(res, collapse = "\n"),
-       stderr = "")
+  list(
+    status = .kernel_status(res),
+    stdout = paste(res, collapse = "\n"),
+    stderr = ""
+  )
 }
 
 # Run the CLI with separated stderr (system2 merges stderr into the result
@@ -101,11 +118,12 @@
 .kernel_cli_split <- function(args) {
   bin <- .kernel_bin()
   errf <- tempfile("kernel-cli-stderr")
-  res <- suppressWarnings(system2(bin, args, stdout = TRUE,
-    stderr = errf))
-  list(status = .kernel_status(res),
-       stdout = paste(res, collapse = "\n"),
-       stderr = paste(readLines(errf, warn = FALSE), collapse = "\n"))
+  res <- suppressWarnings(system2(bin, args, stdout = TRUE, stderr = errf))
+  list(
+    status = .kernel_status(res),
+    stdout = paste(res, collapse = "\n"),
+    stderr = paste(readLines(errf, warn = FALSE), collapse = "\n")
+  )
 }
 
 # Full-file raw bytes for byte-identity comparisons (house readBin
@@ -124,8 +142,9 @@
 # ---------------------------------------------------------------------------
 # Committed synthetic case (kl-crosscheck case1; all input CSVs tracked).
 # ---------------------------------------------------------------------------
-.case1 <- function() .kernel_repo(file.path("tools", "kl-crosscheck",
-  "data", "inputs", "case1"))
+.case1 <- function() {
+  .kernel_repo(file.path("tools", "kl-crosscheck", "data", "inputs", "case1"))
+}
 
 test_that("msuiter-kernel announces the frozen protocol=1 handshake", {
   out <- .kernel_cli("--version")
@@ -138,15 +157,32 @@ test_that("msuiter-kernel announces the frozen protocol=1 handshake", {
 test_that("external-init fit under --full-trace reproduces the committed
            goldens (bit-stable factors, tol objective)", {
   indir <- .case1()
-  gold  <- .kernel_repo(file.path("tests", "testthat", "fixtures",
-    "kernel-cli", "golden_case1_T200"))
+  gold <- .kernel_repo(file.path(
+    "tests",
+    "testthat",
+    "fixtures",
+    "kernel-cli",
+    "golden_case1_T200"
+  ))
   outdir <- file.path(tempdir(), paste0("kernel-cli-golden-", Sys.getpid()))
   unlink(outdir, recursive = TRUE)
   dir.create(outdir, recursive = TRUE)
-  out <- .kernel_cli_split(c("fit-kl",
-    "--in", indir, "--out", outdir,
-    "--m", "96", "--n", "20", "--k", "3", "--iters", "200",
-    "--full-trace"))
+  out <- .kernel_cli_split(c(
+    "fit-kl",
+    "--in",
+    indir,
+    "--out",
+    outdir,
+    "--m",
+    "96",
+    "--n",
+    "20",
+    "--k",
+    "3",
+    "--iters",
+    "200",
+    "--full-trace"
+  ))
   on.exit(unlink(outdir, recursive = TRUE))
   expect_identical(out$status, 0L)
   # The factor surfaces are bit-stable across platforms: byte-for-byte
@@ -167,18 +203,32 @@ test_that("external-init fit under --full-trace reproduces the committed
   gt <- read.csv(file.path(gold, "trace.csv"))
   ot <- read.csv(file.path(outdir, "trace.csv"))
   expect_identical(ot$t, gt$t)
-  expect_true(max(abs(ot$objective / gt$objective - 1)) < .OBJ_RTOL,
-               info = "trace objective")
-  gm <- read.csv(file.path(gold, "meta.csv"), header = FALSE, row.names = 1L,
-                 check.names = FALSE, stringsAsFactors = FALSE)
-  om <- read.csv(file.path(outdir, "meta.csv"), header = FALSE, row.names = 1L,
-                 check.names = FALSE, stringsAsFactors = FALSE)
+  expect_true(
+    max(abs(ot$objective / gt$objective - 1)) < .OBJ_RTOL,
+    info = "trace objective"
+  )
+  gm <- read.csv(
+    file.path(gold, "meta.csv"),
+    header = FALSE,
+    row.names = 1L,
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  om <- read.csv(
+    file.path(outdir, "meta.csv"),
+    header = FALSE,
+    row.names = 1L,
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
   expect_identical(sort(rownames(om)), sort(rownames(gm)))
   desc <- setdiff(rownames(gm), c("obj_init", "obj_final"))
   expect_identical(om[desc, , drop = FALSE], gm[desc, , drop = FALSE])
   for (k in c("obj_init", "obj_final")) {
-    expect_true(abs(as.numeric(om[k, 1L]) / as.numeric(gm[k, 1L]) - 1) <
-                  .OBJ_RTOL, info = k)
+    expect_true(
+      abs(as.numeric(om[k, 1L]) / as.numeric(gm[k, 1L]) - 1) < .OBJ_RTOL,
+      info = k
+    )
   }
 })
 
@@ -186,29 +236,51 @@ test_that("the production face is the endpoints ceremony of the same walk
            (P10-A: header plus t in {0, 200}, trace_len 2, bit-stable
            factors, self-consistent witnesses)", {
   indir <- .case1()
-  gold  <- .kernel_repo(file.path("tests", "testthat", "fixtures",
-    "kernel-cli", "golden_case1_T200"))
+  gold <- .kernel_repo(file.path(
+    "tests",
+    "testthat",
+    "fixtures",
+    "kernel-cli",
+    "golden_case1_T200"
+  ))
   outdir <- file.path(tempdir(), paste0("kernel-cli-ends-", Sys.getpid()))
   unlink(outdir, recursive = TRUE)
   dir.create(outdir, recursive = TRUE)
-  out <- .kernel_cli_split(c("fit-kl",
-    "--in", indir, "--out", outdir,
-    "--m", "96", "--n", "20", "--k", "3", "--iters", "200"))
+  out <- .kernel_cli_split(c(
+    "fit-kl",
+    "--in",
+    indir,
+    "--out",
+    outdir,
+    "--m",
+    "96",
+    "--n",
+    "20",
+    "--k",
+    "3",
+    "--iters",
+    "200"
+  ))
   on.exit(unlink(outdir, recursive = TRUE))
   expect_identical(out$status, 0L)
   # The factors of the production face are the goldens byte-for-byte: the
   # observer never feeds the updates, so removing witnesses moves nothing.
   for (f in c("W.csv", "H.csv")) {
-    expect_identical(.kernel_bytes(file.path(outdir, f)),
-                     .kernel_bytes(file.path(gold, f)), info = f)
+    expect_identical(
+      .kernel_bytes(file.path(outdir, f)),
+      .kernel_bytes(file.path(gold, f)),
+      info = f
+    )
   }
   lines <- readLines(file.path(outdir, "trace.csv"), warn = FALSE)
   lines <- lines[nzchar(lines)]
   expect_identical(lines[[1L]], "t,objective")
   expect_identical(length(lines) - 1L, 2L)
   ends <- strsplit(lines[-1L], ",", fixed = TRUE)
-  expect_identical(vapply(ends, function(x) x[[1L]], "", USE.NAMES = FALSE),
-                   c("0", "200"))
+  expect_identical(
+    vapply(ends, function(x) x[[1L]], "", USE.NAMES = FALSE),
+    c("0", "200")
+  )
   # Cross-ISA contract: the endpoint witnesses match the golden walk's
   # first and last objective at the documented tolerance (same numerics
   # as the --full-trace face above; intra-platform byte identity of the
@@ -219,11 +291,18 @@ test_that("the production face is the endpoints ceremony of the same walk
     want <- gt$objective[[if (i == 1L) 1L else nrow(gt)]]
     expect_true(abs(got / want - 1) < .OBJ_RTOL, info = paste0("t", i))
   }
-  meta <- strsplit(readLines(file.path(outdir, "meta.csv"), warn = FALSE),
-                   ",", fixed = TRUE)
+  meta <- strsplit(
+    readLines(file.path(outdir, "meta.csv"), warn = FALSE),
+    ",",
+    fixed = TRUE
+  )
   field <- function(key) {
-    hit <- meta[vapply(meta, function(x) identical(x[[1L]], key), logical(1L),
-                       USE.NAMES = FALSE)]
+    hit <- meta[vapply(
+      meta,
+      function(x) identical(x[[1L]], key),
+      logical(1L),
+      USE.NAMES = FALSE
+    )]
     expect_identical(length(hit), 1L)
     hit[[1L]][[2L]]
   }
@@ -237,19 +316,39 @@ test_that("the production face is the endpoints ceremony of the same walk
 
 test_that("two runs of the same case are byte-identical (boundary determinism)", {
   indir <- .case1()
-  dirs <- file.path(tempdir(), paste0("kernel-cli-det-", Sys.getpid(), "-", 1:2))
+  dirs <- file.path(
+    tempdir(),
+    paste0("kernel-cli-det-", Sys.getpid(), "-", 1:2)
+  )
   unlink(dirs, recursive = TRUE)
-  for (d in dirs) dir.create(d, recursive = TRUE)
+  for (d in dirs) {
+    dir.create(d, recursive = TRUE)
+  }
   on.exit(unlink(dirs, recursive = TRUE))
   for (d in dirs) {
-    out <- .kernel_cli_split(c("fit-kl",
-      "--in", indir, "--out", d,
-      "--m", "96", "--n", "20", "--k", "3", "--iters", "50"))
+    out <- .kernel_cli_split(c(
+      "fit-kl",
+      "--in",
+      indir,
+      "--out",
+      d,
+      "--m",
+      "96",
+      "--n",
+      "20",
+      "--k",
+      "3",
+      "--iters",
+      "50"
+    ))
     expect_identical(out$status, 0L)
   }
   for (f in c("W.csv", "H.csv", "trace.csv", "meta.csv")) {
-    expect_identical(.kernel_bytes(file.path(dirs[1], f)),
-                     .kernel_bytes(file.path(dirs[2], f)), info = f)
+    expect_identical(
+      .kernel_bytes(file.path(dirs[1], f)),
+      .kernel_bytes(file.path(dirs[2], f)),
+      info = f
+    )
   }
 })
 
@@ -260,20 +359,38 @@ test_that("nndsvda arm is strictly positive and self-describing in meta", {
   unlink(outdir, recursive = TRUE)
   dir.create(outdir, recursive = TRUE)
   on.exit(unlink(outdir, recursive = TRUE))
-  out <- .kernel_cli_split(c("fit-kl",
-    "--in", indir, "--out", outdir,
-    "--m", "96", "--n", "20", "--k", "3", "--iters", "60",
-    "--init", "nndsvda", "--seed", "20261014"))
+  out <- .kernel_cli_split(c(
+    "fit-kl",
+    "--in",
+    indir,
+    "--out",
+    outdir,
+    "--m",
+    "96",
+    "--n",
+    "20",
+    "--k",
+    "3",
+    "--iters",
+    "60",
+    "--init",
+    "nndsvda",
+    "--seed",
+    "20261014"
+  ))
   expect_identical(out$status, 0L)
   as.mat <- function(f) {
     d <- read.csv(file.path(outdir, f), header = FALSE, colClasses = "numeric")
     as.matrix(d)
   }
-  W <- as.mat("W.csv"); H <- as.mat("H.csv")
+  W <- as.mat("W.csv")
+  H <- as.mat("H.csv")
   expect_true(all(W > 0), info = "nndsvda W lost strict positivity")
   expect_true(all(H > 0), info = "nndsvda H lost strict positivity")
-  meta <- paste(readLines(file.path(outdir, "meta.csv"), warn = FALSE),
-    collapse = "\n")
+  meta <- paste(
+    readLines(file.path(outdir, "meta.csv"), warn = FALSE),
+    collapse = "\n"
+  )
   expect_match(meta, "init,nndsvda")
   expect_match(meta, "seed,20261014")
   expect_match(meta, "protocol,1")
@@ -284,12 +401,27 @@ test_that("missing initializer fails structured (exit 2, error: line)", {
   broken <- file.path(tempdir(), paste0("kernel-cli-broken-", Sys.getpid()))
   dir.create(broken, recursive = TRUE)
   on.exit(unlink(broken, recursive = TRUE))
-  file.copy(file.path(indir, "V.csv"), file.path(broken, "V.csv"),
-    overwrite = TRUE)
+  file.copy(
+    file.path(indir, "V.csv"),
+    file.path(broken, "V.csv"),
+    overwrite = TRUE
+  )
   outdir <- file.path(broken, "out")
-  out <- .kernel_cli_split(c("fit-kl",
-    "--in", broken, "--out", outdir,
-    "--m", "96", "--n", "20", "--k", "3", "--iters", "10"))
+  out <- .kernel_cli_split(c(
+    "fit-kl",
+    "--in",
+    broken,
+    "--out",
+    outdir,
+    "--m",
+    "96",
+    "--n",
+    "20",
+    "--k",
+    "3",
+    "--iters",
+    "10"
+  ))
   expect_identical(out$status, 2L)
   expect_match(out$stderr, "^error:")
   expect_match(out$stderr, "W0.csv")

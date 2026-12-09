@@ -38,34 +38,60 @@
 # The k_evidence column schema (memo section 3). Order is contractual:
 # tests pin it as the evidence-table surface.
 .ms_k_evidence_columns <- c(
-  "k", "cv_test_deviance", "cv_test_mse", "cv_train_mse",
-  "fold_test_deviance", "n_seeds_converged", "avg_stability",
-  "min_cluster_stability", "per_signature_stability",
-  "wilcoxon_p_vs_prev", "wilcoxon_l2_median_delta", "passes_veto",
-  "is_argmin", "selected", "veto_reason"
+  "k",
+  "cv_test_deviance",
+  "cv_test_mse",
+  "cv_train_mse",
+  "fold_test_deviance",
+  "n_seeds_converged",
+  "avg_stability",
+  "min_cluster_stability",
+  "per_signature_stability",
+  "wilcoxon_p_vs_prev",
+  "wilcoxon_l2_median_delta",
+  "passes_veto",
+  "is_argmin",
+  "selected",
+  "veto_reason"
 )
 
 # Layer-2 flag + reason for one rank from its consensus stability stats.
 # NA stability (a degenerate consensus) fails the veto conservatively.
 .ms_veto_reason <- function(avg_stability, min_cluster_stability) {
-  if (length(avg_stability) != 1L || is.na(avg_stability) ||
-    length(min_cluster_stability) != 1L || is.na(min_cluster_stability)) {
+  if (
+    length(avg_stability) != 1L ||
+      is.na(avg_stability) ||
+      length(min_cluster_stability) != 1L ||
+      is.na(min_cluster_stability)
+  ) {
     return("stability statistics unavailable")
   }
   reasons <- character(0L)
   if (avg_stability < .MS_VETO_AVG_MIN) {
-    reasons <- c(reasons, sprintf("avg_stability %.4g < %.1f", avg_stability, .MS_VETO_AVG_MIN))
+    reasons <- c(
+      reasons,
+      sprintf("avg_stability %.4g < %.1f", avg_stability, .MS_VETO_AVG_MIN)
+    )
   }
   if (min_cluster_stability < .MS_VETO_CLUSTER_MIN) {
-    reasons <- c(reasons, sprintf(
-      "min_cluster_stability %.4g < %.1f", min_cluster_stability, .MS_VETO_CLUSTER_MIN
-    ))
+    reasons <- c(
+      reasons,
+      sprintf(
+        "min_cluster_stability %.4g < %.1f",
+        min_cluster_stability,
+        .MS_VETO_CLUSTER_MIN
+      )
+    )
   }
   if (avg_stability + min_cluster_stability < .MS_VETO_SUM_MIN) {
-    reasons <- c(reasons, sprintf(
-      "avg + min_cluster_stability %.4g < %.1f",
-      avg_stability + min_cluster_stability, .MS_VETO_SUM_MIN
-    ))
+    reasons <- c(
+      reasons,
+      sprintf(
+        "avg + min_cluster_stability %.4g < %.1f",
+        avg_stability + min_cluster_stability,
+        .MS_VETO_SUM_MIN
+      )
+    )
   }
   if (length(reasons) == 0L) "" else paste(reasons, collapse = "; ")
 }
@@ -83,8 +109,15 @@
 #   k_folds   effective fold count (the training MSErr denominator)
 #   cv        FALSE demotes every CV column to NA (memo section 3: layer 1
 #             absent)
-.ms_k_evidence_frame <- function(grid, res_by_k, full, n_cells, k_folds,
-                                 cv = TRUE, counts = NULL) {
+.ms_k_evidence_frame <- function(
+  grid,
+  res_by_k,
+  full,
+  n_cells,
+  k_folds,
+  cv = TRUE,
+  counts = NULL
+) {
   n <- length(grid)
   cv_te <- rep(NA_real_, n)
   cv_tr <- rep(NA_real_, n)
@@ -99,8 +132,12 @@
     # rank order); matrix() defaults to column-major fill, which scrambles
     # every row whose rank differs from k_folds (audited P1-1). byrow=TRUE
     # restores rank-major row semantics.
-    fold_mat <- matrix(full$fold_test_deviance, nrow = length(curve),
-      ncol = k_folds, byrow = TRUE)
+    fold_mat <- matrix(
+      full$fold_test_deviance,
+      nrow = length(curve),
+      ncol = k_folds,
+      byrow = TRUE
+    )
     fold_mat[is.nan(fold_mat)] <- NA_real_
     for (i in seq_len(n)) {
       rk <- grid[i]
@@ -118,7 +155,9 @@
       is_argmin[grid == argmin_rank] <- TRUE
     }
   } else {
-    for (i in seq_len(n)) folds_list[[i]] <- rep(NA_real_, k_folds)
+    for (i in seq_len(n)) {
+      folds_list[[i]] <- rep(NA_real_, k_folds)
+    }
   }
 
   avg <- rep(NA_real_, n)
@@ -139,13 +178,19 @@
     # RAW NNLS refit (the reconstruction is conserved, so the residual is
     # well-defined). DIAGNOSTIC ONLY -- it never arbitrates.
     if (!is.null(counts)) {
-      resid <- sqrt(colSums((counts - res$consensus_W %*% res$nnls_exposures)^2L))
+      resid <- sqrt(colSums(
+        (counts - res$consensus_W %*% res$nnls_exposures)^2L
+      ))
       wx_med[i] <- stats::median(resid)
       if (!is.null(prev_resid) && length(resid) == length(prev_resid)) {
         d <- resid - prev_resid
-        wx_p[i] <- if (all(d == 0L)) NA_real_ else
-          suppressWarnings(stats::wilcox.test(d, correct = FALSE,
-            exact = FALSE)$p.value)
+        wx_p[i] <- if (all(d == 0L)) {
+          NA_real_
+        } else {
+          suppressWarnings(
+            stats::wilcox.test(d, correct = FALSE, exact = FALSE)$p.value
+          )
+        }
       }
       prev_resid <- resid
     }
@@ -155,7 +200,11 @@
     k = as.integer(grid),
     cv_test_deviance = cv_te,
     cv_test_mse = ifelse(is.na(cv_te), NA_real_, sqrt(cv_te / n_cells)),
-    cv_train_mse = ifelse(is.na(cv_tr), NA_real_, sqrt(cv_tr / (n_cells * (k_folds - 1L)))),
+    cv_train_mse = ifelse(
+      is.na(cv_tr),
+      NA_real_,
+      sqrt(cv_tr / (n_cells * (k_folds - 1L)))
+    ),
     avg_stability = avg,
     min_cluster_stability = mn,
     passes_veto = NA,
@@ -188,8 +237,12 @@
 #             evidence table attached; FALSE = the default-pipeline
 #             annotation: degrade to the argmin (or the lowest rank) with
 #             a warning, never an error.
-.ms_k_arbitrate <- function(ev, cv = TRUE, explicit = TRUE,
-                            call = rlang::caller_call()) {
+.ms_k_arbitrate <- function(
+  ev,
+  cv = TRUE,
+  explicit = TRUE,
+  call = rlang::caller_call()
+) {
   # Layer-1 evidence arrives in the frame (first minimum of the CV curve,
   # lowest rank on ties); with cv = FALSE the argmin column stays FALSE by
   # definition (layer 1 absent).
@@ -307,9 +360,20 @@
 ms_select_k <- S7::new_generic(
   "ms_select_k",
   "catalog",
-  function(catalog, k_grid, replicates = 8L, max_iter = 200L, seed = 1L,
-           k_folds = 10L, n_seeds = 10L, cv = TRUE, threads = NULL, ...)
+  function(
+    catalog,
+    k_grid,
+    replicates = 8L,
+    max_iter = 200L,
+    seed = 1L,
+    k_folds = 10L,
+    n_seeds = 10L,
+    cv = TRUE,
+    threads = NULL,
+    ...
+  ) {
     S7::S7_dispatch()
+  }
 )
 
 # Dots discipline (same rule as ms_extract()).
@@ -335,8 +399,14 @@ ms_select_k <- S7::new_generic(
 # deduplicated, ascending, within min(channels, samples).
 .ms_select_k_check_grid <- function(k_grid, counts) {
   label <- "k_grid must be positive whole numbers"
-  if (!is.numeric(k_grid) || length(k_grid) < 1L || anyNA(k_grid) ||
-    !all(is.finite(k_grid)) || any(k_grid != trunc(k_grid)) || any(k_grid < 1L)) {
+  if (
+    !is.numeric(k_grid) ||
+      length(k_grid) < 1L ||
+      anyNA(k_grid) ||
+      !all(is.finite(k_grid)) ||
+      any(k_grid != trunc(k_grid)) ||
+      any(k_grid < 1L)
+  ) {
     msuiter_abort(
       "input",
       label,
@@ -349,100 +419,143 @@ ms_select_k <- S7::new_generic(
   if (any(k_grid > bound)) {
     msuiter_abort(
       "input",
-      sprintf("every k in k_grid must not exceed min(channels, samples) = %d", bound),
+      sprintf(
+        "every k in k_grid must not exceed min(channels, samples) = %d",
+        bound
+      ),
       i = "a rank-k NMF needs k <= min(nrow(counts), ncol(counts))",
-      j = sprintf("offending k: %s (catalog has %d channels x %d samples)",
-        msuiter_quote_trunc(k_grid[k_grid > bound]), nrow(counts), ncol(counts)),
+      j = sprintf(
+        "offending k: %s (catalog has %d channels x %d samples)",
+        msuiter_quote_trunc(k_grid[k_grid > bound]),
+        nrow(counts),
+        ncol(counts)
+      ),
       c = "drop the offending ranks from the grid"
     )
   }
   sort(unique(as.integer(k_grid)))
 }
 
-S7::`method<-`(ms_select_k, MsCatalog, function(catalog, k_grid, replicates = 8L,
-                                               max_iter = 200L, seed = 1L,
-                                               k_folds = 10L, n_seeds = 10L,
-                                               cv = TRUE, threads = NULL, ...) {
-  .ms_select_k_abort_dots(list(...))
+S7::`method<-`(
+  ms_select_k,
+  MsCatalog,
+  function(
+    catalog,
+    k_grid,
+    replicates = 8L,
+    max_iter = 200L,
+    seed = 1L,
+    k_folds = 10L,
+    n_seeds = 10L,
+    cv = TRUE,
+    threads = NULL,
+    ...
+  ) {
+    .ms_select_k_abort_dots(list(...))
 
-  counts <- catalog@counts
-  if (ncol(counts) < 1L) {
-    msuiter_abort(
-      "input",
-      "the catalog has no samples to extract signatures from",
-      i = "K selection needs at least one sample column",
-      j = sprintf("catalog: %d channels x %d samples", nrow(counts), ncol(counts)),
-      c = "tally a non-empty variant set with ms_tally() first"
-    )
-  }
-  if (!is.logical(cv) || length(cv) != 1L || is.na(cv)) {
-    msuiter_abort(
-      "input",
-      "cv must be a single TRUE or FALSE",
-      i = "cv switches the SUITOR argmin layer (layer 1) of the arbitration",
-      j = paste0("received: ", msuiter_quote_trunc(cv)),
-      c = "pass cv = TRUE (default) or cv = FALSE (veto-only arbitration)"
-    )
-  }
-  grid <- .ms_select_k_check_grid(k_grid, counts)
-  # SUITOR precondition: every fold must hold out at least one row per
-  # column, so k_folds must not exceed the channel count (kernel-side
-  # structured error otherwise; the gate here is the user-facing message).
-  if (k_folds > nrow(counts)) {
-    msuiter_abort(
-      "input",
-      sprintf("k_folds must not exceed the channel count (%d)", nrow(counts)),
-      i = "every fold must hold out at least one row per column (SUITOR precondition)",
-      j = sprintf("k_folds = %d, catalog has %d channels", as.integer(k_folds), nrow(counts)),
-      c = "lower k_folds"
-    )
-  }
-
-  # One pipeline call per grid rank: the stability source for that rank's
-  # evidence row. The widest call's CV curve spans 1..max(grid) and is
-  # seed/fold/rank-determined, so it doubles as the CV source for every
-  # row (values equal the narrower calls' curves bit for bit).
-  res_by_k <- vector("list", length(grid))
-  full <- NULL
-  for (i in seq_along(grid)) {
-    res <- .ms_pipeline_rust(
-      counts = counts, k = grid[i], replicates = replicates,
-      max_iter = max_iter, seed = seed, k_folds = k_folds, n_seeds = n_seeds,
-      threads = threads
-    )
-    res_by_k[[i]] <- res
-    names(res_by_k)[i] <- as.character(grid[i])
-    if (is.null(full) || grid[i] == max(grid)) {
-      full <- res
+    counts <- catalog@counts
+    if (ncol(counts) < 1L) {
+      msuiter_abort(
+        "input",
+        "the catalog has no samples to extract signatures from",
+        i = "K selection needs at least one sample column",
+        j = sprintf(
+          "catalog: %d channels x %d samples",
+          nrow(counts),
+          ncol(counts)
+        ),
+        c = "tally a non-empty variant set with ms_tally() first"
+      )
     }
+    if (!is.logical(cv) || length(cv) != 1L || is.na(cv)) {
+      msuiter_abort(
+        "input",
+        "cv must be a single TRUE or FALSE",
+        i = "cv switches the SUITOR argmin layer (layer 1) of the arbitration",
+        j = paste0("received: ", msuiter_quote_trunc(cv)),
+        c = "pass cv = TRUE (default) or cv = FALSE (veto-only arbitration)"
+      )
+    }
+    grid <- .ms_select_k_check_grid(k_grid, counts)
+    # SUITOR precondition: every fold must hold out at least one row per
+    # column, so k_folds must not exceed the channel count (kernel-side
+    # structured error otherwise; the gate here is the user-facing message).
+    if (k_folds > nrow(counts)) {
+      msuiter_abort(
+        "input",
+        sprintf("k_folds must not exceed the channel count (%d)", nrow(counts)),
+        i = "every fold must hold out at least one row per column (SUITOR precondition)",
+        j = sprintf(
+          "k_folds = %d, catalog has %d channels",
+          as.integer(k_folds),
+          nrow(counts)
+        ),
+        c = "lower k_folds"
+      )
+    }
+
+    # One pipeline call per grid rank: the stability source for that rank's
+    # evidence row. The widest call's CV curve spans 1..max(grid) and is
+    # seed/fold/rank-determined, so it doubles as the CV source for every
+    # row (values equal the narrower calls' curves bit for bit).
+    res_by_k <- vector("list", length(grid))
+    full <- NULL
+    for (i in seq_along(grid)) {
+      res <- .ms_pipeline_rust(
+        counts = counts,
+        k = grid[i],
+        replicates = replicates,
+        max_iter = max_iter,
+        seed = seed,
+        k_folds = k_folds,
+        n_seeds = n_seeds,
+        threads = threads
+      )
+      res_by_k[[i]] <- res
+      names(res_by_k)[i] <- as.character(grid[i])
+      if (is.null(full) || grid[i] == max(grid)) {
+        full <- res
+      }
+    }
+
+    ev <- .ms_k_evidence_frame(
+      grid = grid,
+      res_by_k = res_by_k,
+      full = full,
+      n_cells = nrow(counts) * ncol(counts),
+      k_folds = as.integer(k_folds),
+      cv = cv,
+      counts = counts
+    )
+    ev <- .ms_k_arbitrate(ev, cv = cv, explicit = TRUE)
+
+    list(k = ev$k[ev$selected][1L], k_evidence = ev)
   }
-
-  ev <- .ms_k_evidence_frame(
-    grid = grid,
-    res_by_k = res_by_k,
-    full = full,
-    n_cells = nrow(counts) * ncol(counts),
-    k_folds = as.integer(k_folds),
-    cv = cv,
-    counts = counts
-  )
-  ev <- .ms_k_arbitrate(ev, cv = cv, explicit = TRUE)
-
-  list(k = ev$k[ev$selected][1L], k_evidence = ev)
-})
+)
 
 # Fallback: anything that is not an MsCatalog gets a project error instead
 # of the raw S7 dispatch failure.
-S7::`method<-`(ms_select_k, S7::class_any, function(catalog, k_grid,
-                                                   replicates = 8L, max_iter = 200L,
-                                                   seed = 1L, k_folds = 10L,
-                                                   n_seeds = 10L, cv = TRUE,
-                                                   threads = NULL, ...) {
-  msuiter_abort(
-    "input",
-    "catalog must be an MsCatalog object",
-    i = "ms_select_k() dispatches on MsCatalog",
-    j = paste0("received: ", class(catalog)[1L]),
-    c = "build the catalog with ms_tally() first"
-  )
-})
+S7::`method<-`(
+  ms_select_k,
+  S7::class_any,
+  function(
+    catalog,
+    k_grid,
+    replicates = 8L,
+    max_iter = 200L,
+    seed = 1L,
+    k_folds = 10L,
+    n_seeds = 10L,
+    cv = TRUE,
+    threads = NULL,
+    ...
+  ) {
+    msuiter_abort(
+      "input",
+      "catalog must be an MsCatalog object",
+      i = "ms_select_k() dispatches on MsCatalog",
+      j = paste0("received: ", class(catalog)[1L]),
+      c = "build the catalog with ms_tally() first"
+    )
+  }
+)

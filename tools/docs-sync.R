@@ -20,7 +20,11 @@ options(warn = 1)
 .repo_root <- local({
   a <- commandArgs(FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
-  if (length(f) > 0L) dirname(dirname(normalizePath(f[1]))) else normalizePath(".")
+  if (length(f) > 0L) {
+    dirname(dirname(normalizePath(f[1])))
+  } else {
+    normalizePath(".")
+  }
 })
 
 .rd <- function(...) file.path(.repo_root, "vignettes", "articles", ...)
@@ -32,7 +36,11 @@ options(warn = 1)
 .arg_of <- function(key, default) {
   a <- commandArgs(FALSE)
   hit <- grep(paste0("^--", key, "="), a)
-  if (length(hit) == 0L) default else sub(paste0("^--", key, "="), "", a[hit[1]])
+  if (length(hit) == 0L) {
+    default
+  } else {
+    sub(paste0("^--", key, "="), "", a[hit[1]])
+  }
 }
 
 # Token regex: `ms_` preceded by a non-identifier character (so
@@ -46,8 +54,10 @@ options(warn = 1)
   lines <- readLines(.rd("capability-matrix.qmd"), warn = FALSE)
   start <- grep("^#{2,3} L-H API surface", lines)
   if (length(start) != 1L) {
-    stop("docs-sync: could not locate the L-H API surface table heading",
-         call. = FALSE)
+    stop(
+      "docs-sync: could not locate the L-H API surface table heading",
+      call. = FALSE
+    )
   }
   start <- start[1]
   # Table region ends at the next heading or horizontal rule.
@@ -56,11 +66,16 @@ options(warn = 1)
   stop_at <- if (length(stop_at)) min(stop_at) - 1L else length(rest)
   rows <- rest[seq_len(max(stop_at, 0L))]
   rows <- rows[startsWith(rows, "|")]
-  tokens <- unlist(regmatches(rows, gregexpr(.token_regex, rows, perl = TRUE)),
-                   use.names = FALSE)
+  tokens <- unlist(
+    regmatches(rows, gregexpr(.token_regex, rows, perl = TRUE)),
+    use.names = FALSE
+  )
   tokens <- unique(tokens[!.is_ffi_internal(tokens)])
   if (length(tokens) == 0L) {
-    stop("docs-sync: L-H API surface table parsed to zero entries", call. = FALSE)
+    stop(
+      "docs-sync: L-H API surface table parsed to zero entries",
+      call. = FALSE
+    )
   }
   tokens
 }
@@ -93,24 +108,31 @@ drift <- setdiff(sort(unique(user$api)), lh_apis)
 
 cat(sprintf(
   "docs-sync: L-H API surface entries: %d | user ms_* tokens in ARCHITECTURE/ROADMAP: %d\n",
-  length(lh_apis), length(unique(user$api))
+  length(lh_apis),
+  length(unique(user$api))
 ))
 if (length(ffi)) {
-  cat(sprintf("docs-sync: FFI internals excluded (vignettes/articles/ffi-surface.qmd): %s\n",
-              paste(ffi, collapse = ", ")))
+  cat(sprintf(
+    "docs-sync: FFI internals excluded (vignettes/articles/ffi-surface.qmd): %s\n",
+    paste(ffi, collapse = ", ")
+  ))
 }
 
 if (length(drift)) {
-  cat("docs-sync: DRIFT -- user APIs in ARCHITECTURE/ROADMAP missing from the",
-      "CAPABILITY-MATRIX L-H API surface table:\n")
+  cat(
+    "docs-sync: DRIFT -- user APIs in ARCHITECTURE/ROADMAP missing from the",
+    "CAPABILITY-MATRIX L-H API surface table:\n"
+  )
   for (api in drift) {
     where <- user[user$api == api, , drop = FALSE]
     for (k in seq_len(nrow(where))) {
       cat(sprintf("  %s  %s:%d\n", where$api[k], where$file[k], where$line[k]))
     }
   }
-  cat("docs-sync: add these to the L-H API surface table (CAPABILITY-MATRIX.md)",
-      "or fix the prose. Exiting 1.\n")
+  cat(
+    "docs-sync: add these to the L-H API surface table (CAPABILITY-MATRIX.md)",
+    "or fix the prose. Exiting 1.\n"
+  )
   quit(status = 1L)
 }
 
@@ -125,9 +147,9 @@ cat("docs-sync: OK -- no API-surface drift\n")
 # that RESOLVES in this repository.
 # ---------------------------------------------------------------------------
 
-.checkbox_line  <- "^\\s*- \\[[xX]\\]"
-.section_head   <- "^#{2,4} "
-.hex_token      <- "(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])"
+.checkbox_line <- "^\\s*- \\[[xX]\\]"
+.section_head <- "^#{2,4} "
+.hex_token <- "(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])"
 
 # Does `tok` name an object that still exists? A history rewrite leaves
 # dangling refs that a shape test accepts happily, and ISO date stamps, data
@@ -136,8 +158,11 @@ cat("docs-sync: OK -- no API-surface drift\n")
 # 128 dead), never 0/1.
 .commit_resolves <- function(tok) {
   status <- suppressWarnings(system2(
-    "git", c("-C", .repo_root, "cat-file", "-e", paste0(tok, "^{commit}")),
-    stdout = FALSE, stderr = FALSE))
+    "git",
+    c("-C", .repo_root, "cat-file", "-e", paste0(tok, "^{commit}")),
+    stdout = FALSE,
+    stderr = FALSE
+  ))
   identical(as.integer(status), 0L)
 }
 
@@ -150,10 +175,10 @@ cat("docs-sync: OK -- no API-surface drift\n")
 .checkbox_citation_ok <- function(line) {
   rl <- regmatches(line, gregexec("\\(([^()]*)\\)", line, perl = TRUE))
   if (!length(rl)) {
-    return(FALSE)                       # no () group present at all
+    return(FALSE) # no () group present at all
   }
   hits <- rl[[1]]
-  segs <- hits[seq(2L, length(hits))]  # drop the full-match row, keep groups
+  segs <- hits[seq(2L, length(hits))] # drop the full-match row, keep groups
   if (any(grepl("[A-Za-z0-9._/-]+\\.[A-Za-z0-9]+:[0-9]+", segs, perl = TRUE))) {
     return(TRUE)
   }
@@ -168,37 +193,53 @@ cat("docs-sync: OK -- no API-surface drift\n")
     stop("docs-sync: ROADMAP.md exposes no section headings", call. = FALSE)
   }
   section_of <- function(i) lines[max(heads[heads <= i])]
-  in_scope   <- function(sec) grepl("M6s", sec) ||
-                              grepl("M7\\b", sec, perl = TRUE) ||
-                              grepl("G-gates", sec, fixed = TRUE)
+  in_scope <- function(sec) {
+    grepl("M6s", sec) ||
+      grepl("M7\\b", sec, perl = TRUE) ||
+      grepl("G-gates", sec, fixed = TRUE)
+  }
   checked <- grep(.checkbox_line, lines, perl = TRUE)
   bad <- character(0)
-  n   <- 0L
+  n <- 0L
   for (i in checked) {
     sec <- section_of(i)
-    if (!in_scope(sec)) next
+    if (!in_scope(sec)) {
+      next
+    }
     n <- n + 1L
     if (!.checkbox_citation_ok(lines[i])) {
-      bad <- c(bad, sprintf("ROADMAP.md:%d  %s", i,
-                            substr(trimws(lines[i]), 1L, 96L)))
+      bad <- c(
+        bad,
+        sprintf("ROADMAP.md:%d  %s", i, substr(trimws(lines[i]), 1L, 96L))
+      )
     }
   }
   list(n = n, bad = bad)
 }
 
 ct <- .roadmap_checkbox_check(.arg_of("roadmap", .rd("roadmap.qmd")))
-cat(sprintf("docs-sync: checkbox-truth: %d checked box(es) in M6s/M7/G sections\n",
-            ct$n))
+cat(sprintf(
+  "docs-sync: checkbox-truth: %d checked box(es) in M6s/M7/G sections\n",
+  ct$n
+))
 if (length(ct$bad)) {
-  cat("docs-sync: checkbox-truth: DRIFT -- checked boxes without a",
-      "parenthetical evidence citation (need path:line or a resolving commit token):\n")
-  for (b in ct$bad) cat("  ", b, "\n", sep = "")
-  cat("docs-sync: checkbox-truth: cite the committing evidence on these lines",
-      "(or uncheck them). Exiting 1.\n")
+  cat(
+    "docs-sync: checkbox-truth: DRIFT -- checked boxes without a",
+    "parenthetical evidence citation (need path:line or a resolving commit token):\n"
+  )
+  for (b in ct$bad) {
+    cat("  ", b, "\n", sep = "")
+  }
+  cat(
+    "docs-sync: checkbox-truth: cite the committing evidence on these lines",
+    "(or uncheck them). Exiting 1.\n"
+  )
   quit(status = 1L)
 }
-cat("docs-sync: checkbox-truth: OK -- every in-scope checked box cites its",
-    "evidence\n")
+cat(
+  "docs-sync: checkbox-truth: OK -- every in-scope checked box cites its",
+  "evidence\n"
+)
 
 # ---------------------------------------------------------------------------
 # Half three: _pkgdown.yml reference-index completeness (U-M7-04 slice-C, C4).
@@ -214,14 +255,23 @@ cat("docs-sync: checkbox-truth: OK -- every in-scope checked box cites its",
 
 .exported_symbols <- function(namespace) {
   lines <- readLines(namespace, warn = FALSE)
-  tok <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", lines, value = TRUE))
+  tok <- sub(
+    "^export\\((.*)\\)$",
+    "\\1",
+    grep("^export\\(", lines, value = TRUE)
+  )
   if (length(tok) == 0L) {
     stop("docs-sync: NAMESPACE parsed to zero export() entries", call. = FALSE)
   }
   bad <- tok[!grepl("^[A-Za-z0-9._]+$", tok)]
   if (length(bad)) {
-    stop(sprintf("docs-sync: unsupported export() form(s): %s",
-                 paste(unique(bad), collapse = ", ")), call. = FALSE)
+    stop(
+      sprintf(
+        "docs-sync: unsupported export() form(s): %s",
+        paste(unique(bad), collapse = ", ")
+      ),
+      call. = FALSE
+    )
   }
   unique(tok)
 }
@@ -230,15 +280,24 @@ cat("docs-sync: checkbox-truth: OK -- every in-scope checked box cites its",
   lines <- readLines(yml, warn = FALSE)
   start <- grep("^reference:", lines)
   if (length(start) != 1L) {
-    stop("docs-sync: _pkgdown.yml exposes no single reference: block", call. = FALSE)
+    stop(
+      "docs-sync: _pkgdown.yml exposes no single reference: block",
+      call. = FALSE
+    )
   }
   rest <- lines[seq(start + 1L, length(lines))]
-  stop_at <- grep("^[^[:space:]#-]", rest)   # next top-level key ends the block
+  stop_at <- grep("^[^[:space:]#-]", rest) # next top-level key ends the block
   block <- if (length(stop_at)) rest[seq_len(min(stop_at) - 1L)] else rest
-  tok <- trimws(sub("^[[:space:]]+-[[:space:]]+", "",
-                    grep("^[[:space:]]+-[[:space:]]*[A-Za-z0-9._]+$", block, value = TRUE)))
+  tok <- trimws(sub(
+    "^[[:space:]]+-[[:space:]]+",
+    "",
+    grep("^[[:space:]]+-[[:space:]]*[A-Za-z0-9._]+$", block, value = TRUE)
+  ))
   if (length(tok) == 0L) {
-    stop("docs-sync: _pkgdown.yml reference index parsed to zero entries", call. = FALSE)
+    stop(
+      "docs-sync: _pkgdown.yml reference index parsed to zero entries",
+      call. = FALSE
+    )
   }
   unique(tok)
 }
@@ -246,24 +305,39 @@ cat("docs-sync: checkbox-truth: OK -- every in-scope checked box cites its",
 exports <- .exported_symbols(.pkgdown_ns)
 indexed <- .pkgdown_indexed(.pkgdown_yml)
 missing <- setdiff(exports, indexed)
-ghost   <- setdiff(indexed, exports)
+ghost <- setdiff(indexed, exports)
 if (length(ghost)) {
   # An indexed name with no export is tolerated only if it is really
   # documented (man/<name>.Rd) -- otherwise the site build would die on it.
-  ghost <- ghost[!file.exists(file.path(.repo_root, "man", paste0(ghost, ".Rd")))]
+  ghost <- ghost[
+    !file.exists(file.path(.repo_root, "man", paste0(ghost, ".Rd")))
+  ]
 }
 
-cat(sprintf("docs-sync: pkgdown-index: %d NAMESPACE export(s), %d index entries\n",
-            length(exports), length(indexed)))
+cat(sprintf(
+  "docs-sync: pkgdown-index: %d NAMESPACE export(s), %d index entries\n",
+  length(exports),
+  length(indexed)
+))
 if (length(missing) || length(ghost)) {
-  cat("docs-sync: pkgdown-index: DRIFT -- the _pkgdown.yml reference index and NAMESPACE disagree:\n")
-  for (t in missing) cat(sprintf("  export missing from the index: %s\n", t))
-  for (t in ghost) cat(sprintf("  index entry with no export and no man/%s.Rd: %s\n", t, t))
-  cat("docs-sync: pkgdown-index: add the exports to the reference index",
-      "(_pkgdown.yml) or fix the ghost entries. Exiting 1.\n")
+  cat(
+    "docs-sync: pkgdown-index: DRIFT -- the _pkgdown.yml reference index and NAMESPACE disagree:\n"
+  )
+  for (t in missing) {
+    cat(sprintf("  export missing from the index: %s\n", t))
+  }
+  for (t in ghost) {
+    cat(sprintf("  index entry with no export and no man/%s.Rd: %s\n", t, t))
+  }
+  cat(
+    "docs-sync: pkgdown-index: add the exports to the reference index",
+    "(_pkgdown.yml) or fix the ghost entries. Exiting 1.\n"
+  )
   quit(status = 1L)
 }
-cat(sprintf("docs-sync: pkgdown-index: OK -- all %d exported symbol(s) carry a reference-index entry\n",
-            length(exports)))
+cat(sprintf(
+  "docs-sync: pkgdown-index: OK -- all %d exported symbol(s) carry a reference-index entry\n",
+  length(exports)
+))
 
 quit(status = 0L)

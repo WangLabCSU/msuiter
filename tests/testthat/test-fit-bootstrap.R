@@ -27,8 +27,13 @@
     for (j in seq_len(n)) {
       dom <- ((j - 1L) %/% 2L) + 1L # groups 1..2 near-pure, 3 mixed
       for (s in seq_len(k)) {
-        h[s, j] <- if (null_second && s == 2L) 0 else
-          if (dom == 3L || s == dom) 400 + 800 * runif(1) else 30 * runif(1)
+        h[s, j] <- if (null_second && s == 2L) {
+          0
+        } else if (dom == 3L || s == dom) {
+          400 + 800 * runif(1)
+        } else {
+          30 * runif(1)
+        }
       }
     }
     counts <- round(w %*% h)
@@ -58,8 +63,13 @@
 
 test_that("ms_fit_bootstrap returns an MsFit whose CI covers the truth", {
   fx <- .ms_boot_fixture()
-  boot <- ms_fit_bootstrap(fx$catalog, fx$sigs, method = "nnls",
-    n_boot = 25, seed = 1)
+  boot <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 25,
+    seed = 1
+  )
   expect_is_ms(boot, "MsFit")
   expect_identical(boot@engine, "nnls")
   # Point exposures: labelled k x samples, non-negative, like ms_fit.
@@ -78,11 +88,16 @@ test_that("ms_fit_bootstrap returns an MsFit whose CI covers the truth", {
   expect_true(all(stab >= 0 & stab <= 1))
   expect_identical(attr(boot@exposures, "n_boot"), 25L)
   expect_identical(attr(boot@exposures, "seed"), 1L)
-  expect_identical(attr(boot@exposures, "ci_level"), c(lower = 0.025, upper = 0.975))
+  expect_identical(
+    attr(boot@exposures, "ci_level"),
+    c(lower = 0.025, upper = 0.975)
+  )
   # The support tidy table gains the boot_stability column; the tests table
   # is the point fit's (identical to ms_fit's on the same inputs).
-  expect_named(boot@support,
-    c("signature", "sample", "exposure", "share", "active", "boot_stability"))
+  expect_named(
+    boot@support,
+    c("signature", "sample", "exposure", "share", "active", "boot_stability")
+  )
   expect_named(boot@tests, c("signature", "sample", "lrt_stat", "lrt_p", "se"))
   ref_fit <- ms_fit(fx$catalog, fx$sigs, method = "nnls")
   expect_identical(boot@tests, ref_fit@tests)
@@ -94,7 +109,8 @@ test_that("ms_fit_bootstrap returns an MsFit whose CI covers the truth", {
   # (dividing each replicate by its own exposure column sum removes the
   # resample-total noise), so the smoke guard carries a 0.2% tolerance.
   truth_h <- fx$truth$h
-  for (j in 1:4) { # the two near-pure groups
+  for (j in 1:4) {
+    # the two near-pure groups
     dom <- if (j <= 2L) "SIGa" else "SIGb"
     a <- match(dom, c("SIGa", "SIGb"))
     # Coverage: truth inside the percentile interval.
@@ -104,7 +120,8 @@ test_that("ms_fit_bootstrap returns an MsFit whose CI covers the truth", {
   }
   # The support table's boot_stability mirrors the attribute grid.
   stab_lookup <- boot@support$boot_stability[
-    boot@support$signature == "SIGa" & boot@support$sample == "F01"]
+    boot@support$signature == "SIGa" & boot@support$sample == "F01"
+  ]
   expect_identical(stab_lookup, stab["SIGa", "F01"])
 })
 
@@ -150,14 +167,24 @@ test_that("underfit dictionary: the CI shares the point fit's rescale scale", {
   dimnames(siga) <- list(labels, "SIGa")
 
   point <- ms_fit(catalog, siga, method = "nnls", rescale = TRUE)
-  boot <- ms_fit_bootstrap(catalog, siga, method = "nnls", n_boot = 50, seed = 3)
+  boot <- ms_fit_bootstrap(
+    catalog,
+    siga,
+    method = "nnls",
+    n_boot = 50,
+    seed = 3
+  )
   totals <- colSums(counts)
   ci_low <- attr(boot@exposures, "ci_lower")
   ci_up <- attr(boot@exposures, "ci_upper")
 
   # The point fit is on the totals scale (the rescale conserves the kept
   # column; a single kept signature carries the whole column).
-  expect_equal(as.numeric(point@exposures), as.numeric(totals), tolerance = 1e-8)
+  expect_equal(
+    as.numeric(point@exposures),
+    as.numeric(totals),
+    tolerance = 1e-8
+  )
   for (j in seq_len(n)) {
     # The point estimate lies inside its own percentile CI (6/6 cells;
     # tolerance absorbs the ulp-level rounding of the two rescale paths).
@@ -199,13 +226,21 @@ test_that("bootstrap is seed-deterministic and thread-invariant end to end", {
 test_that("bootstrap reuses the three methods", {
   fx <- .ms_boot_fixture()
   for (method in c("nnls", "likelihood_bidirectional", "lrt")) {
-    boot <- ms_fit_bootstrap(fx$catalog, fx$sigs, method = method,
-      n_boot = 4, seed = 3)
+    boot <- ms_fit_bootstrap(
+      fx$catalog,
+      fx$sigs,
+      method = method,
+      n_boot = 4,
+      seed = 3
+    )
     expect_identical(boot@engine, method)
-    expect_true(all(attr(boot@exposures, "ci_lower") <=
-      attr(boot@exposures, "ci_upper")))
-    expect_true(all(attr(boot@exposures, "support_stability") >= 0 &
-      attr(boot@exposures, "support_stability") <= 1))
+    expect_true(all(
+      attr(boot@exposures, "ci_lower") <= attr(boot@exposures, "ci_upper")
+    ))
+    expect_true(all(
+      attr(boot@exposures, "support_stability") >= 0 &
+        attr(boot@exposures, "support_stability") <= 1
+    ))
   }
 })
 
@@ -232,8 +267,14 @@ test_that("bootstrap error paths are structured msuiter_error_* conditions", {
 
 test_that("bca = TRUE adds BCa attributes with percentile-bit-identical fallbacks", {
   fx <- .ms_boot_fixture()
-  boot <- ms_fit_bootstrap(fx$catalog, fx$sigs, method = "nnls", n_boot = 60,
-    seed = 5, bca = TRUE)
+  boot <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 60,
+    seed = 5,
+    bca = TRUE
+  )
   ex <- boot@exposures
   expect_identical(attr(ex, "ci_method"), "bca")
   bca_low <- attr(ex, "bca_lower")
@@ -259,19 +300,36 @@ test_that("bca = TRUE adds BCa attributes with percentile-bit-identical fallback
   expect_true(all(stab[!flag] >= 0.9))
   # The BCa bounds differ from the percentile bounds on the BCa cells
   # (the corrected levels moved the interval on the skewed path).
-  expect_true(any(bca_low[!flag] != pct_low[!flag]) ||
-    any(bca_up[!flag] != pct_up[!flag]))
+  expect_true(
+    any(bca_low[!flag] != pct_low[!flag]) ||
+      any(bca_up[!flag] != pct_up[!flag])
+  )
   # The support table carries the flag as a logical column mirroring the
   # attribute grid.
-  expect_named(boot@support, c("signature", "sample", "exposure", "share",
-    "active", "boot_stability", "bca_fallback"))
+  expect_named(
+    boot@support,
+    c(
+      "signature",
+      "sample",
+      "exposure",
+      "share",
+      "active",
+      "boot_stability",
+      "bca_fallback"
+    )
+  )
   expect_identical(
     as.logical(as.vector(fb)),
     boot@support$bca_fallback
   )
   # The percentile attributes are unchanged by bca = TRUE.
-  ref <- ms_fit_bootstrap(fx$catalog, fx$sigs, method = "nnls", n_boot = 60,
-    seed = 5)
+  ref <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 60,
+    seed = 5
+  )
   expect_identical(pct_low, attr(ref@exposures, "ci_lower"))
   expect_identical(pct_up, attr(ref@exposures, "ci_upper"))
   expect_identical(stab, attr(ref@exposures, "support_stability"))
@@ -279,23 +337,33 @@ test_that("bca = TRUE adds BCa attributes with percentile-bit-identical fallback
 
 test_that("bca = FALSE stays on the legacy wire format", {
   fx <- .ms_boot_fixture()
-  boot <- ms_fit_bootstrap(fx$catalog, fx$sigs, method = "nnls", n_boot = 12,
-    seed = 3, bca = FALSE)
+  boot <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 12,
+    seed = 3,
+    bca = FALSE
+  )
   ex <- boot@exposures
   expect_null(attr(ex, "bca_lower"))
   expect_null(attr(ex, "bca_upper"))
   expect_null(attr(ex, "bca_fallback"))
   expect_null(attr(ex, "ci_method"))
-  expect_named(boot@support, c("signature", "sample", "exposure", "share",
-    "active", "boot_stability"))
+  expect_named(
+    boot@support,
+    c("signature", "sample", "exposure", "share", "active", "boot_stability")
+  )
 })
 
 test_that("bca validation: non-logical values are structured input errors", {
   fx <- .ms_boot_fixture()
   expect_ms_error(ms_fit_bootstrap(fx$catalog, fx$sigs, bca = "yes"), "input")
   expect_ms_error(ms_fit_bootstrap(fx$catalog, fx$sigs, bca = NA), "input")
-  expect_ms_error(ms_fit_bootstrap(fx$catalog, fx$sigs, bca = c(TRUE, FALSE)),
-    "input")
+  expect_ms_error(
+    ms_fit_bootstrap(fx$catalog, fx$sigs, bca = c(TRUE, FALSE)),
+    "input"
+  )
 })
 
 test_that("presence test (catalog face) separates present from absent signatures", {
@@ -353,9 +421,14 @@ test_that("presence test (MsFit face) agrees with the catalog face", {
   # The MsFit face re-derives p_raw with the pure-R mixture twin: pin it
   # against the hand-computed exact pooled null (n = 6 samples here).
   n6 <- ncol(fit@exposures)
-  hand <- vapply(from_fit$stat, function(d) {
-    sum(dbinom(1:n6, n6, 0.5) * pchisq(d, df = 1:n6, lower.tail = FALSE))
-  }, numeric(1L), USE.NAMES = FALSE)
+  hand <- vapply(
+    from_fit$stat,
+    function(d) {
+      sum(dbinom(1:n6, n6, 0.5) * pchisq(d, df = 1:n6, lower.tail = FALSE))
+    },
+    numeric(1L),
+    USE.NAMES = FALSE
+  )
   expect_equal(from_fit$p_raw, hand, tolerance = 1e-10)
   # The MsFit face must reject a stray signatures argument.
   expect_ms_error(ms_test_presence(fit, fx$sigs), "input")
@@ -405,14 +478,19 @@ test_that("presence H0 calibration matrix (exact pooled null, R face)", {
     })
     rejects <- 0L
     for (r in seq_len(n_reps)) {
-      res <- .ms_test_presence_rust(matrix(counts[, , r], nrow = 2L), sigs, 1e8)
+      res <- .ms_test_presence_rust(matrix(counts[,, r], nrow = 2L), sigs, 1e8)
       if (isTRUE(res$pass_bh[2])) rejects <- rejects + 1L
     }
     rate <- rejects / n_reps
     expect_true(
       rate >= 0.02 && rate <= 0.08,
-      info = sprintf("H0 pass_bh rate at n=%d: %.4f (%d/%d)", n, rate,
-        rejects, n_reps)
+      info = sprintf(
+        "H0 pass_bh rate at n=%d: %.4f (%d/%d)",
+        n,
+        rate,
+        rejects,
+        n_reps
+      )
     )
   }
 })
@@ -451,10 +529,16 @@ test_that("presence error paths are structured msuiter_error_* conditions", {
     MsFit(
       exposures = matrix(c(1, 2), nrow = 2L),
       engine = "synthetic",
-      reference_summary = list(version = "adhoc-1", class = "adhoc",
-        build = NA_character_, schema_version = "1", sha256 = strrep("0", 64L),
-        n_signatures = 2L),
-      support = data.frame(), tests = data.frame()
+      reference_summary = list(
+        version = "adhoc-1",
+        class = "adhoc",
+        build = NA_character_,
+        schema_version = "1",
+        sha256 = strrep("0", 64L),
+        n_signatures = 2L
+      ),
+      support = data.frame(),
+      tests = data.frame()
     ),
     "fit"
   )

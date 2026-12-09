@@ -53,7 +53,8 @@ MsSparse <- S7::new_class(
     deterministic = S7::new_property(S7::class_logical, default = TRUE),
     packages = S7::new_property(S7::class_character, default = character(0L)),
     label = S7::new_property(
-      S7::class_character, default = "penalized sparse NMF"
+      S7::class_character,
+      default = "penalized sparse NMF"
     ),
     variant = S7::new_property(S7::class_character, default = "l1"),
     lambda = S7::new_property(S7::class_numeric, default = 0L),
@@ -78,9 +79,12 @@ msuiter_validate_sparse <- function(self) {
     )
   }
   for (nm in c("lambda", "mu", "delta", "tol")) {
-    v <- switch(nm,
-      lambda = self@lambda, mu = self@mu,
-      delta = self@delta, tol = self@tol
+    v <- switch(
+      nm,
+      lambda = self@lambda,
+      mu = self@mu,
+      delta = self@delta,
+      tol = self@tol
     )
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0L) {
       msuiter_abort(
@@ -102,8 +106,13 @@ msuiter_validate_sparse <- function(self) {
     )
   }
   v <- self@max_iter
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1L ||
-    v != floor(v)) {
+  if (
+    !is.numeric(v) ||
+      length(v) != 1L ||
+      !is.finite(v) ||
+      v < 1L ||
+      v != floor(v)
+  ) {
     msuiter_abort(
       "engine",
       "`max_iter` must be a single positive whole number",
@@ -113,8 +122,14 @@ msuiter_validate_sparse <- function(self) {
     )
   }
   v <- self@seed
-  if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0L ||
-    v != floor(v) || v > 2L^31L - 1L) {
+  if (
+    !is.numeric(v) ||
+      length(v) != 1L ||
+      !is.finite(v) ||
+      v < 0L ||
+      v != floor(v) ||
+      v > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "engine",
       "`seed` must be a single whole number in [0, 2^31 - 1]",
@@ -141,14 +156,26 @@ msuiter_validate_sparse <- function(self) {
 #'
 #' @return an [MsSparse] spec object.
 #' @export
-ms_sparse <- function(variant = "l1", lambda = 0L, mu = 0L,
-  delta = 0L, tol = 1e-7, max_iter = 2000L, seed = 1L) {
+ms_sparse <- function(
+  variant = "l1",
+  lambda = 0L,
+  mu = 0L,
+  delta = 0L,
+  tol = 1e-7,
+  max_iter = 2000L,
+  seed = 1L
+) {
   # No match.arg(): an invalid variant must surface as msuiter_error_engine
   # (the class validator), not base R's selection error (error protocol,
   # ARCHITECTURE section 3.5).
   MsSparse(
-    variant = variant, lambda = lambda, mu = mu, delta = delta,
-    tol = tol, max_iter = max_iter, seed = seed
+    variant = variant,
+    lambda = lambda,
+    mu = mu,
+    delta = delta,
+    tol = tol,
+    max_iter = max_iter,
+    seed = seed
   )
 }
 
@@ -157,8 +184,17 @@ ms_sparse <- function(variant = "l1", lambda = 0L, mu = 0L,
 #' @param counts channel × sample count matrix (the MsCatalog slot).
 #' @param k requested rank.
 #' @noRd
-.ms_sparse_rust <- function(counts, k, max_iter, variant, lambda, mu,
-  delta, tol, seed) {
+.ms_sparse_rust <- function(
+  counts,
+  k,
+  max_iter,
+  variant,
+  lambda,
+  mu,
+  delta,
+  tol,
+  seed
+) {
   if (!is.matrix(counts) || !is.numeric(counts)) {
     msuiter_abort(
       "input",
@@ -168,8 +204,9 @@ ms_sparse <- function(variant = "l1", lambda = 0L, mu = 0L,
       c = "pass a channels x samples numeric matrix"
     )
   }
-  if (!is.numeric(k) || length(k) != 1L || is.na(k) || k < 1L ||
-    k != floor(k)) {
+  if (
+    !is.numeric(k) || length(k) != 1L || is.na(k) || k < 1L || k != floor(k)
+  ) {
     msuiter_abort(
       "input",
       "`k` must be a single positive whole number",
@@ -179,9 +216,9 @@ ms_sparse <- function(variant = "l1", lambda = 0L, mu = 0L,
     )
   }
   ms_sparse_rust(
-  # Layout contract (extract.rs docs): the FFI consumes t(counts) --
-  # n_samples x m_channels, whose column-major flat buffer is the kernel's
-  # row-major m x n V. Signatures return at m x k_est.
+    # Layout contract (extract.rs docs): the FFI consumes t(counts) --
+    # n_samples x m_channels, whose column-major flat buffer is the kernel's
+    # row-major m x n V. Signatures return at m x k_est.
     counts = t(counts),
     k = as.integer(k),
     max_iter = as.integer(max_iter),

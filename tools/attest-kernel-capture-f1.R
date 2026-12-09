@@ -43,37 +43,63 @@ root <- local({
   found <- NA_character_
   while (is.na(found) && nzchar(d)) {
     desc <- file.path(d, "DESCRIPTION")
-    if (file.exists(desc) &&
-        any(grepl(pattern = "^Package:[[:space:]]*msuiter", x = readLines(
-          desc, warn = FALSE)))) found <- d
+    if (
+      file.exists(desc) &&
+        any(grepl(
+          pattern = "^Package:[[:space:]]*msuiter",
+          x = readLines(
+            desc,
+            warn = FALSE
+          )
+        ))
+    ) {
+      found <- d
+    }
     parent <- dirname(d)
-    if (identical(parent, d)) break
+    if (identical(parent, d)) {
+      break
+    }
     d <- parent
   }
-  if (is.na(found)) stop("not inside the msuiter repository", call. = FALSE)
+  if (is.na(found)) {
+    stop("not inside the msuiter repository", call. = FALSE)
+  }
   found
 })
-source(file.path(root, "tests", "testthat", "helper-kernel-pipeline.R"),
-       local = FALSE)
-source(file.path(root, "tests", "testthat", "helper-kernel-geometry.R"),
-       local = FALSE)
+source(
+  file.path(root, "tests", "testthat", "helper-kernel-pipeline.R"),
+  local = FALSE
+)
+source(
+  file.path(root, "tests", "testthat", "helper-kernel-geometry.R"),
+  local = FALSE
+)
 
 hs <- .kpp_exec_real(kernel, "--version")
 version.line <- paste(hs$stdout, collapse = " ")
-if (!identical(hs$rc, 0L) ||
-    !any(grepl(pattern = "protocol=1", x = version.line))) {
-  stop("the capture face is protocol-1 only; kernel announced: ",
-       version.line, call. = FALSE)
+if (
+  !identical(hs$rc, 0L) ||
+    !any(grepl(pattern = "protocol=1", x = version.line))
+) {
+  stop(
+    "the capture face is protocol-1 only; kernel announced: ",
+    version.line,
+    call. = FALSE
+  )
 }
 
 # Minimal evidence handle (the capture CREATES the f1 bank .kbg_ev would
 # demand; the shared helpers do the geometry work).
 fixtures <- file.path(root, "tests", "testthat", "fixtures", "kernel-geometry")
-ev0 <- list(counts = file.path(fixtures, "fa2", "counts.csv"),
-            banked = file.path(fixtures, "fa2", "COUNTS.sha256"))
+ev0 <- list(
+  counts = file.path(fixtures, "fa2", "counts.csv"),
+  banked = file.path(fixtures, "fa2", "COUNTS.sha256")
+)
 if (!all(file.exists(c(ev0$counts, ev0$banked)))) {
-  stop("fa2 bytes absent -- run tools/attest-kernel-geometry.R first",
-       call. = FALSE)
+  stop(
+    "fa2 bytes absent -- run tools/attest-kernel-geometry.R first",
+    call. = FALSE
+  )
 }
 
 f1.root <- file.path(fixtures, "f1")
@@ -91,21 +117,43 @@ for (t in .kbg_task_defs()) {
   # by default; since the opt-in flip (the batch-bridge lane) the face is
   # selected by the flag, so the capture must speak it -- the same argv
   # the law's F2 face runs.
-  res <- .kpp_exec_real(kernel, c(.kbg_single_argv(in.dir, out.dir, 96L, 100L,
-                                                   t$k, .kbg_iters, t$seed),
-                                  "--full-trace"))
+  res <- .kpp_exec_real(
+    kernel,
+    c(
+      .kbg_single_argv(in.dir, out.dir, 96L, 100L, t$k, .kbg_iters, t$seed),
+      "--full-trace"
+    )
+  )
   if (!identical(res$rc, 0L)) {
-    stop("era fit died: ", t$tag, " rc=", res$rc, ": ",
-         paste(res$stderr, collapse = " | "), call. = FALSE)
+    stop(
+      "era fit died: ",
+      t$tag,
+      " rc=",
+      res$rc,
+      ": ",
+      paste(res$stderr, collapse = " | "),
+      call. = FALSE
+    )
   }
   # The capture refuses to bank a face the law could not consume: the
   # trace must be self-describing at the attested iteration count.
   meta.text <- readLines(file.path(out.dir, "meta.csv"), warn = FALSE)
-  trace.len <- sub("^trace_len,", "",
-                   meta.text[grepl(pattern = "^trace_len,", x = meta.text)][1L])
+  trace.len <- sub(
+    "^trace_len,",
+    "",
+    meta.text[grepl(pattern = "^trace_len,", x = meta.text)][1L]
+  )
   if (!identical(trimws(trace.len), as.character(.kbg_iters + 1L))) {
-    stop("capture face is not the full-trace face for ", t$tag, ": meta trace_len=",
-         trace.len, " (expected ", .kbg_iters + 1L, ")", call. = FALSE)
+    stop(
+      "capture face is not the full-trace face for ",
+      t$tag,
+      ": meta trace_len=",
+      trace.len,
+      " (expected ",
+      .kbg_iters + 1L,
+      ")",
+      call. = FALSE
+    )
   }
   dst <- file.path(f1.root, t$tag)
   dir.create(dst, recursive = TRUE, showWarnings = FALSE)

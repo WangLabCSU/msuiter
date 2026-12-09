@@ -7,7 +7,9 @@ args <- commandArgs(FALSE)
 .get <- function(pref, required = TRUE) {
   hit <- grepl(paste0("^", pref), args)
   if (!any(hit)) {
-    if (required) stop("missing required argument ", pref, "<value>")
+    if (required) {
+      stop("missing required argument ", pref, "<value>")
+    }
     return("")
   }
   sub(pref, "", args[which(hit)[1L]])
@@ -15,10 +17,16 @@ args <- commandArgs(FALSE)
 site <- .get("--site=")
 out <- .get("--out=")
 rev <- .get("--rev=", required = FALSE)
-if (!dir.exists(site)) stop("no such site dir: ", site)
+if (!dir.exists(site)) {
+  stop("no such site dir: ", site)
+}
 if (!nzchar(rev)) {
-  g <- suppressWarnings(system2("git", c("rev-parse", "HEAD"), stdout = TRUE,
-                                stderr = FALSE))
+  g <- suppressWarnings(system2(
+    "git",
+    c("rev-parse", "HEAD"),
+    stdout = TRUE,
+    stderr = FALSE
+  ))
   st <- attr(g, "status")
   if (!is.null(st) && st != 0L) {
     stop("no trunk revision: pass --rev=<sha> or run inside the checkout")
@@ -48,9 +56,21 @@ if (!all(nzchar(sums))) {
 ord <- order(rel)
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 writeLines(paste0(sums[ord], "\t", rel[ord]), file.path(out, "manifest.tsv"))
-writeLines(c(paste0("trunk_sha\t", rev),
-             paste0("files\t", length(files)),
-             paste0("built_utc\t", format(Sys.time(), tz = "UTC"))),
-           file.path(out, "PROVENANCE.tsv"))
-cat("SITE-BUNDLE OK files=", length(files), " rev=", rev,
-    " out=", out, "\n", sep = "")
+writeLines(
+  c(
+    paste0("trunk_sha\t", rev),
+    paste0("files\t", length(files)),
+    paste0("built_utc\t", format(Sys.time(), tz = "UTC"))
+  ),
+  file.path(out, "PROVENANCE.tsv")
+)
+cat(
+  "SITE-BUNDLE OK files=",
+  length(files),
+  " rev=",
+  rev,
+  " out=",
+  out,
+  "\n",
+  sep = ""
+)

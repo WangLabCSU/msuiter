@@ -43,16 +43,21 @@ test_that("the exome conversion matches sigminer's sig_convert numerically", {
   set.seed(7)
   sig <- .ms_cv_sig()
   ours <- ms_convert(sig, from = "human-genome", to = "human-exome")
-  theirs <- sigminer::sig_convert(sig, from = "human-genome",
-    to = "human-exome")
+  theirs <- sigminer::sig_convert(
+    sig,
+    from = "human-genome",
+    to = "human-exome"
+  )
   # sigminer returns in its own row order; compare by label.
   expect_true(setequal(rownames(ours), rownames(theirs)))
-  expect_lt(max(abs(ours[rownames(theirs), , drop = FALSE] - theirs)),
-    1e-12)
+  expect_lt(max(abs(ours[rownames(theirs), , drop = FALSE] - theirs)), 1e-12)
   # And back.
   back <- ms_convert(ours, from = "human-exome", to = "human-genome")
-  theirs_back <- sigminer::sig_convert(theirs, from = "human-exome",
-    to = "human-genome")
+  theirs_back <- sigminer::sig_convert(
+    theirs,
+    from = "human-exome",
+    to = "human-genome"
+  )
   expect_lt(max(abs(back[rownames(theirs_back), ] - theirs_back)), 1e-12)
 })
 
@@ -69,13 +74,27 @@ test_that("roundtrip reversibility and zero-column honesty", {
 
 test_that("the MsSignature method converts signatures and keeps exposures", {
   labels <- .ms_cv_labels()
-  sig <- matrix(runif(96 * 2) + 0.01, 96, 2, dimnames = list(labels,
-    c("A", "B")))
+  sig <- matrix(
+    runif(96 * 2) + 0.01,
+    96,
+    2,
+    dimnames = list(labels, c("A", "B"))
+  )
   sig <- sweep(sig, 2, colSums(sig), "/")
   expo <- matrix(c(100, 50), 2, 1, dimnames = list(c("A", "B"), "T1"))
-  s1 <- ms_signature(sig, expo, list(n_channels = 96L, n_samples = 1L,
-    channel_name = "SBS96", channel_hash = "ffffffffffffffffffffffffffffffff",
-    build = "SYN"), engine = "synthetic", seed = 1)
+  s1 <- ms_signature(
+    sig,
+    expo,
+    list(
+      n_channels = 96L,
+      n_samples = 1L,
+      channel_name = "SBS96",
+      channel_hash = "ffffffffffffffffffffffffffffffff",
+      build = "SYN"
+    ),
+    engine = "synthetic",
+    seed = 1
+  )
   s2 <- ms_convert(s1, "human-genome", "human-exome")
   expect_is_ms(s2, "MsSignature")
   expect_false(identical(s2@signatures, s1@signatures))
@@ -85,7 +104,8 @@ test_that("the MsSignature method converts signatures and keeps exposures", {
 
 test_that("custom opportunity vectors work and error paths are structured", {
   sig <- .ms_cv_sig(1)
-  custom <- rep(1, 96); names(custom) = .ms_cv_labels()
+  custom <- rep(1, 96)
+  names(custom) <- .ms_cv_labels()
   out <- ms_convert(sig, from = "human-genome", to = custom)
   # to = uniform re-expresses the signature as source-opportunities-free:
   # sig/o_from renormalized. Hand-derive for one channel.
@@ -93,14 +113,18 @@ test_that("custom opportunity vectors work and error paths are structured", {
   want <- sig[, 1] / o_from
   want <- want / sum(want)
   expect_lt(max(abs(out[, 1] - want)), 1e-12)
-  expect_ms_error(ms_convert(sig, from = "human-genome", to = "panel-x"),
-    "option")
-  bad <- rep(1, 96); bad[1] <- 0; names(bad) <- .ms_cv_labels()
-  expect_ms_error(ms_convert(sig, from = "human-genome", to = bad),
-    "input")
-  neg <- rep(1, 96); neg[2] <- -1; names(neg) <- .ms_cv_labels()
-  expect_ms_error(ms_convert(sig, from = neg, to = "human-genome"),
-    "input")
+  expect_ms_error(
+    ms_convert(sig, from = "human-genome", to = "panel-x"),
+    "option"
+  )
+  bad <- rep(1, 96)
+  bad[1] <- 0
+  names(bad) <- .ms_cv_labels()
+  expect_ms_error(ms_convert(sig, from = "human-genome", to = bad), "input")
+  neg <- rep(1, 96)
+  neg[2] <- -1
+  names(neg) <- .ms_cv_labels()
+  expect_ms_error(ms_convert(sig, from = neg, to = "human-genome"), "input")
   # Unnamed custom vectors align positionally to the registry labels
   # (the rownames check pins the matrix order). An all-1 target
   # re-expresses free of the genome bias — hand-derive.
@@ -111,19 +135,23 @@ test_that("custom opportunity vectors work and error paths are structured", {
   want2 <- want2 / sum(want2)
   expect_lt(max(abs(out2[, 1] - want2)), 1e-12)
   shuffled <- sig[sample(96), , drop = FALSE]
-  expect_ms_error(ms_convert(shuffled, from = "human-genome",
-    to = "human-exome"), "input")
+  expect_ms_error(
+    ms_convert(shuffled, from = "human-genome", to = "human-exome"),
+    "input"
+  )
   expect_ms_error(ms_convert("junk"), "input")
   # The multi-column opportunity matrix is a structured input error
   # (audit P2-7: the abort was missing its i bullet and crashed).
-  expect_ms_error(ms_convert(sig, from = matrix(1, 96, 2),
-    to = "human-exome"), "input")
+  expect_ms_error(
+    ms_convert(sig, from = matrix(1, 96, 2), to = "human-exome"),
+    "input"
+  )
   # A mixed-signature column is rejected? No: the kernel does not gate
   # signature negativity (the opportunity vector is the gated input) —
   # documented at the audit P3 level, asserted here as the honest
   # contract: finite output for finite input.
-  sig_neg <- sig; sig_neg[1, 1] <- -0.001
-  out_neg <- ms_convert(sig_neg, from = "human-genome",
-    to = "human-exome")
+  sig_neg <- sig
+  sig_neg[1, 1] <- -0.001
+  out_neg <- ms_convert(sig_neg, from = "human-genome", to = "human-exome")
   expect_true(all(is.finite(out_neg)))
 })

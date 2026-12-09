@@ -40,9 +40,13 @@
 #'   a deterministic projection, not an embedding), cluster.
 #'
 #' @export
-ms_embed <- function(exposures, method = c("umap", "kmeans"),
-                     transform = c("share", "none"), seed = 1L,
-                     clusters = 3L) {
+ms_embed <- function(
+  exposures,
+  method = c("umap", "kmeans"),
+  transform = c("share", "none"),
+  seed = 1L,
+  clusters = 3L
+) {
   if (S7::S7_inherits(exposures, MsSignature)) {
     exposures <- exposures@exposures
   }
@@ -58,8 +62,13 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
   }
   method <- match.arg(method)
   transform <- match.arg(transform)
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L
+  ) {
     msuiter_abort(
       "input",
       "seed must be a single non-negative finite number",
@@ -88,25 +97,38 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
         c = "install.packages(\"uwot\") or use method = \"kmeans\""
       )
     }
-    emb <- uwot::umap(as.matrix(X),
-                      n_neighbors = min(15L, max(2L, min(nrow(X) - 1L, ncol(X) - 1L))),
-                      n_components = 2L, verbose = FALSE, seed = seed)
+    emb <- uwot::umap(
+      as.matrix(X),
+      n_neighbors = min(15L, max(2L, min(nrow(X) - 1L, ncol(X) - 1L))),
+      n_components = 2L,
+      verbose = FALSE,
+      seed = seed
+    )
     out <- data.frame(
       sample = samples,
-      embed_1 = emb[, 1L], embed_2 = emb[, 2L],
+      embed_1 = emb[, 1L],
+      embed_2 = emb[, 2L],
       cluster = NA_integer_,
       stringsAsFactors = FALSE
     )
     out
   } else {
-    if (!is.numeric(clusters) || length(clusters) != 1L ||
-        clusters < 1L || clusters > ncol(X)) {
+    if (
+      !is.numeric(clusters) ||
+        length(clusters) != 1L ||
+        clusters < 1L ||
+        clusters > ncol(X)
+    ) {
       msuiter_abort(
         "input",
         "clusters must be a single integer in [1, n signatures]",
         i = "kmeans partitions the share-simplex samples",
-        j = paste0("received: ", msuiter_quote_trunc(clusters),
-                   "; signatures: ", ncol(X)),
+        j = paste0(
+          "received: ",
+          msuiter_quote_trunc(clusters),
+          "; signatures: ",
+          ncol(X)
+        ),
         c = "kmeans needs at most one cluster per signature dimension"
       )
     }
@@ -130,7 +152,8 @@ ms_embed <- function(exposures, method = c("umap", "kmeans"),
     relabel <- match(km$cluster, centers_order)
     out <- data.frame(
       sample = samples,
-      embed_1 = X[, 1L], embed_2 = if (ncol(X) >= 2L) X[, 2L] else rep(0, nrow(X)),
+      embed_1 = X[, 1L],
+      embed_2 = if (ncol(X) >= 2L) X[, 2L] else rep(0, nrow(X)),
       cluster = as.integer(relabel),
       stringsAsFactors = FALSE
     )
@@ -191,8 +214,11 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
       "input",
       "groups must have one label per exposure column",
       i = "the sample order of groups matches the exposure columns",
-      j = sprintf("groups: %d; exposure columns: %d", length(groups),
-                  ncol(exposures)),
+      j = sprintf(
+        "groups: %d; exposure columns: %d",
+        length(groups),
+        ncol(exposures)
+      ),
       c = "align the labels with the matrix columns"
     )
   }
@@ -202,13 +228,22 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
       "input",
       "exactly two groups are required",
       i = "pairwise splits of multi-group designs are the caller's decision",
-      j = sprintf("received %d levels: %s", length(levels),
-                  msuiter_quote_trunc(levels)),
+      j = sprintf(
+        "received %d levels: %s",
+        length(levels),
+        msuiter_quote_trunc(levels)
+      ),
       c = "subset to the two groups you want compared"
     )
   }
-  if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) ||
-      !is.finite(alpha) || alpha <= 0L || alpha >= 1L) {
+  if (
+    !is.numeric(alpha) ||
+      length(alpha) != 1L ||
+      is.na(alpha) ||
+      !is.finite(alpha) ||
+      alpha <= 0L ||
+      alpha >= 1L
+  ) {
     msuiter_abort(
       "input",
       "alpha must be a single number in (0, 1)",
@@ -218,7 +253,9 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
     )
   }
   sigs <- rownames(exposures)
-  if (is.null(sigs)) sigs <- paste0("sig", seq_len(nrow(exposures)))
+  if (is.null(sigs)) {
+    sigs <- paste0("sig", seq_len(nrow(exposures)))
+  }
   g1 <- groups == levels[1L]
   g2 <- groups == levels[2L]
   rows <- lapply(seq_len(nrow(exposures)), function(a) {
@@ -227,15 +264,24 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
     # A signature that is all-zero on both sides (or all-tied) has no
     # evidence: NA rather than a fake p (the presence-test NA face).
     if (all(x == y)) {
-      return(data.frame(signature = sigs[a],
-        median_group1 = stats::median(x), median_group2 = stats::median(y),
-        statistic = NA_real_, p_raw = NA_real_, stringsAsFactors = FALSE))
+      return(data.frame(
+        signature = sigs[a],
+        median_group1 = stats::median(x),
+        median_group2 = stats::median(y),
+        statistic = NA_real_,
+        p_raw = NA_real_,
+        stringsAsFactors = FALSE
+      ))
     }
     wt <- stats::wilcox.test(x, y, exact = FALSE, correct = FALSE)
-    data.frame(signature = sigs[a],
-      median_group1 = stats::median(x), median_group2 = stats::median(y),
-      statistic = unname(wt$statistic), p_raw = wt$p.value,
-      stringsAsFactors = FALSE)
+    data.frame(
+      signature = sigs[a],
+      median_group1 = stats::median(x),
+      median_group2 = stats::median(y),
+      statistic = unname(wt$statistic),
+      p_raw = wt$p.value,
+      stringsAsFactors = FALSE
+    )
   })
   out <- do.call(rbind, rows)
   out$p_bh <- stats::p.adjust(out$p_raw, method = "BH")
@@ -254,8 +300,10 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
 #' @export
 plot_embedding <- function(embedding) {
   .ms_viz_require_ggplot()
-  if (!is.data.frame(embedding) ||
-      !all(c("embed_1", "embed_2") %in% names(embedding))) {
+  if (
+    !is.data.frame(embedding) ||
+      !all(c("embed_1", "embed_2") %in% names(embedding))
+  ) {
     msuiter_abort(
       "input",
       "embedding must be the ms_embed() table (embed_1/embed_2 columns)",
@@ -264,13 +312,16 @@ plot_embedding <- function(embedding) {
       c = "pass the data.frame returned by ms_embed()"
     )
   }
-  p <- ggplot2::ggplot(embedding, ggplot2::aes(x = .data$embed_1,
-                                               y = .data$embed_2)) +
+  p <- ggplot2::ggplot(
+    embedding,
+    ggplot2::aes(x = .data$embed_1, y = .data$embed_2)
+  ) +
     ggplot2::geom_point(size = 1.8, alpha = 0.85, colour = "#2166AC") +
     ggplot2::labs(x = "Embedding 1", y = "Embedding 2") +
     .ms_viz_theme()
   if ("cluster" %in% names(embedding) && !all(is.na(embedding$cluster))) {
-    p <- p + ggplot2::aes(colour = factor(.data$cluster)) +
+    p <- p +
+      ggplot2::aes(colour = factor(.data$cluster)) +
       ggplot2::labs(colour = "cluster")
   }
   p

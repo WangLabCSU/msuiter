@@ -17,7 +17,11 @@ if (nzchar(.attest)) {
   source(file.path("testthat", "helper-ci-shard-census.R"))
   rp <- .ci_census_reporter()$new(
     lane = "coverage",
-    shard = suppressWarnings(as.integer(Sys.getenv("MSUITER_CENSUS_SHARD", "NA"))))
+    shard = suppressWarnings(as.integer(Sys.getenv(
+      "MSUITER_CENSUS_SHARD",
+      "NA"
+    )))
+  )
   test_check("msuiter", filter = .filter, reporter = rp, stop_on_failure = TRUE)
   writeLines(rp$attestation(), .attest)
 } else if (nzchar(.filter)) {

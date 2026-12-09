@@ -31,39 +31,63 @@ suppressPackageStartupMessages(pkgload::load_all(".", quiet = TRUE))
 .args <- commandArgs(trailing = FALSE)
 .getFlag <- function(prefix) {
   hit <- .args[startsWith(.args, prefix)]
-  if (!length(hit)) return(NULL)
+  if (!length(hit)) {
+    return(NULL)
+  }
   substring(hit[1L], nchar(prefix) + 1L)
 }
 .source <- .getFlag("--source=")
 .dry_run <- any(.args == "--dry-run")
 
 .repo_root <- normalizePath(".", mustWork = TRUE)
-.out_path <- file.path(.repo_root, "inst", "catalog-currency",
-                      "catalog_registry.rds")
+.out_path <- file.path(
+  .repo_root,
+  "inst",
+  "catalog-currency",
+  "catalog_registry.rds"
+)
 
 # ---------------------------------------------------------------------------
 # 1. The refdb cross-reference: read LIVE through the governed loader, so
 #    the sidecar can never disagree with the bytes actually shipped.
 # ---------------------------------------------------------------------------
 .manifest <- msuiter::ms_refdb_manifest()
-cat("refdb cross-reference: version", .manifest$version, "| mirror",
-    .manifest$upstream$repo, "@", substr(.manifest$upstream$commit, 1L, 12L), "... |\n")
+cat(
+  "refdb cross-reference: version",
+  .manifest$version,
+  "| mirror",
+  .manifest$upstream$repo,
+  "@",
+  substr(.manifest$upstream$commit, 1L, 12L),
+  "... |\n"
+)
 cat("  governed files:", paste(names(.manifest$files), collapse = ", "), "\n")
 
 # ---------------------------------------------------------------------------
 # 2. Harvest the two official source documents (measured digests).
 # ---------------------------------------------------------------------------
-.page_url <- getOption("msuiter.catalog_currency.page_url", default =
-                    "https://cancer.sanger.ac.uk/signatures/downloads/")
+.page_url <- getOption(
+  "msuiter.catalog_currency.page_url",
+  default = "https://cancer.sanger.ac.uk/signatures/downloads/"
+)
 .ns <- asNamespace("msuiter")
 if (is.null(.source)) {
   cat("harvesting from the official page:", .page_url, "\n")
   .tmp <- file.path(tempdir(), "p5-build-page.html")
-  ok <- tryCatch({ download.file(.page_url, .tmp, mode = "wb", quiet = TRUE); TRUE },
-                 error = function(e) FALSE, warning = function(w) FALSE)
+  ok <- tryCatch(
+    {
+      download.file(.page_url, .tmp, mode = "wb", quiet = TRUE)
+      TRUE
+    },
+    error = function(e) FALSE,
+    warning = function(w) FALSE
+  )
   if (!ok || !file.exists(.tmp)) {
-    stop("the official downloads page could not be fetched -- re-run with ",
-         "--source=<capture> for an offline re-pin", call. = FALSE)
+    stop(
+      "the official downloads page could not be fetched -- re-run with ",
+      "--source=<capture> for an offline re-pin",
+      call. = FALSE
+    )
   }
   on.exit(unlink(.tmp))
   .html <- rawToChar(readBin(.tmp, "raw", file.info(.tmp)$size))
@@ -75,21 +99,29 @@ if (is.null(.source)) {
 } else {
   cat("harvesting from injected source:", .source, "\n")
   .harv <- .ns$.ms_cc_harvest(.source, .page_url, offline = TRUE)
-  .payloads <- list(reference_data = .harv$ref_text,
-                  availability_data = .harv$avail_text)
+  .payloads <- list(
+    reference_data = .harv$ref_text,
+    availability_data = .harv$avail_text
+  )
   .origin_note <- paste("injected source:", .harv$origin$mode)
 }
 .doc_keys <- names(.payloads)
-.doc_facts <- setNames(lapply(unname(.doc_keys), function(k) {
-  text <- .payloads[[k]]
-  list(
-    url = .page_url,
-    script_id = switch(k, reference_data = "reference-data",
-                       availability_data = "availability-data"),
-    sha256 = .ns$.ms_cc_sha256_text(text),
-    bytes = as.integer(length(charToRaw(text)))
-  )
-}), .doc_keys)
+.doc_facts <- setNames(
+  lapply(unname(.doc_keys), function(k) {
+    text <- .payloads[[k]]
+    list(
+      url = .page_url,
+      script_id = switch(
+        k,
+        reference_data = "reference-data",
+        availability_data = "availability-data"
+      ),
+      sha256 = .ns$.ms_cc_sha256_text(text),
+      bytes = as.integer(length(charToRaw(text)))
+    )
+  }),
+  .doc_keys
+)
 
 # ---------------------------------------------------------------------------
 # 3. Version labels + structural facts, parsed from the measured payloads.
@@ -103,13 +135,30 @@ if (!grepl("^[0-9]+(\\.[0-9]+){0,2}$", sub("^[vV]", "", .pinned))) {
 }
 .pinned_release <- sub("^[vV]", "", .pinned)
 if (.ns$.ms_cc_version_cmp(.pinned_release, .latest) > 0L) {
-  stop("the sidecar would pin '", .pinned_release, "' but the source documents ",
-       "only report releases up to '", .latest, "' -- a pin ahead of measured ",
-       "truth is a human decision, not a build artifact", call. = FALSE)
+  stop(
+    "the sidecar would pin '",
+    .pinned_release,
+    "' but the source documents ",
+    "only report releases up to '",
+    .latest,
+    "' -- a pin ahead of measured ",
+    "truth is a human decision, not a build artifact",
+    call. = FALSE
+  )
 }
-.structure <- .ns$.ms_cc_parse_availability(.payloads[["availability_data"]], .latest)
-cat("measured release line:", paste(.ref$releases, collapse = ", "),
-     "| latest:", .latest, "| pinned target:", .pinned_release, "\n")
+.structure <- .ns$.ms_cc_parse_availability(
+  .payloads[["availability_data"]],
+  .latest
+)
+cat(
+  "measured release line:",
+  paste(.ref$releases, collapse = ", "),
+  "| latest:",
+  .latest,
+  "| pinned target:",
+  .pinned_release,
+  "\n"
+)
 
 .registry <- list(
   schema_version = .ns$.MS_CC_SCHEMA,
@@ -156,10 +205,16 @@ cat("measured release line:", paste(.ref$releases, collapse = ", "),
 .tmp_out <- file.path(tempdir(), "catalog_registry_candidate.rds")
 saveRDS(.registry, .tmp_out, version = 2L)
 invisible(msuiter::ms_catalog_registry(path = .tmp_out))
-cat("self-check: the generated sidecar passes the package's own registry gate\n")
+cat(
+  "self-check: the generated sidecar passes the package's own registry gate\n"
+)
 for (k in names(.doc_facts)) {
-  cat(sprintf("  %-16s sha256 %s (%d bytes)\n", k, .doc_facts[[k]]$sha256,
-             .doc_facts[[k]]$bytes))
+  cat(sprintf(
+    "  %-16s sha256 %s (%d bytes)\n",
+    k,
+    .doc_facts[[k]]$sha256,
+    .doc_facts[[k]]$bytes
+  ))
 }
 if (.dry_run) {
   cat("--dry-run: nothing written. Candidate at ", .tmp_out, "\n")
@@ -168,4 +223,8 @@ if (.dry_run) {
 dir.create(dirname(.out_path), recursive = TRUE, showWarnings = FALSE)
 file.copy(.tmp_out, .out_path, overwrite = TRUE)
 unlink(.tmp_out)
-cat("wrote ", .out_path, " (review with: Rscript tools/catalog-currency.R registry)\n")
+cat(
+  "wrote ",
+  .out_path,
+  " (review with: Rscript tools/catalog-currency.R registry)\n"
+)

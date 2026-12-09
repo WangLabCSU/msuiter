@@ -127,8 +127,13 @@ ms_tally <- S7::new_generic(
 # Legal catalog modalities (CAPABILITY-MATRIX L-B row: ms_tally(mode=)
 # multimodal) and their FFI table keys / registry snapshot names.
 .ms_tally_modes <- c("SBS96", "SBS192", "SBS384", "SBS1536", "DBS78")
-.ms_tally_keys <- c(sbs96 = "sbs96", sbs192 = "sbs192", sbs384 = "sbs384",
-  sbs1536 = "sbs1536", dbs78 = "dbs78")
+.ms_tally_keys <- c(
+  sbs96 = "sbs96",
+  sbs192 = "sbs192",
+  sbs384 = "sbs384",
+  sbs1536 = "sbs1536",
+  dbs78 = "dbs78"
+)
 
 # Dots discipline: ms_tally() has no passthrough arguments; anything
 # arriving in `...` is an argument-spelling error, never an ignored value.
@@ -155,148 +160,167 @@ ms_tally <- S7::new_generic(
 # Method: MsVariants -> MsCatalog. Single method for M1s; the FFI kernel
 # does the counting, this body only validates, dispatches the table switch
 # and assembles.
-S7::`method<-`(ms_tally, MsVariants, function(variants, genome, mode = "SBS96",
-                                             ...) {
-  .ms_tally_abort_dots(list(...))
+S7::`method<-`(
+  ms_tally,
+  MsVariants,
+  function(variants, genome, mode = "SBS96", ...) {
+    .ms_tally_abort_dots(list(...))
 
-  # --- mode: one of the legal channel tables, listed on violation.
-  if (!is.character(mode) || length(mode) != 1L || is.na(mode) ||
-    !mode %in% .ms_tally_modes) {
-    msuiter_abort(
-      "input",
-      paste0(
-        "mode must be one of ",
-        paste0("'", .ms_tally_modes, "'", collapse = ", ")
-      ),
-      i = "ms_tally() builds exactly one channel table per call",
-      j = paste0("received: ", msuiter_quote_trunc(mode)),
-      c = "pick one of SBS96, SBS192, SBS384, SBS1536 or DBS78"
-    )
-  }
-
-  # --- genome: an existing 2bit file (io-layer concern, io-layer errors).
-  if (!is.character(genome) || length(genome) != 1L || is.na(genome) ||
-    !nzchar(genome)) {
-    msuiter_abort(
-      "input",
-      "genome must be a single non-empty 2bit file path",
-      i = "ms_tally() fetches reference contexts from a 2bit genome",
-      j = paste0("received: ", msuiter_quote_trunc(genome)),
-      c = "pass the path of an uncompressed UCSC 2bit reference genome"
-    )
-  }
-  if (!file.exists(genome)) {
-    msuiter_abort(
-      "io",
-      "the 2bit reference genome does not exist",
-      i = "ms_tally() reads the genome eagerly at call time",
-      j = genome,
-      c = "check the path spelling and the working directory"
-    )
-  }
-  if (dir.exists(genome)) {
-    msuiter_abort(
-      "io",
-      "the genome path is a directory, not a 2bit file",
-      i = "ms_tally() reads a regular 2bit file",
-      j = genome,
-      c = "pass the path of the .2bit reference genome"
-    )
-  }
-
-  # --- records: canonical columns plus the optional sample/strand
-  #     annotations. Matching downstream is strictly by label.
-  table <- variants@table
-  n <- nrow(table)
-  strand_col <- if ("strand" %in% names(table)) table$strand else NULL
-  sample_col <- if ("sample" %in% names(table)) {
-    as.character(table$sample)
-  } else if (n > 0L) {
-    # Single-tumor record-list scenario (io layer does not parse genotype
-    # columns yet): one canonical sample id for every record.
-    rep("sample", n)
-  } else {
-    character(0L)
-  }
-
-  strand <- if (n == 0L) {
-    character(0L) # an empty queue never needs annotation
-  } else if (mode %in% c("SBS192", "SBS384")) {
-    if (is.null(strand_col)) {
-      if (mode == "SBS192") {
-        # No degradation: B/N records have no SBS192 channel, so a silently
-        # invented annotation would misplace real mutations (sbs.rs policy).
-        msuiter_abort(
-          "input",
-          "mode 'SBS192' requires a transcription strand column",
-          i = paste0(
-            "SBS192 channels are strand-aware and B/N records have no ",
-            "SBS192 channel; the annotation cannot be defaulted"
-          ),
-          j = "no 'strand' column in the variant table",
-          c = paste0(
-            "annotate records with strand in T/U/B/N (e.g. from the ",
-            "transcript model), or tally mode 'SBS384', which defaults N"
-          )
-        )
-      }
-      rep("N", n) # SBS384 has explicit N-prefixed channels
-    } else {
-      as.character(strand_col) # vocabulary guarded by the FFI validators
+    # --- mode: one of the legal channel tables, listed on violation.
+    if (
+      !is.character(mode) ||
+        length(mode) != 1L ||
+        is.na(mode) ||
+        !mode %in% .ms_tally_modes
+    ) {
+      msuiter_abort(
+        "input",
+        paste0(
+          "mode must be one of ",
+          paste0("'", .ms_tally_modes, "'", collapse = ", ")
+        ),
+        i = "ms_tally() builds exactly one channel table per call",
+        j = paste0("received: ", msuiter_quote_trunc(mode)),
+        c = "pick one of SBS96, SBS192, SBS384, SBS1536 or DBS78"
+      )
     }
-  } else {
-    rep("N", n) # the kernel only reads strand for the strand-aware tables
+
+    # --- genome: an existing 2bit file (io-layer concern, io-layer errors).
+    if (
+      !is.character(genome) ||
+        length(genome) != 1L ||
+        is.na(genome) ||
+        !nzchar(genome)
+    ) {
+      msuiter_abort(
+        "input",
+        "genome must be a single non-empty 2bit file path",
+        i = "ms_tally() fetches reference contexts from a 2bit genome",
+        j = paste0("received: ", msuiter_quote_trunc(genome)),
+        c = "pass the path of an uncompressed UCSC 2bit reference genome"
+      )
+    }
+    if (!file.exists(genome)) {
+      msuiter_abort(
+        "io",
+        "the 2bit reference genome does not exist",
+        i = "ms_tally() reads the genome eagerly at call time",
+        j = genome,
+        c = "check the path spelling and the working directory"
+      )
+    }
+    if (dir.exists(genome)) {
+      msuiter_abort(
+        "io",
+        "the genome path is a directory, not a 2bit file",
+        i = "ms_tally() reads a regular 2bit file",
+        j = genome,
+        c = "pass the path of the .2bit reference genome"
+      )
+    }
+
+    # --- records: canonical columns plus the optional sample/strand
+    #     annotations. Matching downstream is strictly by label.
+    table <- variants@table
+    n <- nrow(table)
+    strand_col <- if ("strand" %in% names(table)) table$strand else NULL
+    sample_col <- if ("sample" %in% names(table)) {
+      as.character(table$sample)
+    } else if (n > 0L) {
+      # Single-tumor record-list scenario (io layer does not parse genotype
+      # columns yet): one canonical sample id for every record.
+      rep("sample", n)
+    } else {
+      character(0L)
+    }
+
+    strand <- if (n == 0L) {
+      character(0L) # an empty queue never needs annotation
+    } else if (mode %in% c("SBS192", "SBS384")) {
+      if (is.null(strand_col)) {
+        if (mode == "SBS192") {
+          # No degradation: B/N records have no SBS192 channel, so a silently
+          # invented annotation would misplace real mutations (sbs.rs policy).
+          msuiter_abort(
+            "input",
+            "mode 'SBS192' requires a transcription strand column",
+            i = paste0(
+              "SBS192 channels are strand-aware and B/N records have no ",
+              "SBS192 channel; the annotation cannot be defaulted"
+            ),
+            j = "no 'strand' column in the variant table",
+            c = paste0(
+              "annotate records with strand in T/U/B/N (e.g. from the ",
+              "transcript model), or tally mode 'SBS384', which defaults N"
+            )
+          )
+        }
+        rep("N", n) # SBS384 has explicit N-prefixed channels
+      } else {
+        as.character(strand_col) # vocabulary guarded by the FFI validators
+      }
+    } else {
+      rep("N", n) # the kernel only reads strand for the strand-aware tables
+    }
+
+    # --- tally: exactly one table switch on; everything else is the kernel's
+    #     job (contexts, ledger, DBS exclusion). Errors surface as
+    #     msuiter_error_rust / msuiter_error_input from the FFI layer.
+    res <- .ms_tally_rust(
+      genome,
+      chrom = table$chrom,
+      pos = table$start,
+      ref_ = table$ref,
+      alt = table$alt,
+      sample = sample_col,
+      strand = strand,
+      want_sbs96 = mode == "SBS96",
+      want_sbs192 = mode == "SBS192",
+      want_sbs384 = mode == "SBS384",
+      want_sbs1536 = mode == "SBS1536",
+      want_dbs78 = mode == "DBS78",
+      # audit #74 P2: this face reads only the mode table below; the
+      # wrapper's default-on id83 cube was computed and dropped every call.
+      want_id83 = FALSE
+    )
+    counts <- res[[.ms_tally_keys[[tolower(mode)]]]]
+
+    # --- assemble: rownames are already the canonical registry labels and
+    #     colnames the first-appearance sample order (set by the FFI wrapper);
+    #     ms_catalog() derives the channel-snapshot hash. Samples come from the
+    #     record column (first-appearance order, exactly what the wrapper
+    #     wrote into the dimnames): colnames() would return NULL for the
+    #     legal empty case (channels x 0 matrix).
+    tables <- get("channel_tables", envir = asNamespace("msuiter"))
+    provenance <- variants@provenance
+    provenance$genome <- variants@genome # build label (validator-required)
+    provenance$genome_path <- genome # the 2bit file actually used
+    provenance$mode <- mode
+    provenance$ledger <- res$ledger # per-record TSV, switch-independent
+    provenance$n_skipped <- res$n_skipped
+    provenance$n_variants <- res$n_variants
+
+    ms_catalog(
+      counts = counts,
+      channels = list(name = mode, labels = tables[[mode]]$labels),
+      samples = unique(sample_col),
+      provenance = provenance
+    )
   }
-
-  # --- tally: exactly one table switch on; everything else is the kernel's
-  #     job (contexts, ledger, DBS exclusion). Errors surface as
-  #     msuiter_error_rust / msuiter_error_input from the FFI layer.
-  res <- .ms_tally_rust(
-    genome,
-    chrom = table$chrom, pos = table$start,
-    ref_ = table$ref, alt = table$alt,
-    sample = sample_col, strand = strand,
-    want_sbs96 = mode == "SBS96", want_sbs192 = mode == "SBS192",
-    want_sbs384 = mode == "SBS384", want_sbs1536 = mode == "SBS1536",
-    want_dbs78 = mode == "DBS78",
-    # audit #74 P2: this face reads only the mode table below; the
-    # wrapper's default-on id83 cube was computed and dropped every call.
-    want_id83 = FALSE
-  )
-  counts <- res[[.ms_tally_keys[[tolower(mode)]]]]
-
-  # --- assemble: rownames are already the canonical registry labels and
-  #     colnames the first-appearance sample order (set by the FFI wrapper);
-  #     ms_catalog() derives the channel-snapshot hash. Samples come from the
-  #     record column (first-appearance order, exactly what the wrapper
-  #     wrote into the dimnames): colnames() would return NULL for the
-  #     legal empty case (channels x 0 matrix).
-  tables <- get("channel_tables", envir = asNamespace("msuiter"))
-  provenance <- variants@provenance
-  provenance$genome <- variants@genome # build label (validator-required)
-  provenance$genome_path <- genome # the 2bit file actually used
-  provenance$mode <- mode
-  provenance$ledger <- res$ledger # per-record TSV, switch-independent
-  provenance$n_skipped <- res$n_skipped
-  provenance$n_variants <- res$n_variants
-
-  ms_catalog(
-    counts = counts,
-    channels = list(name = mode, labels = tables[[mode]]$labels),
-    samples = unique(sample_col),
-    provenance = provenance
-  )
-})
+)
 
 # Fallback: anything that is not an MsVariants gets a project error instead
 # of the raw S7 dispatch failure.
-S7::`method<-`(ms_tally, S7::class_any, function(variants, genome,
-                                                mode = "SBS96", ...) {
-  msuiter_abort(
-    "input",
-    "variants must be an MsVariants object",
-    i = "ms_tally() dispatches on MsVariants",
-    j = paste0("received: ", class(variants)[1L]),
-    c = "read the calls with ms_variants() first (ms_variants() |> ms_tally())"
-  )
-})
+S7::`method<-`(
+  ms_tally,
+  S7::class_any,
+  function(variants, genome, mode = "SBS96", ...) {
+    msuiter_abort(
+      "input",
+      "variants must be an MsVariants object",
+      i = "ms_tally() dispatches on MsVariants",
+      j = paste0("received: ", class(variants)[1L]),
+      c = "read the calls with ms_variants() first (ms_variants() |> ms_tally())"
+    )
+  }
+)

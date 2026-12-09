@@ -27,8 +27,7 @@
     }
     h <- matrix(0, nrow = k, ncol = n)
     for (j in seq_len(n)) {
-      h[, j] <- c(600 + 300 * runif(1),
-        if (mixed) 100 + 50 * runif(1) else 0)
+      h[, j] <- c(600 + 300 * runif(1), if (mixed) 100 + 50 * runif(1) else 0)
     }
     counts <- round(w %*% h)
   })
@@ -48,15 +47,21 @@
 
 test_that("ms_calibration_sanity runs end to end and PASSES the clean case", {
   fx <- .ms_sanity_fixture()
-  res <- ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 50,
-    dilution_sizes = c(50, 200), n_dilutions = 5, seed = 11, n_threads = 1)
+  res <- ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 50,
+    dilution_sizes = c(50, 200),
+    n_dilutions = 5,
+    seed = 11,
+    n_threads = 1
+  )
   expect_s3_class(res, "ms_calibration_sanity")
   expect_true(res$pass)
   # S(N) curve: one row per level, kept entries x dilutions tallied, all
   # covered (the pinned clean case), floor-only criterion recorded.
   expect_identical(nrow(res$s_curve), 2L)
-  expect_named(res$s_curve,
-    c("n", "s", "se", "tallies", "deviation", "within"))
+  expect_named(res$s_curve, c("n", "s", "se", "tallies", "deviation", "within"))
   expect_identical(res$s_curve$n, c(50, 200))
   expect_identical(res$s_curve$s, c(1, 1))
   expect_identical(res$s_curve$se, c(0, 0))
@@ -83,18 +88,36 @@ test_that("ms_calibration_sanity runs end to end and PASSES the clean case", {
 
 test_that("the harness is deterministic in (seed, inputs)", {
   fx <- .ms_sanity_fixture()
-  a <- ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 30,
-    dilution_sizes = c(50, 200), n_dilutions = 4, seed = 11)
-  b <- ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 30,
-    dilution_sizes = c(50, 200), n_dilutions = 4, seed = 11)
+  a <- ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 30,
+    dilution_sizes = c(50, 200),
+    n_dilutions = 4,
+    seed = 11
+  )
+  b <- ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 30,
+    dilution_sizes = c(50, 200),
+    n_dilutions = 4,
+    seed = 11
+  )
   expect_identical(a$s_curve, b$s_curve)
   expect_identical(a$kept, b$kept)
   # The caller's RNG state survives the call (the harness restores it).
   before <- if (exists(".Random.seed", envir = .GlobalEnv)) {
     get(".Random.seed", envir = .GlobalEnv)
   }
-  ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 20,
-    dilution_sizes = c(50), n_dilutions = 2, seed = 11)
+  ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 20,
+    dilution_sizes = c(50),
+    n_dilutions = 2,
+    seed = 11
+  )
   if (is.null(before)) {
     expect_false(exists(".Random.seed", envir = .GlobalEnv))
   } else {
@@ -105,9 +128,15 @@ test_that("the harness is deterministic in (seed, inputs)", {
 test_that("the +/-0.05 synthetic comparison drives the verdict both ways", {
   fx <- .ms_sanity_fixture()
   # Synthetic curve AT the observed S(N): deviation 0 -> PASS (union gate).
-  agree <- ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 50,
-    dilution_sizes = c(50, 200), n_dilutions = 5, seed = 11,
-    synthetic = data.frame(n = c(50, 200), coverage = c(1, 1)))
+  agree <- ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 50,
+    dilution_sizes = c(50, 200),
+    n_dilutions = 5,
+    seed = 11,
+    synthetic = data.frame(n = c(50, 200), coverage = c(1, 1))
+  )
   expect_true(agree$synthetic_used)
   expect_identical(agree$s_curve$deviation, c(0, 0))
   expect_true(agree$pass)
@@ -116,9 +145,15 @@ test_that("the +/-0.05 synthetic comparison drives the verdict both ways", {
   # synthetic curve far below (0.5) misses the tolerance band AND the
   # floor band at the deep level -> FAIL on both axes.
   mixed <- .ms_sanity_fixture(mixed = TRUE)
-  disagree <- ms_calibration_sanity(mixed$catalog, mixed$sigs, n_boot = 20,
-    dilution_sizes = c(50, 200), n_dilutions = 3, seed = 5,
-    synthetic = data.frame(n = c(50, 200), coverage = c(0.5, 0.5)))
+  disagree <- ms_calibration_sanity(
+    mixed$catalog,
+    mixed$sigs,
+    n_boot = 20,
+    dilution_sizes = c(50, 200),
+    n_dilutions = 3,
+    seed = 5,
+    synthetic = data.frame(n = c(50, 200), coverage = c(0.5, 0.5))
+  )
   expect_false(disagree$pass)
   expect_identical(disagree$s_curve$tallies, c(24L, 24L)) # 8 kept x 3
   expect_equal(disagree$s_curve$s, c(11 / 12, 2 / 3), tolerance = 1e-12)
@@ -126,27 +161,57 @@ test_that("the +/-0.05 synthetic comparison drives the verdict both ways", {
   expect_true(disagree$systematic_inversion)
   expect_identical(disagree$inverted_at, 2L)
   # Missing dilution level in the synthetic curve is a structured error.
-  expect_ms_error(ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 20,
-    dilution_sizes = c(50, 200), n_dilutions = 2, seed = 11,
-    synthetic = data.frame(n = c(50), coverage = 1)), "input")
+  expect_ms_error(
+    ms_calibration_sanity(
+      fx$catalog,
+      fx$sigs,
+      n_boot = 20,
+      dilution_sizes = c(50, 200),
+      n_dilutions = 2,
+      seed = 11,
+      synthetic = data.frame(n = c(50), coverage = 1)
+    ),
+    "input"
+  )
   # Malformed synthetic table.
-  expect_ms_error(ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 20,
-    dilution_sizes = c(50), n_dilutions = 2, seed = 11,
-    synthetic = data.frame(x = 1)), "input")
+  expect_ms_error(
+    ms_calibration_sanity(
+      fx$catalog,
+      fx$sigs,
+      n_boot = 20,
+      dilution_sizes = c(50),
+      n_dilutions = 2,
+      seed = 11,
+      synthetic = data.frame(x = 1)
+    ),
+    "input"
+  )
 })
 
 test_that("the floor band alone gates when no synthetic curve is supplied", {
   fx <- .ms_sanity_fixture()
-  res <- ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 50,
-    dilution_sizes = c(50, 200), n_dilutions = 5, seed = 11)
+  res <- ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 50,
+    dilution_sizes = c(50, 200),
+    n_dilutions = 5,
+    seed = 11
+  )
   # S = 1 sits inside [0.90, 1.00] even though deviation is undefined.
   expect_false(res$synthetic_used)
   expect_true(all(res$s_curve$within))
   # A synthetic curve that agrees within 0.05 keeps a boundary S in-window
   # through the floor union (the memo's "take the wider one").
-  edge <- ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = 50,
-    dilution_sizes = c(50), n_dilutions = 5, seed = 11,
-    synthetic = data.frame(n = 50, coverage = 0.90))
+  edge <- ms_calibration_sanity(
+    fx$catalog,
+    fx$sigs,
+    n_boot = 50,
+    dilution_sizes = c(50),
+    n_dilutions = 5,
+    seed = 11,
+    synthetic = data.frame(n = 50, coverage = 0.90)
+  )
   expect_true(all(edge$s_curve$within))
 })
 
@@ -154,11 +219,20 @@ test_that("dead samples are excluded and recorded", {
   fx <- .ms_sanity_fixture()
   counts <- fx$catalog@counts
   counts[, 4L] <- 0
-  catalog <- ms_catalog(counts = counts,
-    channels = fx$catalog@channels, samples = fx$catalog@samples,
-    provenance = fx$catalog@provenance)
-  res <- ms_calibration_sanity(catalog, fx$sigs, n_boot = 30,
-    dilution_sizes = c(50), n_dilutions = 3, seed = 2)
+  catalog <- ms_catalog(
+    counts = counts,
+    channels = fx$catalog@channels,
+    samples = fx$catalog@samples,
+    provenance = fx$catalog@provenance
+  )
+  res <- ms_calibration_sanity(
+    catalog,
+    fx$sigs,
+    n_boot = 30,
+    dilution_sizes = c(50),
+    n_dilutions = 3,
+    seed = 2
+  )
   expect_identical(res$n_live_samples, 3L)
   expect_identical(res$dead_samples, "F04")
   expect_false("F04" %in% res$kept$sample)
@@ -168,7 +242,9 @@ test_that("the monotonicity gate: tolerance slack and the systematic rule", {
   # Dyadic values: a drop of exactly the tolerance is noise, not an
   # inversion (exact in binary arithmetic).
   expect_identical(
-    .ms_sanity_monotonicity(c(0.875, 0.8125), 0.0625)$n_inversions, 0L)
+    .ms_sanity_monotonicity(c(0.875, 0.8125), 0.0625)$n_inversions,
+    0L
+  )
   one <- .ms_sanity_monotonicity(c(0.875, 0.75, 0.875), 0.0625)
   expect_identical(one$n_inversions, 1L)
   expect_identical(one$inverted_at, 2L)
@@ -207,12 +283,28 @@ test_that("the window criterion helper: tolerance band and floor union", {
 
 test_that("sanity error paths are structured msuiter_error_* conditions", {
   fx <- .ms_sanity_fixture()
-  run <- function(dilution_sizes = c(50), n_dilutions = 2, n_boot = 20,
-                  seed = 11, nb_size = 8, bca = FALSE,
-                  tolerance = .MS_SANITY_TOLERANCE, ...) {
-    ms_calibration_sanity(fx$catalog, fx$sigs, n_boot = n_boot,
-      dilution_sizes = dilution_sizes, n_dilutions = n_dilutions,
-      seed = seed, nb_size = nb_size, bca = bca, tolerance = tolerance, ...)
+  run <- function(
+    dilution_sizes = c(50),
+    n_dilutions = 2,
+    n_boot = 20,
+    seed = 11,
+    nb_size = 8,
+    bca = FALSE,
+    tolerance = .MS_SANITY_TOLERANCE,
+    ...
+  ) {
+    ms_calibration_sanity(
+      fx$catalog,
+      fx$sigs,
+      n_boot = n_boot,
+      dilution_sizes = dilution_sizes,
+      n_dilutions = n_dilutions,
+      seed = seed,
+      nb_size = nb_size,
+      bca = bca,
+      tolerance = tolerance,
+      ...
+    )
   }
   expect_ms_error(ms_calibration_sanity("not-a-catalog", fx$sigs), "input")
   expect_ms_error(run(dilution_sizes = c(200, 50)), "input") # decreasing
@@ -228,8 +320,12 @@ test_that("sanity error paths are structured msuiter_error_* conditions", {
   # An all-zero catalog has nothing to dilute.
   zero <- fx$catalog@counts
   zero[] <- 0
-  catalog <- ms_catalog(counts = zero, channels = fx$catalog@channels,
-    samples = fx$catalog@samples, provenance = fx$catalog@provenance)
+  catalog <- ms_catalog(
+    counts = zero,
+    channels = fx$catalog@channels,
+    samples = fx$catalog@samples,
+    provenance = fx$catalog@provenance
+  )
   expect_ms_error(ms_calibration_sanity(catalog, fx$sigs), "input")
   # A seed too close to the i32 ceiling cannot host the derived offsets.
   expect_ms_error(run(seed = 2147483647L), "input")

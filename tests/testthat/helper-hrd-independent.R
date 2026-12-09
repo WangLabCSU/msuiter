@@ -36,8 +36,14 @@
 # the injected autosome-genome denominator carried in LOH.
 .hrd_ind_ploh <- function(segments, chr_size) {
   seg <- segments[segments$chromosome %in% .HI_AUTOSOMES, , drop = FALSE]
-  seg <- seg[!(is.na(seg$start) | is.na(seg$end) | is.na(seg$state) |
-                is.na(seg$minor_cn)), , drop = FALSE]
+  seg <- seg[
+    !(is.na(seg$start) |
+      is.na(seg$end) |
+      is.na(seg$state) |
+      is.na(seg$minor_cn)),
+    ,
+    drop = FALSE
+  ]
   seg$minor_cn <- pmin(seg$state - seg$minor_cn, seg$minor_cn)
   loh <- seg[seg$state >= 1L & seg$minor_cn == 0L, , drop = FALSE]
   sum(loh$end - loh$start + 1L) / chr_size
@@ -46,46 +52,75 @@
 # Paper definition, adjudications (1), (3), (4), (5-arms), (6): count the
 # touched autosome arms whose measured copy burden departs from the modal
 # ploidy after rounding.
-.hrd_ind_aneuploidy_count <- function(segments, arms, ploidy,
-                                      rm_black_arms = FALSE) {
+.hrd_ind_aneuploidy_count <- function(
+  segments,
+  arms,
+  ploidy,
+  rm_black_arms = FALSE
+) {
   samples <- unique(segments$sample)
-  out <- vapply(samples, function(s) {
-    segs <- segments[segments$sample == s &
-                       segments$chromosome %in% .HI_AUTOSOMES, , drop = FALSE]
-    segs <- segs[!(is.na(segs$start) | is.na(segs$end) |
-                     is.na(segs$state)), , drop = FALSE]
-    count <- 0L
-    for (chrom in .HI_AUTOSOMES) {
-      cs <- segs[segs$chromosome == chrom, , drop = FALSE]
-      if (nrow(cs) == 0L) next
-      ca <- arms[arms$chrom == chrom, , drop = FALSE]
-      if (nrow(ca) == 0L) next
-      p_lo <- min(ca$arm_start[ca$location == "p"])
-      q_hi <- max(ca$arm_end[ca$location == "q"])
-      spans_all <- any(cs$start <= p_lo & cs$end >= q_hi)
-      total <- 0
-      touched <- FALSE
-      for (i in seq_len(nrow(cs))) {
-        for (j in seq_len(nrow(ca))) {
-          loc <- ca$location[j]
-          if (rm_black_arms &&
-              as.integer(sub("chr", "", chrom)) %in% .HI_BLACKLIST_P_ARMS &&
-              loc == "p") {
-            next
-          }
-          ov <- min(cs$end[i], ca$arm_end[j]) -
-                max(cs$start[i], ca$arm_start[j]) + 1L
-          if (ov <= 0L) next
-          fr <- if (spans_all) 0.5 else
-            ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
-          total <- total + cs$state[i] * fr
-          touched <- TRUE
+  out <- vapply(
+    samples,
+    function(s) {
+      segs <- segments[
+        segments$sample == s &
+          segments$chromosome %in% .HI_AUTOSOMES,
+        ,
+        drop = FALSE
+      ]
+      segs <- segs[
+        !(is.na(segs$start) | is.na(segs$end) | is.na(segs$state)),
+        ,
+        drop = FALSE
+      ]
+      count <- 0L
+      for (chrom in .HI_AUTOSOMES) {
+        cs <- segs[segs$chromosome == chrom, , drop = FALSE]
+        if (nrow(cs) == 0L) {
+          next
         }
+        ca <- arms[arms$chrom == chrom, , drop = FALSE]
+        if (nrow(ca) == 0L) {
+          next
+        }
+        p_lo <- min(ca$arm_start[ca$location == "p"])
+        q_hi <- max(ca$arm_end[ca$location == "q"])
+        spans_all <- any(cs$start <= p_lo & cs$end >= q_hi)
+        total <- 0
+        touched <- FALSE
+        for (i in seq_len(nrow(cs))) {
+          for (j in seq_len(nrow(ca))) {
+            loc <- ca$location[j]
+            if (
+              rm_black_arms &&
+                as.integer(sub("chr", "", chrom)) %in% .HI_BLACKLIST_P_ARMS &&
+                loc == "p"
+            ) {
+              next
+            }
+            ov <- min(cs$end[i], ca$arm_end[j]) -
+              max(cs$start[i], ca$arm_start[j]) +
+              1L
+            if (ov <= 0L) {
+              next
+            }
+            fr <- if (spans_all) {
+              0.5
+            } else {
+              ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
+            }
+            total <- total + cs$state[i] * fr
+            touched <- TRUE
+          }
+        }
+        if (!touched) {
+          next
+        }
+        if (as.integer(round(total - ploidy[1L])) != 0L) count <- count + 1L
       }
-      if (!touched) next
-      if (as.integer(round(total - ploidy[1L])) != 0L) count <- count + 1L
-    }
-    count
-  }, integer(1))
+      count
+    },
+    integer(1)
+  )
   unname(out)
 }

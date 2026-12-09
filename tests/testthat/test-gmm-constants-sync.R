@@ -30,8 +30,10 @@
     line <- one(pat)
     tok <- sub(".*=\\s*([0-9][0-9.eE+-]*)\\s*;.*", "\\1", line)
     if (identical(tok, line)) {
-      stop(sprintf("could not parse a numeric literal from %s", pat),
-           call. = FALSE)
+      stop(
+        sprintf("could not parse a numeric literal from %s", pat),
+        call. = FALSE
+      )
     }
     as.numeric(tok)
   }

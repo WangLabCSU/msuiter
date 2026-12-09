@@ -19,18 +19,24 @@
 #'
 #' @return A ggplot object.
 #' @export
-plot_exposure_stacked <- function(exposures, mode = c("share", "count"),
-                                  signature_order = NULL) {
+plot_exposure_stacked <- function(
+  exposures,
+  mode = c("share", "count"),
+  signature_order = NULL
+) {
   .ms_viz_require_ggplot()
   mode <- match.arg(mode)
   prep <- .ms_viz_prep_exposure(exposures, mode, signature_order)
-  ggplot2::ggplot(prep$long, ggplot2::aes(x = .data$sample,
-                                          y = .data$value,
-                                          fill = .data$signature)) +
+  ggplot2::ggplot(
+    prep$long,
+    ggplot2::aes(x = .data$sample, y = .data$value, fill = .data$signature)
+  ) +
     ggplot2::geom_col(width = 0.8) +
-    ggplot2::labs(x = NULL,
-                  y = if (mode == "share") "Exposure share" else "Exposure (mutations)",
-                  fill = NULL) +
+    ggplot2::labs(
+      x = NULL,
+      y = if (mode == "share") "Exposure share" else "Exposure (mutations)",
+      fill = NULL
+    ) +
     .ms_viz_theme()
 }
 
@@ -43,21 +49,29 @@ plot_exposure_stacked <- function(exposures, mode = c("share", "count"),
 #'
 #' @return A ggplot object.
 #' @export
-plot_exposure_heatmap <- function(exposures, mode = c("share", "count"),
-                                  signature_order = NULL) {
+plot_exposure_heatmap <- function(
+  exposures,
+  mode = c("share", "count"),
+  signature_order = NULL
+) {
   .ms_viz_require_ggplot()
   mode <- match.arg(mode)
   prep <- .ms_viz_prep_exposure(exposures, mode, signature_order)
-  ggplot2::ggplot(prep$long, ggplot2::aes(x = .data$signature,
-                                          y = .data$sample,
-                                          fill = .data$value)) +
+  ggplot2::ggplot(
+    prep$long,
+    ggplot2::aes(x = .data$signature, y = .data$sample, fill = .data$value)
+  ) +
     ggplot2::geom_tile(colour = "white", linewidth = 0.4) +
-    ggplot2::scale_fill_gradient(low = "#F5F5F5", high = "#2166AC",
-                                 name = if (mode == "share") "share" else "count") +
+    ggplot2::scale_fill_gradient(
+      low = "#F5F5F5",
+      high = "#2166AC",
+      name = if (mode == "share") "share" else "count"
+    ) +
     ggplot2::labs(x = NULL, y = NULL) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
-                                                       vjust = 1L, hjust = 1L))
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45L, vjust = 1L, hjust = 1L)
+    )
 }
 
 #' Similarity heatmap from an ms_compare result
@@ -83,22 +97,33 @@ plot_similarity_heatmap <- function(similarity, high = "#B2182B") {
     )
   }
   est <- rownames(similarity)
-  if (is.null(est)) est <- paste0("est", seq_len(nrow(similarity)))
+  if (is.null(est)) {
+    est <- paste0("est", seq_len(nrow(similarity)))
+  }
   ref <- colnames(similarity)
-  if (is.null(ref)) ref <- paste0("ref", seq_len(ncol(similarity)))
-  df <- expand.grid(estimated = est, reference = ref,
-                    stringsAsFactors = FALSE)
+  if (is.null(ref)) {
+    ref <- paste0("ref", seq_len(ncol(similarity)))
+  }
+  df <- expand.grid(estimated = est, reference = ref, stringsAsFactors = FALSE)
   df$value <- as.vector(similarity)
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$reference, y = .data$estimated,
-                                   fill = .data$value)) +
+  ggplot2::ggplot(
+    df,
+    ggplot2::aes(x = .data$reference, y = .data$estimated, fill = .data$value)
+  ) +
     ggplot2::geom_tile(colour = "white", linewidth = 0.4) +
-    ggplot2::scale_fill_gradient2(low = "#F5F5F5", mid = "#F4A582",
-                                  high = high, midpoint = 0.75,
-                                  limits = c(NA, 1L), name = "cosine") +
+    ggplot2::scale_fill_gradient2(
+      low = "#F5F5F5",
+      mid = "#F4A582",
+      high = high,
+      midpoint = 0.75,
+      limits = c(NA, 1L),
+      name = "cosine"
+    ) +
     ggplot2::labs(x = NULL, y = NULL) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
-                                                       vjust = 1L, hjust = 1L))
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45L, vjust = 1L, hjust = 1L)
+    )
 }
 
 #' Estimate vs COSMIC reference scatter
@@ -121,10 +146,15 @@ plot_similarity_heatmap <- function(similarity, high = "#B2182B") {
 #'
 #' @return A ggplot object.
 #' @export
-plot_cosmic_scatter <- function(estimated, reference, label = NULL,
-                                null_p = TRUE, null_n_draws = 5000L,
-                                null_family = c("uniform", "shape_conditional"),
-                                burden = 1000L) {
+plot_cosmic_scatter <- function(
+  estimated,
+  reference,
+  label = NULL,
+  null_p = TRUE,
+  null_n_draws = 5000L,
+  null_family = c("uniform", "shape_conditional"),
+  burden = 1000L
+) {
   .ms_viz_require_ggplot()
   null_family <- match.arg(null_family)
   pe <- .ms_viz_prep_profile(estimated, NULL, "share")
@@ -155,8 +185,12 @@ plot_cosmic_scatter <- function(estimated, reference, label = NULL,
     sqrt(sum(pe$values^2L) * sum(pr$values^2L))
   note <- sprintf("cosine = %.3f", cos)
   if (isTRUE(null_p)) {
-    if (!is.numeric(null_n_draws) || length(null_n_draws) != 1L ||
-        is.na(null_n_draws) || null_n_draws < 200L) {
+    if (
+      !is.numeric(null_n_draws) ||
+        length(null_n_draws) != 1L ||
+        is.na(null_n_draws) ||
+        null_n_draws < 200L
+    ) {
       msuiter_abort(
         "input",
         "null_n_draws must be a single number >= 200",
@@ -166,28 +200,61 @@ plot_cosmic_scatter <- function(estimated, reference, label = NULL,
       )
     }
     if (null_family == "shape_conditional") {
-      pval <- .ms_null_emp_pvalue_conditional(cos, profile = pr$values,
-        burden = burden, n_draws = as.integer(null_n_draws), seed = 1L)
-      note <- sprintf("%s (shape-null p = %.4g, %d draws, N = %g)", note,
-                      pval, as.integer(null_n_draws), burden)
+      pval <- .ms_null_emp_pvalue_conditional(
+        cos,
+        profile = pr$values,
+        burden = burden,
+        n_draws = as.integer(null_n_draws),
+        seed = 1L
+      )
+      note <- sprintf(
+        "%s (shape-null p = %.4g, %d draws, N = %g)",
+        note,
+        pval,
+        as.integer(null_n_draws),
+        burden
+      )
     } else {
-      pval <- .ms_null_emp_pvalue(cos, m = nrow(pe$matrix),
-        n_draws = as.integer(null_n_draws), seed = 1L)
-      note <- sprintf("%s (null p = %.4g, %d draws)", note, pval,
-                      as.integer(null_n_draws))
+      pval <- .ms_null_emp_pvalue(
+        cos,
+        m = nrow(pe$matrix),
+        n_draws = as.integer(null_n_draws),
+        seed = 1L
+      )
+      note <- sprintf(
+        "%s (null p = %.4g, %d draws)",
+        note,
+        pval,
+        as.integer(null_n_draws)
+      )
     }
   }
   df <- data.frame(reference = pr$values, estimated = pe$values)
   ttl <- if (is.null(label)) "" else paste0(label, " --  ")
   ggplot2::ggplot(df, ggplot2::aes(x = .data$reference, y = .data$estimated)) +
     ggplot2::geom_point(colour = "#2166AC", size = 1.6, alpha = 0.85) +
-    ggplot2::geom_abline(slope = 1L, intercept = 0L, colour = "grey40",
-                         linewidth = 0.4, linetype = "dashed") +
-    ggplot2::annotate("text", x = Inf, y = -Inf, hjust = 1.05, vjust = -0.5,
-                      label = note, size = 3.2,
-                      colour = "grey20") +
-    ggplot2::labs(x = "Reference share", y = "Estimated share",
-                  title = trimws(paste0(ttl, "channel-level comparison"))) +
+    ggplot2::geom_abline(
+      slope = 1L,
+      intercept = 0L,
+      colour = "grey40",
+      linewidth = 0.4,
+      linetype = "dashed"
+    ) +
+    ggplot2::annotate(
+      "text",
+      x = Inf,
+      y = -Inf,
+      hjust = 1.05,
+      vjust = -0.5,
+      label = note,
+      size = 3.2,
+      colour = "grey20"
+    ) +
+    ggplot2::labs(
+      x = "Reference share",
+      y = "Estimated share",
+      title = trimws(paste0(ttl, "channel-level comparison"))
+    ) +
     .ms_viz_theme()
 }
 
@@ -201,8 +268,11 @@ plot_cosmic_scatter <- function(estimated, reference, label = NULL,
 #'
 #' @return A ggplot object.
 #' @export
-plot_exposure_riverplot <- function(exposures, mode = c("share", "count"),
-                                    signature_order = NULL) {
+plot_exposure_riverplot <- function(
+  exposures,
+  mode = c("share", "count"),
+  signature_order = NULL
+) {
   .ms_viz_require_ggplot()
   if (!requireNamespace("ggalluvial", quietly = TRUE)) {
     msuiter_abort(
@@ -217,15 +287,21 @@ plot_exposure_riverplot <- function(exposures, mode = c("share", "count"),
   prep <- .ms_viz_prep_exposure(exposures, mode, signature_order)
   ggplot2::ggplot(
     prep$long,
-    ggplot2::aes(x = .data$sample, y = .data$value,
-                 fill = .data$signature, stratum = .data$signature,
-                 alluvium = .data$signature)
+    ggplot2::aes(
+      x = .data$sample,
+      y = .data$value,
+      fill = .data$signature,
+      stratum = .data$signature,
+      alluvium = .data$signature
+    )
   ) +
     ggalluvial::geom_flow(stat = "alluvium", alpha = 0.55) +
     ggalluvial::geom_stratum(width = 0.45) +
-    ggplot2::labs(x = NULL,
-                  y = if (mode == "share") "Exposure share" else "Exposure (mutations)",
-                  fill = NULL) +
+    ggplot2::labs(
+      x = NULL,
+      y = if (mode == "share") "Exposure share" else "Exposure (mutations)",
+      fill = NULL
+    ) +
     .ms_viz_theme()
 }
 
@@ -272,17 +348,24 @@ plot_exposure_riverplot <- function(exposures, mode = c("share", "count"),
   if (mode == "share") {
     totals <- colSums(exposures)
     keep <- totals > 0L
-    exposures[, keep] <- sweep(exposures[, keep, drop = FALSE], 2L,
-                               totals[keep], "/")
-  }
-  long <- do.call(rbind, lapply(seq_len(ncol(exposures)), function(j) {
-    data.frame(
-      sample = samples[j],
-      signature = factor(sigs, levels = rev(sigs)), # stack bottom-up
-      value = as.numeric(exposures[, j]),
-      stringsAsFactors = FALSE
+    exposures[, keep] <- sweep(
+      exposures[, keep, drop = FALSE],
+      2L,
+      totals[keep],
+      "/"
     )
-  }))
+  }
+  long <- do.call(
+    rbind,
+    lapply(seq_len(ncol(exposures)), function(j) {
+      data.frame(
+        sample = samples[j],
+        signature = factor(sigs, levels = rev(sigs)), # stack bottom-up
+        value = as.numeric(exposures[, j]),
+        stringsAsFactors = FALSE
+      )
+    })
+  )
   long$sample <- factor(long$sample, levels = unique(samples))
   list(long = long)
 }

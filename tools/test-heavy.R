@@ -27,13 +27,19 @@
 # the nightly scheduled job; it must never ride the per-push CI path.
 .args <- local({
   ca <- try(commandArgs(trailingOnly = TRUE), silent = TRUE)
-  if (inherits(ca, "try-error")) ca <- character()
-  if (!length(ca) || !nzchar(ca[[1]])) ca <- grep("^--", commandArgs(trailingOnly = FALSE), value = TRUE)
+  if (inherits(ca, "try-error")) {
+    ca <- character()
+  }
+  if (!length(ca) || !nzchar(ca[[1]])) {
+    ca <- grep("^--", commandArgs(trailingOnly = FALSE), value = TRUE)
+  }
   ca
 })
 .kv <- function(name, default) {
   hit <- grep(paste0("^--", name, "="), .args, value = TRUE)
-  if (!length(hit)) return(default)
+  if (!length(hit)) {
+    return(default)
+  }
   sub(paste0("^--", name, "="), "", hit[[1L]])
 }
 root <- .kv("root", getwd())
@@ -42,7 +48,9 @@ if (!file.exists(file.path(root, "DESCRIPTION"))) {
     p <- normalizePath(getwd())
     while (!file.exists(file.path(p, "DESCRIPTION"))) {
       up <- dirname(p)
-      if (identical(up, p)) stop("no package root above ", getwd())
+      if (identical(up, p)) {
+        stop("no package root above ", getwd())
+      }
       p <- up
     }
     p
@@ -50,7 +58,10 @@ if (!file.exists(file.path(root, "DESCRIPTION"))) {
 }
 source(file.path(root, "tests", "testthat", "helper-ci-shard-census.R"))
 
-manifest <- .kv("manifest", file.path(root, "tools", "ci", "shard-manifest.tsv"))
+manifest <- .kv(
+  "manifest",
+  file.path(root, "tools", "ci", "shard-manifest.tsv")
+)
 tier.arg <- .kv("tier", "T2")
 shard.arg <- .kv("shard", NA_character_)
 attest.dir <- .kv("attest-dir", NA_character_)
@@ -62,36 +73,78 @@ attest.dir <- .kv("attest-dir", NA_character_)
 # data-stream verdict. Fixtures only; the package is not attached.
 if ("self-test" %in% sub("^--", "", .args)) {
   fired <- c()
-  td <- tempfile("heavy-selftest-"); dir.create(td, recursive = TRUE)
+  td <- tempfile("heavy-selftest-")
+  dir.create(td, recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE))
   man <- file.path(td, "manifest.tsv")
-  writeLines(c("# k=1", "shard\tfile\tseconds\ttier",
-               "1\ttest-none.R\t5\tT2"), man)
-  bad <- tryCatch({ .ci_tier_rows(data.frame(shard = 1L, file = "x",
-                                             seconds = 1L, tier = "T9",
-                                             stringsAsFactors = FALSE), "T9"); FALSE },
-                  error = function(e) grepl("tier", conditionMessage(e)))
+  writeLines(
+    c("# k=1", "shard\tfile\tseconds\ttier", "1\ttest-none.R\t5\tT2"),
+    man
+  )
+  bad <- tryCatch(
+    {
+      .ci_tier_rows(
+        data.frame(
+          shard = 1L,
+          file = "x",
+          seconds = 1L,
+          tier = "T9",
+          stringsAsFactors = FALSE
+        ),
+        "T9"
+      )
+      FALSE
+    },
+    error = function(e) grepl("tier", conditionMessage(e))
+  )
   fired <- c(fired, isTRUE(bad))
-  cat(if (isTRUE(bad)) "tier-validation control FIR\n"
-      else "SELF-TEST BROKEN: unknown tier rode unseen\n", sep = "")
+  cat(
+    if (isTRUE(bad)) {
+      "tier-validation control FIR\n"
+    } else {
+      "SELF-TEST BROKEN: unknown tier rode unseen\n"
+    },
+    sep = ""
+  )
   m <- .ci_parse_manifest(man)
   plan.empty <- .ci_tier_rows(m$rows, "T0")
   fired <- c(fired, nrow(plan.empty) == 0L)
-  cat(if (nrow(plan.empty) == 0L) "heavy tier-skip roster control FIR\n"
-      else "SELF-TEST BROKEN: T2-only shard yielded a T0 roster\n", sep = "")
+  cat(
+    if (nrow(plan.empty) == 0L) {
+      "heavy tier-skip roster control FIR\n"
+    } else {
+      "SELF-TEST BROKEN: T2-only shard yielded a T0 roster\n"
+    },
+    sep = ""
+  )
   rp <- .ci_census_reporter()$new(lane = "heavy", shard = 1L)
   fired <- c(fired, .ci_gate_verdict(rp) == 1L)
-  cat(if (.ci_gate_verdict(rp) == 1L) "zero-executed gate control FIR\n"
-      else "SELF-TEST BROKEN: vacuous heavy shard could attest\n", sep = "")
-  fake <- structure(list(message = "self-test failure", test = "constructed",
-                         expected = FALSE),
-                    class = c("expectation_failure", "expectation",
-                              "condition", "error"))
+  cat(
+    if (.ci_gate_verdict(rp) == 1L) {
+      "zero-executed gate control FIR\n"
+    } else {
+      "SELF-TEST BROKEN: vacuous heavy shard could attest\n"
+    },
+    sep = ""
+  )
+  fake <- structure(
+    list(message = "self-test failure", test = "constructed", expected = FALSE),
+    class = c("expectation_failure", "expectation", "condition", "error")
+  )
   res <- .ci_result_verdict(list(f1 = list(fake)), "heavy", 1L)
   fired <- c(fired, res == 1L)
-  cat(if (res == 1L) "loud-failure verdict control FIR\n"
-      else "SELF-TEST BROKEN: counted failure rode unseen\n", sep = "")
-  if (!all(fired)) { cat("HEAVY SELF-TEST FAILED\n", sep = ""); quit(status = 1L) }
+  cat(
+    if (res == 1L) {
+      "loud-failure verdict control FIR\n"
+    } else {
+      "SELF-TEST BROKEN: counted failure rode unseen\n"
+    },
+    sep = ""
+  )
+  if (!all(fired)) {
+    cat("HEAVY SELF-TEST FAILED\n", sep = "")
+    quit(status = 1L)
+  }
   cat("HEAVY SELF-TEST OK\n")
   quit(status = 0L)
 }
@@ -100,47 +153,86 @@ if ("self-test" %in% sub("^--", "", .args)) {
 tiers <- trimws(strsplit(tier.arg, ",", fixed = TRUE)[[1L]])
 m <- .ci_parse_manifest(manifest)
 shard <- if (is.na(shard.arg)) NA_integer_ else as.integer(shard.arg)
-if (!is.na(shard) && (shard < 1L || shard > m$k)) quit(status = 2L)
+if (!is.na(shard) && (shard < 1L || shard > m$k)) {
+  quit(status = 2L)
+}
 plan <- .ci_tier_rows(m$rows, tiers)
 shards <- if (is.na(shard)) sort(unique(plan$shard)) else shard
 if (!length(shards)) {
   # Speak the skip (CLI-face law): a passing face that says nothing is a
   # silent green.
-  cat(paste0("test-heavy: no ", paste0(tiers, collapse = "/"),
-             " file in the manifest -- nothing to run\n"), sep = "")
+  cat(
+    paste0(
+      "test-heavy: no ",
+      paste0(tiers, collapse = "/"),
+      " file in the manifest -- nothing to run\n"
+    ),
+    sep = ""
+  )
   quit(status = 0L)
 }
-if (!is.na(attest.dir)) dir.create(attest.dir, recursive = TRUE, showWarnings = FALSE)
+if (!is.na(attest.dir)) {
+  dir.create(attest.dir, recursive = TRUE, showWarnings = FALSE)
+}
 library(testthat)
 heavy.dir <- file.path(root, "tests", "heavy")
 status <- 0L
 for (s in shards) {
   files <- plan$file[plan$shard == s]
   if (!length(files)) {
-    cat(paste0("test-heavy: shard ", s, " holds no ",
-               paste0(tiers, collapse = "/"), " file -- tier skip\n"), sep = "")
+    cat(
+      paste0(
+        "test-heavy: shard ",
+        s,
+        " holds no ",
+        paste0(tiers, collapse = "/"),
+        " file -- tier skip\n"
+      ),
+      sep = ""
+    )
     next
   }
   rp <- .ci_census_reporter()$new(lane = "heavy", shard = s)
-  cat(paste0("test-heavy: shard ", s, " runs ", length(files),
-             " file(s): ", paste0(files, collapse = ", "), "\n"), sep = "")
-  res <- test_dir(heavy.dir, filter = .ci_roster_filter(files),
-                  reporter = rp, stop_on_failure = FALSE)
+  cat(
+    paste0(
+      "test-heavy: shard ",
+      s,
+      " runs ",
+      length(files),
+      " file(s): ",
+      paste0(files, collapse = ", "),
+      "\n"
+    ),
+    sep = ""
+  )
+  res <- test_dir(
+    heavy.dir,
+    filter = .ci_roster_filter(files),
+    reporter = rp,
+    stop_on_failure = FALSE
+  )
   v <- max(.ci_gate_verdict(rp), .ci_result_verdict(res, "heavy", s))
   if (!is.na(attest.dir)) {
-    writeLines(rp$attestation(),
-               file.path(attest.dir, paste0("shard-", s, ".attest")))
+    writeLines(
+      rp$attestation(),
+      file.path(attest.dir, paste0("shard-", s, ".attest"))
+    )
   }
   cat(rp$attestation(), "\n", sep = "")
   if (v != 0L) {
     cause <- if (rp$n_executed() <= 0L) {
       "completed having executed zero non-skipped tests -- vacuous shard dies"
     } else {
-      paste0(rp$n_fail + rp$n_error,
-             " counted failure(s)/error(s) -- see the LOUDFAIL blocks above")
+      paste0(
+        rp$n_fail + rp$n_error,
+        " counted failure(s)/error(s) -- see the LOUDFAIL blocks above"
+      )
     }
-    cat(paste0("test-heavy: DEFECT shard ", s, " ", cause, "\n"),
-        sep = "", file = stderr())
+    cat(
+      paste0("test-heavy: DEFECT shard ", s, " ", cause, "\n"),
+      sep = "",
+      file = stderr()
+    )
     status <- 1L
   }
 }

@@ -138,8 +138,14 @@ ms_extract <- S7::new_generic(
 # Validate the rank k at the API boundary (the FFI layer re-checks the
 # raw scalar; this is the structured, user-facing gate).
 .ms_extract_check_k <- function(k, counts) {
-  if (!is.numeric(k) || length(k) != 1L || is.na(k) || !is.finite(k) ||
-    k != trunc(k) || k < 1L) {
+  if (
+    !is.numeric(k) ||
+      length(k) != 1L ||
+      is.na(k) ||
+      !is.finite(k) ||
+      k != trunc(k) ||
+      k < 1L
+  ) {
     msuiter_abort(
       "input",
       "k must be a single positive whole number",
@@ -154,8 +160,12 @@ ms_extract <- S7::new_generic(
       "input",
       sprintf("k must not exceed min(channels, samples) = %d", bound),
       i = "a rank-k NMF needs k <= min(nrow(counts), ncol(counts))",
-      j = sprintf("k = %d, catalog has %d channels x %d samples",
-        as.integer(k), nrow(counts), ncol(counts)),
+      j = sprintf(
+        "k = %d, catalog has %d channels x %d samples",
+        as.integer(k),
+        nrow(counts),
+        ncol(counts)
+      ),
       c = "choose a smaller k, or extract from a wider catalog"
     )
   }
@@ -174,7 +184,11 @@ S7::`method<-`(ms_extract, MsCatalog, function(catalog, k, method = NULL, ...) {
       "input",
       "the catalog has no samples to extract signatures from",
       i = "extraction needs at least one sample column",
-      j = sprintf("catalog: %d channels x %d samples", nrow(counts), ncol(counts)),
+      j = sprintf(
+        "catalog: %d channels x %d samples",
+        nrow(counts),
+        ncol(counts)
+      ),
       c = "tally a non-empty variant set with ms_tally() first"
     )
   }
@@ -256,15 +270,19 @@ S7::`method<-`(ms_extract, MsCatalog, function(catalog, k, method = NULL, ...) {
 
 # Fallback: anything that is not an MsCatalog gets a project error instead
 # of the raw S7 dispatch failure.
-S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ...) {
-  msuiter_abort(
-    "input",
-    "catalog must be an MsCatalog object",
-    i = "ms_extract() dispatches on MsCatalog",
-    j = paste0("received: ", class(catalog)[1L]),
-    c = "build the catalog with ms_tally() first (ms_variants() |> ms_tally() |> ms_extract())"
-  )
-})
+S7::`method<-`(
+  ms_extract,
+  S7::class_any,
+  function(catalog, k, method = NULL, ...) {
+    msuiter_abort(
+      "input",
+      "catalog must be an MsCatalog object",
+      i = "ms_extract() dispatches on MsCatalog",
+      j = paste0("received: ", class(catalog)[1L]),
+      c = "build the catalog with ms_tally() first (ms_variants() |> ms_tally() |> ms_extract())"
+    )
+  }
+)
 
 # ---------------------------------------------------------------------------
 # FFI wrapper over ms_extract_rust (the kernel face of this unit). The
@@ -293,8 +311,14 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
 #'   samples), `objective` (trace, length max_iter + 1), `iterations`.
 #' @keywords internal
 #' @noRd
-.ms_extract_rust <- function(counts, k, max_iter, seed, engine = "kl",
-                             threads = NULL) {
+.ms_extract_rust <- function(
+  counts,
+  k,
+  max_iter,
+  seed,
+  engine = "kl",
+  threads = NULL
+) {
   counts <- .ms_validate_matrix(counts, "counts")
   k <- .ms_validate_count(k, "k")
   if (k < 1L) {
@@ -308,8 +332,15 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
     )
   }
   max_iter <- .ms_validate_count(max_iter, "max_iter")
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-      !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L ||
+      seed != floor(seed) ||
+      seed > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -319,8 +350,12 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
       data = list(context = "FFI argument validation (RNG seed)")
     )
   }
-  if (!is.character(engine) || length(engine) != 1L || is.na(engine) ||
-      !engine %in% c("kl", "eu")) {
+  if (
+    !is.character(engine) ||
+      length(engine) != 1L ||
+      is.na(engine) ||
+      !engine %in% c("kl", "eu")
+  ) {
     msuiter_abort(
       "input",
       '`engine` must be a single string, one of "kl" or "eu".',
@@ -332,7 +367,12 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
   }
   n_threads <- .ms_resolve_threads(threads)
   .msffi_check(ms_extract_rust(
-    t(counts), k, max_iter, as.integer(seed), engine, n_threads
+    t(counts),
+    k,
+    max_iter,
+    as.integer(seed),
+    engine,
+    n_threads
   ))
 }
 
@@ -361,15 +401,23 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
 # Scalar gate for the pipeline hyper-parameters (FFI contract 4, first
 # layer): a single whole number >= `minimum`.
 .ms_pipeline_check_scalar <- function(x, name, minimum) {
-  if (!is.numeric(x) || length(x) != 1L || is.na(x) || !is.finite(x) ||
-    x != trunc(x) || x < minimum) {
+  if (
+    !is.numeric(x) ||
+      length(x) != 1L ||
+      is.na(x) ||
+      !is.finite(x) ||
+      x != trunc(x) ||
+      x < minimum
+  ) {
     msuiter_abort(
       "input",
       sprintf("`%s` must be a single whole number >= %d.", name, minimum),
       i = "pipeline hyper-parameters cross the FFI as validated scalars",
       j = paste0("`", name, "` received: ", msuiter_quote_trunc(x)),
       c = sprintf("pass a single whole number >= %d for `%s`", minimum, name),
-      data = list(context = "FFI argument validation (pipeline hyper-parameter)")
+      data = list(
+        context = "FFI argument validation (pipeline hyper-parameter)"
+      )
     )
   }
   as.integer(x)
@@ -378,8 +426,15 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
 # Seed gate (same domain as .ms_extract_rust: PCG64 streams are addressed
 # with an i32 master seed at the boundary).
 .ms_pipeline_check_seed <- function(seed) {
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) ||
-    !is.finite(seed) || seed < 0L || seed != floor(seed) || seed > 2L^31L - 1L) {
+  if (
+    !is.numeric(seed) ||
+      length(seed) != 1L ||
+      is.na(seed) ||
+      !is.finite(seed) ||
+      seed < 0L ||
+      seed != floor(seed) ||
+      seed > 2L^31L - 1L
+  ) {
     msuiter_abort(
       "input",
       "`seed` must be a single integer in [0, 2^31 - 1].",
@@ -413,8 +468,16 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
 #'   `argmin_rank` (0 = none), consensus bookkeeping.
 #' @keywords internal
 #' @noRd
-.ms_pipeline_rust <- function(counts, k, replicates, max_iter, seed,
-                              k_folds, n_seeds, threads = NULL) {
+.ms_pipeline_rust <- function(
+  counts,
+  k,
+  replicates,
+  max_iter,
+  seed,
+  k_folds,
+  n_seeds,
+  threads = NULL
+) {
   counts <- .ms_validate_matrix(counts, "counts")
   k <- .ms_pipeline_check_scalar(k, "k", 1L)
   replicates <- .ms_pipeline_check_scalar(replicates, "replicates", 2L)
@@ -427,7 +490,14 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
   # kernel consumes the row-major m x n counts, so t(counts) is passed --
   # the same identity as .ms_extract_rust().
   .msffi_check(ms_pipeline_rust(
-    t(counts), k, replicates, max_iter, seed, k_folds, n_seeds, n_threads
+    t(counts),
+    k,
+    replicates,
+    max_iter,
+    seed,
+    k_folds,
+    n_seeds,
+    n_threads
   ))
 }
 
@@ -459,9 +529,13 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
     n_seeds = d$n_seeds
   )
   res <- .ms_pipeline_rust(
-    counts = counts, k = k, replicates = hyper$replicates,
-    max_iter = hyper$max_iter, seed = hyper$seed,
-    k_folds = hyper$k_folds, n_seeds = hyper$n_seeds
+    counts = counts,
+    k = k,
+    replicates = hyper$replicates,
+    max_iter = hyper$max_iter,
+    seed = hyper$seed,
+    k_folds = hyper$k_folds,
+    n_seeds = hyper$n_seeds
   )
   .ms_assemble_pipeline_signature(catalog, k, res, hyper)
 }
@@ -520,7 +594,8 @@ S7::`method<-`(ms_extract, S7::class_any, function(catalog, k, method = NULL, ..
   stability <- list(
     avg_stability = res$avg_stability,
     per_signature_stability = stats::setNames(
-      as.list(res$stability_per_cluster), sig_labels
+      as.list(res$stability_per_cluster),
+      sig_labels
     ),
     n_replicates = hyper$replicates,
     consensus_restarts = 50L,

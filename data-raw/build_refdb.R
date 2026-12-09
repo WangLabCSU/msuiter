@@ -30,7 +30,11 @@
 .repo_root <- local({
   a <- commandArgs(FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
-  if (length(f) > 0L) dirname(dirname(normalizePath(f[1]))) else normalizePath(".")
+  if (length(f) > 0L) {
+    dirname(dirname(normalizePath(f[1])))
+  } else {
+    normalizePath(".")
+  }
 })
 
 # ---------------------------------------------------------------------------
@@ -62,16 +66,11 @@
   # SHA-256 of each source file at the pinned commit (fail-closed: upstream
   # drift stops the build instead of re-pinning silently).
   sha256 = c(
-    "GRCh37/COSMIC_v3.6_SBS_GRCh37.txt" =
-      "282126c3ba21a2eab89b43f249865461df516891149a85e699188622f2111623",
-    "GRCh38/COSMIC_v3.6_SBS_GRCh38.txt" =
-      "a93e33d45fdace6e08778f80ca87c6d784da71a6eb4fa9cf7775380f6daffec7",
-    "GRCh37/COSMIC_v3.6_DBS_GRCh37.txt" =
-      "c57c4213b7f84679fae9ba585d102d925cbe6629e588a892506a7b9391579475",
-    "GRCh38/COSMIC_v3.6_DBS_GRCh38.txt" =
-      "3f37e17e9301a36037457cc3dfe68752664c2c6a39909f9b1d9c6fd0a235ee6a",
-    "GRCh37/COSMIC_v3.6_ID_GRCh37.txt" =
-      "0dd53f8f18a7c7d8f631a128300b3f52fecbda99c29bcd3f66df1ed7b9f7579b"
+    "GRCh37/COSMIC_v3.6_SBS_GRCh37.txt" = "282126c3ba21a2eab89b43f249865461df516891149a85e699188622f2111623",
+    "GRCh38/COSMIC_v3.6_SBS_GRCh38.txt" = "a93e33d45fdace6e08778f80ca87c6d784da71a6eb4fa9cf7775380f6daffec7",
+    "GRCh37/COSMIC_v3.6_DBS_GRCh37.txt" = "c57c4213b7f84679fae9ba585d102d925cbe6629e588a892506a7b9391579475",
+    "GRCh38/COSMIC_v3.6_DBS_GRCh38.txt" = "3f37e17e9301a36037457cc3dfe68752664c2c6a39909f9b1d9c6fd0a235ee6a",
+    "GRCh37/COSMIC_v3.6_ID_GRCh37.txt" = "0dd53f8f18a7c7d8f631a128300b3f52fecbda99c29bcd3f66df1ed7b9f7579b"
   )
 )
 
@@ -85,11 +84,17 @@
 # reference sets exist upstream.
 .class_facts <- list(
   SBS = list(
-    files = c("GRCh37/COSMIC_v3.6_SBS_GRCh37.txt", "GRCh38/COSMIC_v3.6_SBS_GRCh38.txt"),
+    files = c(
+      "GRCh37/COSMIC_v3.6_SBS_GRCh37.txt",
+      "GRCh38/COSMIC_v3.6_SBS_GRCh38.txt"
+    ),
     availability = c("GRCh37", "GRCh38")
   ),
   DBS = list(
-    files = c("GRCh37/COSMIC_v3.6_DBS_GRCh37.txt", "GRCh38/COSMIC_v3.6_DBS_GRCh38.txt"),
+    files = c(
+      "GRCh37/COSMIC_v3.6_DBS_GRCh37.txt",
+      "GRCh38/COSMIC_v3.6_DBS_GRCh38.txt"
+    ),
     availability = c("GRCh37", "GRCh38")
   ),
   ID = list(
@@ -106,19 +111,32 @@
   src <- parse(file.path(.repo_root, "R", "fit.R"))
   ev <- new.env(parent = globalenv())
   wanted <- c(
-    ".ms_fit_sha256_k", ".ms_fit_sha256_h0", ".ms_fit_xor32", ".ms_fit_and32",
-    ".ms_fit_not32", ".ms_fit_rotr32", ".ms_fit_add32", ".ms_fit_sha256"
+    ".ms_fit_sha256_k",
+    ".ms_fit_sha256_h0",
+    ".ms_fit_xor32",
+    ".ms_fit_and32",
+    ".ms_fit_not32",
+    ".ms_fit_rotr32",
+    ".ms_fit_add32",
+    ".ms_fit_sha256"
   )
   for (e in src) {
-    if (is.call(e) && identical(e[[1]], as.name("<-")) &&
-        is.symbol(e[[2]]) && as.character(e[[2]]) %in% wanted) {
+    if (
+      is.call(e) &&
+        identical(e[[1]], as.name("<-")) &&
+        is.symbol(e[[2]]) &&
+        as.character(e[[2]]) %in% wanted
+    ) {
       eval(e, ev)
     }
   }
   missing <- setdiff(wanted, ls(ev, all.names = TRUE))
   if (length(missing)) {
-    stop("build_refdb: could not extract SHA-256 helpers from R/fit.R: ",
-      paste(missing, collapse = ", "), call. = FALSE)
+    stop(
+      "build_refdb: could not extract SHA-256 helpers from R/fit.R: ",
+      paste(missing, collapse = ", "),
+      call. = FALSE
+    )
   }
   ev
 })
@@ -142,20 +160,35 @@ for (rel in .pin$files) {
   if (!file.exists(dest)) {
     url <- paste(.pin$url_base, rel, sep = "/")
     tmp <- paste0(dest, ".part")
-    ok <- tryCatch({
-      download.file(url, tmp, mode = "wb", quiet = TRUE)
-      TRUE
-    }, error = function(e) FALSE, warning = function(w) FALSE)
+    ok <- tryCatch(
+      {
+        download.file(url, tmp, mode = "wb", quiet = TRUE)
+        TRUE
+      },
+      error = function(e) FALSE,
+      warning = function(w) FALSE
+    )
     if (!ok || !file.exists(tmp)) {
-      .stop("download failed for ", rel, " (network is required ONCE for this script)")
+      .stop(
+        "download failed for ",
+        rel,
+        " (network is required ONCE for this script)"
+      )
     }
     file.rename(tmp, dest)
   }
   got <- .sha256_file(dest)
   want <- .pin$sha256[[rel]]
   if (!identical(got, want)) {
-    .stop("SHA-256 mismatch for ", rel, "\n  pinned: ", want, "\n  actual: ", got,
-      "\nupstream moved -- update the pin (commit + digests) deliberately, never silently")
+    .stop(
+      "SHA-256 mismatch for ",
+      rel,
+      "\n  pinned: ",
+      want,
+      "\n  actual: ",
+      got,
+      "\nupstream moved -- update the pin (commit + digests) deliberately, never silently"
+    )
   }
 }
 
@@ -165,18 +198,27 @@ for (rel in .pin$files) {
 sysdata <- new.env(parent = emptyenv())
 load(file.path(.repo_root, "R", "sysdata.rda"), envir = sysdata)
 if (!exists("channel_tables", envir = sysdata, inherits = FALSE)) {
-  .stop("R/sysdata.rda does not carry channel_tables -- run data-raw/build_channels.R first")
+  .stop(
+    "R/sysdata.rda does not carry channel_tables -- run data-raw/build_channels.R first"
+  )
 }
-.canon <- list(SBS = sysdata$channel_tables$SBS96$labels, DBS = sysdata$channel_tables$DBS78$labels)
+.canon <- list(
+  SBS = sysdata$channel_tables$SBS96$labels,
+  DBS = sysdata$channel_tables$DBS78$labels
+)
 
 # ---------------------------------------------------------------------------
 # 3. Parse + canonicalize + structural checks; build the manifest entries.
 # ---------------------------------------------------------------------------
 .parse_matrix <- function(path) {
   lines <- readLines(path, warn = FALSE)
-  if (length(lines) < 2L) .stop("degenerate mirror file: ", path)
+  if (length(lines) < 2L) {
+    .stop("degenerate mirror file: ", path)
+  }
   header <- strsplit(lines[1L], "\t", fixed = TRUE)[[1L]]
-  if (header[1L] != "Type") .stop("mirror file header must start with 'Type': ", path)
+  if (header[1L] != "Type") {
+    .stop("mirror file header must start with 'Type': ", path)
+  }
   sigs <- header[-1L]
   rows <- strsplit(lines[-1L], "\t", fixed = TRUE)
   if (any(lengths(rows) != length(sigs) + 1L)) {
@@ -184,10 +226,18 @@ if (!exists("channel_tables", envir = sysdata, inherits = FALSE)) {
   }
   channels <- vapply(rows, function(r) r[[1L]], character(1L))
   vals <- t(vapply(rows, function(r) as.numeric(r[-1L]), numeric(length(sigs))))
-  m <- matrix(vals, nrow = length(channels), ncol = length(sigs),
-    dimnames = list(channels, sigs))
-  if (anyNA(m) || any(!is.finite(m))) .stop("NA/non-finite cells in ", path)
-  if (any(m < 0)) .stop("negative cells in ", path)
+  m <- matrix(
+    vals,
+    nrow = length(channels),
+    ncol = length(sigs),
+    dimnames = list(channels, sigs)
+  )
+  if (anyNA(m) || any(!is.finite(m))) {
+    .stop("NA/non-finite cells in ", path)
+  }
+  if (any(m < 0)) {
+    .stop("negative cells in ", path)
+  }
   cs <- colSums(m)
   if (any(cs <= 0) || any(cs > 1 + 1e-6)) {
     .stop("signature columns must have positive mass (sum <= 1 + 1e-6): ", path)
@@ -204,14 +254,22 @@ if (!exists("channel_tables", envir = sysdata, inherits = FALSE)) {
     return(m)
   }
   if (!setequal(rownames(m), labels)) {
-    .stop("channel labels of the ", class, " matrix do not cover the canonical registry")
+    .stop(
+      "channel labels of the ",
+      class,
+      " matrix do not cover the canonical registry"
+    )
   }
   m[labels, , drop = FALSE] # canonical order (research/05 section 2)
 }
 
 entries <- list()
 for (rel in .pin$files) {
-  cls <- sub("^COSMIC_v[0-9.]+_([A-Z-]+)_GRCh[0-9]+\\.txt$", "\\1", basename(rel))
+  cls <- sub(
+    "^COSMIC_v[0-9.]+_([A-Z-]+)_GRCh[0-9]+\\.txt$",
+    "\\1",
+    basename(rel)
+  )
   if (!cls %in% names(.class_facts)) {
     .stop("could not derive the reference class of ", rel, " (got '", cls, "')")
   }
@@ -239,11 +297,20 @@ entries[["COSMIC_v3.6_ID_GRCh37.txt"]] <- id_entry
 # ---------------------------------------------------------------------------
 # 4. Ship the verbatim mirror bytes + the manifest into inst/reference.
 # ---------------------------------------------------------------------------
-.bundle_dir <- file.path(.repo_root, "inst", "reference", "refdb", paste0("COSMIC_", .version))
+.bundle_dir <- file.path(
+  .repo_root,
+  "inst",
+  "reference",
+  "refdb",
+  paste0("COSMIC_", .version)
+)
 dir.create(.bundle_dir, recursive = TRUE, showWarnings = FALSE)
 for (rel in .pin$files) {
-  ok <- file.copy(.staged[[rel]], file.path(.bundle_dir, basename(rel)),
-    overwrite = TRUE)
+  ok <- file.copy(
+    .staged[[rel]],
+    file.path(.bundle_dir, basename(rel)),
+    overwrite = TRUE
+  )
   if (!ok) .stop("could not copy ", rel, " into the bundle")
 }
 # The shipped bytes must hash EXACTLY like the pinned sources (the copy is
@@ -281,10 +348,16 @@ manifest <- list(
   ),
   files = entries
 )
-saveRDS(manifest, file.path(.repo_root, "inst", "reference", "refdb", "refdb_manifest.rds"))
+saveRDS(
+  manifest,
+  file.path(.repo_root, "inst", "reference", "refdb", "refdb_manifest.rds")
+)
 
 total <- sum(vapply(entries, function(e) e$bytes, numeric(1L)))
 cat(sprintf(
   "build_refdb: bundled COSMIC %s at commit %s -- %d files, %d bytes, digests verified\n",
-  .version, substr(.pin$commit, 1, 12), length(entries), total
+  .version,
+  substr(.pin$commit, 1, 12),
+  length(entries),
+  total
 ))

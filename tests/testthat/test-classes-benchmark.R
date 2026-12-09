@@ -2,8 +2,10 @@
 # (results with .engine/.scenario/.metric/.estimate) + settings.
 
 test_that("valid MsBenchmark constructs and prints a one-line summary", {
-  bench <- ms_benchmark(results = .make_benchmark_results(),
-    settings = list(seed = 7))
+  bench <- ms_benchmark(
+    results = .make_benchmark_results(),
+    settings = list(seed = 7)
+  )
   expect_is_ms(bench, "MsBenchmark")
   expect_identical(bench@settings$seed, 7)
 
@@ -18,7 +20,8 @@ test_that("results must carry the four score columns", {
   bad$.metric <- NULL
   expect_ms_error(
     ms_benchmark(results = bad, settings = list()),
-    "benchmark", regexp = "metric"
+    "benchmark",
+    regexp = "metric"
   )
 })
 
@@ -27,7 +30,8 @@ test_that("score column types are validated", {
   bad$.estimate <- as.character(bad$.estimate)
   expect_ms_error(
     ms_benchmark(results = bad, settings = list()),
-    "benchmark", regexp = "estimate"
+    "benchmark",
+    regexp = "estimate"
   )
 })
 
@@ -36,7 +40,8 @@ test_that("NA estimates are rejected", {
   bad$.estimate[2] <- NA_real_
   expect_ms_error(
     ms_benchmark(results = bad, settings = list()),
-    "benchmark", regexp = "NA"
+    "benchmark",
+    regexp = "NA"
   )
 })
 

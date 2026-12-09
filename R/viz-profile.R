@@ -29,8 +29,11 @@
 #' @return A ggplot object.
 #'
 #' @export
-plot_catalog_profile <- function(matrix, column = 1L,
-                                 mode = c("share", "count")) {
+plot_catalog_profile <- function(
+  matrix,
+  column = 1L,
+  mode = c("share", "count")
+) {
   .ms_viz_require_ggplot()
   mode <- match.arg(mode)
   prep <- .ms_viz_prep_profile(matrix, column, mode)
@@ -45,8 +48,10 @@ plot_catalog_profile <- function(matrix, column = 1L,
     color = pal,
     x = seq_along(prep$labels)
   )
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$x, y = .data$value,
-                                        fill = .data$color)) +
+  p <- ggplot2::ggplot(
+    df,
+    ggplot2::aes(x = .data$x, y = .data$value, fill = .data$color)
+  ) +
     ggplot2::scale_fill_identity() +
     ggplot2::geom_col(width = 0.85) +
     ggplot2::scale_x_continuous(
@@ -69,8 +74,12 @@ plot_catalog_profile <- function(matrix, column = 1L,
     # lands on no real boundary in this order — the class identity is
     # carried by the bar colors themselves.)
     bounds <- c(24.5, 48.5, 72.5)
-    p <- p + ggplot2::geom_vline(xintercept = bounds, colour = "grey40",
-                                 linewidth = 0.3)
+    p <- p +
+      ggplot2::geom_vline(
+        xintercept = bounds,
+        colour = "grey40",
+        linewidth = 0.3
+      )
   }
   p
 }
@@ -87,8 +96,11 @@ plot_catalog_profile <- function(matrix, column = 1L,
 #'
 #' @return A ggplot object.
 #' @export
-plot_signature_catalog <- function(matrix, columns = NULL,
-                                   mode = c("share", "count")) {
+plot_signature_catalog <- function(
+  matrix,
+  columns = NULL,
+  mode = c("share", "count")
+) {
   .ms_viz_require_ggplot()
   mode <- match.arg(mode)
   prep <- .ms_viz_prep_profile(matrix, NULL, mode)
@@ -98,29 +110,39 @@ plot_signature_catalog <- function(matrix, columns = NULL,
   } else {
     idx <- seq_len(k)
   }
-  long <- do.call(rbind, lapply(idx, function(j) {
-    data.frame(
-      signature = prep$colnames[j],
-      channel = factor(prep$labels, levels = prep$labels),
-      value = prep$matrix[, j],
-      color = if (prep$table == "SBS96") {
-        .ms_viz_channel_colors(prep$labels)
-      } else {
-        rep(.ms_viz_mono_color, length(prep$labels))
-      },
-      x = seq_along(prep$labels),
-      stringsAsFactors = FALSE
-    )
-  }))
-  ggplot2::ggplot(long, ggplot2::aes(x = .data$x, y = .data$value, fill = .data$color)) +
+  long <- do.call(
+    rbind,
+    lapply(idx, function(j) {
+      data.frame(
+        signature = prep$colnames[j],
+        channel = factor(prep$labels, levels = prep$labels),
+        value = prep$matrix[, j],
+        color = if (prep$table == "SBS96") {
+          .ms_viz_channel_colors(prep$labels)
+        } else {
+          rep(.ms_viz_mono_color, length(prep$labels))
+        },
+        x = seq_along(prep$labels),
+        stringsAsFactors = FALSE
+      )
+    })
+  )
+  ggplot2::ggplot(
+    long,
+    ggplot2::aes(x = .data$x, y = .data$value, fill = .data$color)
+  ) +
     ggplot2::scale_fill_identity() +
     ggplot2::geom_col(width = 0.85) +
     ggplot2::facet_wrap(~signature) +
-    ggplot2::scale_x_continuous(breaks = seq_along(prep$labels),
-                                labels = prep$axis_labels,
-                                expand = c(0.01, 0L)) +
-    ggplot2::labs(x = NULL,
-                  y = if (mode == "share") "Fraction of mutations" else "Mutations") +
+    ggplot2::scale_x_continuous(
+      breaks = seq_along(prep$labels),
+      labels = prep$axis_labels,
+      expand = c(0.01, 0L)
+    ) +
+    ggplot2::labs(
+      x = NULL,
+      y = if (mode == "share") "Fraction of mutations" else "Mutations"
+    ) +
     .ms_viz_theme() +
     ggplot2::theme(legend.position = "none")
 }
@@ -136,8 +158,11 @@ plot_signature_catalog <- function(matrix, columns = NULL,
 #'
 #' @return A ggplot object.
 #' @export
-plot_reference_comparison <- function(estimated, reference,
-                                      mode = c("share", "count")) {
+plot_reference_comparison <- function(
+  estimated,
+  reference,
+  mode = c("share", "count")
+) {
   .ms_viz_require_ggplot()
   mode <- match.arg(mode)
   pe <- .ms_viz_prep_profile(estimated, NULL, mode)
@@ -152,32 +177,58 @@ plot_reference_comparison <- function(estimated, reference,
     )
   }
   df <- rbind(
-    data.frame(channel = pe$labels, x = seq_along(pe$labels) - 0.21,
-               value = pe$values, which = "estimated", alpha = 1L),
-    data.frame(channel = pe$labels, x = seq_along(pe$labels) + 0.21,
-               value = pr$values, which = "reference", alpha = 0.45)
+    data.frame(
+      channel = pe$labels,
+      x = seq_along(pe$labels) - 0.21,
+      value = pe$values,
+      which = "estimated",
+      alpha = 1L
+    ),
+    data.frame(
+      channel = pe$labels,
+      x = seq_along(pe$labels) + 0.21,
+      value = pr$values,
+      which = "reference",
+      alpha = 0.45
+    )
   )
-  pal <- if (pe$table == "SBS96") .ms_viz_channel_colors(pe$labels) else
+  pal <- if (pe$table == "SBS96") {
+    .ms_viz_channel_colors(pe$labels)
+  } else {
     rep(.ms_viz_mono_color, length(pe$labels))
+  }
   df$color <- rep(pal, 2L)
   # ONE paint per group (the audited first draft painted everything
   # opaque, then re-painted the reference at 45% — the blend stayed
   # fully saturated).
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$x, y = .data$value,
-                                   fill = .data$color)) +
+  ggplot2::ggplot(
+    df,
+    ggplot2::aes(x = .data$x, y = .data$value, fill = .data$color)
+  ) +
     ggplot2::scale_fill_identity() +
     ggplot2::geom_col(ggplot2::aes(alpha = .data$alpha), width = 0.4) +
     ggplot2::scale_alpha_identity() +
-    ggplot2::scale_x_continuous(breaks = seq_along(pe$labels),
-                                labels = pe$axis_labels,
-                                expand = c(0.01, 0L)) +
-    ggplot2::labs(x = NULL,
-                  y = if (mode == "share") "Fraction of mutations" else "Mutations") +
-    ggplot2::annotate("text", x = 4L, y = max(df$value) * 0.95,
-                      label = "dark: estimated | light: reference",
-                      hjust = 0L, size = 3L, colour = "grey30") +
+    ggplot2::scale_x_continuous(
+      breaks = seq_along(pe$labels),
+      labels = pe$axis_labels,
+      expand = c(0.01, 0L)
+    ) +
+    ggplot2::labs(
+      x = NULL,
+      y = if (mode == "share") "Fraction of mutations" else "Mutations"
+    ) +
+    ggplot2::annotate(
+      "text",
+      x = 4L,
+      y = max(df$value) * 0.95,
+      label = "dark: estimated | light: reference",
+      hjust = 0L,
+      size = 3L,
+      colour = "grey30"
+    ) +
     .ms_viz_theme() +
-    ggplot2::theme(legend.position = "none") + ggplot2::scale_fill_identity()
+    ggplot2::theme(legend.position = "none") +
+    ggplot2::scale_fill_identity()
 }
 
 #' Original vs reconstruction with a per-channel residual strip
@@ -195,8 +246,12 @@ plot_reference_comparison <- function(estimated, reference,
 #'
 #' @return A ggplot object.
 #' @export
-plot_reconstruction_panel <- function(counts, signatures, exposures,
-                                      mode = c("share", "count")) {
+plot_reconstruction_panel <- function(
+  counts,
+  signatures,
+  exposures,
+  mode = c("share", "count")
+) {
   .ms_viz_require_ggplot()
   mode <- match.arg(mode)
   pc <- .ms_viz_prep_profile(counts, NULL, mode)
@@ -216,8 +271,11 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
       "input",
       "exposures rows must match the signature columns",
       i = "the fitted profile multiplies signatures by exposures",
-      j = sprintf("exposures rows: %d; signatures: %d",
-                  nrow(exposures), ncol(ps$matrix)),
+      j = sprintf(
+        "exposures rows: %d; signatures: %d",
+        nrow(exposures),
+        ncol(ps$matrix)
+      ),
       c = "pass exposures with one row per signature column"
     )
   }
@@ -229,20 +287,38 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
     fitted <- fitted / sum(fitted)
   }
   residual <- pc$values - fitted
-  pal <- if (pc$table == "SBS96") .ms_viz_channel_colors(pc$labels) else
+  pal <- if (pc$table == "SBS96") {
+    .ms_viz_channel_colors(pc$labels)
+  } else {
     rep(.ms_viz_mono_color, length(pc$labels))
+  }
   df <- rbind(
-    data.frame(channel = pc$labels, x = seq_along(pc$labels) - 0.21,
-               value = pc$values, which = "observed",
-               color = pal),
-    data.frame(channel = pc$labels, x = seq_along(pc$labels) + 0.21,
-               value = fitted, which = "reconstructed",
-               color = pal),
-    data.frame(channel = pc$labels, x = seq_along(pc$labels),
-               value = residual, which = "residual", color = NA)
+    data.frame(
+      channel = pc$labels,
+      x = seq_along(pc$labels) - 0.21,
+      value = pc$values,
+      which = "observed",
+      color = pal
+    ),
+    data.frame(
+      channel = pc$labels,
+      x = seq_along(pc$labels) + 0.21,
+      value = fitted,
+      which = "reconstructed",
+      color = pal
+    ),
+    data.frame(
+      channel = pc$labels,
+      x = seq_along(pc$labels),
+      value = residual,
+      which = "residual",
+      color = NA
+    )
   )
-  df$which <- factor(df$which, levels = c("observed", "reconstructed",
-                                          "residual"))
+  df$which <- factor(
+    df$which,
+    levels = c("observed", "reconstructed", "residual")
+  )
   ggplot2::ggplot(df, ggplot2::aes(x = .data$x, y = .data$value)) +
     ggplot2::geom_col(
       data = subset(df, which != "residual"),
@@ -252,19 +328,27 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
     ggplot2::scale_fill_identity() +
     ggplot2::geom_col(
       data = subset(df, which == "residual"),
-      ggplot2::aes(colour = .data$value >= 0L), width = 0.8
+      ggplot2::aes(colour = .data$value >= 0L),
+      width = 0.8
     ) +
-    ggplot2::scale_colour_manual(values = c(`TRUE` = "#E42926",
-                                            `FALSE` = "#03BDEF"),
-                                 guide = "none") +
-    ggplot2::scale_alpha_manual(values = c(observed = 1L,
-                                           reconstructed = 0.45),
-                                guide = "none") +
+    ggplot2::scale_colour_manual(
+      values = c(`TRUE` = "#E42926", `FALSE` = "#03BDEF"),
+      guide = "none"
+    ) +
+    ggplot2::scale_alpha_manual(
+      values = c(observed = 1L, reconstructed = 0.45),
+      guide = "none"
+    ) +
     ggplot2::facet_grid(which ~ ., scales = "free_y", switch = "y") +
-    ggplot2::scale_x_continuous(breaks = seq_along(pc$labels),
-                                labels = pc$axis_labels,
-                                expand = c(0.01, 0L)) +
-    ggplot2::labs(x = NULL, y = if (mode == "share") "Fraction" else "Mutations") +
+    ggplot2::scale_x_continuous(
+      breaks = seq_along(pc$labels),
+      labels = pc$axis_labels,
+      expand = c(0.01, 0L)
+    ) +
+    ggplot2::labs(
+      x = NULL,
+      y = if (mode == "share") "Fraction" else "Mutations"
+    ) +
     .ms_viz_theme() +
     ggplot2::theme(legend.position = "none")
 }
@@ -325,8 +409,12 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
       if (total > 0L) values <- values / total
     }
     totals <- colSums(matrix)
-    matrix[, totals > 0L] <- sweep(matrix[, totals > 0L, drop = FALSE],
-                                  2L, totals[totals > 0L], "/")
+    matrix[, totals > 0L] <- sweep(
+      matrix[, totals > 0L, drop = FALSE],
+      2L,
+      totals[totals > 0L],
+      "/"
+    )
   }
   # The COSMIC axis label: the 5'-flank + 3'-flank context ("A__T" style
   # for SBS96: flank5 + flank3 around the bracketed substitution).
@@ -361,8 +449,11 @@ plot_reconstruction_panel <- function(counts, signatures, exposures,
         "input",
         "column index out of range",
         i = "column selects one profile column",
-        j = sprintf("requested: %s; columns: %d",
-                    msuiter_quote_trunc(idx), ncol(matrix)),
+        j = sprintf(
+          "requested: %s; columns: %d",
+          msuiter_quote_trunc(idx),
+          ncol(matrix)
+        ),
         c = "pass an index in [1, ncol]"
       )
     }

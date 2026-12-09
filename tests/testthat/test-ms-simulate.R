@@ -10,33 +10,36 @@
 
 # One flat signature = uniform channels: every mu_c equal, so the NB
 # per-channel variance law reads directly off the pooled counts.
-.ms_sim_uniform_sig <- function(n_samples, burden, arm, size = 8,
-                                seed = 1) {
+.ms_sim_uniform_sig <- function(n_samples, burden, arm, size = 8, seed = 1) {
   labels <- .ms_sim_labels()
   sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "FLAT"))
-  expo <- matrix(1, 1, n_samples, dimnames = list("FLAT",
-    paste0("T", seq_len(n_samples))))
-  ms_simulate(sig, expo, arm = arm, size = size, burden = burden,
-    seed = seed)
+  expo <- matrix(
+    1,
+    1,
+    n_samples,
+    dimnames = list("FLAT", paste0("T", seq_len(n_samples)))
+  )
+  ms_simulate(sig, expo, arm = arm, size = size, burden = burden, seed = seed)
 }
 
 test_that("multinomial arm conserves the burden and is seed-bitwise", {
   labels <- .ms_sim_labels()
-  sig <- matrix(abs(rnorm(96 * 3)) + 0.01, 96, 3,
-    dimnames = list(labels, c("S1", "S2", "S3")))
+  sig <- matrix(
+    abs(rnorm(96 * 3)) + 0.01,
+    96,
+    3,
+    dimnames = list(labels, c("S1", "S2", "S3"))
+  )
   sig <- sweep(sig, 2, colSums(sig), "/")
   expo <- matrix(rep(1 / 3, 6), 3, 2)
   colnames(expo) <- c("A", "B")
-  cat1 <- ms_simulate(sig, expo, arm = "multinomial", burden = 1000,
-    seed = 1)
+  cat1 <- ms_simulate(sig, expo, arm = "multinomial", burden = 1000, seed = 1)
   expect_is_ms(cat1, "MsCatalog")
   expect_identical(as.numeric(colSums(cat1@counts)), c(1000, 1000))
-  cat2 <- ms_simulate(sig, expo, arm = "multinomial", burden = 1000,
-    seed = 1)
+  cat2 <- ms_simulate(sig, expo, arm = "multinomial", burden = 1000, seed = 1)
   expect_identical(cat1@counts, cat2@counts)
   # A different seed changes the draw.
-  cat3 <- ms_simulate(sig, expo, arm = "multinomial", burden = 1000,
-    seed = 2)
+  cat3 <- ms_simulate(sig, expo, arm = "multinomial", burden = 1000, seed = 2)
   expect_false(identical(cat1@counts, cat3@counts))
   # Provenance records the draw.
   expect_identical(cat1@provenance$arm, "multinomial")
@@ -50,8 +53,7 @@ test_that("the NB arm obeys the per-channel variance law", {
   # columns give a usable variance estimate.
   burden <- 4800 # mu_c = 50
   kappa <- 8
-  cat1 <- .ms_sim_uniform_sig(400, burden, arm = "nb", size = kappa,
-    seed = 9)
+  cat1 <- .ms_sim_uniform_sig(400, burden, arm = "nb", size = kappa, seed = 9)
   mu_c <- burden / 96
   want <- 1 + mu_c / kappa
   # Per-channel var/mean, then the median across channels (robust to

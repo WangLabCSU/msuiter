@@ -61,13 +61,20 @@
     if (identical(cur, ancestor)) {
       return(TRUE)
     }
-    if (!is.null(aname) && identical(attr(cur, "name"), aname) &&
+    if (
+      !is.null(aname) &&
+        identical(attr(cur, "name"), aname) &&
         identical(attr(cur, "abstract"), attr(ancestor, "abstract")) &&
         identical(attr(cur, "package"), attr(ancestor, "package")) &&
-        identical(names(attr(cur, "properties")),
-                  names(attr(ancestor, "properties"))) &&
-        .ms_registry_lineage_matches(attr(cur, "parent"),
-                                     attr(ancestor, "parent"))) {
+        identical(
+          names(attr(cur, "properties")),
+          names(attr(ancestor, "properties"))
+        ) &&
+        .ms_registry_lineage_matches(
+          attr(cur, "parent"),
+          attr(ancestor, "parent")
+        )
+    ) {
       return(TRUE)
     }
     cur <- attr(cur, "parent")
@@ -86,7 +93,8 @@
     rlang::warn(
       sprintf(
         "engine '%s' is %s: not certified by the msuiter maintainers",
-        entry$name, entry$certified
+        entry$name,
+        entry$certified
       ),
       class = "msuiter_warning_uncertified_engine",
       body = c(
@@ -95,7 +103,9 @@
           "engines have passed the maintainer compatibility review (A17)"
         ),
         j = sprintf(
-          "engine '%s' declares certified = \"%s\"", entry$name, entry$certified
+          "engine '%s' declares certified = \"%s\"",
+          entry$name,
+          entry$certified
         ),
         c = paste(
           "prefer certified engines for production analyses; compare results",
@@ -158,10 +168,17 @@
 #' )
 #' }
 #' @export
-register_ms_engine <- function(name, mode, engine_class, fit_fn,
-                               packages = character(0L), tags = character(0L),
-                               engine_version = NULL, contract_version = NULL,
-                               certified = NULL) {
+register_ms_engine <- function(
+  name,
+  mode,
+  engine_class,
+  fit_fn,
+  packages = character(0L),
+  tags = character(0L),
+  engine_version = NULL,
+  contract_version = NULL,
+  certified = NULL
+) {
   if (!.ms_registry_scalar(name) || !grepl("^[a-z][a-z0-9_]*$", name)) {
     msuiter_abort(
       "registry",
@@ -182,7 +199,8 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
       ),
       j = sprintf(
         "existing registration: mode %s, engine_version %s",
-        existing$mode, existing$engine_version
+        existing$mode,
+        existing$engine_version
       ),
       c = "choose a new engine name"
     )
@@ -198,8 +216,10 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
   }
   # S7 class objects carry the S3 class vector "S7_class" (S7 0.2.2 has no
   # exported is_class()); S7_inherits(x, S7_object) is TRUE for them too.
-  if (!inherits(engine_class, "S7_class") ||
-    !.ms_registry_derives(engine_class, MsEngine)) {
+  if (
+    !inherits(engine_class, "S7_class") ||
+      !.ms_registry_derives(engine_class, MsEngine)
+  ) {
     msuiter_abort(
       "registry",
       "engine_class must be an S7 class deriving from MsEngine",
@@ -260,12 +280,16 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
       c = "pass the contract version, e.g. contract_version = \"1\""
     )
   }
-  if (!.ms_registry_scalar(certified) || !certified %in% .ms_registry_certified_states) {
+  if (
+    !.ms_registry_scalar(certified) ||
+      !certified %in% .ms_registry_certified_states
+  ) {
     msuiter_abort(
       "registry",
       "certified must be one of the three governance states",
       i = paste0(
-        "certified is one of: ", paste(.ms_registry_certified_states, collapse = ", ")
+        "certified is one of: ",
+        paste(.ms_registry_certified_states, collapse = ", ")
       ),
       j = paste0("received: ", msuiter_quote_trunc(certified)),
       c = "declare the trust level explicitly (A17)"
@@ -276,7 +300,10 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
   # slot, and a missing property would surface as a raw S7 error at
   # assembly time (audited P2 -- registry-level guard, msuiter_error_registry).
   if (identical(mode, "extract")) {
-    seed_prop <- tryCatch(engine_class@properties[["seed"]], error = function(e) NULL)
+    seed_prop <- tryCatch(
+      engine_class@properties[["seed"]],
+      error = function(e) NULL
+    )
     if (is.null(seed_prop)) {
       # Warning, not error: synthetic engines in the registry test-suite
       # legitimately lack `seed` (they never reach assembly), and a hard
@@ -286,8 +313,11 @@ register_ms_engine <- function(name, mode, engine_class, fit_fn,
       rlang::warn(
         'extract-mode engines should declare a numeric `seed` property',
         body = c(
-          i = paste0("engine_class `", class(engine_class)[1L],
-                     "` has no `seed` property"),
+          i = paste0(
+            "engine_class `",
+            class(engine_class)[1L],
+            "` has no `seed` property"
+          ),
           j = "ms_extract() reads spec@seed for the MsSignature provenance slot",
           c = 'add a numeric `seed` S7 property (see MsNmf in R/engines-nmf.R)'
         ),
@@ -337,8 +367,11 @@ match_ms_engine <- function(name_or_engine) {
     }
     return(name_or_engine)
   }
-  if (is.character(name_or_engine) && length(name_or_engine) == 1L &&
-    !is.na(name_or_engine)) {
+  if (
+    is.character(name_or_engine) &&
+      length(name_or_engine) == 1L &&
+      !is.na(name_or_engine)
+  ) {
     entry <- .ms_registry[[name_or_engine]]
     if (is.null(entry)) {
       available <- .ms_registry_names()
@@ -379,7 +412,9 @@ match_ms_engine <- function(name_or_engine) {
         "default spec name does not match the registry key",
         i = "string sugar would resolve to a spec that fit_engine() cannot find",
         j = sprintf(
-          "registry key: %s, default spec name: %s", entry$name, spec@name
+          "registry key: %s, default spec name: %s",
+          entry$name,
+          spec@name
         ),
         c = "align the class default for name with the registered key"
       )
@@ -417,12 +452,20 @@ ms_engines <- function() {
     name = nms,
     mode = vapply(nms, function(nm) .ms_registry[[nm]]$mode, character(1L)),
     engine_version = vapply(
-      nms, function(nm) .ms_registry[[nm]]$engine_version, character(1L)
+      nms,
+      function(nm) .ms_registry[[nm]]$engine_version,
+      character(1L)
     ),
     contract_version = vapply(
-      nms, function(nm) .ms_registry[[nm]]$contract_version, character(1L)
+      nms,
+      function(nm) .ms_registry[[nm]]$contract_version,
+      character(1L)
     ),
-    certified = vapply(nms, function(nm) .ms_registry[[nm]]$certified, character(1L)),
+    certified = vapply(
+      nms,
+      function(nm) .ms_registry[[nm]]$certified,
+      character(1L)
+    ),
     stringsAsFactors = FALSE
   )
   rownames(df) <- NULL
@@ -434,11 +477,13 @@ ms_engines <- function() {
 msuiter_registry_reset <- function() {
   rm(
     list = ls(.ms_registry, all.names = TRUE),
-    envir = .ms_registry, inherits = FALSE
+    envir = .ms_registry,
+    inherits = FALSE
   )
   rm(
     list = ls(.ms_registry_warned, all.names = TRUE),
-    envir = .ms_registry_warned, inherits = FALSE
+    envir = .ms_registry_warned,
+    inherits = FALSE
   )
   invisible(NULL)
 }
@@ -503,7 +548,9 @@ S7::`method<-`(fit_engine, MsEngine, function(engine, ...) {
 #'
 #' @export
 required_pkgs <- S7::new_generic(
-  "required_pkgs", "engine", function(engine) S7::S7_dispatch()
+  "required_pkgs",
+  "engine",
+  function(engine) S7::S7_dispatch()
 )
 
 S7::`method<-`(required_pkgs, MsEngine, function(engine) {

@@ -45,15 +45,20 @@ root <- function() {
 }
 ROOT <- root()
 
-ref_path <- file.path(ROOT, "inst/reference/refdb/COSMIC_v3.6",
-                      "COSMIC_v3.6_SBS_GRCh37.txt")
+ref_path <- file.path(
+  ROOT,
+  "inst/reference/refdb/COSMIC_v3.6",
+  "COSMIC_v3.6_SBS_GRCh37.txt"
+)
 if (!file.exists(ref_path)) {
   stop("bundled COSMIC v3.6 reference not found: ", ref_path)
 }
 
 # Read via the package's own import face (label validation reused).
-if (requireNamespace("pkgload", quietly = TRUE) &&
-    dir.exists(file.path(ROOT, "R"))) {
+if (
+  requireNamespace("pkgload", quietly = TRUE) &&
+    dir.exists(file.path(ROOT, "R"))
+) {
   pkgload::load_all(ROOT, quiet = TRUE)
 } else {
   library(msuiter)
@@ -66,12 +71,20 @@ labels <- rownames(mat)
 TRUTH_NAMES <- c("SBS1", "SBS2", "SBS13", "SBS5", "SBS40")
 MAPPING <- c(SBS17 = "SBS17a", SBS40 = "SBS40a")
 colmap <- colnames(mat)
-truth_cols <- vapply(TRUTH_NAMES, function(nm) {
-  if (nm %in% colmap) return(match(nm, colmap))
-  alt <- MAPPING[[nm]]
-  if (!is.null(alt) && alt %in% colmap) return(match(alt, colmap))
-  stop("truth slot ", nm, " (or mapped ", alt, ") absent from the reference")
-}, integer(1))
+truth_cols <- vapply(
+  TRUTH_NAMES,
+  function(nm) {
+    if (nm %in% colmap) {
+      return(match(nm, colmap))
+    }
+    alt <- MAPPING[[nm]]
+    if (!is.null(alt) && alt %in% colmap) {
+      return(match(alt, colmap))
+    }
+    stop("truth slot ", nm, " (or mapped ", alt, ") absent from the reference")
+  },
+  integer(1)
+)
 truth <- mat[, truth_cols, drop = FALSE]
 colnames(truth) <- TRUTH_NAMES
 
@@ -84,8 +97,10 @@ write_truth <- file.path(cache, "g0_signatures.csv")
 con <- file(write_truth, open = "w")
 writeLines(paste(c("channel", TRUTH_NAMES), collapse = ","), con)
 for (i in seq_len(nrow(truth))) {
-  writeLines(paste0(labels[i], ",", paste(sprintf("%.10g", truth[i, ]),
-                                          collapse = ",")), con)
+  writeLines(
+    paste0(labels[i], ",", paste(sprintf("%.10g", truth[i, ]), collapse = ",")),
+    con
+  )
 }
 close(con)
 
@@ -93,13 +108,19 @@ write_catalog <- file.path(cache, "g0_catalog.csv")
 con <- file(write_catalog, open = "w")
 writeLines(paste(c("channel", colnames(mat)), collapse = ","), con)
 for (i in seq_len(nrow(mat))) {
-  writeLines(paste0(labels[i], ",", paste(sprintf("%.10g", mat[i, ]),
-                                          collapse = ",")), con)
+  writeLines(
+    paste0(labels[i], ",", paste(sprintf("%.10g", mat[i, ]), collapse = ",")),
+    con
+  )
 }
 close(con)
 
 .out("derived: %s (5 truth slots)", write_truth)
 .out("derived: %s (%d-signature catalog)", write_catalog, ncol(mat))
-.out("mapping applied: %s", paste(names(MAPPING), MAPPING, sep = "->",
-                                 collapse = ", "))
-.out("D3 note: both files live in bench/g0/cache (gitignored); never committed.")
+.out(
+  "mapping applied: %s",
+  paste(names(MAPPING), MAPPING, sep = "->", collapse = ", ")
+)
+.out(
+  "D3 note: both files live in bench/g0/cache (gitignored); never committed."
+)

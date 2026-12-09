@@ -42,7 +42,11 @@ options(warn = 1)
   f <- sub("^--file=", "", grep("^--file=", a, value = TRUE))
   if (length(f) > 0L) {
     cand <- normalizePath(f[1L], mustWork = FALSE)
-    if (file.exists(cand)) dirname(dirname(cand)) else dirname(dirname(dirname(cand)))
+    if (file.exists(cand)) {
+      dirname(dirname(cand))
+    } else {
+      dirname(dirname(dirname(cand)))
+    }
   } else {
     normalizePath(".")
   }
@@ -56,7 +60,9 @@ options(warn = 1)
 
 .get_opt <- function(flag, default = NULL) {
   hit <- grepl(paste0("^", flag, "="), .args)
-  if (!any(hit)) return(default)
+  if (!any(hit)) {
+    return(default)
+  }
   sub(paste0("^", flag, "="), "", .args[hit][1L])
 }
 
@@ -90,7 +96,10 @@ if (!.subcommand %in% c("verify", "update", "registry")) {
 }
 
 # Load the package face (source checkout preferred, else installed).
-if (requireNamespace("pkgload", quietly = TRUE) && dir.exists(file.path(.root, "R"))) {
+if (
+  requireNamespace("pkgload", quietly = TRUE) &&
+    dir.exists(file.path(.root, "R"))
+) {
   suppressPackageStartupMessages(pkgload::load_all(.root, quiet = TRUE))
 } else if (requireNamespace("msuiter", quietly = TRUE)) {
   suppressPackageStartupMessages(library(msuiter))
@@ -99,58 +108,87 @@ if (requireNamespace("pkgload", quietly = TRUE) && dir.exists(file.path(.root, "
   quit(save = "no", status = 2L)
 }
 
-.cache    <- .get_opt("--cache")
+.cache <- .get_opt("--cache")
 .registry <- .get_opt("--registry")
-.source   <- .get_opt("--source")
-.offline  <- "--offline" %in% .args
-.verbose  <- "--verbose" %in% .args
+.source <- .get_opt("--source")
+.offline <- "--offline" %in% .args
+.verbose <- "--verbose" %in% .args
 
 report <- function(rep, banner) {
   if (isTRUE(.verbose)) {
     print(rep)
   } else {
-    cat(sprintf("%s: verdict=%s version=%s pinned=%s latest=%s\n",
-                banner, rep$verdict, rep$version_state,
-                rep$pinned$release,
-                if (identical(rep$latest$status, "measured")) rep$latest$release else "-"))
+    cat(sprintf(
+      "%s: verdict=%s version=%s pinned=%s latest=%s\n",
+      banner,
+      rep$verdict,
+      rep$version_state,
+      rep$pinned$release,
+      if (identical(rep$latest$status, "measured")) rep$latest$release else "-"
+    ))
     if (!identical(rep$verdict, "ok")) {
-      for (m in rep$messages) cat("  ! ", m, "\n", sep = "")
-      for (h in rep$hints) cat("  i ", h, "\n", sep = "")
+      for (m in rep$messages) {
+        cat("  ! ", m, "\n", sep = "")
+      }
+      for (h in rep$hints) {
+        cat("  i ", h, "\n", sep = "")
+      }
     }
   }
   if (identical(rep$verdict, "ok")) 0L else 1L
 }
 
-status <- tryCatch({
-  if (identical(.subcommand, "registry")) {
-    reg <- ms_catalog_registry(path = .registry)
-    cat("catalog-currency committed registry\n")
-    cat(sprintf("  schema %s | pinned_release %s\n", reg$schema_version, reg$pinned_release))
-    cat(sprintf("  mirror %s @ %s (%s)\n", reg$mirror$repo,
-                substr(reg$mirror$commit, 1L, 12L), reg$mirror$license))
-    cat(sprintf("  refdb  %s | governed: %s\n", reg$refdb$version,
-                paste(reg$refdb$governed_files, collapse = ", ")))
-    cat(sprintf("  page   %s\n", reg$official$page_url))
-    for (k in names(reg$official$documents)) {
-      d <- reg$official$documents[[k]]
-      cat(sprintf("  %-16s sha256 %s (%d bytes)\n", k, d$sha256, d$bytes))
+status <- tryCatch(
+  {
+    if (identical(.subcommand, "registry")) {
+      reg <- ms_catalog_registry(path = .registry)
+      cat("catalog-currency committed registry\n")
+      cat(sprintf(
+        "  schema %s | pinned_release %s\n",
+        reg$schema_version,
+        reg$pinned_release
+      ))
+      cat(sprintf(
+        "  mirror %s @ %s (%s)\n",
+        reg$mirror$repo,
+        substr(reg$mirror$commit, 1L, 12L),
+        reg$mirror$license
+      ))
+      cat(sprintf(
+        "  refdb  %s | governed: %s\n",
+        reg$refdb$version,
+        paste(reg$refdb$governed_files, collapse = ", ")
+      ))
+      cat(sprintf("  page   %s\n", reg$official$page_url))
+      for (k in names(reg$official$documents)) {
+        d <- reg$official$documents[[k]]
+        cat(sprintf("  %-16s sha256 %s (%d bytes)\n", k, d$sha256, d$bytes))
+      }
+      cat(sprintf(
+        "  releases %s | latest %s | structure @ %s\n",
+        paste(reg$official$releases, collapse = ", "),
+        reg$official$latest_release,
+        reg$official$structure_release
+      ))
+      cat(sprintf("  matrix-bytes: %s\n", reg$matrix_bytes$status))
+      0L
+    } else if (identical(.subcommand, "update")) {
+      rep <- ms_catalog_currency_update(
+        source = .source,
+        cache = .cache,
+        registry = .registry,
+        offline = .offline
+      )
+      report(rep, "update")
+    } else {
+      rep <- ms_catalog_currency(cache = .cache, registry = .registry)
+      report(rep, "verify")
     }
-    cat(sprintf("  releases %s | latest %s | structure @ %s\n",
-                paste(reg$official$releases, collapse = ", "),
-                reg$official$latest_release, reg$official$structure_release))
-    cat(sprintf("  matrix-bytes: %s\n", reg$matrix_bytes$status))
-    0L
-  } else if (identical(.subcommand, "update")) {
-    rep <- ms_catalog_currency_update(source = .source, cache = .cache,
-                                    registry = .registry, offline = .offline)
-    report(rep, "update")
-  } else {
-    rep <- ms_catalog_currency(cache = .cache, registry = .registry)
-    report(rep, "verify")
+  },
+  error = function(e) {
+    cat("catalog-currency: ", conditionMessage(e), "\n", sep = "")
+    2L
   }
-}, error = function(e) {
-  cat("catalog-currency: ", conditionMessage(e), "\n", sep = "")
-  2L
-})
+)
 
 quit(save = "no", status = status)

@@ -25,8 +25,12 @@
 .ms_cc_json_parse <- function(text, what) {
   ns <- .ms_cc_require_json()
   out <- tryCatch(
-    ns$fromJSON(text, simplifyVector = FALSE, simplifyDataFrame = FALSE,
-                method = "fromString"),
+    ns$fromJSON(
+      text,
+      simplifyVector = FALSE,
+      simplifyDataFrame = FALSE,
+      method = "fromString"
+    ),
     error = function(e) NULL
   )
   if (!is.list(out)) {
@@ -56,14 +60,20 @@
   if (is.null(mlen)) {
     mlen <- integer(0L)
   }
-  valid <- which(!is.na(starts) & starts >= 1L &
-                   seq_along(starts) <= length(mlen) &
-                   !is.na(mlen[pmin(seq_along(starts), length(mlen))]) &
-                   mlen[pmin(seq_along(starts), length(mlen))] >= 0L)
+  valid <- which(
+    !is.na(starts) &
+      starts >= 1L &
+      seq_along(starts) <= length(mlen) &
+      !is.na(mlen[pmin(seq_along(starts), length(mlen))]) &
+      mlen[pmin(seq_along(starts), length(mlen))] >= 0L
+  )
   n <- length(valid)
   if (n == 0L) {
     .ms_cc_abort(
-      sprintf("the source document carries no <script id=\"%s\"> block", script_id),
+      sprintf(
+        "the source document carries no <script id=\"%s\"> block",
+        script_id
+      ),
       i = "the official downloads page embeds its release records in JSON script carriers",
       j = script_id,
       c = "inject a complete downloads-page capture via `source`, or omit `source` for the official-site fetch"
@@ -71,8 +81,11 @@
   }
   if (n > 1L) {
     .ms_cc_abort(
-      sprintf("the source document carries %d <script id=\"%s\"> blocks; exactly one is required",
-              n, script_id),
+      sprintf(
+        "the source document carries %d <script id=\"%s\"> blocks; exactly one is required",
+        n,
+        script_id
+      ),
       i = "ambiguous governance carriers fail closed -- never first-wins",
       j = script_id,
       c = "supply a clean single-carrier capture via `source`"
@@ -84,11 +97,20 @@
   # attribute -- index with [1] (NOT [[1]], which would strip the attribute).
   close_pos <- regexpr(.MS_CC_SCRIPT_CLOSE, rest, fixed = TRUE)
   close_len <- attr(close_pos, "match.length")
-  if (!length(close_pos) || is.na(close_pos[1L]) || close_pos[1L] < 1L ||
-      is.null(close_len) || length(close_len) < 1L ||
-      is.na(close_len[1L]) || close_len[1L] < 0L) {
+  if (
+    !length(close_pos) ||
+      is.na(close_pos[1L]) ||
+      close_pos[1L] < 1L ||
+      is.null(close_len) ||
+      length(close_len) < 1L ||
+      is.na(close_len[1L]) ||
+      close_len[1L] < 0L
+  ) {
     .ms_cc_abort(
-      sprintf("the <script id=\"%s\"> block is not terminated by a closing tag", script_id),
+      sprintf(
+        "the <script id=\"%s\"> block is not terminated by a closing tag",
+        script_id
+      ),
       i = "the canonical carrier must close before the next block",
       j = script_id,
       c = "inject a complete downloads-page capture via `source`"
@@ -98,11 +120,18 @@
 }
 
 .ms_cc_download_page <- function(url) {
-  dest <- file.path(tempdir(), paste0("p5cc-page-", sample.int(1e6, 1L), ".html"))
-  ok <- tryCatch({
-    download.file(url, dest, mode = "wb", quiet = TRUE)
-    TRUE
-  }, error = function(e) FALSE, warning = function(w) FALSE)
+  dest <- file.path(
+    tempdir(),
+    paste0("p5cc-page-", sample.int(1e6, 1L), ".html")
+  )
+  ok <- tryCatch(
+    {
+      download.file(url, dest, mode = "wb", quiet = TRUE)
+      TRUE
+    },
+    error = function(e) FALSE,
+    warning = function(w) FALSE
+  )
   if (!ok || !file.exists(dest) || file.info(dest)$size <= 0L) {
     unlink(dest)
     .ms_cc_abort(
@@ -113,11 +142,18 @@
     )
   }
   on.exit(unlink(dest))
-  raw <- readBin(dest, "raw", min(file.info(dest)$size, .MS_CC_MAX_SOURCE_BYTES))
+  raw <- readBin(
+    dest,
+    "raw",
+    min(file.info(dest)$size, .MS_CC_MAX_SOURCE_BYTES)
+  )
   if (file.info(dest)$size > .MS_CC_MAX_SOURCE_BYTES) {
     .ms_cc_abort(
       "the fetched downloads page is unreasonably large",
-      i = sprintf("pages above %d bytes are refused as a guard", as.integer(.MS_CC_MAX_SOURCE_BYTES)),
+      i = sprintf(
+        "pages above %d bytes are refused as a guard",
+        as.integer(.MS_CC_MAX_SOURCE_BYTES)
+      ),
       j = url,
       c = "verify the endpoint before re-running"
     )
@@ -131,7 +167,10 @@
   if (is.na(size) || size > .MS_CC_MAX_SOURCE_BYTES) {
     .ms_cc_abort(
       sprintf("%s is missing or unreasonably large", what),
-      i = sprintf("source documents are capped at %d bytes", as.integer(.MS_CC_MAX_SOURCE_BYTES)),
+      i = sprintf(
+        "source documents are capped at %d bytes",
+        as.integer(.MS_CC_MAX_SOURCE_BYTES)
+      ),
       j = path,
       c = "re-run ms_catalog_currency_update() against a faithful capture"
     )
@@ -154,37 +193,61 @@
     }
     html <- .ms_cc_download_page(page_url)
     list(
-      ref_text = .ms_cc_extract_script(html, .MS_CC_DOC_SCRIPT_ID[["reference_data"]]),
-      avail_text = .ms_cc_extract_script(html, .MS_CC_DOC_SCRIPT_ID[["availability_data"]]),
+      ref_text = .ms_cc_extract_script(
+        html,
+        .MS_CC_DOC_SCRIPT_ID[["reference_data"]]
+      ),
+      avail_text = .ms_cc_extract_script(
+        html,
+        .MS_CC_DOC_SCRIPT_ID[["availability_data"]]
+      ),
       origin = list(mode = "network", location = page_url)
     )
   } else if (dir.exists(source)) {
     # file.path() pastes through the first (unnamed) argument, so the key
     # names must be re-attached to index `need` by document key below.
-    need <- setNames(file.path(source, unname(.MS_CC_DOC_FILE[.MS_CC_DOC_KEYS])),
-                     .MS_CC_DOC_KEYS)
+    need <- setNames(
+      file.path(source, unname(.MS_CC_DOC_FILE[.MS_CC_DOC_KEYS])),
+      .MS_CC_DOC_KEYS
+    )
     missing <- need[!file.exists(need)]
     if (length(missing)) {
       .ms_cc_abort(
-        sprintf("the split-directory source is missing '%s'",
-                paste(basename(missing), collapse = "', '")),
+        sprintf(
+          "the split-directory source is missing '%s'",
+          paste(basename(missing), collapse = "', '")
+        ),
         i = "the split form carries one canonical JSON payload file per governed document",
         j = source,
-        c = sprintf("provide %s and %s in the directory",
-                    .MS_CC_DOC_FILE[["reference_data"]],
-                    .MS_CC_DOC_FILE[["availability_data"]])
+        c = sprintf(
+          "provide %s and %s in the directory",
+          .MS_CC_DOC_FILE[["reference_data"]],
+          .MS_CC_DOC_FILE[["availability_data"]]
+        )
       )
     }
     list(
-      ref_text = .ms_cc_read_text(need[["reference_data"]], "the injected reference document"),
-      avail_text = .ms_cc_read_text(need[["availability_data"]], "the injected availability document"),
+      ref_text = .ms_cc_read_text(
+        need[["reference_data"]],
+        "the injected reference document"
+      ),
+      avail_text = .ms_cc_read_text(
+        need[["availability_data"]],
+        "the injected availability document"
+      ),
       origin = list(mode = "source-dir", location = source)
     )
   } else {
     html <- .ms_cc_read_text(source, "the injected source document")
     list(
-      ref_text = .ms_cc_extract_script(html, .MS_CC_DOC_SCRIPT_ID[["reference_data"]]),
-      avail_text = .ms_cc_extract_script(html, .MS_CC_DOC_SCRIPT_ID[["availability_data"]]),
+      ref_text = .ms_cc_extract_script(
+        html,
+        .MS_CC_DOC_SCRIPT_ID[["reference_data"]]
+      ),
+      avail_text = .ms_cc_extract_script(
+        html,
+        .MS_CC_DOC_SCRIPT_ID[["availability_data"]]
+      ),
       origin = list(mode = "source-file", location = source)
     )
   }
@@ -201,19 +264,23 @@
       c = "re-run against the canonical page or a faithful capture"
     )
   }
-  versions <- vapply(rel, function(r) {
-    v <- unlist(r[["version"]])
-    if (!is.character(v) || length(v) != 1L || !nzchar(v)) {
-      .ms_cc_abort(
-        "a release entry in the reference document carries no version label",
-        i = "every human_cancer release must be addressable by label",
-        j = msuiter_quote_trunc(names(r)),
-        c = "re-run against a faithful capture of the official page"
-      )
-    }
-    .ms_cc_check_version(v, "a release label")
-    v
-  }, character(1L))
+  versions <- vapply(
+    rel,
+    function(r) {
+      v <- unlist(r[["version"]])
+      if (!is.character(v) || length(v) != 1L || !nzchar(v)) {
+        .ms_cc_abort(
+          "a release entry in the reference document carries no version label",
+          i = "every human_cancer release must be addressable by label",
+          j = msuiter_quote_trunc(names(r)),
+          c = "re-run against a faithful capture of the official page"
+        )
+      }
+      .ms_cc_check_version(v, "a release label")
+      v
+    },
+    character(1L)
+  )
   list(releases = unname(versions))
 }
 
@@ -225,7 +292,10 @@
   hc <- doc[["human_cancer"]][[structure_release]]
   if (!is.list(hc) || !length(hc)) {
     .ms_cc_abort(
-      sprintf("the availability document carries no structure for release '%s'", structure_release),
+      sprintf(
+        "the availability document carries no structure for release '%s'",
+        structure_release
+      ),
       i = "the availability document must describe the release being certified",
       j = structure_release,
       c = "re-run against a faithful capture of the official page"
@@ -242,7 +312,11 @@
       n <- suppressWarnings(as.numeric(n))
       if (length(n) != 1L || is.na(n) || n < 0L || n > 1e5) {
         .ms_cc_abort(
-          sprintf("the availability document carries a malformed profile_count for '%s/%s'", cl, bd),
+          sprintf(
+            "the availability document carries a malformed profile_count for '%s/%s'",
+            cl,
+            bd
+          ),
           i = "profile counts are the structural cells the official release publishes",
           j = sprintf("received: %s", msuiter_quote_trunc(n)),
           c = "re-run against a faithful capture of the official page"
@@ -287,14 +361,22 @@
 
 .ms_cc_record_path <- function(cache) file.path(cache, .MS_CC_RECORD_FILE)
 .ms_cc_candidate_path <- function(cache) file.path(cache, .MS_CC_CANDIDATE_FILE)
-.ms_cc_doc_path <- function(cache, key)
+.ms_cc_doc_path <- function(cache, key) {
   file.path(cache, .MS_CC_SOURCES_DIR, .MS_CC_DOC_FILE[[key]])
+}
 
 # The cache record: what was harvested, canonically, from where. Derived
 # facts only (no timestamps, no randomness) so re-derivation is
 # byte-idempotent.
-.ms_cc_build_record <- function(origin, doc_states, releases, latest, structure_release,
-                                structure, page_url) {
+.ms_cc_build_record <- function(
+  origin,
+  doc_states,
+  releases,
+  latest,
+  structure_release,
+  structure,
+  page_url
+) {
   documents <- list()
   for (k in .MS_CC_DOC_KEYS) {
     documents[[k]] <- list(
@@ -308,7 +390,10 @@
   list(
     schema_version = .MS_CC_SCHEMA,
     kind = .MS_CC_RECORD_KIND,
-    generator = paste0("msuiter-", as.character(utils::packageVersion("msuiter"))),
+    generator = paste0(
+      "msuiter-",
+      as.character(utils::packageVersion("msuiter"))
+    ),
     origin = origin,
     documents = documents,
     releases = releases,

@@ -53,13 +53,38 @@ test_that("metric kernels match independently computed twins", {
       qc <- q - mean(q)
       cor_twin <- sum(pc * qc) / sqrt(sum(pc * pc) * sum(qc * qc))
       m <- 0.5 * (p + q)
-      jsd_twin <- sqrt(0.5 * sum(ifelse(p > 0, p * log2(p / m), 0)) +
-        0.5 * sum(ifelse(q > 0, q * log2(q / m), 0)))
+      jsd_twin <- sqrt(
+        0.5 *
+          sum(ifelse(p > 0, p * log2(p / m), 0)) +
+          0.5 * sum(ifelse(q > 0, q * log2(q / m), 0))
+      )
       hel_twin <- sqrt(sum((sqrt(p) - sqrt(q))^2) / 2)
-      expect_lt(abs(msuiter:::.ms_compare_metric_matrix("cosine", Pn, Qn)[i, j] - cos_twin), 1e-12)
-      expect_lt(abs(msuiter:::.ms_compare_metric_matrix("correlation", Pn, Qn)[i, j] - cor_twin), 1e-12)
-      expect_lt(abs(msuiter:::.ms_compare_metric_matrix("jsd", Pn, Qn)[i, j] - jsd_twin), 1e-12)
-      expect_lt(abs(msuiter:::.ms_compare_metric_matrix("hellinger", Pn, Qn)[i, j] - hel_twin), 1e-12)
+      expect_lt(
+        abs(
+          msuiter:::.ms_compare_metric_matrix("cosine", Pn, Qn)[i, j] - cos_twin
+        ),
+        1e-12
+      )
+      expect_lt(
+        abs(
+          msuiter:::.ms_compare_metric_matrix("correlation", Pn, Qn)[i, j] -
+            cor_twin
+        ),
+        1e-12
+      )
+      expect_lt(
+        abs(
+          msuiter:::.ms_compare_metric_matrix("jsd", Pn, Qn)[i, j] - jsd_twin
+        ),
+        1e-12
+      )
+      expect_lt(
+        abs(
+          msuiter:::.ms_compare_metric_matrix("hellinger", Pn, Qn)[i, j] -
+            hel_twin
+        ),
+        1e-12
+      )
     }
   }
   # A zero column never matches (NaN through EVERY metric — the audit
@@ -68,16 +93,26 @@ test_that("metric kernels match independently computed twins", {
   Pz[, 1] <- 0
   Pz <- msuiter:::.ms_compare_normalize(Pz)
   for (mt in c("cosine", "correlation", "jsd", "hellinger")) {
-    expect_true(all(is.na(msuiter:::.ms_compare_metric_matrix(mt, Pz, Qn)[1, ])),
-      info = mt)
+    expect_true(
+      all(is.na(msuiter:::.ms_compare_metric_matrix(mt, Pz, Qn)[1, ])),
+      info = mt
+    )
   }
   # A constant column has no linear signal: correlation must be NaN, not
   # amplified 1-ulp noise (audit P2). Other metrics stay finite.
   Pc <- P
   Pc[, 1] <- 0.001
   Pc <- msuiter:::.ms_compare_normalize(Pc)
-  expect_true(all(is.na(msuiter:::.ms_compare_metric_matrix("correlation", Pc, Qn)[1, ])))
-  expect_true(all(is.finite(msuiter:::.ms_compare_metric_matrix("cosine", Pc, Qn)[1, ])))
+  expect_true(all(is.na(msuiter:::.ms_compare_metric_matrix(
+    "correlation",
+    Pc,
+    Qn
+  )[1, ])))
+  expect_true(all(is.finite(msuiter:::.ms_compare_metric_matrix(
+    "cosine",
+    Pc,
+    Qn
+  )[1, ])))
 })
 
 test_that("the analytic signature-null anchors hold exactly as constants", {
@@ -90,8 +125,14 @@ test_that("the analytic signature-null anchors hold exactly as constants", {
 test_that("the null faces satisfy the D13 anchors", {
   # Signature null: mean near the large-m delta anchor; quantiles
   # ascending; identical seeds are bitwise reproducible.
-  res <- msuiter:::.ms_compare_null("signature_uniform", m = 96, burden = 0,
-    n_draws = 2000L, quantiles = c(0.95, 0.99), seed = 42)
+  res <- msuiter:::.ms_compare_null(
+    "signature_uniform",
+    m = 96,
+    burden = 0,
+    n_draws = 2000L,
+    quantiles = c(0.95, 0.99),
+    seed = 42
+  )
   # Calibrated anchor 97/192 + 1/(3m) (auditor-verified second-order term);
   # the tolerance covers the residual O(m^-2) structure.
   anchor <- msuiter:::.ms_null_analytic(96)$delta_mean_calibrated
@@ -99,25 +140,55 @@ test_that("the null faces satisfy the D13 anchors", {
   expect_lt(res$quantiles[1], res$quantiles[2])
   expect_equal(res$n_draws, 2000L)
   expect_equal(res$seed, 42L)
-  res2 <- msuiter:::.ms_compare_null("signature_uniform", m = 96, burden = 0,
-    n_draws = 2000L, quantiles = c(0.95, 0.99), seed = 42)
+  res2 <- msuiter:::.ms_compare_null(
+    "signature_uniform",
+    m = 96,
+    burden = 0,
+    n_draws = 2000L,
+    quantiles = c(0.95, 0.99),
+    seed = 42
+  )
   expect_identical(res$quantiles, res2$quantiles)
   expect_identical(res$mean, res2$mean)
 
   # Catalog null: rises with burden and tightens (N -> infinity cos -> 1).
-  cat_lo <- msuiter:::.ms_compare_null("catalog_multinomial", m = 96,
-    burden = 100, n_draws = 2000L, quantiles = c(0.95), seed = 7)
-  cat_hi <- msuiter:::.ms_compare_null("catalog_multinomial", m = 96,
-    burden = 10000, n_draws = 2000L, quantiles = c(0.95), seed = 7)
+  cat_lo <- msuiter:::.ms_compare_null(
+    "catalog_multinomial",
+    m = 96,
+    burden = 100,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
+  cat_hi <- msuiter:::.ms_compare_null(
+    "catalog_multinomial",
+    m = 96,
+    burden = 10000,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
   expect_gt(cat_hi$mean, cat_lo$mean)
   expect_lt(cat_hi$sd, cat_lo$sd)
 
   # NB stress arm runs and sits below the multinomial null at the same
   # burden (overdispersion widens the reconstruction noise).
-  nb <- msuiter:::.ms_compare_null("catalog_nb:8", m = 96, burden = 1000,
-    n_draws = 2000L, quantiles = c(0.95), seed = 7)
-  multi <- msuiter:::.ms_compare_null("catalog_multinomial", m = 96,
-    burden = 1000, n_draws = 2000L, quantiles = c(0.95), seed = 7)
+  nb <- msuiter:::.ms_compare_null(
+    "catalog_nb:8",
+    m = 96,
+    burden = 1000,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
+  multi <- msuiter:::.ms_compare_null(
+    "catalog_multinomial",
+    m = 96,
+    burden = 1000,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
   expect_lt(nb$mean, multi$mean)
 
   # type-7 parity at the convention level: the same order statistics fed
@@ -126,8 +197,14 @@ test_that("the null faces satisfy the D13 anchors", {
   # 1-2 ulp off, never more). We reconstruct the same h = (n-1)q rule in R
   # on the reported quantile grid and compare against the definition.
   grid_q <- c(0.05, 0.5, 0.95)
-  rs <- msuiter:::.ms_compare_null("signature_uniform", m = 96, burden = 0,
-    n_draws = 5000L, quantiles = grid_q, seed = 11)
+  rs <- msuiter:::.ms_compare_null(
+    "signature_uniform",
+    m = 96,
+    burden = 0,
+    n_draws = 5000L,
+    quantiles = grid_q,
+    seed = 11
+  )
   # Monotonic and inside (0, 1) — the cosine null's support.
   expect_lt(rs$quantiles[1], rs$quantiles[2])
   expect_lt(rs$quantiles[2], rs$quantiles[3])
@@ -142,8 +219,12 @@ test_that("the Jiang protocol reproduces a hand-built fixture to full digits", {
   truth <- matrix(rexp(3 * n), nrow = 3)
   est <- truth
   est[3, 4] <- 0 # signature 3 dropped in sample 4 (activity stays > 0)
-  jf <- msuiter:::.ms_compare_jiang(est, truth, catalogs = NULL,
-    signatures_est = NULL)
+  jf <- msuiter:::.ms_compare_jiang(
+    est,
+    truth,
+    catalogs = NULL,
+    signatures_est = NULL
+  )
   expect_identical(jf$tp, 3L)
   expect_identical(jf$fp, 0L)
   expect_identical(jf$fn, 0L)
@@ -160,15 +241,26 @@ test_that("the Jiang protocol reproduces a hand-built fixture to full digits", {
   # activity>0 matching pairs signatures positionally, so there is no
   # defined match without alignment.
   est4 <- rbind(est, c(250, 0, 0, 0))
-  expect_ms_error(msuiter:::.ms_compare_jiang(est4, truth, catalogs = NULL,
-    signatures_est = NULL), "input")
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(
+      est4,
+      truth,
+      catalogs = NULL,
+      signatures_est = NULL
+    ),
+    "input"
+  )
 
   # A decoy truth signature (zero activity, silently kept) exercises
   # specificity = 1.
   truth_d <- rbind(truth, matrix(0, 1, n))
   est_d <- rbind(est, matrix(0, 1, n))
-  jf3 <- msuiter:::.ms_compare_jiang(est_d, truth_d, catalogs = NULL,
-    signatures_est = NULL)
+  jf3 <- msuiter:::.ms_compare_jiang(
+    est_d,
+    truth_d,
+    catalogs = NULL,
+    signatures_est = NULL
+  )
   expect_identical(jf3$tp, 3L)
   expect_identical(jf3$specificity, 1)
 
@@ -177,13 +269,21 @@ test_that("the Jiang protocol reproduces a hand-built fixture to full digits", {
   cats <- matrix(c(100, 0, 0, 100), nrow = 2) # 2 channels x 2 samples
   sig_est <- diag(2)
   exp_est <- matrix(c(100, 0, 0, 100), nrow = 2)
-  jf4 <- msuiter:::.ms_compare_jiang(exp_est, exp_est, catalogs = cats,
-    signatures_est = sig_est)
+  jf4 <- msuiter:::.ms_compare_jiang(
+    exp_est,
+    exp_est,
+    catalogs = cats,
+    signatures_est = sig_est
+  )
   expect_equal(jf4$reconstruction$per_sample[1], 1)
   expect_identical(jf4$reconstruction$share_reasonable, 1)
   sig_bad <- sig_est[2:1, ]
-  jf5 <- msuiter:::.ms_compare_jiang(exp_est, exp_est, catalogs = cats,
-    signatures_est = sig_bad)
+  jf5 <- msuiter:::.ms_compare_jiang(
+    exp_est,
+    exp_est,
+    catalogs = cats,
+    signatures_est = sig_bad
+  )
   expect_equal(jf5$reconstruction$per_sample[1], 0)
   expect_identical(jf5$reconstruction$share_reasonable, 0)
 })
@@ -196,10 +296,19 @@ test_that("the Islam greedy table matches the audited designed truth", {
   # (4 TP, 2 FP); no truth is ever missed (fn = 0). Sensitivity exceeds 1
   # by construction here (non-exclusive greedy, audit P3 note).
   fx <- .ms_cmp_islam_fixture()
-  comp <- ms_compare(fx$est, fx$ref, metric = "cosine", protocol = "islam",
-    thresholds = c(0.80, 0.90, 0.95), null_n = 2000L)
+  comp <- ms_compare(
+    fx$est,
+    fx$ref,
+    metric = "cosine",
+    protocol = "islam",
+    thresholds = c(0.80, 0.90, 0.95),
+    null_n = 2000L
+  )
   tab <- comp@islam
-  expect_named(tab, c("tau", "tp", "fp", "fn", "precision", "sensitivity", "f1"))
+  expect_named(
+    tab,
+    c("tau", "tp", "fp", "fn", "precision", "sensitivity", "f1")
+  )
   expect_identical(tab$tau, c(0.80, 0.90, 0.95))
   expect_identical(tab$tp, c(5L, 5L, 4L))
   expect_identical(tab$fp, c(1L, 1L, 2L))
@@ -211,12 +320,18 @@ test_that("the Islam greedy table matches the audited designed truth", {
 test_that("the Hungarian table equals the raw match_solutions face", {
   fx <- .ms_cmp_islam_fixture()
   taus <- c(0.80, 0.90)
-  comp <- ms_compare(fx$est, fx$ref, protocol = "hungarian",
-    thresholds = taus, null_n = 2000L)
+  comp <- ms_compare(
+    fx$est,
+    fx$ref,
+    protocol = "hungarian",
+    thresholds = taus,
+    null_n = 2000L
+  )
   raw <- ms_match_solutions_rust(
     estimated = as.numeric(t(msuiter:::.ms_compare_normalize(fx$est))),
     reference = as.numeric(t(msuiter:::.ms_compare_normalize(fx$ref))),
-    dim = 96L, thresholds = taus
+    dim = 96L,
+    thresholds = taus
   )
   tab <- comp@hungarian
   expect_identical(tab$tau, raw$threshold)
@@ -225,14 +340,21 @@ test_that("the Hungarian table equals the raw match_solutions face", {
   expect_identical(tab$fn, as.integer(raw$fn))
   classes <- attr(tab, "classes")
   expect_s3_class(classes, "data.frame")
-  expect_setequal(unique(classes$estimated_class),
-    c("matched", "split", "merge", "novel"))
+  expect_setequal(
+    unique(classes$estimated_class),
+    c("matched", "split", "merge", "novel")
+  )
 })
 
 test_that("ms_compare end-to-end: MsComparison assembly and metadata", {
   fx <- .ms_cmp_islam_fixture()
-  comp <- ms_compare(fx$est, fx$ref, protocol = c("hungarian", "islam"),
-    null_n = 2000L, seed = 5)
+  comp <- ms_compare(
+    fx$est,
+    fx$ref,
+    protocol = c("hungarian", "islam"),
+    null_n = 2000L,
+    seed = 5
+  )
   expect_is_ms(comp, "MsComparison")
   # metrics: the requested metric + the per-pair p/BH matrices
   # (the L-F q-annotation table face).
@@ -250,25 +372,46 @@ test_that("ms_compare end-to-end: MsComparison assembly and metadata", {
   expect_match(format(comp), "<MsComparison>")
   expect_match(format(comp), "hungarian\\+islam")
   # Multi-metric requests all land in the metrics list.
-  comp2 <- ms_compare(fx$est, fx$ref, metric = c("cosine", "hellinger"),
-    protocol = "islam", null_n = 2000L)
-  expect_named(comp2@metrics,
-    c("cosine", "hellinger", "p_null", "q_bh"))
+  comp2 <- ms_compare(
+    fx$est,
+    fx$ref,
+    metric = c("cosine", "hellinger"),
+    protocol = "islam",
+    null_n = 2000L
+  )
+  expect_named(comp2@metrics, c("cosine", "hellinger", "p_null", "q_bh"))
   # MsSignature convenience extraction reaches the same machinery.
   sig_lab <- fx$est
   dimnames(sig_lab) <- list(sprintf("C%02d", 1:96), paste0("s", 1:6))
-  expo_lab <- matrix(0, 6, 3, dimnames = list(paste0("s", 1:6),
-    paste0("F", 1:3)))
-  msig <- MsSignature(signatures = sig_lab, exposures = expo_lab,
+  expo_lab <- matrix(
+    0,
+    6,
+    3,
+    dimnames = list(paste0("s", 1:6), paste0("F", 1:3))
+  )
+  msig <- MsSignature(
+    signatures = sig_lab,
+    exposures = expo_lab,
     stability = list(),
     k_evidence = data.frame(k = integer(0), cv = numeric(0)),
-    engine = "synthetic", seed = 1,
+    engine = "synthetic",
+    seed = 1,
     catalog_summary = list(
-      n_channels = 96L, n_samples = 3L, channel_name = "SYN96",
-      channel_hash = "ffffffffffffffffffffffffffffffff", build = "SYN-true"
-    ))
-  comp3 <- ms_compare(msig, msig, metric = "cosine", protocol = "islam",
-    null_n = 2000L, seed = 5)
+      n_channels = 96L,
+      n_samples = 3L,
+      channel_name = "SYN96",
+      channel_hash = "ffffffffffffffffffffffffffffffff",
+      build = "SYN-true"
+    )
+  )
+  comp3 <- ms_compare(
+    msig,
+    msig,
+    metric = "cosine",
+    protocol = "islam",
+    null_n = 2000L,
+    seed = 5
+  )
   expect_identical(dim(comp3@metrics$cosine), c(6L, 6L))
 })
 
@@ -287,37 +430,64 @@ test_that("error paths are structured msuiter_error_* conditions", {
   # The Jiang protocol requires both exposure arms.
   expect_ms_error(ms_compare(fx$est, fx$ref, protocol = "jiang"), "input")
   expect_ms_error(
-    ms_compare(fx$est, fx$ref, protocol = "jiang",
-      exposures_est = matrix(1, 6, 2)),
+    ms_compare(
+      fx$est,
+      fx$ref,
+      protocol = "jiang",
+      exposures_est = matrix(1, 6, 2)
+    ),
     "input"
   )
 })
 
 test_that("audit #74 P2/P1-4: the seed gate speaks and the FFI wrap re-signals", {
   fx <- .ms_cmp_islam_fixture()
-  expect_ms_error(ms_compare(fx$est, fx$ref, seed = NA_real_), "input",
-    regexp = "seed")
-  expect_ms_error(ms_compare(fx$est, fx$ref, seed = -1), "input",
-    regexp = "seed")
+  expect_ms_error(
+    ms_compare(fx$est, fx$ref, seed = NA_real_),
+    "input",
+    regexp = "seed"
+  )
+  expect_ms_error(
+    ms_compare(fx$est, fx$ref, seed = -1),
+    "input",
+    regexp = "seed"
+  )
   # audit #74 P1-1/P1-4: the bounded-draw cap answers from the kernel,
   # and the msffi law demands the condition ARRIVE SIGNALLED -- never as
   # a returned value that would flow on as if it were a result.
   signalled <- FALSE
   cnd <- tryCatch(
-    msuiter:::.ms_compare_null("catalog", m = 96L, burden = 1e300,
-      n_draws = 2000L, quantiles = 0.95, seed = 1),
-    msuiter_error_rust = function(e) { signalled <<- TRUE; e }
+    msuiter:::.ms_compare_null(
+      "catalog",
+      m = 96L,
+      burden = 1e300,
+      n_draws = 2000L,
+      quantiles = 0.95,
+      seed = 1
+    ),
+    msuiter_error_rust = function(e) {
+      signalled <<- TRUE
+      e
+    }
   )
-  expect_true(isTRUE(signalled),
-    info = "the wrapped face must re-signal the kernel condition")
+  expect_true(
+    isTRUE(signalled),
+    info = "the wrapped face must re-signal the kernel condition"
+  )
   expect_s3_class(cnd, "msuiter_error_rust")
   # Firing control: the same refusal through the UN-wrapped wire is a
   # RETURNED condition -- the control proves the wrap, not the kernel,
   # carries the signalling law (an un-earned green would see signal
   # here too and pass vacuously).
   returned <- tryCatch(
-    msuiter:::ms_compare_null_rust(family = "catalog", m = 96L,
-      burden = 1e300, n_draws = 2000L, quantiles = 0.95, seed = 1),
+    msuiter:::ms_compare_null_rust(
+      family = "catalog",
+      m = 96L,
+      burden = 1e300,
+      n_draws = 2000L,
+      quantiles = 0.95,
+      seed = 1
+    ),
     error = function(e) e
   )
   expect_s3_class(returned, "msuiter_error_rust")
@@ -326,8 +496,12 @@ test_that("audit #74 P2/P1-4: the seed gate speaks and the FFI wrap re-signals",
 test_that("per-pair null p + BH q ride the metrics list (L-F q-annotation)", {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   set.seed(31)
-  est <- matrix(abs(rnorm(96 * 3)) + 0.01, 96, 3,
-    dimnames = list(labels, c("E1", "E2", "E3")))
+  est <- matrix(
+    abs(rnorm(96 * 3)) + 0.01,
+    96,
+    3,
+    dimnames = list(labels, c("E1", "E2", "E3"))
+  )
   est <- sweep(est, 2, colSums(est), "/")
   ref <- cbind(est, matrix(abs(rnorm(96)) + 0.01, 96, 1))
   ref <- sweep(ref, 2, colSums(ref), "/")
@@ -343,8 +517,7 @@ test_that("per-pair null p + BH q ride the metrics list (L-F q-annotation)", {
   # the reverse).
   expect_true(all(qm >= pm | is.na(pm)))
   # And q is exactly p.adjust(BH) over the flattened grid.
-  expect_identical(as.vector(qm),
-    stats::p.adjust(as.vector(pm), method = "BH"))
+  expect_identical(as.vector(qm), stats::p.adjust(as.vector(pm), method = "BH"))
   # An unrelated pair carries a visibly larger p than the diagonal.
   expect_gt(pm[3, 4], diag(pm)[1])
 })
@@ -352,18 +525,33 @@ test_that("per-pair null p + BH q ride the metrics list (L-F q-annotation)", {
 test_that("the shape-conditional null face runs through the FFI wrapper", {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   u <- c(0.6, rep(0.4 / 95, 95))
-  r <- msuiter:::.ms_compare_shape_null(u, burden = 3000,
-    n_draws = 2000L, quantiles = c(0.95), seed = 7)
+  r <- msuiter:::.ms_compare_shape_null(
+    u,
+    burden = 3000,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
   expect_true(r$mean > 0.9) # steep profile reconstructs well at N=3000
   expect_equal(r$burden, 3000)
   # Flat profile: noisier null (lower mean).
   flat <- rep(1 / 96, 96)
-  rf <- msuiter:::.ms_compare_shape_null(flat, burden = 3000,
-    n_draws = 2000L, quantiles = c(0.95), seed = 7)
+  rf <- msuiter:::.ms_compare_shape_null(
+    flat,
+    burden = 3000,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
   expect_lt(rf$mean, r$mean)
   # Deterministic.
-  r2 <- msuiter:::.ms_compare_shape_null(u, burden = 3000,
-    n_draws = 2000L, quantiles = c(0.95), seed = 7)
+  r2 <- msuiter:::.ms_compare_shape_null(
+    u,
+    burden = 3000,
+    n_draws = 2000L,
+    quantiles = c(0.95),
+    seed = 7
+  )
   expect_identical(r$mean, r2$mean)
   # Note: the conditional nulls are tight (cos near 1), so the frozen
   # 0.01 MC-SE gate rarely fires here -- the shared gate code path is
@@ -374,16 +562,27 @@ test_that("the conditional p twin: exact reconstruction hits the floor", {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   u <- rep(1 / 96, 96)
   # cos(u, u) = 1 -> add-one floor.
-  p1 <- msuiter:::.ms_null_emp_pvalue_conditional(1.0, profile = u,
-    burden = 1000, n_draws = 500, seed = 1)
+  p1 <- msuiter:::.ms_null_emp_pvalue_conditional(
+    1.0,
+    profile = u,
+    burden = 1000,
+    n_draws = 500,
+    seed = 1
+  )
   expect_identical(p1, 1 / 501)
   # An unrelated orthogonal-ish vector sits mid-range.
   set.seed(2)
-  v <- runif(96); v <- v / sqrt(sum(v^2))
+  v <- runif(96)
+  v <- v / sqrt(sum(v^2))
   un <- u / sqrt(sum(u^2))
   obs <- sum(v * un)
-  p2 <- msuiter:::.ms_null_emp_pvalue_conditional(obs, profile = u,
-    burden = 1000, n_draws = 500, seed = 1)
+  p2 <- msuiter:::.ms_null_emp_pvalue_conditional(
+    obs,
+    profile = u,
+    burden = 1000,
+    n_draws = 500,
+    seed = 1
+  )
   expect_gt(p2, 0.05)
 })
 
@@ -391,18 +590,29 @@ test_that("the scatter switches null families by argument", {
   skip_if_not_installed("ggplot2")
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   set.seed(31)
-  s3 <- matrix(abs(rnorm(96 * 3)) + 0.01, 96, 3,
-    dimnames = list(labels, c("S1", "S2", "S3")))
+  s3 <- matrix(
+    abs(rnorm(96 * 3)) + 0.01,
+    96,
+    3,
+    dimnames = list(labels, c("S1", "S2", "S3"))
+  )
   s3 <- sweep(s3, 2, colSums(s3), "/")
   sig <- s3
-  p1 <- plot_cosmic_scatter(sig[, 1], sig[, 2],
-    null_family = "shape_conditional", burden = 3000, null_n_draws = 1000)
+  p1 <- plot_cosmic_scatter(
+    sig[, 1],
+    sig[, 2],
+    null_family = "shape_conditional",
+    burden = 3000,
+    null_n_draws = 1000
+  )
   built <- ggplot2::ggplot_build(p1)
   ann <- unlist(lapply(built$data, function(d) {
     if ("label" %in% names(d)) as.character(d$label) else NULL
   }))
-  expect_true(any(grepl("shape-null p", ann)),
-    info = paste(ann, collapse = " | "))
+  expect_true(
+    any(grepl("shape-null p", ann)),
+    info = paste(ann, collapse = " | ")
+  )
   expect_true(any(grepl("N = 3000", ann)))
   # Uniform family still default.
   p2 <- plot_cosmic_scatter(sig[, 1], sig[, 2])
@@ -417,8 +627,14 @@ test_that("the mc_se tolerance aborts through the direct null face", {
   # m = 2 makes the null wide enough that 200 draws breach the frozen
   # 0.01 batch-means tolerance (the D13 failure condition, end to end).
   expect_ms_error(
-    msuiter:::.ms_compare_null("signature_uniform", m = 2, burden = 0,
-      n_draws = 200L, quantiles = 0.95, seed = 1),
+    msuiter:::.ms_compare_null(
+      "signature_uniform",
+      m = 2,
+      burden = 0,
+      n_draws = 200L,
+      quantiles = 0.95,
+      seed = 1
+    ),
     "calibration"
   )
 })

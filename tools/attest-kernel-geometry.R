@@ -30,11 +30,11 @@
 args <- as.character(commandArgs(FALSE))
 verify <- "--verify" %in% args
 
-SEED <- 20261005L          # the audit #74 lane date -- the frozen seed
-M <- 96L                   # channels (the SBS96 registry width)
-N <- 100L                  # samples
-K_SRC <- 4L                # synthetic spike sources per sample
-BURDEN <- 2000L            # per-sample mutation total (integer-exact)
+SEED <- 20261005L # the audit #74 lane date -- the frozen seed
+M <- 96L # channels (the SBS96 registry width)
+N <- 100L # samples
+K_SRC <- 4L # synthetic spike sources per sample
+BURDEN <- 2000L # per-sample mutation total (integer-exact)
 
 fixtures <- file.path("tests/testthat/fixtures/kernel-geometry")
 out.dir <- file.path(fixtures, "fa2")
@@ -47,8 +47,12 @@ digest.path <- file.path(out.dir, "COUNTS.sha256")
 }
 
 generate <- function() {
-  set.seed(SEED, kind = "Mersenne-Twister", normal.kind = "Inversion",
-           sample.kind = "Rejection")
+  set.seed(
+    SEED,
+    kind = "Mersenne-Twister",
+    normal.kind = "Inversion",
+    sample.kind = "Rejection"
+  )
   labels <- get("channel_tables", envir = asNamespace("msuiter"))
   labels <- labels[["SBS96"]]$labels
   if (!length(labels) == M) {
@@ -68,17 +72,23 @@ generate <- function() {
     k <- sample(2:6, 1L)
     picks <- sample.int(K_SRC, k, replace = TRUE)
     w <- stats::runif(k, 0.02, 1)
-    p <- rowSums(sources[, picks, drop = FALSE] *
-                 matrix(w, nrow = M, ncol = k))
+    p <- rowSums(
+      sources[, picks, drop = FALSE] *
+        matrix(w, nrow = M, ncol = k)
+    )
     p <- p / sum(p)
     mat[, j] <- stats::rmultinom(1L, size = BURDEN, prob = p)
   }
   colnames(mat) <- paste0("sample", sprintf("%03d", seq_len(N)))
   rownames(mat) <- labels
   if (any(colSums(mat) != BURDEN)) {
-    stop(paste0("generated face failed the geometry law ",
-                "(an empty sample or a column off the burden)"),
-         call. = FALSE)
+    stop(
+      paste0(
+        "generated face failed the geometry law ",
+        "(an empty sample or a column off the burden)"
+      ),
+      call. = FALSE
+    )
   }
   mat
 }
@@ -88,10 +98,18 @@ dir.create(out.dir, recursive = TRUE, showWarnings = FALSE)
 # The canonical banked orientation: one row per sample, the id column
 # first, then the 96 channel columns in registry order.
 df <- data.frame(id = colnames(mat), stringsAsFactors = FALSE)
-for (c_i in seq_len(M)) df[[rownames(mat)[c_i]]] <- mat[c_i, ]
+for (c_i in seq_len(M)) {
+  df[[rownames(mat)[c_i]]] <- mat[c_i, ]
+}
 tmp <- tempfile("attest-geom-")
-utils::write.table(df, file = tmp, sep = ",", row.names = FALSE,
-                   col.names = TRUE, quote = FALSE)
+utils::write.table(
+  df,
+  file = tmp,
+  sep = ",",
+  row.names = FALSE,
+  col.names = TRUE,
+  quote = FALSE
+)
 new.sha <- .sha(tmp)
 
 if (verify) {
@@ -102,14 +120,26 @@ if (verify) {
   ledger <- readLines(digest.path, warn = FALSE)[1L]
   banked <- sub("[[:space:]].*$", "", trimws(ledger))
   if (!identical(new.sha, committed) || !identical(new.sha, banked)) {
-    stop("generator no longer reproduces the committed bytes: generated ",
-         new.sha, ", committed ", committed, ", ledger ", banked,
-         call. = FALSE)
+    stop(
+      "generator no longer reproduces the committed bytes: generated ",
+      new.sha,
+      ", committed ",
+      committed,
+      ", ledger ",
+      banked,
+      call. = FALSE
+    )
   }
   cat("attest-kernel-geometry VERIFY ok  sha256=", new.sha, "\n", sep = "")
 } else {
   file.copy(tmp, counts.path, overwrite = TRUE)
   writeLines(paste0(new.sha, "  fa2/counts.csv"), con = digest.path)
-  cat("attest-kernel-geometry wrote ", counts.path,
-      "  sha256=", new.sha, "\n", sep = "")
+  cat(
+    "attest-kernel-geometry wrote ",
+    counts.path,
+    "  sha256=",
+    new.sha,
+    "\n",
+    sep = ""
+  )
 }

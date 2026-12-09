@@ -37,21 +37,45 @@
 .KP_BATCH_COLUMNS <- 8L
 # The frozen meta.csv key order of the protocol-1 contract (bin source
 # msuiter-kernel.rs, witness of the P1 gate family).
-.KP_META_KEYS <- c("protocol", "command", "init", "seed", "replicate",
-                   "m", "n", "k", "iters", "iterations", "trace_len",
-                   "obj_init", "obj_final", "eps", "engine_crate")
+.KP_META_KEYS <- c(
+  "protocol",
+  "command",
+  "init",
+  "seed",
+  "replicate",
+  "m",
+  "n",
+  "k",
+  "iters",
+  "iterations",
+  "trace_len",
+  "obj_init",
+  "obj_final",
+  "eps",
+  "engine_crate"
+)
 # Retry bounds: 1 = the no-retry default route; the ceiling keeps a
 # misconfigured caller from turning the bridge into an unbounded loop.
 .KP_ATTEMPTS_MIN <- 1L
 .KP_ATTEMPTS_MAX <- 4L
 
 .kp_count <- function(x, name, allow.zero = FALSE) {
-  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) ||
-      x != floor(x) || x < (if (allow.zero) 0L else 1L)) {
-    stop("'", name, "' must be a single ",
-         if (allow.zero) "non-negative " else "positive ",
-         "whole number, got: ", paste(as.character(x), collapse = ","),
-         domain = NA)
+  if (
+    !is.numeric(x) ||
+      length(x) != 1L ||
+      !is.finite(x) ||
+      x != floor(x) ||
+      x < (if (allow.zero) 0L else 1L)
+  ) {
+    stop(
+      "'",
+      name,
+      "' must be a single ",
+      if (allow.zero) "non-negative " else "positive ",
+      "whole number, got: ",
+      paste(as.character(x), collapse = ","),
+      domain = NA
+    )
   }
   as.integer(x)
 }
@@ -65,25 +89,33 @@
 # attribute must never be what the consumer trusts).
 kp_status <- function(res) {
   st <- attr(res, "status")
-  val <- if (is.atomic(res) && length(res) == 1L &&
-              (is.numeric(res)))
-    suppressWarnings(as.integer(res)) else NA_integer_
+  val <- if (is.atomic(res) && length(res) == 1L && (is.numeric(res))) {
+    suppressWarnings(as.integer(res))
+  } else {
+    NA_integer_
+  }
   if (is.na(val)) {
     if (!is.null(st)) {
-      stop("kernel exec result carries no exit-status VALUE (only a ",
-           "'status' attribute, which is never a source of truth): the ",
-           "status must arrive by value", domain = NA)
+      stop(
+        "kernel exec result carries no exit-status VALUE (only a ",
+        "'status' attribute, which is never a source of truth): the ",
+        "status must arrive by value",
+        domain = NA
+      )
     }
     stop("kernel exec result carries no usable exit-status value", domain = NA)
   }
   if (!is.null(st)) {
     st <- suppressWarnings(as.integer(st))
     if (is.na(st) || !identical(st, val)) {
-      stop("kernel exec status disagreement: value says ", val,
-           ", the 'status' attribute says ",
-           if (is.na(st)) "<unreadable>" else st,
-           " -- attributes may corroborate or falsify, never source",
-           domain = NA)
+      stop(
+        "kernel exec status disagreement: value says ",
+        val,
+        ", the 'status' attribute says ",
+        if (is.na(st)) "<unreadable>" else st,
+        " -- attributes may corroborate or falsify, never source",
+        domain = NA
+      )
     }
   }
   val
@@ -94,8 +126,7 @@ kp_status <- function(res) {
 # status; the captured text is attached for the fail-closed reporting.
 # Tests swap this seam through assignInNamespace (house mock idiom).
 kp_exec <- function(bin, args) {
-  if (!is.character(bin) || length(bin) != 1L || !nzchar(bin) ||
-      is.na(bin)) {
+  if (!is.character(bin) || length(bin) != 1L || !nzchar(bin) || is.na(bin)) {
     stop("'bin' must be a single non-empty path", domain = NA)
   }
   if (!file.exists(bin)) {
@@ -103,16 +134,24 @@ kp_exec <- function(bin, args) {
   }
   args <- as.character(args)
   if (length(args) && (anyNA(args) || any(grepl("[\n]", args)))) {
-    stop("kernel argv must be a character vector without NAs or newlines",
-         domain = NA)
+    stop(
+      "kernel argv must be a character vector without NAs or newlines",
+      domain = NA
+    )
   }
   out.f <- tempfile("kp-exec-out-")
   err.f <- tempfile("kp-exec-err-")
   res <- suppressWarnings(system2(bin, args, stdout = out.f, stderr = err.f))
-  out <- if (file.exists(out.f))
-    readLines(out.f, warn = FALSE) else character()
-  err <- if (file.exists(err.f))
-    readLines(err.f, warn = FALSE) else character()
+  out <- if (file.exists(out.f)) {
+    readLines(out.f, warn = FALSE)
+  } else {
+    character()
+  }
+  err <- if (file.exists(err.f)) {
+    readLines(err.f, warn = FALSE)
+  } else {
+    character()
+  }
   attr(res, "stdout") <- out
   attr(res, "stderr") <- err
   res
@@ -125,24 +164,39 @@ kp_handshake <- function(bin) {
   res <- kp_exec(bin, c("--version"))
   status <- kp_status(res)
   if (!identical(status, 0L)) {
-    stop("msuiter-kernel --version exited with status ", status,
-         "; stderr: ", paste(as.character(attr(res, "stderr")),
-                             collapse = " | "), domain = NA)
+    stop(
+      "msuiter-kernel --version exited with status ",
+      status,
+      "; stderr: ",
+      paste(as.character(attr(res, "stderr")), collapse = " | "),
+      domain = NA
+    )
   }
   lines <- as.character(attr(res, "stdout"))
   lines <- lines[nzchar(lines)]
   if (!length(lines)) {
-    stop("msuiter-kernel --version produced no output; cannot verify the ",
-         "protocol-1 handshake.", domain = NA)
+    stop(
+      "msuiter-kernel --version produced no output; cannot verify the ",
+      "protocol-1 handshake.",
+      domain = NA
+    )
   }
   cand <- lines[grepl("^msuiter-kernel ", lines)]
   if (!length(cand)) {
-    stop(paste0("msuiter-kernel --version did not print its protocol line; ",
-                "saw: ", paste(lines, collapse = " / ")), domain = NA)
+    stop(
+      paste0(
+        "msuiter-kernel --version did not print its protocol line; ",
+        "saw: ",
+        paste(lines, collapse = " / ")
+      ),
+      domain = NA
+    )
   }
   line <- cand[[1L]]
-  shape <- paste0("^msuiter-kernel protocol=[0-9]+ engine=\"[^\"]*\" ",
-                  "kl_eps=[-+0-9.eE]+$")
+  shape <- paste0(
+    "^msuiter-kernel protocol=[0-9]+ engine=\"[^\"]*\" ",
+    "kl_eps=[-+0-9.eE]+$"
+  )
   if (!grepl(shape, line)) {
     stop("unexpected msuiter-kernel handshake line: ", line, domain = NA)
   }
@@ -154,8 +208,13 @@ kp_handshake <- function(bin) {
   }
   protocol <- suppressWarnings(as.integer(sub("^protocol=", "", proto.tok)))
   if (is.na(protocol) || !identical(protocol, .KP_PROTOCOL)) {
-    stop("unsupported msuiter-kernel protocol: expected protocol=",
-         .KP_PROTOCOL, ", line said: ", line, domain = NA)
+    stop(
+      "unsupported msuiter-kernel protocol: expected protocol=",
+      .KP_PROTOCOL,
+      ", line said: ",
+      line,
+      domain = NA
+    )
   }
   kl.eps <- suppressWarnings(as.numeric(sub("^kl_eps=", "", eps.tok)))
   if (!is.finite(kl.eps) || kl.eps < 0L) {
@@ -172,11 +231,17 @@ kp_handshake <- function(bin) {
 # commas). NULL when there is no comma.
 .kp_split1 <- function(line) {
   hit <- regexpr(",", line)
-  if (is.na(hit) || !nzchar(line)) return(NULL)
+  if (is.na(hit) || !nzchar(line)) {
+    return(NULL)
+  }
   i <- as.integer(hit)
-  if (is.na(i)) return(NULL)
-  list(left = substr(line, 1L, i - 1L),
-       right = substr(line, i + 1L, nchar(line)))
+  if (is.na(i)) {
+    return(NULL)
+  }
+  list(
+    left = substr(line, 1L, i - 1L),
+    right = substr(line, i + 1L, nchar(line))
+  )
 }
 
 # The t-column law of the certified kernel's two trace faces: 'endpoints'
@@ -188,11 +253,20 @@ kp_handshake <- function(bin) {
 # side of the mismatch.
 .kp_trace_t <- function(iters.expect, shape, name) {
   iters <- .kp_count(iters.expect, "iters", allow.zero = TRUE)
-  if (identical(shape, "endpoints")) return(unique(c(0L, iters)))
-  if (identical(shape, "full")) return(seq_len(iters + 1L) - 1L)
-  stop(name, ": unknown trace shape '", shape, "' -- expected 'endpoints' ",
-       "(the production face) or 'full' (the --full-trace face).",
-       domain = NA)
+  if (identical(shape, "endpoints")) {
+    return(unique(c(0L, iters)))
+  }
+  if (identical(shape, "full")) {
+    return(seq_len(iters + 1L) - 1L)
+  }
+  stop(
+    name,
+    ": unknown trace shape '",
+    shape,
+    "' -- expected 'endpoints' ",
+    "(the production face) or 'full' (the --full-trace face).",
+    domain = NA
+  )
 }
 
 # Read and fail-closed-validate a cases manifest STRUCTURE: frozen header,
@@ -212,38 +286,68 @@ kp_read_manifest <- function(manifest) {
   }
   lines <- readLines(manifest, warn = FALSE)
   lines <- lines[nzchar(lines)]
-  if (!length(lines)) stop("cases manifest is empty: ", manifest, domain = NA)
+  if (!length(lines)) {
+    stop("cases manifest is empty: ", manifest, domain = NA)
+  }
   if (!identical(lines[[1L]], .KP_BATCH_HEADER)) {
-    stop("cases manifest header must be '", .KP_BATCH_HEADER, "', got '",
-         lines[[1L]], "'", domain = NA)
+    stop(
+      "cases manifest header must be '",
+      .KP_BATCH_HEADER,
+      "', got '",
+      lines[[1L]],
+      "'",
+      domain = NA
+    )
   }
   rows <- lines[-1L]
-  if (!length(rows)) stop("cases manifest holds no rows", domain = NA)
+  if (!length(rows)) {
+    stop("cases manifest holds no rows", domain = NA)
+  }
   fields <- strsplit(rows, ",", fixed = TRUE)
   lens <- lengths(fields)
   bad <- which(lens != .KP_BATCH_COLUMNS)
   if (length(bad)) {
-    stop("cases manifest row ", bad[[1L]] + 1L, ": expected ",
-         .KP_BATCH_COLUMNS, " columns, got ", lens[[bad[[1L]]]],
-         domain = NA)
+    stop(
+      "cases manifest row ",
+      bad[[1L]] + 1L,
+      ": expected ",
+      .KP_BATCH_COLUMNS,
+      " columns, got ",
+      lens[[bad[[1L]]]],
+      domain = NA
+    )
   }
-  mat <- matrix(unlist(fields, use.names = FALSE),
-                nrow = length(fields), ncol = .KP_BATCH_COLUMNS,
-                byrow = TRUE)
+  mat <- matrix(
+    unlist(fields, use.names = FALSE),
+    nrow = length(fields),
+    ncol = .KP_BATCH_COLUMNS,
+    byrow = TRUE
+  )
   colnames(mat) <- strsplit(.KP_BATCH_HEADER, ",", fixed = TRUE)[[1L]]
-  cases <- mat[, , drop = FALSE]
+  cases <- mat[,, drop = FALSE]
   blank <- which(!nzchar(cases[, "case"]))
   if (length(blank)) {
-    stop("cases manifest row ", blank[[1L]] + 1L,
-         ": the case name must be non-empty", domain = NA)
+    stop(
+      "cases manifest row ",
+      blank[[1L]] + 1L,
+      ": the case name must be non-empty",
+      domain = NA
+    )
   }
   for (i in seq_len(nrow(cases))) {
     whole <- function(col) {
       v <- suppressWarnings(as.integer(cases[i, col]))
       if (is.na(v) || v < 1L) {
-        stop("cases manifest row ", i + 1L, ": column '", col,
-             "' must be a positive whole number, got '",
-             cases[i, col], "'", domain = NA)
+        stop(
+          "cases manifest row ",
+          i + 1L,
+          ": column '",
+          col,
+          "' must be a positive whole number, got '",
+          cases[i, col],
+          "'",
+          domain = NA
+        )
       }
       v
     }
@@ -254,8 +358,12 @@ kp_read_manifest <- function(manifest) {
   }
   dup <- duplicated(cases[, "case"])
   if (any(dup)) {
-    stop("cases manifest repeats the case name '",
-         cases[which(dup)[[1L]], "case"], "'", domain = NA)
+    stop(
+      "cases manifest repeats the case name '",
+      cases[which(dup)[[1L]], "case"],
+      "'",
+      domain = NA
+    )
   }
   cases
 }
@@ -266,8 +374,11 @@ kp_read_manifest <- function(manifest) {
 # are fail-closed (mirror of the certified reader the P1 family witnessed).
 kp_read_meta_csv <- function(path) {
   if (!file.exists(path)) {
-    stop("msuiter-kernel did not produce meta.csv in the output directory: ",
-         path, domain = NA)
+    stop(
+      "msuiter-kernel did not produce meta.csv in the output directory: ",
+      path,
+      domain = NA
+    )
   }
   lines <- readLines(path, warn = FALSE)
   lines <- lines[nzchar(lines)]
@@ -284,8 +395,12 @@ kp_read_meta_csv <- function(path) {
   }
   miss <- setdiff(.KP_META_KEYS, names(meta))
   if (length(miss)) {
-    stop("meta.csv is missing the required field '", miss[[1L]], "'.",
-         domain = NA)
+    stop(
+      "meta.csv is missing the required field '",
+      miss[[1L]],
+      "'.",
+      domain = NA
+    )
   }
   meta
 }
@@ -295,21 +410,42 @@ kp_read_meta_csv <- function(path) {
 # route with an identical()-grade round-trip predicate against this one.)
 kp_read_matrix_csv <- function(path, nrows, ncols, name) {
   if (!file.exists(path)) {
-    stop("msuiter-kernel did not produce ", name,
-         " in the output directory: ", path, domain = NA)
+    stop(
+      "msuiter-kernel did not produce ",
+      name,
+      " in the output directory: ",
+      path,
+      domain = NA
+    )
   }
   lines <- readLines(path, warn = FALSE)
   lines <- lines[nzchar(lines)]
   if (!identical(length(lines), as.integer(nrows))) {
-    stop(name, " must hold exactly ", nrows, " rows, got ", length(lines),
-         ".", domain = NA)
+    stop(
+      name,
+      " must hold exactly ",
+      nrows,
+      " rows, got ",
+      length(lines),
+      ".",
+      domain = NA
+    )
   }
   fields <- strsplit(lines, ",", fixed = TRUE)
   lens <- lengths(fields)
   bad <- which(lens != as.integer(ncols))
   if (length(bad)) {
-    stop(name, " row ", bad[[1L]], " has ", lens[[bad[[1L]]]],
-         " comma-separated fields, expected ", ncols, ".", domain = NA)
+    stop(
+      name,
+      " row ",
+      bad[[1L]],
+      " has ",
+      lens[[bad[[1L]]]],
+      " comma-separated fields, expected ",
+      ncols,
+      ".",
+      domain = NA
+    )
   }
   vals <- suppressWarnings(as.numeric(unlist(fields, use.names = FALSE)))
   if (!all(is.finite(vals))) {
@@ -317,23 +453,36 @@ kp_read_matrix_csv <- function(path, nrows, ncols, name) {
   }
   if (any(vals < 0L)) {
     hit <- which(vals < 0L)[[1L]]
-    stop(name, " contains a negative entry (flattened position ",
-         hit, ").", domain = NA)
+    stop(
+      name,
+      " contains a negative entry (flattened position ",
+      hit,
+      ").",
+      domain = NA
+    )
   }
-  matrix(vals, nrow = as.integer(nrows), ncol = as.integer(ncols),
-         byrow = TRUE)
+  matrix(vals, nrow = as.integer(nrows), ncol = as.integer(ncols), byrow = TRUE)
 }
 
 # trace.csv: header, the objective rows demanded by the asked trace shape
 # (.kp_trace_t: the endpoints face or the full ceremony), every row a
 # t,objective pair, the t column following that shape's witness set without
 # gaps, every objective finite.
-kp_read_trace_csv <- function(path, iters.expect, name,
-                              shape = c("endpoints", "full")) {
+kp_read_trace_csv <- function(
+  path,
+  iters.expect,
+  name,
+  shape = c("endpoints", "full")
+) {
   shape <- shape[[1L]]
   if (!file.exists(path)) {
-    stop("msuiter-kernel did not produce ", name,
-         " in the output directory: ", path, domain = NA)
+    stop(
+      "msuiter-kernel did not produce ",
+      name,
+      " in the output directory: ",
+      path,
+      domain = NA
+    )
   }
   lines <- readLines(path, warn = FALSE)
   lines <- lines[nzchar(lines)]
@@ -343,9 +492,17 @@ kp_read_trace_csv <- function(path, iters.expect, name,
   rows <- lines[-1L]
   want <- .kp_trace_t(iters.expect, shape, name)
   if (!identical(length(rows), length(want))) {
-    stop(name, " does not match the '", shape, "' trace shape: asked ",
-         length(want), " objective rows, got ", length(rows), ".",
-         domain = NA)
+    stop(
+      name,
+      " does not match the '",
+      shape,
+      "' trace shape: asked ",
+      length(want),
+      " objective rows, got ",
+      length(rows),
+      ".",
+      domain = NA
+    )
   }
   ts <- integer(length(rows))
   obj <- numeric(length(rows))
@@ -361,8 +518,13 @@ kp_read_trace_csv <- function(path, iters.expect, name,
     }
   }
   if (!identical(ts, want)) {
-    stop(name, " iteration column does not follow the '", shape,
-         "' trace shape.", domain = NA)
+    stop(
+      name,
+      " iteration column does not follow the '",
+      shape,
+      "' trace shape.",
+      domain = NA
+    )
   }
   obj
 }
@@ -383,21 +545,46 @@ kp_read_trace_csv <- function(path, iters.expect, name,
 # "full" the opted-in --full-trace ceremony; an unknown shape is
 # fail-closed and a witness set that contradicts the asked shape dies in
 # the reader.
-kp_attest_case <- function(case, out.dir, m, n, k, iters, init, seed,
-                           replicate, route = c("fast", "reference"),
-                           trace.shape = c("endpoints", "full")) {
-  where <- function(msg) paste0("receipt attestation failed for case '",
-                                case, "': ", msg)
+kp_attest_case <- function(
+  case,
+  out.dir,
+  m,
+  n,
+  k,
+  iters,
+  init,
+  seed,
+  replicate,
+  route = c("fast", "reference"),
+  trace.shape = c("endpoints", "full")
+) {
+  where <- function(msg) {
+    paste0("receipt attestation failed for case '", case, "': ", msg)
+  }
   route <- route[[1L]]
   if (!identical(route, "fast") && !identical(route, "reference")) {
-    stop(where(paste0("unknown attest route '", route,
-                      "': expected 'fast' or 'reference'")), domain = NA)
+    stop(
+      where(paste0(
+        "unknown attest route '",
+        route,
+        "': expected 'fast' or 'reference'"
+      )),
+      domain = NA
+    )
   }
   trace.shape <- trace.shape[[1L]]
-  if (!identical(trace.shape, "endpoints") &&
-      !identical(trace.shape, "full")) {
-    stop(where(paste0("unknown trace shape '", trace.shape,
-                      "': expected 'endpoints' or 'full'")), domain = NA)
+  if (
+    !identical(trace.shape, "endpoints") &&
+      !identical(trace.shape, "full")
+  ) {
+    stop(
+      where(paste0(
+        "unknown trace shape '",
+        trace.shape,
+        "': expected 'endpoints' or 'full'"
+      )),
+      domain = NA
+    )
   }
   meta <- kp_read_meta_csv(file.path(out.dir, "meta.csv"))
   expect <- list(
@@ -405,13 +592,20 @@ kp_attest_case <- function(case, out.dir, m, n, k, iters, init, seed,
     command = "fit-kl",
     init = init,
     seed = if (identical(init, "external")) "na" else as.character(seed),
-    replicate = if (identical(init, "seeded"))
-      as.character(if (!nzchar(replicate)) 0L else replicate) else "na",
-    m = as.character(m), n = as.character(n), k = as.character(k),
+    replicate = if (identical(init, "seeded")) {
+      as.character(if (!nzchar(replicate)) 0L else replicate)
+    } else {
+      "na"
+    },
+    m = as.character(m),
+    n = as.character(n),
+    k = as.character(k),
     iters = as.character(iters),
     iterations = as.character(iters),
     trace_len = as.character(length(
-      .kp_trace_t(iters, trace.shape, where("trace.csv")))))
+      .kp_trace_t(iters, trace.shape, where("trace.csv"))
+    ))
+  )
   for (key in names(expect)) {
     # unname(): a matrix cell slice can carry its column name as a
     # 'names' attribute; identical() compares attributes, and the receipt
@@ -419,25 +613,43 @@ kp_attest_case <- function(case, out.dir, m, n, k, iters, init, seed,
     asked <- unname(expect[[key]])
     got <- unname(meta[[key]])
     if (!identical(got, asked)) {
-      stop(where(paste0("meta.csv field '", key, "' mismatch: asked ",
-                       asked, ", kernel reported ",
-                       if (is.null(got)) "<absent>" else got, ".")),
-           domain = NA)
+      stop(
+        where(paste0(
+          "meta.csv field '",
+          key,
+          "' mismatch: asked ",
+          asked,
+          ", kernel reported ",
+          if (is.null(got)) "<absent>" else got,
+          "."
+        )),
+        domain = NA
+      )
     }
   }
   if (identical(route, "fast")) {
     # the canonical fast assembly (kp_parse_case_fast, kernel-parse.R);
     # its meta re-read is discarded -- the validated map above is returned.
-    bundle <- kp_parse_case_fast(out.dir, m, n, k, iters,
-                                 trace.shape = trace.shape)
+    bundle <- kp_parse_case_fast(
+      out.dir,
+      m,
+      n,
+      k,
+      iters,
+      trace.shape = trace.shape
+    )
     w <- bundle$W
     h <- bundle$H
     obj <- bundle$objective
   } else {
     w <- kp_read_matrix_csv(file.path(out.dir, "W.csv"), m, k, "W.csv")
     h <- kp_read_matrix_csv(file.path(out.dir, "H.csv"), k, n, "H.csv")
-    obj <- kp_read_trace_csv(file.path(out.dir, "trace.csv"), iters,
-                             "trace.csv", shape = trace.shape)
+    obj <- kp_read_trace_csv(
+      file.path(out.dir, "trace.csv"),
+      iters,
+      "trace.csv",
+      shape = trace.shape
+    )
   }
   invisible(list(case = case, W = w, H = h, objective = obj, meta = meta))
 }
@@ -459,30 +671,60 @@ kp_attest_case <- function(case, out.dir, m, n, k, iters, init, seed,
 # VALUE through kp_status; NOTHING consumable until every case's receipts
 # are attested; every attempt leaves a ledger row when a ledger is asked
 # for; retries are opt-in (default = exactly one attempt) and bounded.
-kp_run_batch <- function(bin, manifest, root, out.root,
-                         max_attempts = 1L, ledger = NULL,
-                         unit = "(batch)") {
-  max_attempts <- if (is.numeric(max_attempts) &&
-                      length(max_attempts) == 1L &&
-                      is.finite(max_attempts) &&
-                      max_attempts == floor(max_attempts))
-    as.integer(max_attempts) else NA_integer_
-  if (is.na(max_attempts) || max_attempts < .KP_ATTEMPTS_MIN ||
-      max_attempts > .KP_ATTEMPTS_MAX) {
-    stop("max_attempts must be a whole number in [",
-         .KP_ATTEMPTS_MIN, ", ", .KP_ATTEMPTS_MAX,
-         "] (1 is the no-retry default route); max_attempts is a retry ",
-         "budget and a retry budget out of range is a configuration fault",
-         domain = NA)
+kp_run_batch <- function(
+  bin,
+  manifest,
+  root,
+  out.root,
+  max_attempts = 1L,
+  ledger = NULL,
+  unit = "(batch)"
+) {
+  max_attempts <- if (
+    is.numeric(max_attempts) &&
+      length(max_attempts) == 1L &&
+      is.finite(max_attempts) &&
+      max_attempts == floor(max_attempts)
+  ) {
+    as.integer(max_attempts)
+  } else {
+    NA_integer_
   }
-  if (!is.null(ledger) && (!is.character(ledger) || length(ledger) != 1L ||
-                           !nzchar(ledger) || is.na(ledger))) {
+  if (
+    is.na(max_attempts) ||
+      max_attempts < .KP_ATTEMPTS_MIN ||
+      max_attempts > .KP_ATTEMPTS_MAX
+  ) {
+    stop(
+      "max_attempts must be a whole number in [",
+      .KP_ATTEMPTS_MIN,
+      ", ",
+      .KP_ATTEMPTS_MAX,
+      "] (1 is the no-retry default route); max_attempts is a retry ",
+      "budget and a retry budget out of range is a configuration fault",
+      domain = NA
+    )
+  }
+  if (
+    !is.null(ledger) &&
+      (!is.character(ledger) ||
+        length(ledger) != 1L ||
+        !nzchar(ledger) ||
+        is.na(ledger))
+  ) {
     stop("'ledger' must be NULL or a single non-empty path", domain = NA)
   }
   cases <- kp_read_manifest(manifest)
   kp_handshake(bin)
-  argv <- c("fit-kl", "--cases", manifest, "--root", root,
-            "--out-root", out.root)
+  argv <- c(
+    "fit-kl",
+    "--cases",
+    manifest,
+    "--root",
+    root,
+    "--out-root",
+    out.root
+  )
   if (!is.null(ledger)) {
     writeLines("unit,attempt,status,cause", con = ledger)
   }
@@ -495,21 +737,32 @@ kp_run_batch <- function(bin, manifest, root, out.root,
     # the attested bytes of a successful one.
     if (attempt > 1L) {
       for (i in seq_len(nrow(cases))) {
-        unlink(file.path(out.root, cases[i, "case"]), recursive = TRUE,
-               force = TRUE)
+        unlink(
+          file.path(out.root, cases[i, "case"]),
+          recursive = TRUE,
+          force = TRUE
+        )
       }
     }
     res <- kp_exec(bin, argv)
     status <- kp_status(res)
     if (!identical(status, 0L)) {
       err.text <- paste(as.character(attr(res, "stderr")), collapse = " | ")
-      last.fault <- paste0("msuiter-kernel batch unit '", unit,
-                           "' attempt ", attempt,
-                           " exited with status ", status,
-                           "; stderr: ", err.text)
+      last.fault <- paste0(
+        "msuiter-kernel batch unit '",
+        unit,
+        "' attempt ",
+        attempt,
+        " exited with status ",
+        status,
+        "; stderr: ",
+        err.text
+      )
       if (!is.null(ledger)) {
-        .kp_ledger_row(ledger, paste0(unit, ",", attempt, ",", status,
-                                      ",exit-status"))
+        .kp_ledger_row(
+          ledger,
+          paste0(unit, ",", attempt, ",", status, ",exit-status")
+        )
       }
       next
     }
@@ -525,13 +778,20 @@ kp_run_batch <- function(bin, manifest, root, out.root,
         kp_attest_case(
           case = cases[i, "case"],
           out.dir = file.path(out.root, cases[i, "case"], "out"),
-          m = as.integer(cases[i, "m"]), n = as.integer(cases[i, "n"]),
-          k = as.integer(cases[i, "k"]), iters = as.integer(cases[i, "iters"]),
+          m = as.integer(cases[i, "m"]),
+          n = as.integer(cases[i, "n"]),
+          k = as.integer(cases[i, "k"]),
+          iters = as.integer(cases[i, "iters"]),
           init = cases[i, "init"],
           seed = cases[i, "seed"],
-          replicate = cases[i, "replicate"]),
-        error = function(e) conditionMessage(e))
-      if (is.character(got)) { receipt.fault <- got; break }
+          replicate = cases[i, "replicate"]
+        ),
+        error = function(e) conditionMessage(e)
+      )
+      if (is.character(got)) {
+        receipt.fault <- got
+        break
+      }
       attested[[cases[i, "case"]]] <- got
     }
     if (!is.null(receipt.fault)) {
@@ -544,9 +804,13 @@ kp_run_batch <- function(bin, manifest, root, out.root,
     if (!is.null(ledger)) {
       .kp_ledger_row(ledger, paste0(unit, ",", attempt, ",0,ok"))
     }
-    return(invisible(list(unit = unit, attempts = attempt,
-                          cases = nrow(cases), out.root = out.root,
-                          attested = attested)))
+    return(invisible(list(
+      unit = unit,
+      attempts = attempt,
+      cases = nrow(cases),
+      out.root = out.root,
+      attested = attested
+    )))
   }
   stop(last.fault, domain = NA)
 }

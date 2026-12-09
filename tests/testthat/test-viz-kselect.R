@@ -19,8 +19,13 @@
     passes_veto = c(TRUE, TRUE, TRUE, FALSE, FALSE),
     is_argmin = c(FALSE, FALSE, TRUE, FALSE, FALSE),
     selected = c(FALSE, FALSE, TRUE, FALSE, FALSE),
-    veto_reason = c("", "", "", "avg_stability 0.7 < 0.8",
-                    "avg_stability 0.6 < 0.8"),
+    veto_reason = c(
+      "",
+      "",
+      "",
+      "avg_stability 0.7 < 0.8",
+      "avg_stability 0.6 < 0.8"
+    ),
     stringsAsFactors = FALSE
   )
   # List columns attach AFTER construction: data.frame() would recycle
@@ -35,23 +40,49 @@ test_that("both K-evidence faces render with the documented layers", {
   ev <- .ms_kev()
   p1 <- plot_k_cv_curve(ev)
   expect_s3_class(p1, "ggplot")
-  expect_true(any(vapply(p1$layers, function(l)
-    inherits(l$geom, "GeomLine"), logical(1L))))
-  expect_true(any(vapply(p1$layers, function(l)
-    inherits(l$geom, "GeomPoint"), logical(1L))))
+  expect_true(any(vapply(
+    p1$layers,
+    function(l) {
+      inherits(l$geom, "GeomLine")
+    },
+    logical(1L)
+  )))
+  expect_true(any(vapply(
+    p1$layers,
+    function(l) {
+      inherits(l$geom, "GeomPoint")
+    },
+    logical(1L)
+  )))
   # The selected rank carries the ring mark (a second GeomPoint layer).
-  expect_true(sum(vapply(p1$layers, function(l)
-    inherits(l$geom, "GeomPoint"), logical(1L))) >= 2L)
+  expect_true(
+    sum(vapply(
+      p1$layers,
+      function(l) {
+        inherits(l$geom, "GeomPoint")
+      },
+      logical(1L)
+    )) >=
+      2L
+  )
   expect_match(p1$labels$title, "argmin = selected k = 4")
 
   p2 <- plot_k_stability(ev)
   expect_s3_class(p2, "ggplot")
-  expect_true(any(vapply(p2$layers, function(l)
-    inherits(l$geom, "GeomHline"), logical(1L))))
+  expect_true(any(vapply(
+    p2$layers,
+    function(l) {
+      inherits(l$geom, "GeomHline")
+    },
+    logical(1L)
+  )))
   # The two veto reference lines.
-  hlines <- unlist(lapply(p2$layers, function(l) {
-    if (inherits(l$geom, "GeomHline")) l$data$yintercept else numeric(0)
-  }), use.names = FALSE)
+  hlines <- unlist(
+    lapply(p2$layers, function(l) {
+      if (inherits(l$geom, "GeomHline")) l$data$yintercept else numeric(0)
+    }),
+    use.names = FALSE
+  )
   expect_setequal(hlines, c(0.8, 0.2))
 })
 
@@ -82,16 +113,31 @@ test_that("a REAL ms_select_k run renders through both faces", {
   skip_if_not_installed("ggplot2")
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   set.seed(77)
-  sigs <- matrix(abs(rnorm(96 * 3)) + 0.01, 96, 3,
-    dimnames = list(labels, c("A", "B", "C")))
+  sigs <- matrix(
+    abs(rnorm(96 * 3)) + 0.01,
+    96,
+    3,
+    dimnames = list(labels, c("A", "B", "C"))
+  )
   sigs <- sweep(sigs, 2, colSums(sigs), "/")
-  counts <- sigs %*% matrix(c(300, 200, 100, 250, 250, 100, 200, 150,
-    350), nrow = 3)
+  counts <- sigs %*%
+    matrix(c(300, 200, 100, 250, 250, 100, 200, 150, 350), nrow = 3)
   colnames(counts) <- paste0("T", 1:3)
-  cat1 <- ms_catalog(counts, list(name = "SBS96", labels = labels),
-    colnames(counts), provenance = list(genome = "GRCh37"))
-  out <- ms_select_k(cat1, 2:3, replicates = 4L, max_iter = 50L,
-    seed = 3, k_folds = 3L, n_seeds = 3L)
+  cat1 <- ms_catalog(
+    counts,
+    list(name = "SBS96", labels = labels),
+    colnames(counts),
+    provenance = list(genome = "GRCh37")
+  )
+  out <- ms_select_k(
+    cat1,
+    2:3,
+    replicates = 4L,
+    max_iter = 50L,
+    seed = 3,
+    k_folds = 3L,
+    n_seeds = 3L
+  )
   p1 <- plot_k_cv_curve(out$k_evidence)
   p2 <- plot_k_stability(out$k_evidence)
   expect_s3_class(p1, "ggplot")

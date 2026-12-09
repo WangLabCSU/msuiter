@@ -32,12 +32,14 @@
   base <- rep(1, 96)
   sig <- function(mults) {
     v <- base
-    for (f in names(mults)) v[fam == f] <- mults[[f]]
+    for (f in names(mults)) {
+      v[fam == f] <- mults[[f]]
+    }
     v / sum(v)
   }
   m <- cbind(
     sig(c("C>A" = 3, "C>G" = 3, "C>T" = 3, "T>A" = 3, "T>C" = 3, "T>G" = 3)),
-    sig(c("C>G" = 6)),   # C>G-heavy: guarded families stay at the floor share
+    sig(c("C>G" = 6)), # C>G-heavy: guarded families stay at the floor share
     sig(c("T>G" = 6))
   )
   dimnames(m) <- list(labels, c("SBS1", "SBS5", "SBS13"))
@@ -49,38 +51,69 @@
 # (D3: house simulator, multinomial arm conserves the total exactly).
 .p4_clean_catalog <- function() {
   pats <- rbind(
-    c(1, 0, 0), c(0, 1, 0), c(0, 0, 1), c(1 / 3, 1 / 3, 1 / 3),
-    c(0.8, 0.1, 0.1), c(0.1, 0.8, 0.1), c(0.1, 0.1, 0.8),
-    c(0.5, 0.5, 0), c(0.5, 0, 0.5), c(0, 0.5, 0.5),
-    c(0.6, 0.2, 0.2), c(0.2, 0.6, 0.2)
+    c(1, 0, 0),
+    c(0, 1, 0),
+    c(0, 0, 1),
+    c(1 / 3, 1 / 3, 1 / 3),
+    c(0.8, 0.1, 0.1),
+    c(0.1, 0.8, 0.1),
+    c(0.1, 0.1, 0.8),
+    c(0.5, 0.5, 0),
+    c(0.5, 0, 0.5),
+    c(0, 0.5, 0.5),
+    c(0.6, 0.2, 0.2),
+    c(0.2, 0.6, 0.2)
   )
-  ms_simulate(.p4_clean_sigs(), t(pats),
-    arm = "multinomial", burden = 1200, seed = 4242L)
+  ms_simulate(
+    .p4_clean_sigs(),
+    t(pats),
+    arm = "multinomial",
+    burden = 1200,
+    seed = 4242L
+  )
 }
 
 # The roster-injection dictionary: two real shapes + roster-named columns,
 # one plain (SBS43) and one suffixed (SBS45b -- exercises the stem match).
 .p4_roster_sigs <- function() {
   labels <- .p4_labels()
-  m <- matrix(0, nrow = 96, ncol = 4, dimnames = list(labels,
-    c("SBS1", "SBS5", "SBS43", "SBS45b")))
+  m <- matrix(
+    0,
+    nrow = 96,
+    ncol = 4,
+    dimnames = list(labels, c("SBS1", "SBS5", "SBS43", "SBS45b"))
+  )
   fam <- sub("^[ACGT]\\[([AC]>[ACGT])\\][ACGT]$", "\\1", labels)
   m[fam == "C>G", 1] <- 6
   m[fam == "T>G", 2] <- 6
-  m[fam == "C>A", 3] <- 6   # roster signature shape
-  m[fam == "T>A", 4] <- 6   # roster signature shape (stem SBS45)
+  m[fam == "C>A", 3] <- 6 # roster signature shape
+  m[fam == "T>A", 4] <- 6 # roster signature shape (stem SBS45)
   sweep(m, 2L, colSums(m), "/")
 }
 
 # Exposures: samples 1-6 carry roster shares >= 0.05 (injected);
 # samples 7-10 carry 0.02 (sub-threshold controls); 11-12 carry zero.
 .p4_roster_exposures <- function() {
-  roster_share <- c(0.50, 0.25, 0.10, 0.06, 0.055, 0.05,
-                    0.02, 0.02, 0.02, 0.02, 0, 0)
+  roster_share <- c(
+    0.50,
+    0.25,
+    0.10,
+    0.06,
+    0.055,
+    0.05,
+    0.02,
+    0.02,
+    0.02,
+    0.02,
+    0,
+    0
+  )
   other <- 1 - roster_share
   rbind(
-    SBS1 = other * 0.6, SBS5 = other * 0.4,
-    SBS43 = roster_share * 0.6, `SBS45b` = roster_share * 0.4
+    SBS1 = other * 0.6,
+    SBS5 = other * 0.4,
+    SBS43 = roster_share * 0.6,
+    `SBS45b` = roster_share * 0.4
   )
 }
 
@@ -92,8 +125,10 @@
   ctl <- rep(0.02, 12L)
   other <- 1 - ctl
   rbind(
-    SBS1 = other * 0.6, SBS5 = other * 0.4,
-    SBS43 = ctl * 0.6, `SBS45b` = ctl * 0.4
+    SBS1 = other * 0.6,
+    SBS5 = other * 0.4,
+    SBS43 = ctl * 0.6,
+    `SBS45b` = ctl * 0.4
   )
 }
 
@@ -107,8 +142,12 @@
   counts <- cat1@counts
   gt <- .p4_gt_idx()
   ct <- .p4_ct_idx()
-  for (j in 1:6) counts[gt, j] <- counts[gt, j] + 100L
-  for (j in 7:12) counts[ct, j] <- counts[ct, j] + 100L
+  for (j in 1:6) {
+    counts[gt, j] <- counts[gt, j] + 100L
+  }
+  for (j in 7:12) {
+    counts[ct, j] <- counts[ct, j] + 100L
+  }
   prov <- cat1@provenance
   prov$injected <- "p4-spike"
   ms_catalog(counts, cat1@channels, cat1@samples, provenance = prov)
@@ -132,15 +171,25 @@ test_that("the roster and channel-roster surfaces expose the certified constants
   expect_identical(sum(ch$mechanism == "oxoG"), 16L)
   expect_identical(sum(ch$mechanism == "ffpe"), 16L)
   # The delegation: exactly the two certified channel helpers' sets.
-  expect_identical(unname(sort(ch$label[ch$mechanism == "oxoG"])),
-    sort(msuiter:::.ms_qc_gt_channels(.p4_labels())))
-  expect_identical(unname(sort(ch$label[ch$mechanism == "ffpe"])),
-    sort(msuiter:::.ms_qc_ct_channels(.p4_labels())))
+  expect_identical(
+    unname(sort(ch$label[ch$mechanism == "oxoG"])),
+    sort(msuiter:::.ms_qc_gt_channels(.p4_labels()))
+  )
+  expect_identical(
+    unname(sort(ch$label[ch$mechanism == "ffpe"])),
+    sort(msuiter:::.ms_qc_ct_channels(.p4_labels()))
+  )
   # Per-row citations cite the two mechanism papers of the memo section 1.
-  expect_true(all(grepl("1093/nar", ch$citation[ch$mechanism == "oxoG"],
-    fixed = TRUE)))
-  expect_true(all(grepl("1038/s41467", ch$citation[ch$mechanism == "ffpe"],
-    fixed = TRUE)))
+  expect_true(all(grepl(
+    "1093/nar",
+    ch$citation[ch$mechanism == "oxoG"],
+    fixed = TRUE
+  )))
+  expect_true(all(grepl(
+    "1038/s41467",
+    ch$citation[ch$mechanism == "ffpe"],
+    fixed = TRUE
+  )))
 })
 
 test_that("the burden surface delegates column-for-column to the certified block", {
@@ -148,8 +197,10 @@ test_that("the burden surface delegates column-for-column to the certified block
   bur <- ms_qc_burden(cat1)
   rep1 <- ms_qc_report(cat1)
   expect_true(inherits(bur, "MsQcBurden"))
-  expect_identical(names(bur),
-    c("sample", "total", "log10_total", "burden_class"))
+  expect_identical(
+    names(bur),
+    c("sample", "total", "log10_total", "burden_class")
+  )
   expect_identical(bur$sample, rep1$sample)
   expect_identical(bur$total, rep1$total)
   expect_identical(bur$log10_total, rep1$log10_total)
@@ -158,9 +209,12 @@ test_that("the burden surface delegates column-for-column to the certified block
   # standard; a dead sample classes dead with an NA log10.
   expect_identical(unique(bur$burden_class), "standard")
   labels <- .p4_labels()
-  dead <- ms_catalog(matrix(0L, 96, 1, dimnames = list(labels, "dead1")),
-    list(name = "SBS96", labels = labels), "dead1",
-    provenance = list(genome = "GRCh37"))
+  dead <- ms_catalog(
+    matrix(0L, 96, 1, dimnames = list(labels, "dead1")),
+    list(name = "SBS96", labels = labels),
+    "dead1",
+    provenance = list(genome = "GRCh37")
+  )
   bur2 <- ms_qc_burden(dead)
   expect_identical(bur2$burden_class, "dead")
   expect_true(is.na(bur2$log10_total))
@@ -168,9 +222,12 @@ test_that("the burden surface delegates column-for-column to the certified block
   expect_ms_error(ms_qc_burden("junk"), "input")
   # A non-SBS96 space is refused by the certified channel gate.
   labels8 <- sprintf("CH%02d", 1:8)
-  cat8 <- ms_catalog(matrix(1, 8, 1, dimnames = list(labels8, "S")),
-    list(name = "SYN8", labels = labels8), "S",
-    provenance = list(genome = "SYN-true"))
+  cat8 <- ms_catalog(
+    matrix(1, 8, 1, dimnames = list(labels8, "S")),
+    list(name = "SYN8", labels = labels8),
+    "S",
+    provenance = list(genome = "SYN-true")
+  )
   expect_ms_error(ms_qc_burden(cat8), "input")
 })
 
@@ -179,8 +236,10 @@ test_that("the sentries surface speaks the frozen clauses per mechanism", {
   sen <- ms_qc_sentries(cat1)
   rep1 <- ms_qc_report(cat1)
   expect_true(inherits(sen, "MsQcSentries"))
-  expect_identical(names(sen), c("sample", "gt_share", "ct_share",
-    "gt_verdict", "ct_verdict", "qc_flag"))
+  expect_identical(
+    names(sen),
+    c("sample", "gt_share", "ct_share", "gt_verdict", "ct_verdict", "qc_flag")
+  )
   # Delegation identity: the shares and the overall flag match the report.
   expect_identical(sen$gt_share, rep1$gt_share)
   expect_identical(sen$ct_share, rep1$ct_share)
@@ -193,9 +252,12 @@ test_that("the sentries surface speaks the frozen clauses per mechanism", {
   expect_identical(sen$ct_verdict, c(rep("ok", 6), rep("watch", 6)))
   # Dead catalog: shares NA speak na verdicts.
   labels <- .p4_labels()
-  dead <- ms_catalog(matrix(0L, 96, 1, dimnames = list(labels, "dead1")),
-    list(name = "SBS96", labels = labels), "dead1",
-    provenance = list(genome = "GRCh37"))
+  dead <- ms_catalog(
+    matrix(0L, 96, 1, dimnames = list(labels, "dead1")),
+    list(name = "SBS96", labels = labels),
+    "dead1",
+    provenance = list(genome = "GRCh37")
+  )
   sen2 <- ms_qc_sentries(dead)
   expect_identical(sen2$gt_verdict, "na")
   expect_identical(sen2$ct_verdict, "na")
@@ -210,8 +272,16 @@ test_that("the roster-share surface delegates and flags the certified clause", {
   rs <- ms_qc_roster_share(cat1, sigs, expo)
   rep1 <- ms_qc_report(cat1, signatures = sigs, exposures = expo)
   expect_true(inherits(rs, "MsQcRosterShare"))
-  expect_identical(names(rs), c("sample", "exposure_total", "artifact_share",
-    "artifact_sigs", "artifact_flag"))
+  expect_identical(
+    names(rs),
+    c(
+      "sample",
+      "exposure_total",
+      "artifact_share",
+      "artifact_sigs",
+      "artifact_flag"
+    )
+  )
   # Delegation identity against the certified artifact block.
   expect_identical(rs$artifact_share, rep1$artifact_share)
   expect_identical(rs$artifact_sigs, rep1$artifact_sigs)
@@ -220,8 +290,7 @@ test_that("the roster-share surface delegates and flags the certified clause", {
   # The frozen artifact_share_flag clause (>= 0.05): the six injected
   # samples speak hit (smallest share is exactly 0.05), the 0.02
   # controls and the zero columns do not.
-  expect_identical(rs$artifact_flag,
-    c(rep("hit", 6), rep("ok", 4), "ok", "ok"))
+  expect_identical(rs$artifact_flag, c(rep("hit", 6), rep("ok", 4), "ok", "ok"))
   expect_identical(rs$artifact_share[1], 0.5)
   # artifact_sigs lists only positively-loaded roster names (stem match).
   expect_identical(rs$artifact_sigs[1], "SBS43,SBS45b")
@@ -237,8 +306,10 @@ test_that("the roster-share surface delegates and flags the certified clause", {
   expect_ms_error(ms_qc_roster_share(cat1, signatures = sigs), "input")
   expect_ms_error(ms_qc_roster_share(cat1, exposures = expo), "input")
   expect_ms_error(ms_qc_roster_share(cat1, sigs, expo[, 1:5]), "input")
-  expect_ms_error(ms_qc_roster_share(cat1, sigs[1:95, ],
-    rbind(expo, `X` = rep(0, 12))), "input")
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs[1:95, ], rbind(expo, `X` = rep(0, 12))),
+    "input"
+  )
 })
 
 test_that("the provenance checklist is complete, audited and delegation-backed", {
@@ -246,43 +317,81 @@ test_that("the provenance checklist is complete, audited and delegation-backed",
   prov <- ms_qc_provenance(cat1)
   expect_true(inherits(prov, "MsQcProvenance"))
   expect_identical(names(prov), c("check", "status", "value"))
-  want_checks <- c("catalog.class", "channel.space", "provenance.genome",
-    "provenance.keys", "refdb.pin", "roster.pin", "thresholds.declared",
-    "msuiter.version")
+  want_checks <- c(
+    "catalog.class",
+    "channel.space",
+    "provenance.genome",
+    "provenance.keys",
+    "refdb.pin",
+    "roster.pin",
+    "thresholds.declared",
+    "msuiter.version"
+  )
   expect_identical(prov$check, want_checks)
   expect_true(all(prov$status %in% c("pass", "fail", "na")))
   # On a well-formed simulated catalog the audit rows all pass ...
-  expect_identical(prov$status[prov$check %in%
-    c("catalog.class", "channel.space", "provenance.genome",
-      "provenance.keys", "refdb.pin", "roster.pin", "thresholds.declared",
-      "msuiter.version")],
-    rep("pass", 8L))
+  expect_identical(
+    prov$status[
+      prov$check %in%
+        c(
+          "catalog.class",
+          "channel.space",
+          "provenance.genome",
+          "provenance.keys",
+          "refdb.pin",
+          "roster.pin",
+          "thresholds.declared",
+          "msuiter.version"
+        )
+    ],
+    rep("pass", 8L)
+  )
   # ... with the delegated values, not hardcodes: the refdb pin re-reads
   # the bundled manifest, the thresholds row speaks .ms_qc_defaults.
   mf <- ms_refdb_manifest()
-  expect_identical(prov$value[prov$check == "refdb.pin"],
-    paste0("v", mf$version, " schema ", mf$schema_version))
+  expect_identical(
+    prov$value[prov$check == "refdb.pin"],
+    paste0("v", mf$version, " schema ", mf$schema_version)
+  )
   def <- msuiter:::.ms_qc_defaults
-  expect_identical(prov$value[prov$check == "thresholds.declared"],
-    paste0(names(def), "=", unname(vapply(def, format, character(1))),
-      collapse = ", "))
+  expect_identical(
+    prov$value[prov$check == "thresholds.declared"],
+    paste0(
+      names(def),
+      "=",
+      unname(vapply(def, format, character(1))),
+      collapse = ", "
+    )
+  )
   # Generation params of the house simulator (card: inputs + pin + params).
-  expect_true(grepl("seed=4242", prov$value[prov$check == "provenance.keys"],
-    fixed = TRUE))
-  expect_true(grepl("arm=multinomial",
-    prov$value[prov$check == "provenance.keys"], fixed = TRUE))
+  expect_true(grepl(
+    "seed=4242",
+    prov$value[prov$check == "provenance.keys"],
+    fixed = TRUE
+  ))
+  expect_true(grepl(
+    "arm=multinomial",
+    prov$value[prov$check == "provenance.keys"],
+    fixed = TRUE
+  ))
   # Hand-built catalogs legitimately record no generation params -> "na".
   labels <- .p4_labels()
-  hand <- ms_catalog(matrix(1L, 96, 1, dimnames = list(labels, "s1")),
-    list(name = "SBS96", labels = labels), "s1",
-    provenance = list(genome = "GRCh37"))
+  hand <- ms_catalog(
+    matrix(1L, 96, 1, dimnames = list(labels, "s1")),
+    list(name = "SBS96", labels = labels),
+    "s1",
+    provenance = list(genome = "GRCh37")
+  )
   prov2 <- ms_qc_provenance(hand)
   expect_identical(prov2$status[prov2$check == "provenance.keys"], "na")
   # The auditor does not abort on a broken channel space: it reports fail.
   labels8 <- sprintf("CH%02d", 1:8)
-  cat8 <- ms_catalog(matrix(1, 8, 1, dimnames = list(labels8, "S")),
-    list(name = "SYN8", labels = labels8), "S",
-    provenance = list(genome = "SYN-true"))
+  cat8 <- ms_catalog(
+    matrix(1, 8, 1, dimnames = list(labels8, "S")),
+    list(name = "SYN8", labels = labels8),
+    "S",
+    provenance = list(genome = "SYN-true")
+  )
   prov3 <- ms_qc_provenance(cat8)
   expect_identical(prov3$status[prov3$check == "channel.space"], "fail")
   expect_ms_error(ms_qc_provenance("junk"), "input")
@@ -320,8 +429,11 @@ test_that("ACCEPTANCE ffpe-sentry recall is 1 on injected deamination spikes", {
 })
 
 test_that("ACCEPTANCE artifact-roster recall is 1 on injected roster exposures", {
-  rs <- ms_qc_roster_share(.p4_clean_catalog(), .p4_roster_sigs(),
-    .p4_roster_exposures())
+  rs <- ms_qc_roster_share(
+    .p4_clean_catalog(),
+    .p4_roster_sigs(),
+    .p4_roster_exposures()
+  )
   expect_identical(match(rs$sample[1:6], rs$sample), 1:6)
   injected <- 1:6
   hits <- sum(rs$artifact_flag[injected] == "hit")
@@ -338,11 +450,18 @@ test_that("ACCEPTANCE measured false-positive ceiling on clean synthetic cohorts
   sen <- ms_qc_sentries(.p4_clean_catalog())
   fp_gt <- sum(sen$gt_verdict == "hit")
   fp_ct <- sum(sen$ct_verdict == "watch")
-  rs <- ms_qc_roster_share(.p4_clean_catalog(), .p4_roster_sigs(),
-    .p4_roster_exposures_control())
+  rs <- ms_qc_roster_share(
+    .p4_clean_catalog(),
+    .p4_roster_sigs(),
+    .p4_roster_exposures_control()
+  )
   fp_roster <- sum(rs$artifact_flag == "hit")
-  cat(sprintf("P4-FP gt=%d ct=%d roster=%d (n=12 each)\n",
-    fp_gt, fp_ct, fp_roster))
+  cat(sprintf(
+    "P4-FP gt=%d ct=%d roster=%d (n=12 each)\n",
+    fp_gt,
+    fp_ct,
+    fp_roster
+  ))
   expect_identical(c(fp_gt, fp_ct, fp_roster), c(0L, 0L, 0L))
   expect_identical(unique(sen$qc_flag), "ok")
 })
@@ -353,9 +472,17 @@ test_that("the surfaces print in the house idiom and return invisibly", {
   cat1 <- .p4_clean_catalog()
   expect_output(print(ms_qc_burden(cat1)), "msuiter QC burden", fixed = TRUE)
   expect_invisible(print(ms_qc_burden(cat1)))
-  expect_output(print(ms_qc_sentries(cat1)), "msuiter QC sentries", fixed = TRUE)
+  expect_output(
+    print(ms_qc_sentries(cat1)),
+    "msuiter QC sentries",
+    fixed = TRUE
+  )
   expect_invisible(print(ms_qc_sentries(cat1)))
-  expect_output(print(ms_qc_mechanism_channels()), "mechanism channel", fixed = TRUE)
+  expect_output(
+    print(ms_qc_mechanism_channels()),
+    "mechanism channel",
+    fixed = TRUE
+  )
   expect_invisible(print(ms_qc_mechanism_channels()))
   expect_output(print(ms_qc_artifact_roster()), "artifact roster", fixed = TRUE)
   expect_invisible(print(ms_qc_artifact_roster()))
@@ -363,5 +490,7 @@ test_that("the surfaces print in the house idiom and return invisibly", {
   expect_invisible(print(ms_qc_provenance(cat1)))
   expect_output(
     print(ms_qc_roster_share(cat1, .p4_roster_sigs(), .p4_roster_exposures())),
-    "roster exposure share", fixed = TRUE)
+    "roster exposure share",
+    fixed = TRUE
+  )
 })

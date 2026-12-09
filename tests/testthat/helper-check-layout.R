@@ -23,7 +23,8 @@
     f <- file.path(d, "DESCRIPTION")
     if (file.exists(f)) {
       l <- try(readLines(f, warn = FALSE), silent = TRUE)
-      if (!inherits(l, "try-error") &&
+      if (
+        !inherits(l, "try-error") &&
           length(grep("^Package:[[:space:]]*msuiter[[:space:]]*$", l)) &&
           # An INSTALLED DESCRIPTION also says `Package: msuiter`; the
           # Built: stamp INSTALL writes is what separates a checkout from
@@ -31,12 +32,15 @@
           # resolves .ms_root INTO the temp lib and the committed-file
           # laws there LOUDLY die -- banked: run 39536641469 coverage log,
           # "covr coverage failed under instrumentation").
-          !any(grepl("^Built:", l, useBytes = FALSE))) {
+          !any(grepl("^Built:", l, useBytes = FALSE))
+      ) {
         found <- d
       }
     }
     up <- dirname(d)
-    if (identical(up, d)) ok <- FALSE
+    if (identical(up, d)) {
+      ok <- FALSE
+    }
     d <- up
   }
   found
@@ -47,12 +51,22 @@
 # the root CITATION, tools/* keep their subpath). Returns the first existing
 # candidate, or NA_character_.
 .ms_src <- function(root_rel, inst_rel = NULL) {
-  if (is.null(inst_rel)) inst_rel <- root_rel
+  if (is.null(inst_rel)) {
+    inst_rel <- root_rel
+  }
   cand <- if (!is.na(.ms_root)) file.path(.ms_root, root_rel) else NA_character_
-  if (!is.na(cand) && file.exists(cand)) return(cand)
+  if (!is.na(cand) && file.exists(cand)) {
+    return(cand)
+  }
   hit <- try(system.file(inst_rel, package = "msuiter"), silent = TRUE)
-  if (!inherits(hit, "try-error") && !is.na(hit[1L]) && nzchar(hit[1L]) &&
-      file.exists(hit[1L])) return(hit[1L])
+  if (
+    !inherits(hit, "try-error") &&
+      !is.na(hit[1L]) &&
+      nzchar(hit[1L]) &&
+      file.exists(hit[1L])
+  ) {
+    return(hit[1L])
+  }
   NA_character_
 }
 
@@ -71,9 +85,13 @@
 # never ran would look like a spawn that passed).
 .ms_rscript <- function() {
   p <- file.path(R.home(), "bin", "Rscript")
-  if (!file.exists(p)) p <- file.path(R.home(), "bin", "Rscript.exe")
   if (!file.exists(p)) {
-    stop(msg = "R.home-absolute Rscript not locatable -- refusing PATH-resolved spawn")
+    p <- file.path(R.home(), "bin", "Rscript.exe")
+  }
+  if (!file.exists(p)) {
+    stop(
+      msg = "R.home-absolute Rscript not locatable -- refusing PATH-resolved spawn"
+    )
   }
   p
 }
@@ -88,16 +106,22 @@
   env <- new.env(parent = baseenv())
   found <- character()
   for (e in parse(file = file)) {
-    if (is.call(e) && identical(as.character(e[[1L]]), "<-") &&
-        is.name(e[[2L]]) && as.character(e[[2L]]) %in% names) {
+    if (
+      is.call(e) &&
+        identical(as.character(e[[1L]]), "<-") &&
+        is.name(e[[2L]]) &&
+        as.character(e[[2L]]) %in% names
+    ) {
       eval(e, envir = env)
       found <- unique(c(found, as.character(e[[2L]])))
     }
   }
   miss <- setdiff(names, found)
   if (length(miss)) {
-    stop(paste0("harness generator symbols not extractable: ",
-                paste(miss, collapse = ", ")))
+    stop(paste0(
+      "harness generator symbols not extractable: ",
+      paste(miss, collapse = ", ")
+    ))
   }
   env
 }

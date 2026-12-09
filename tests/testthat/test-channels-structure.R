@@ -28,7 +28,8 @@ test_that("SBS96 is flank-major lexicographic with canonical class blocks", {
   # flank5 is the outermost dimension (blocks of 24), then the 6 substitution
   # classes in COSMIC order (blocks of 4), then flank3 (innermost).
   expect_identical(
-    unique(dec$flank5), c("A", "C", "G", "T")
+    unique(dec$flank5),
+    c("A", "C", "G", "T")
   )
   expect_identical(
     unique(paste(dec$ref, dec$alt, sep = ">")),
@@ -57,8 +58,12 @@ test_that("SBS192 / SBS384 are TSB blocks over SBS96 in SPMG bias_sort order", {
     # Strand state semantics follow SPMG's transcription encoding.
     expect_identical(
       unique(tbl$decomposition$strand_state),
-      unname(c(T = "transcribed", U = "untranscribed",
-               B = "bidirectional", N = "non-transcribed")[unique(strands)]),
+      unname(c(
+        T = "transcribed",
+        U = "untranscribed",
+        B = "bidirectional",
+        N = "non-transcribed"
+      )[unique(strands)]),
       info = nm
     )
   }
@@ -94,7 +99,18 @@ test_that("DBS78 refs/alts follow SPMG normalization and cover all doublets", {
   # self-reverse-complement (Q-type) refs after alt folding.
   sizes <- table(dec$ref)
   expect_identical(
-    as.integer(sizes[c("AC", "AT", "CC", "CG", "CT", "GC", "TA", "TC", "TG", "TT")]),
+    as.integer(sizes[c(
+      "AC",
+      "AT",
+      "CC",
+      "CG",
+      "CT",
+      "GC",
+      "TA",
+      "TC",
+      "TG",
+      "TT"
+    )]),
     c(9L, 6L, 9L, 6L, 9L, 6L, 6L, 9L, 9L, 9L)
   )
   # Both positions of every channel change (no single-base events).
@@ -105,15 +121,23 @@ test_that("DBS78 refs/alts follow SPMG normalization and cover all doublets", {
   # change, exactly one of each reverse-complement pair is a channel.
   comp <- c(A = "T", C = "G", G = "C", T = "A")
   revcompl <- function(d) paste0(comp[substr(d, 2, 2)], comp[substr(d, 1, 1)])
-  refs <- expand.grid(y = c("A", "C", "G", "T"), x = c("A", "C", "G", "T"),
-                      stringsAsFactors = FALSE)
+  refs <- expand.grid(
+    y = c("A", "C", "G", "T"),
+    x = c("A", "C", "G", "T"),
+    stringsAsFactors = FALSE
+  )
   refs$ref <- paste0(refs$x, refs$y)
-  alts <- expand.grid(z = c("A", "C", "G", "T"), n = c("A", "C", "G", "T"),
-                      stringsAsFactors = FALSE)
+  alts <- expand.grid(
+    z = c("A", "C", "G", "T"),
+    n = c("A", "C", "G", "T"),
+    stringsAsFactors = FALSE
+  )
   alts$alt <- paste0(alts$n, alts$z)
   grid <- merge(refs["ref"], alts["alt"], by = NULL)
-  grid <- grid[substr(grid$alt, 1, 1) != substr(grid$ref, 1, 1) &
-                 substr(grid$alt, 2, 2) != substr(grid$ref, 2, 2), ]
+  grid <- grid[
+    substr(grid$alt, 1, 1) != substr(grid$ref, 1, 1) &
+      substr(grid$alt, 2, 2) != substr(grid$ref, 2, 2),
+  ]
   muts <- paste0(grid$ref, ">", grid$alt)
   expect_identical(length(muts), 144L)
   hit <- muts %in% lbl

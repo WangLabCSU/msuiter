@@ -120,37 +120,46 @@ test_that("FFI main path is identical to the pure-R protocol twin", {
     list(
       what = "bimodal cohort (6 injected hypermutants)",
       totals = setNames(bimodal_cohort(), sprintf("S%02d", 1:50)),
-      manual_cutoff = 0, seed = 1
+      manual_cutoff = 0,
+      seed = 1
     ),
     list(
       what = "lone outlier (500000 against a 40-sample ramp)",
       totals = setNames(ramp_with_outlier(), sprintf("S%02d", 1:41)),
-      manual_cutoff = 0, seed = 3
+      manual_cutoff = 0,
+      seed = 3
     ),
     list(
       what = "manual floor wins (20000 over the derived 13804)",
       totals = setNames(bimodal_cohort(), sprintf("S%02d", 1:50)),
-      manual_cutoff = 20000, seed = 42
+      manual_cutoff = 20000,
+      seed = 42
     ),
     list(
       what = "all-identical degenerate cohort",
       totals = setNames(rep(7000, 30), sprintf("S%02d", 1:30)),
-      manual_cutoff = 0, seed = 3
+      manual_cutoff = 0,
+      seed = 3
     ),
     list(
       what = "single sample",
       totals = setNames(12345, "SOLO"),
-      manual_cutoff = 0, seed = 1
+      manual_cutoff = 0,
+      seed = 1
     )
   )
   for (cmb in combos) {
     twin <- msuiter_stratify_twin(cmb$totals, cmb$manual_cutoff, cmb$seed)
     s <- ms_stratify_hypermutants(
-      cmb$totals, manual_cutoff = cmb$manual_cutoff, seed = cmb$seed
+      cmb$totals,
+      manual_cutoff = cmb$manual_cutoff,
+      seed = cmb$seed
     )
     expect_identical(s@cutoff, twin$cutoff, info = cmb$what)
     expect_identical(
-      s@hyper, names(cmb$totals)[twin$hypermutant_idx + 1L], info = cmb$what
+      s@hyper,
+      names(cmb$totals)[twin$hypermutant_idx + 1L],
+      info = cmb$what
     )
     expect_identical(
       s@nonhyper,
@@ -163,16 +172,24 @@ test_that("FFI main path is identical to the pure-R protocol twin", {
     )
     expect_identical(s@n_hyper, twin$n_hypermutants, info = cmb$what)
     expect_identical(
-      s@n_nonhyper, length(cmb$totals) - twin$n_hypermutants, info = cmb$what
+      s@n_nonhyper,
+      length(cmb$totals) - twin$n_hypermutants,
+      info = cmb$what
     )
     expect_identical(
-      s@gmm$retained_n, twin$cluster_stats$retained_n, info = cmb$what
+      s@gmm$retained_n,
+      twin$cluster_stats$retained_n,
+      info = cmb$what
     )
     expect_identical(
-      s@gmm$n_fits, twin$cluster_stats$n_fits, info = cmb$what
+      s@gmm$n_fits,
+      twin$cluster_stats$n_fits,
+      info = cmb$what
     )
     expect_identical(
-      s@gmm$converged, twin$cluster_stats$converged, info = cmb$what
+      s@gmm$converged,
+      twin$cluster_stats$converged,
+      info = cmb$what
     )
   }
 })
@@ -183,7 +200,10 @@ test_that("twin and FFI agree end-to-end through an MsCatalog", {
   labels <- paste0("CH", 1:4)
   counts <- matrix(0, 4, length(totals), dimnames = list(labels, samples))
   counts[1, ] <- totals
-  cat1 <- ms_catalog(counts, list(name = "SYN4", labels = labels), samples,
+  cat1 <- ms_catalog(
+    counts,
+    list(name = "SYN4", labels = labels),
+    samples,
     provenance = list(genome = "GRCh38")
   )
   twin <- msuiter_stratify_twin(totals, 100 * 4L, 1)
@@ -242,7 +262,10 @@ test_that("kernel-side second-layer guards surface msuiter_error_rust", {
 })
 
 test_that("empty totals vectors are rejected as input errors", {
-  expect_ms_error(ms_stratify_hypermutants(setNames(numeric(0), character(0)), seed = 1), "input")
+  expect_ms_error(
+    ms_stratify_hypermutants(setNames(numeric(0), character(0)), seed = 1),
+    "input"
+  )
 })
 
 # ---------------------------------------------------------------------------
@@ -256,7 +279,10 @@ test_that("catalog path: injected hypermutants are separated end-to-end", {
   # All mass in channel 1 keeps the totals exact by construction.
   counts <- matrix(0, 4, length(totals), dimnames = list(labels, samples))
   counts[1, ] <- totals
-  cat1 <- ms_catalog(counts, list(name = "SYN4", labels = labels), samples,
+  cat1 <- ms_catalog(
+    counts,
+    list(name = "SYN4", labels = labels),
+    samples,
     provenance = list(genome = "GRCh38")
   )
   # Default manual_cutoff = 100 x 4 channels = 400 (below the derived
@@ -292,7 +318,10 @@ test_that("classification predicate is strictly greater than the cutoff", {
 test_that("format prints the decision line", {
   totals <- setNames(bimodal_cohort(), sprintf("S%02d", 1:50))
   s <- ms_stratify_hypermutants(totals, manual_cutoff = 0, seed = 1)
-  expect_match(format(s), "<MsStratification> GMM cutoff 13804: 6/50 hypermutated")
+  expect_match(
+    format(s),
+    "<MsStratification> GMM cutoff 13804: 6/50 hypermutated"
+  )
   expect_match(format(s), "refit pending")
   expect_invisible(print(s))
 })
@@ -316,7 +345,8 @@ test_that("input violations raise structured msuiter_error_input", {
   labels <- paste0("CH", 1:2)
   empty <- ms_catalog(
     matrix(0, 2, 0, dimnames = list(labels, character(0))),
-    list(name = "SYN2", labels = labels), character(0),
+    list(name = "SYN2", labels = labels),
+    character(0),
     provenance = list(genome = "GRCh38")
   )
   expect_ms_error(ms_stratify_hypermutants(empty, seed = 1), "input")

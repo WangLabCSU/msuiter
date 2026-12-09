@@ -59,22 +59,30 @@ test_that("P10-A the era commit of the banked face resolves in the checkout", {
     skip("repository checkout not locatable (R CMD check context)")
   }
   prov <- ev$prov
-  git <- .kpp_exec_real("git", c("-C", root, "cat-file", "-t",
-                                  paste0(prov$era_commit, "^{commit}")))
-  expect_identical(git$rc, 0L,
-                   info = paste0("era commit ", prov$era_commit,
-                                 " does not resolve in this checkout"))
+  git <- .kpp_exec_real(
+    "git",
+    c("-C", root, "cat-file", "-t", paste0(prov$era_commit, "^{commit}"))
+  )
+  expect_identical(
+    git$rc,
+    0L,
+    info = paste0(
+      "era commit ",
+      prov$era_commit,
+      " does not resolve in this checkout"
+    )
+  )
   expect_match(paste(git$stdout, collapse = ""), "commit")
 })
 
 test_that("P10-A the attested-geometry faces are byte-identical, with the
            census controls firing", {
-  ev <- .kbg_ev()                          # stops on absence/drift
+  ev <- .kbg_ev() # stops on absence/drift
   bin <- .kpp_bin()
   hs <- .kpp_exec_real(bin, "--version")
   expect_identical(hs$rc, 0L)
   expect_match(paste(hs$stdout, collapse = " "), "protocol=1")
-  ITERS <- .kbg_iters                      # the attested face's scale
+  ITERS <- .kbg_iters # the attested face's scale
   tasks <- .kbg_task_defs()
   expect_gte(length(tasks), 20L)
   # The bootstrap is live: the bootstrapped face is not the raw face and
@@ -89,27 +97,49 @@ test_that("P10-A the attested-geometry faces are byte-identical, with the
   # fraction is reported for the record, not gated: densities are a
   # property of the fixture geometry, and a quoted era number is not law
   # over re-banked bytes.
-  boot.fractions <- vapply(1:4L, function(b) .kbg_zero_frac(.kbg_boot(ev, b)),
-                            numeric(1L), USE.NAMES = FALSE)
+  boot.fractions <- vapply(
+    1:4L,
+    function(b) .kbg_zero_frac(.kbg_boot(ev, b)),
+    numeric(1L),
+    USE.NAMES = FALSE
+  )
   for (b in 1:4L) {
-    expect_identical(colSums(.kbg_boot(ev, b)), colSums(X),
-                     info = paste0("boot ", b, " broke the redraw total law"))
+    expect_identical(
+      colSums(.kbg_boot(ev, b)),
+      colSums(X),
+      info = paste0("boot ", b, " broke the redraw total law")
+    )
   }
-  cat("P10-A zero-fraction census raw=", round(.kbg_zero_frac(X), 4L),
-      " boots=", paste(round(boot.fractions, 4L), collapse = ","), "\n")
+  cat(
+    "P10-A zero-fraction census raw=",
+    round(.kbg_zero_frac(X), 4L),
+    " boots=",
+    paste(round(boot.fractions, 4L), collapse = ","),
+    "\n"
+  )
   n.attest <- 0L
   for (t in tasks) {
     V <- .kbg_task_v(ev, t)
     in.dir <- .kbg_stage_single(tempfile(paste0("bi-", t$tag, "-in-")), V)
-    d1 <- file.path(ev$f1root, t$tag)      # the banked protocol-1 face
+    d1 <- file.path(ev$f1root, t$tag) # the banked protocol-1 face
     fit <- function(binary, out.dir, extra = character(0)) {
-      res <- .kpp_exec_real(binary, c(.kbg_single_argv(in.dir, out.dir,
-                                                       96L, 100L, t$k,
-                                                       ITERS, t$seed),
-                                       extra))
+      res <- .kpp_exec_real(
+        binary,
+        c(
+          .kbg_single_argv(in.dir, out.dir, 96L, 100L, t$k, ITERS, t$seed),
+          extra
+        )
+      )
       if (!identical(res$rc, 0L)) {
-        stop("attestation fit died: ", t$tag, " rc=", res$rc, ": ",
-             paste(res$stderr, collapse = " | "), call. = FALSE)
+        stop(
+          "attestation fit died: ",
+          t$tag,
+          " rc=",
+          res$rc,
+          ": ",
+          paste(res$stderr, collapse = " | "),
+          call. = FALSE
+        )
       }
       out.dir
     }
@@ -128,43 +158,67 @@ test_that("P10-A the attested-geometry faces are byte-identical, with the
     tr1 <- readLines(file.path(d1, "trace.csv"), warn = FALSE)
     tr2 <- readLines(file.path(d2, "trace.csv"), warn = FALSE)
     tr3 <- readLines(file.path(d3, "trace.csv"), warn = FALSE)
-    tr1 <- tr1[nzchar(tr1)]; tr2 <- tr2[nzchar(tr2)]; tr3 <- tr3[nzchar(tr3)]
+    tr1 <- tr1[nzchar(tr1)]
+    tr2 <- tr2[nzchar(tr2)]
+    tr3 <- tr3[nzchar(tr3)]
     expect_identical(tr2, tr1, info = paste(t$tag, "trace-bytes"))
-    expect_identical(tr3, tr1[c(1L, 2L, length(tr1))],
-                     info = paste(t$tag, "trace-endpoints"))
+    expect_identical(
+      tr3,
+      tr1[c(1L, 2L, length(tr1))],
+      info = paste(t$tag, "trace-endpoints")
+    )
     expect_false(identical(tr3, tr1), info = paste(t$tag, "faces-trivial"))
     n.attest <- n.attest + 1L
     # Meta witnesses: the same strings on all faces; trace_len speaks.
-    for (key in c("protocol", "init", "seed", "iterations", "obj_init",
-                  "obj_final")) {
+    for (key in c(
+      "protocol",
+      "init",
+      "seed",
+      "iterations",
+      "obj_init",
+      "obj_final"
+    )) {
       v1 <- .kbg_meta_field(file.path(d1, "meta.csv"), key)
       v2 <- .kbg_meta_field(file.path(d2, "meta.csv"), key)
       v3 <- .kbg_meta_field(file.path(d3, "meta.csv"), key)
       expect_identical(v2, v1, info = paste(t$tag, key, "-full"))
       expect_identical(v3, v1, info = paste(t$tag, key, "-ends"))
     }
-    expect_identical(.kbg_meta_field(file.path(d1, "meta.csv"),
-                                     "protocol"), "1",
-                     info = paste(t$tag, "banked face is not protocol 1"))
-    expect_identical(.kbg_meta_field(file.path(d3, "meta.csv"),
-                                     "trace_len"), "2")
-    expect_identical(.kbg_meta_field(file.path(d1, "meta.csv"),
-                                     "trace_len"),
-                     as.character(ITERS + 1L))
+    expect_identical(
+      .kbg_meta_field(file.path(d1, "meta.csv"), "protocol"),
+      "1",
+      info = paste(t$tag, "banked face is not protocol 1")
+    )
+    expect_identical(
+      .kbg_meta_field(file.path(d3, "meta.csv"), "trace_len"),
+      "2"
+    )
+    expect_identical(
+      .kbg_meta_field(file.path(d1, "meta.csv"), "trace_len"),
+      as.character(ITERS + 1L)
+    )
     n.attest <- n.attest + 1L
     # The full walk is monotone under the committed convention (the
     # assert_monotone slack of src/rust/engine/src/nmf.rs, banked twin
     # tests/g2_zero_lock.rs).
-    obj <- suppressWarnings(as.numeric(vapply(tr2[-1L],
-                                              function(r) .kp_split1(r)$right,
-                                              character(1L),
-                                              USE.NAMES = FALSE)))
+    obj <- suppressWarnings(as.numeric(vapply(
+      tr2[-1L],
+      function(r) .kp_split1(r)$right,
+      character(1L),
+      USE.NAMES = FALSE
+    )))
     expect_identical(length(obj), ITERS + 1L)
     prev <- obj[-length(obj)]
     viol <- which(obj[-1L] > prev + 1e-9 * (1 + abs(prev)))
-    expect_identical(length(viol), 0L,
-                     info = paste(t$tag, "monotonicity violations at t",
-                                  paste(viol - 1L, collapse = ",")))
+    expect_identical(
+      length(viol),
+      0L,
+      info = paste(
+        t$tag,
+        "monotonicity violations at t",
+        paste(viol - 1L, collapse = ",")
+      )
+    )
     n.attest <- n.attest + 1L
   }
   # ---- census controls ------------------------------------------------
@@ -172,23 +226,34 @@ test_that("P10-A the attested-geometry faces are byte-identical, with the
   # equality census must speak TRUE on faithful bytes.
   t1 <- tasks[[1L]]
   in1 <- .kbg_stage_single(tempfile("bi-ctl-in-"), .kbg_task_v(ev, t1))
-  c1 <- tempfile("bi-ctl-a-"); c2 <- tempfile("bi-ctl-b-")
+  c1 <- tempfile("bi-ctl-a-")
+  c2 <- tempfile("bi-ctl-b-")
   for (d in c(c1, c2)) {
-    res <- .kpp_exec_real(bin, .kbg_single_argv(in1, d, 96L, 100L, t1$k,
-                                                ITERS, t1$seed))
+    res <- .kpp_exec_real(
+      bin,
+      .kbg_single_argv(in1, d, 96L, 100L, t1$k, ITERS, t1$seed)
+    )
     expect_identical(res$rc, 0L)
   }
-  expect_identical(.kbg_sha(file.path(c1, "W.csv")),
-                   .kbg_sha(file.path(c2, "W.csv")))
+  expect_identical(
+    .kbg_sha(file.path(c1, "W.csv")),
+    .kbg_sha(file.path(c2, "W.csv"))
+  )
   # banked-vs-live tie: the ledger's own words must also hold of the
   # faithful rerun (a ledger that certifies bytes nothing reproduces is a
   # dead metric).
-  expect_identical(.kbg_sha(file.path(c1, "W.csv")),
-                   .kbg_sha(file.path(ev$f1root, t1$tag, "W.csv")))
-  expect_identical(.kbg_sha(file.path(c1, "H.csv")),
-                   .kbg_sha(file.path(c2, "H.csv")))
-  expect_identical(readLines(file.path(c1, "trace.csv"), warn = FALSE),
-                   readLines(file.path(c2, "trace.csv"), warn = FALSE))
+  expect_identical(
+    .kbg_sha(file.path(c1, "W.csv")),
+    .kbg_sha(file.path(ev$f1root, t1$tag, "W.csv"))
+  )
+  expect_identical(
+    .kbg_sha(file.path(c1, "H.csv")),
+    .kbg_sha(file.path(c2, "H.csv"))
+  )
+  expect_identical(
+    readLines(file.path(c1, "trace.csv"), warn = FALSE),
+    readLines(file.path(c2, "trace.csv"), warn = FALSE)
+  )
   # Constructed broken: one observation added to the grid must move the
   # factors -- the census must speak FALSE on corrupted bytes (a digest
   # column blind to this is a dead metric).
@@ -196,15 +261,27 @@ test_that("P10-A the attested-geometry faces are byte-identical, with the
   Vm[[1L, 1L]] <- Vm[[1L, 1L]] + 1
   in2 <- .kbg_stage_single(tempfile("bi-brk-in-"), Vm)
   db <- tempfile("bi-brk-out-")
-  res <- .kpp_exec_real(bin, .kbg_single_argv(in2, db, 96L, 100L, t1$k,
-                                              ITERS, t1$seed))
+  res <- .kpp_exec_real(
+    bin,
+    .kbg_single_argv(in2, db, 96L, 100L, t1$k, ITERS, t1$seed)
+  )
   expect_identical(res$rc, 0L)
-  expect_false(identical(.kbg_sha(file.path(db, "W.csv")),
-                         .kbg_sha(file.path(c1, "W.csv"))))
-  expect_false(identical(.kbg_sha(file.path(db, "H.csv")),
-                         .kbg_sha(file.path(c1, "H.csv"))))
+  expect_false(identical(
+    .kbg_sha(file.path(db, "W.csv")),
+    .kbg_sha(file.path(c1, "W.csv"))
+  ))
+  expect_false(identical(
+    .kbg_sha(file.path(db, "H.csv")),
+    .kbg_sha(file.path(c1, "H.csv"))
+  ))
   n.attest <- n.attest + 5L
-  cat("P10-A ATTESTATION CENSUS: tasks=", length(tasks),
-      " attested-groups=", n.attest, " (controls included)\n", sep = "")
+  cat(
+    "P10-A ATTESTATION CENSUS: tasks=",
+    length(tasks),
+    " attested-groups=",
+    n.attest,
+    " (controls included)\n",
+    sep = ""
+  )
   expect_gte(n.attest, 20L * 5L + 5L)
 })

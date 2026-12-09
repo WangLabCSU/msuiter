@@ -21,17 +21,41 @@
 # (the wrappers guard on exists(); same pattern test-m2-e2e.R sanctions).
 .ci_rearm_engines <- function() {
   ns <- tryCatch(asNamespace("msuiter"), error = function(e) NULL)
-  if (is.null(ns)) return(invisible(NULL))
-  for (nm in c("msuiter_register_ard_engine", "msuiter_register_sparse_engine",
-               "msuiter_register_nmf_engine")) {
-    fn <- tryCatch(get(nm, envir = ns, inherits = FALSE), error = function(e) NULL)
-    detail <- if (!is.function(fn)) "not resolvable in the namespace" else tryCatch({
-      fn()
+  if (is.null(ns)) {
+    return(invisible(NULL))
+  }
+  for (nm in c(
+    "msuiter_register_ard_engine",
+    "msuiter_register_sparse_engine",
+    "msuiter_register_nmf_engine"
+  )) {
+    fn <- tryCatch(get(nm, envir = ns, inherits = FALSE), error = function(e) {
       NULL
-    }, error = function(e) conditionMessage(e))
+    })
+    detail <- if (!is.function(fn)) {
+      "not resolvable in the namespace"
+    } else {
+      tryCatch(
+        {
+          fn()
+          NULL
+        },
+        error = function(e) conditionMessage(e)
+      )
+    }
     if (!is.null(detail)) {
-      try(cat("REARM-DEGRADED[", nm, "]: ", detail, "\n", sep = "",
-              file = stderr()), silent = TRUE)
+      try(
+        cat(
+          "REARM-DEGRADED[",
+          nm,
+          "]: ",
+          detail,
+          "\n",
+          sep = "",
+          file = stderr()
+        ),
+        silent = TRUE
+      )
     }
   }
   invisible(NULL)
@@ -41,12 +65,21 @@
   if (!requireNamespace("R6", quietly = TRUE)) {
     stop("R6 unavailable -- the shard census needs testthat's Reporter base")
   }
-  R6::R6Class("MsuiterCensusReporter",
+  R6::R6Class(
+    "MsuiterCensusReporter",
     inherit = testthat::Reporter,
     public = list(
-      lane = "suite", shard = NA_integer_, n_file = 0L, n_test = 0L,
-      n_pass = 0L, n_fail = 0L, n_error = 0L, n_skip = 0L, n_warn = 0L,
-      .file_stamp = "", .t_file = NULL,
+      lane = "suite",
+      shard = NA_integer_,
+      n_file = 0L,
+      n_test = 0L,
+      n_pass = 0L,
+      n_fail = 0L,
+      n_error = 0L,
+      n_skip = 0L,
+      n_warn = 0L,
+      .file_stamp = "",
+      .t_file = NULL,
       initialize = function(lane = "suite", shard = NA_integer_) {
         self$lane <- lane
         self$shard <- shard
@@ -59,8 +92,20 @@
         # stderr, not stdout: a hard halt loses block-buffered stdout (the
         # covr child witnessed this), and these breadcrumbs are the last
         # words of a dead shard -- they must arrive unbuffered.
-        try(cat("FILE[", self$lane, "#", self$shard, "] ", basename(file), "\n",
-                sep = "", file = stderr()), silent = TRUE)
+        try(
+          cat(
+            "FILE[",
+            self$lane,
+            "#",
+            self$shard,
+            "] ",
+            basename(file),
+            "\n",
+            sep = "",
+            file = stderr()
+          ),
+          silent = TRUE
+        )
       },
       end_file = function(file = "") {
         # The FILETIME census (2026-11-29, review-06 T-4): the shard logs
@@ -74,49 +119,105 @@
         # A file that never ends (killed shard) leaves no line, exactly
         # like its missing attestation.
         t0 <- self$.t_file
-        if (is.null(t0)) return(invisible(NULL))
-        try(cat(sprintf("FILETIME[%s#%s] %s elapsed=%.3f\n",
-                        self$lane, if (is.na(self$shard)) "-" else self$shard,
-                        self$.file_stamp,
-                        as.numeric(difftime(Sys.time(), t0, units = "secs"))),
-                file = stderr()), silent = TRUE)
+        if (is.null(t0)) {
+          return(invisible(NULL))
+        }
+        try(
+          cat(
+            sprintf(
+              "FILETIME[%s#%s] %s elapsed=%.3f\n",
+              self$lane,
+              if (is.na(self$shard)) "-" else self$shard,
+              self$.file_stamp,
+              as.numeric(difftime(Sys.time(), t0, units = "secs"))
+            ),
+            file = stderr()
+          ),
+          silent = TRUE
+        )
       },
-      start_test = function(context = "", test = "") { self$n_test <- self$n_test + 1L },
+      start_test = function(context = "", test = "") {
+        self$n_test <- self$n_test + 1L
+      },
       add_result = function(context = "", test = "", result = NULL) {
         # A census that counts failures without naming them is a census that
         # cannot be debugged: defects are LOUD, the detail lands in the shard
         # log beside the attestation that died on them. try()-wrapped -- the
         # print must never be able to eat the count or the run.
-        if (inherits(result, "expectation_failure") ||
-            inherits(result, "expectation_error")) {
+        if (
+          inherits(result, "expectation_failure") ||
+            inherits(result, "expectation_error")
+        ) {
           kind <- if (inherits(result, "expectation_error")) "ERROR" else "FAIL"
-          line <- paste0(kind, "[", self$lane, "#", self$shard, "] ", test, "\n",
-                         paste0("  : ", sub("\n$", "", conditionMessage(result)),
-                                collapse = "\n"), "\n")
+          line <- paste0(
+            kind,
+            "[",
+            self$lane,
+            "#",
+            self$shard,
+            "] ",
+            test,
+            "\n",
+            paste0(
+              "  : ",
+              sub("\n$", "", conditionMessage(result)),
+              collapse = "\n"
+            ),
+            "\n"
+          )
           try(cat(line, sep = "", file = stderr()), silent = TRUE)
         }
-        if (inherits(result, "expectation_failure")) self$n_fail <- self$n_fail + 1L
-        else if (inherits(result, "expectation_error")) self$n_error <- self$n_error + 1L
-        else if (inherits(result, "expectation_skip")) self$n_skip <- self$n_skip + 1L
-        else if (inherits(result, "expectation_warning")) self$n_warn <- self$n_warn + 1L
-        else self$n_pass <- self$n_pass + 1L
+        if (inherits(result, "expectation_failure")) {
+          self$n_fail <- self$n_fail + 1L
+        } else if (inherits(result, "expectation_error")) {
+          self$n_error <- self$n_error + 1L
+        } else if (inherits(result, "expectation_skip")) {
+          self$n_skip <- self$n_skip + 1L
+        } else if (inherits(result, "expectation_warning")) {
+          self$n_warn <- self$n_warn + 1L
+        } else {
+          self$n_pass <- self$n_pass + 1L
+        }
       },
       show_status = function() {},
       n_executed = function() {
         as.integer(max(0L, self$n_test - self$n_skip))
       },
       attestation = function() {
-        status <- if (self$n_executed() > 0L && self$n_fail == 0L &&
-                      self$n_error == 0L) "ok" else "vacuous"
-        paste0("MSUITER-ATTEST kind=", self$lane,
-               " shard=", if (is.na(self$shard)) "-" else self$shard,
-               " files=", self$n_file, " tests=", self$n_test,
-               " executed=", self$n_executed(), " pass=", self$n_pass,
-               " fail=", self$n_fail, " error=", self$n_error,
-               " skip=", self$n_skip, " warn=", self$n_warn,
-               " status=", status)
+        status <- if (
+          self$n_executed() > 0L && self$n_fail == 0L && self$n_error == 0L
+        ) {
+          "ok"
+        } else {
+          "vacuous"
+        }
+        paste0(
+          "MSUITER-ATTEST kind=",
+          self$lane,
+          " shard=",
+          if (is.na(self$shard)) "-" else self$shard,
+          " files=",
+          self$n_file,
+          " tests=",
+          self$n_test,
+          " executed=",
+          self$n_executed(),
+          " pass=",
+          self$n_pass,
+          " fail=",
+          self$n_fail,
+          " error=",
+          self$n_error,
+          " skip=",
+          self$n_skip,
+          " warn=",
+          self$n_warn,
+          " status=",
+          status
+        )
       }
-    ))
+    )
+  )
 }
 
 # The lane plan (moved verbatim out of tools/ci/run-testthat-shard.R,
@@ -129,10 +230,11 @@
 # belong to tools/test-heavy.R, never to the CI shard fleet.
 .ci_lane_plan <- function(rows, shard, tiers) {
   sel <- rows[rows$shard == shard & rows$tier %in% tiers, , drop = FALSE]
-  if (!nrow(sel)) return(list(skip = TRUE, defect = NA_character_, files = character()))
+  if (!nrow(sel)) {
+    return(list(skip = TRUE, defect = NA_character_, files = character()))
+  }
   if (any(sel$tier == "T2")) {
-    return(list(skip = TRUE, defect = "T2",
-                files = sel$file[sel$tier == "T2"]))
+    return(list(skip = TRUE, defect = "T2", files = sel$file[sel$tier == "T2"]))
   }
   list(skip = FALSE, defect = NA_character_, files = sel$file)
 }
@@ -144,16 +246,34 @@
 # battery, T2 the local-only heavy class. Returns list(k, rows=data.frame).
 .ci_parse_manifest <- function(path) {
   lines <- readLines(path, warn = FALSE)
-  k <- suppressWarnings(as.integer(sub("^#\\s*k=\\s*", "", grep("^#\\s*k=", lines, value = TRUE))))
-  if (length(k) != 1L || is.na(k)) stop("manifest lacks a unique '# k=' header: ", path)
+  k <- suppressWarnings(as.integer(sub(
+    "^#\\s*k=\\s*",
+    "",
+    grep("^#\\s*k=", lines, value = TRUE)
+  )))
+  if (length(k) != 1L || is.na(k)) {
+    stop("manifest lacks a unique '# k=' header: ", path)
+  }
   rows <- lines[!grepl("^\\s*(#|$)", lines)]
-  if (length(rows) && identical(strsplit(rows[1L], "\t", fixed = TRUE)[[1]],
-                        c("shard", "file", "seconds", "tier"))) rows <- rows[-1L]
+  if (
+    length(rows) &&
+      identical(
+        strsplit(rows[1L], "\t", fixed = TRUE)[[1]],
+        c("shard", "file", "seconds", "tier")
+      )
+  ) {
+    rows <- rows[-1L]
+  }
   parsed <- strsplit(rows, "\t", fixed = TRUE)
   bad <- lengths(parsed) != 4L
-  if (any(bad)) stop("malformed manifest rows: ", paste(rows[bad], collapse = " | "))
-  df <- as.data.frame(do.call(rbind, lapply(parsed, as.character)),
-                      stringsAsFactors = FALSE, row.names = NULL)
+  if (any(bad)) {
+    stop("malformed manifest rows: ", paste(rows[bad], collapse = " | "))
+  }
+  df <- as.data.frame(
+    do.call(rbind, lapply(parsed, as.character)),
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
   names(df) <- c("shard", "file", "seconds", "tier")
   df$shard <- as.integer(df$shard)
   df$seconds <- as.integer(df$seconds)
@@ -181,17 +301,45 @@
 # metacharacter escaped. The shard roster and the executed roster must
 # agree by construction, not by luck.
 .ci_shard_stems <- function(files) sub("\\.R$", "", sub("^test-", "", files))
-.ci_regex_meta <- c("[", "]", "*", "+", "?", "(", ")", "{", "}", "|", "^", "$", ".", "\\")
+.ci_regex_meta <- c(
+  "[",
+  "]",
+  "*",
+  "+",
+  "?",
+  "(",
+  ")",
+  "{",
+  "}",
+  "|",
+  "^",
+  "$",
+  ".",
+  "\\"
+)
 .ci_regex_escape <- function(x) {
   chars <- strsplit(x, "", fixed = TRUE)[[1]]
-  paste0(vapply(chars, function(ch)
-    if (ch %in% .ci_regex_meta) paste0("\\", ch) else ch, character(1)),
-    collapse = "")
+  paste0(
+    vapply(
+      chars,
+      function(ch) {
+        if (ch %in% .ci_regex_meta) paste0("\\", ch) else ch
+      },
+      character(1)
+    ),
+    collapse = ""
+  )
 }
 .ci_roster_filter <- function(files) {
   stems <- .ci_shard_stems(files)
-  if (!length(stems)) stop("empty roster filter -- the caller must skip, not filter")
-  paste0("^(?:", paste(vapply(stems, .ci_regex_escape, character(1)), collapse = "|"), ")$")
+  if (!length(stems)) {
+    stop("empty roster filter -- the caller must skip, not filter")
+  }
+  paste0(
+    "^(?:",
+    paste(vapply(stems, .ci_regex_escape, character(1)), collapse = "|"),
+    ")$"
+  )
 }
 .ci_shard_filter <- function(rows, shard) {
   .ci_roster_filter(rows$file[rows$shard == shard])
@@ -226,7 +374,9 @@
 # A reported failure counts unless it is an EXPECTED failure (expect_failure()
 # / known_fail(): testthat marks those expected = TRUE) -- those are passes.
 .ci_counts_failure <- function(r) {
-  .ci_is_failure(r) && !isTRUE(attr(r, "expected")) && !isTRUE(tryCatch(r$expected, error = function(e) FALSE))
+  .ci_is_failure(r) &&
+    !isTRUE(attr(r, "expected")) &&
+    !isTRUE(tryCatch(r$expected, error = function(e) FALSE))
 }
 
 # Walk testthat's result nesting (results -> files -> expectations) and print
@@ -243,14 +393,24 @@
     } else if (is.list(r)) {
       n <- n + .ci_loud_failures(r, lane, shard)
       next
-    } else next
+    } else {
+      next
+    }
     n <- n + 1L
     test <- attr(r, "test")
-    if (is.null(test)) test <- tryCatch(r$test, error = function(e) NULL)
-    if (is.null(test)) test <- "<file level>"
+    if (is.null(test)) {
+      test <- tryCatch(r$test, error = function(e) NULL)
+    }
+    if (is.null(test)) {
+      test <- "<file level>"
+    }
     msg <- tryCatch(conditionMessage(r), error = function(e) NULL)
-    if (is.null(msg) || !nzchar(msg)) msg <- tryCatch(as.character(r$message), error = function(e) "")
-    if (!nzchar(msg)) msg <- paste0("<", paste0(class(r), collapse = "/"), ">")
+    if (is.null(msg) || !nzchar(msg)) {
+      msg <- tryCatch(as.character(r$message), error = function(e) "")
+    }
+    if (!nzchar(msg)) {
+      msg <- paste0("<", paste0(class(r), collapse = "/"), ">")
+    }
     # Full multi-line message: testthat sinks BOTH stdout and stderr inside a
     # test context (measured: the census report's cat(file = stderr()) emission
     # vanished from the transcript too), so the only channel that reaches the

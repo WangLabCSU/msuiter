@@ -69,13 +69,21 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
       "input",
       "signature labels must be unique",
       i = "duplicated identities make the cluster mapping ambiguous",
-      j = paste0("duplicated: ",
-                 msuiter_quote_trunc(sig_names[duplicated(sig_names)])),
+      j = paste0(
+        "duplicated: ",
+        msuiter_quote_trunc(sig_names[duplicated(sig_names)])
+      ),
       c = "rename the signatures before clustering"
     )
   }
-  if (!is.numeric(threshold) || length(threshold) != 1L || is.na(threshold) ||
-      !is.finite(threshold) || threshold <= 0L || threshold > 1L) {
+  if (
+    !is.numeric(threshold) ||
+      length(threshold) != 1L ||
+      is.na(threshold) ||
+      !is.finite(threshold) ||
+      threshold <= 0L ||
+      threshold > 1L
+  ) {
     msuiter_abort(
       "input",
       "threshold must be a single number in (0, 1]",
@@ -155,10 +163,14 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
       medoid[members] <- TRUE
       next
     }
-    means <- vapply(members, function(a) {
-      others <- setdiff(members, a)
-      mean(cos_mat[a, others])
-    }, numeric(1L))
+    means <- vapply(
+      members,
+      function(a) {
+        others <- setdiff(members, a)
+        mean(cos_mat[a, others])
+      },
+      numeric(1L)
+    )
     medoid[members[which.max(means)]] <- TRUE
   }
 

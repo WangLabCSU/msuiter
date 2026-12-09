@@ -23,11 +23,19 @@ test_that("ms_tally_rust replays the hand-derived golden batch", {
   path <- .tally_write_2bit(file.path(tempdir(), "tally-golden.2bit"))
   on.exit(unlink(path), add = TRUE)
   d <- .tally_golden_records()
-  res <- .ms_tally_rust(path,
-    chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
-    sample = d$sample, strand = d$strand,
-    want_sbs96 = TRUE, want_sbs192 = TRUE, want_sbs384 = TRUE,
-    want_sbs1536 = TRUE, want_dbs78 = TRUE
+  res <- .ms_tally_rust(
+    path,
+    chrom = d$chrom,
+    pos = d$pos,
+    ref_ = d$ref_,
+    alt = d$alt,
+    sample = d$sample,
+    strand = d$strand,
+    want_sbs96 = TRUE,
+    want_sbs192 = TRUE,
+    want_sbs384 = TRUE,
+    want_sbs1536 = TRUE,
+    want_dbs78 = TRUE
   )
 
   # Matrix dimensions and labels (canonical rows from the R registry).
@@ -86,7 +94,7 @@ test_that("ms_tally_rust replays the hand-derived golden batch", {
   # * rec 15 (S1): anchor byte 'C' vs genome 'A' at 0-based 56 ->
   #   skipped:indel_anchor_mismatch, never counted.
   expect_identical(sum(res$id83), 2L)
-  expect_identical(unname(res$id83[1L, "S2"]), 1L)  # 1:Del:C:0
+  expect_identical(unname(res$id83[1L, "S2"]), 1L) # 1:Del:C:0
   expect_identical(unname(res$id83[20L, "S2"]), 1L) # 1:Ins:T:1
   expect_identical(sum(res$id83[, "S1"]), 0L)
 
@@ -104,11 +112,16 @@ test_that("cross-sample adjacent SNVs never pair into a DBS (U-M1s-09 audit P1)"
   # SINGLE-SAMPLE criterion, so both records stay SBS and no DBS78 count
   # may appear (the pre-fix router paired them into one DBS and dropped
   # both from the SBS matrices).
-  res <- .ms_tally_rust(path,
-    chrom = c("chr1", "chr1"), pos = c(12, 13),
-    ref_ = c("C", "A"), alt = c("A", "T"),
-    sample = c("S1", "S2"), strand = c("N", "N"),
-    want_sbs96 = TRUE, want_dbs78 = TRUE
+  res <- .ms_tally_rust(
+    path,
+    chrom = c("chr1", "chr1"),
+    pos = c(12, 13),
+    ref_ = c("C", "A"),
+    alt = c("A", "T"),
+    sample = c("S1", "S2"),
+    strand = c("N", "N"),
+    want_sbs96 = TRUE,
+    want_dbs78 = TRUE
   )
   expect_identical(res$ledger, "1\tsbs\n2\tsbs\n")
   expect_identical(res$n_skipped, 0L)
@@ -118,11 +131,16 @@ test_that("cross-sample adjacent SNVs never pair into a DBS (U-M1s-09 audit P1)"
   expect_identical(res$sbs96["G[T>A]G", "S2"], 1L) # A>T purine mirror
 
   # Mirrored input order does not change the routing decision.
-  res2 <- .ms_tally_rust(path,
-    chrom = c("chr1", "chr1"), pos = c(13, 12),
-    ref_ = c("A", "C"), alt = c("T", "A"),
-    sample = c("S2", "S1"), strand = c("N", "N"),
-    want_sbs96 = TRUE, want_dbs78 = TRUE
+  res2 <- .ms_tally_rust(
+    path,
+    chrom = c("chr1", "chr1"),
+    pos = c(13, 12),
+    ref_ = c("A", "C"),
+    alt = c("T", "A"),
+    sample = c("S2", "S1"),
+    strand = c("N", "N"),
+    want_sbs96 = TRUE,
+    want_dbs78 = TRUE
   )
   expect_identical(res2$ledger, "1\tsbs\n2\tsbs\n")
   expect_identical(sum(res2$dbs78), 0L)
@@ -132,11 +150,20 @@ test_that("disabled tables come back as table x 0 matrices, ledger unchanged", {
   path <- .tally_write_2bit(file.path(tempdir(), "tally-off.2bit"))
   on.exit(unlink(path), add = TRUE)
   d <- .tally_golden_records()
-  res <- .ms_tally_rust(path,
-    chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
-    sample = d$sample, strand = d$strand,
-    want_sbs96 = FALSE, want_sbs192 = FALSE, want_sbs384 = FALSE,
-    want_sbs1536 = FALSE, want_dbs78 = FALSE, want_id83 = FALSE
+  res <- .ms_tally_rust(
+    path,
+    chrom = d$chrom,
+    pos = d$pos,
+    ref_ = d$ref_,
+    alt = d$alt,
+    sample = d$sample,
+    strand = d$strand,
+    want_sbs96 = FALSE,
+    want_sbs192 = FALSE,
+    want_sbs384 = FALSE,
+    want_sbs1536 = FALSE,
+    want_dbs78 = FALSE,
+    want_id83 = FALSE
   )
   expect_identical(dim(res$sbs96), c(96L, 0L))
   expect_identical(dim(res$dbs78), c(78L, 0L))
@@ -151,9 +178,14 @@ test_that("disabled tables come back as table x 0 matrices, ledger unchanged", {
 test_that("empty input yields empty matrices and an empty ledger", {
   path <- .tally_write_2bit(file.path(tempdir(), "tally-empty.2bit"))
   on.exit(unlink(path), add = TRUE)
-  res <- .ms_tally_rust(path,
-    chrom = character(0), pos = numeric(0), ref_ = character(0),
-    alt = character(0), sample = character(0), strand = character(0)
+  res <- .ms_tally_rust(
+    path,
+    chrom = character(0),
+    pos = numeric(0),
+    ref_ = character(0),
+    alt = character(0),
+    sample = character(0),
+    strand = character(0)
   )
   expect_identical(dim(res$sbs96), c(96L, 0L))
   expect_identical(res$ledger, "")
@@ -164,8 +196,14 @@ test_that("empty input yields empty matrices and an empty ledger", {
 test_that("lowercase or IUPAC alleles are ledgered, never coerced", {
   path <- .tally_write_2bit(file.path(tempdir(), "tally-lower.2bit"))
   on.exit(unlink(path), add = TRUE)
-  res <- .ms_tally_rust(path,
-    chrom = "chr1", pos = 12, ref_ = "a", alt = "T", sample = "S1", strand = "N"
+  res <- .ms_tally_rust(
+    path,
+    chrom = "chr1",
+    pos = 12,
+    ref_ = "a",
+    alt = "T",
+    sample = "S1",
+    strand = "N"
   )
   expect_identical(res$ledger, "1\tskipped:invalid_base\n")
   expect_identical(res$n_skipped, 1L)
@@ -177,9 +215,14 @@ test_that("lowercase or IUPAC alleles are ledgered, never coerced", {
 
 test_that("missing genome file maps to msuiter_error_rust (io)", {
   err <- tryCatch(
-    .ms_tally_rust(file.path(tempdir(), "does-not-exist.2bit"),
-      chrom = "chr1", pos = 12, ref_ = "C", alt = "A",
-      sample = "S1", strand = "N"
+    .ms_tally_rust(
+      file.path(tempdir(), "does-not-exist.2bit"),
+      chrom = "chr1",
+      pos = 12,
+      ref_ = "C",
+      alt = "A",
+      sample = "S1",
+      strand = "N"
     ),
     error = identity
   )
@@ -194,9 +237,14 @@ test_that("bad magic maps to msuiter_error_rust (format)", {
   close(con)
   on.exit(unlink(path), add = TRUE)
   err <- tryCatch(
-    .ms_tally_rust(path,
-      chrom = "chr1", pos = 12, ref_ = "C", alt = "A",
-      sample = "S1", strand = "N"
+    .ms_tally_rust(
+      path,
+      chrom = "chr1",
+      pos = 12,
+      ref_ = "C",
+      alt = "A",
+      sample = "S1",
+      strand = "N"
     ),
     error = identity
   )
@@ -209,38 +257,116 @@ test_that("R validators reject malformed columns before the FFI", {
   on.exit(unlink(path), add = TRUE)
   ok <- function(...) .ms_tally_rust(path, ...)
 
-  err <- tryCatch(ok(chrom = c("chr1", "chr1"), pos = 12, ref_ = "C", alt = "A",
-                     sample = "S", strand = "N"), error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = c("chr1", "chr1"),
+      pos = 12,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "N"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_input") # column length mismatch
 
-  err <- tryCatch(ok(chrom = "chr1", pos = NA_real_, ref_ = "C", alt = "A",
-                     sample = "S", strand = "N"), error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = "chr1",
+      pos = NA_real_,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "N"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_na") # contract 3, first layer
 
-  err <- tryCatch(ok(chrom = "chr1", pos = 0, ref_ = "C", alt = "A",
-                     sample = "S", strand = "N"), error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = "chr1",
+      pos = 0,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "N"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_input") # pos must be 1-based
 
-  err <- tryCatch(ok(chrom = "chr1", pos = 12.5, ref_ = "C", alt = "A",
-                     sample = "S", strand = "N"), error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = "chr1",
+      pos = 12.5,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "N"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_input") # pos must be integer-valued
 
-  err <- tryCatch(ok(chrom = "chr1", pos = 12, ref_ = "C", alt = "A",
-                     sample = "S", strand = "X"), error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = "chr1",
+      pos = 12,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "X"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_input") # strand vocabulary
 
-  err <- tryCatch(ok(chrom = NA_character_, pos = 12, ref_ = "C", alt = "A",
-                     sample = "S", strand = "N"), error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = NA_character_,
+      pos = 12,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "N"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_input") # NA in a character column
 
-  err <- tryCatch(ok(chrom = "chr1", pos = 12, ref_ = "C", alt = "A",
-                     sample = "S", strand = "N", want_dbs78 = "yes"),
-                  error = identity)
+  err <- tryCatch(
+    ok(
+      chrom = "chr1",
+      pos = 12,
+      ref_ = "C",
+      alt = "A",
+      sample = "S",
+      strand = "N",
+      want_dbs78 = "yes"
+    ),
+    error = identity
+  )
   expect_s3_class(err, "msuiter_error_input") # switch must be logical
 
   # Second layer: the Rust-side strand guard via the raw passthrough.
   err2 <- tryCatch(
-    ms_tally_rust(path, "chr1", 12, "C", "A", "S", "X", TRUE, FALSE, FALSE, FALSE, FALSE, TRUE, 1L),
+    ms_tally_rust(
+      path,
+      "chr1",
+      12,
+      "C",
+      "A",
+      "S",
+      "X",
+      TRUE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE,
+      1L
+    ),
     error = identity
   )
   expect_s3_class(err2, "msuiter_error_rust")
@@ -251,9 +377,14 @@ test_that("R validators reject malformed columns before the FFI", {
 test_that("unknown chromosomes are ledger rows, not errors", {
   path <- .tally_write_2bit(file.path(tempdir(), "tally-chrz.2bit"))
   on.exit(unlink(path), add = TRUE)
-  res <- .ms_tally_rust(path,
-    chrom = c("chrZ", "chr1"), pos = c(11, 12), ref_ = c("A", "C"),
-    alt = c("T", "A"), sample = c("S1", "S1"), strand = c("N", "N")
+  res <- .ms_tally_rust(
+    path,
+    chrom = c("chrZ", "chr1"),
+    pos = c(11, 12),
+    ref_ = c("A", "C"),
+    alt = c("T", "A"),
+    sample = c("S1", "S1"),
+    strand = c("N", "N")
   )
   expect_match(res$ledger, "1\tskipped:unknown_chrom\n", fixed = TRUE)
   expect_match(res$ledger, "2\tsbs\n", fixed = TRUE)
@@ -279,10 +410,14 @@ test_that("the three indel-layer skips land in the ledger with their codes", {
   #   right-window read fetch(64, 1) is past the end — SPMG's uncaught
   #   IndexError, hardened to the structured skip (D13, memo G33) ->
   #   skipped:context_bounds.
-  res <- .ms_tally_rust(path,
-    chrom = c("chr1", "chr1", "chr1"), pos = c(33, 44, 63),
-    ref_ = c("A", "TG", "AC"), alt = c("AAA", "T", "A"),
-    sample = c("S1", "S1", "S1"), strand = c("N", "N", "N")
+  res <- .ms_tally_rust(
+    path,
+    chrom = c("chr1", "chr1", "chr1"),
+    pos = c(33, 44, 63),
+    ref_ = c("A", "TG", "AC"),
+    alt = c("AAA", "T", "A"),
+    sample = c("S1", "S1", "S1"),
+    strand = c("N", "N", "N")
   )
   expect_identical(
     res$ledger,
@@ -316,15 +451,19 @@ test_that("1 bp indels in repeat runs count into their ID83 channels", {
   #   = row 10;
   # * 12 C>CA: 1 bp ins of A after anchor C@12; the right walk reads the
   #   whole 4-run A@13..16 (4 extensions) -> 5 A's -> 1:Ins:T:4 = row 23.
-  res <- .ms_tally_rust(path,
-    chrom = c("chrR", "chrR", "chrR"), pos = c(5, 13, 12),
-    ref_ = c("AA", "AA", "C"), alt = c("A", "A", "CA"),
-    sample = c("S1", "S1", "S1"), strand = c("N", "N", "N")
+  res <- .ms_tally_rust(
+    path,
+    chrom = c("chrR", "chrR", "chrR"),
+    pos = c(5, 13, 12),
+    ref_ = c("AA", "AA", "C"),
+    alt = c("A", "A", "CA"),
+    sample = c("S1", "S1", "S1"),
+    strand = c("N", "N", "N")
   )
   expect_identical(res$ledger, "1\tid83\n2\tid83\n3\tid83\n")
   expect_identical(res$n_skipped, 0L)
   expect_identical(sum(res$id83), 3L)
-  expect_identical(unname(res$id83[8L, "S1"]), 1L)  # 1:Del:T:1
+  expect_identical(unname(res$id83[8L, "S1"]), 1L) # 1:Del:T:1
   expect_identical(unname(res$id83[10L, "S1"]), 1L) # 1:Del:T:3
   expect_identical(unname(res$id83[23L, "S1"]), 1L) # 1:Ins:T:4
   # Indels never enter the substitution matrices.
@@ -332,10 +471,14 @@ test_that("1 bp indels in repeat runs count into their ID83 channels", {
   expect_identical(sum(res$dbs78), 0L)
 
   # want_id83 = FALSE: empty 83 x 0 matrix, byte-identical ledger.
-  off <- .ms_tally_rust(path,
-    chrom = c("chrR", "chrR", "chrR"), pos = c(5, 13, 12),
-    ref_ = c("AA", "AA", "C"), alt = c("A", "A", "CA"),
-    sample = c("S1", "S1", "S1"), strand = c("N", "N", "N"),
+  off <- .ms_tally_rust(
+    path,
+    chrom = c("chrR", "chrR", "chrR"),
+    pos = c(5, 13, 12),
+    ref_ = c("AA", "AA", "C"),
+    alt = c("A", "A", "CA"),
+    sample = c("S1", "S1", "S1"),
+    strand = c("N", "N", "N"),
     want_id83 = FALSE
   )
   expect_identical(dim(off$id83), c(83L, 0L))
@@ -356,11 +499,20 @@ test_that("tally output is bit-identical across thread counts (contract 6)", {
   on.exit(unlink(path), add = TRUE)
   d <- .tally_golden_records()
   run <- function(threads) {
-    .ms_tally_rust(path,
-      chrom = d$chrom, pos = d$pos, ref_ = d$ref_, alt = d$alt,
-      sample = d$sample, strand = d$strand,
-      want_sbs96 = TRUE, want_sbs192 = TRUE, want_sbs384 = TRUE,
-      want_sbs1536 = TRUE, want_dbs78 = TRUE, threads = threads
+    .ms_tally_rust(
+      path,
+      chrom = d$chrom,
+      pos = d$pos,
+      ref_ = d$ref_,
+      alt = d$alt,
+      sample = d$sample,
+      strand = d$strand,
+      want_sbs96 = TRUE,
+      want_sbs192 = TRUE,
+      want_sbs384 = TRUE,
+      want_sbs1536 = TRUE,
+      want_dbs78 = TRUE,
+      threads = threads
     )
   }
   r1 <- run(1L)

@@ -11,7 +11,10 @@
 # version subdirectory -> files).
 .refdb_tmp_bundle <- function() {
   src <- system.file("reference", "refdb", package = "msuiter")
-  tmp <- file.path(tempdir(), paste0("refdb-fixture-", as.integer(Sys.time()) + sample.int(1e6, 1)))
+  tmp <- file.path(
+    tempdir(),
+    paste0("refdb-fixture-", as.integer(Sys.time()) + sample.int(1e6, 1))
+  )
   dir.create(tmp, recursive = TRUE, showWarnings = FALSE)
   file.copy(list.files(src, full.names = TRUE), tmp, recursive = TRUE)
   tmp
@@ -19,7 +22,10 @@
 
 test_that("the bundle ships and resolves to governed MsRefDb objects", {
   refs <- ms_refdb_bundled()
-  expect_setequal(names(refs), c("SBS_GRCh37", "SBS_GRCh38", "DBS_GRCh37", "DBS_GRCh38", "ID"))
+  expect_setequal(
+    names(refs),
+    c("SBS_GRCh37", "SBS_GRCh38", "DBS_GRCh37", "DBS_GRCh38", "ID")
+  )
   for (nm in names(refs)) {
     obj <- refs[[nm]]
     expect_is_ms(obj, "MsRefDb")
@@ -58,10 +64,22 @@ test_that("channel order matches the canonical channel registry", {
   # SBS96 / DBS78 rows are in the channel-registry canonical order (label
   # alignment is by ORDER here because both sides are canonical; the fit
   # layer additionally matches by label).
-  expect_identical(rownames(refs$SBS_GRCh37@matrices$SBS_GRCh37), channel_tables$SBS96$labels)
-  expect_identical(rownames(refs$SBS_GRCh38@matrices$SBS_GRCh38), channel_tables$SBS96$labels)
-  expect_identical(rownames(refs$DBS_GRCh37@matrices$DBS_GRCh37), channel_tables$DBS78$labels)
-  expect_identical(rownames(refs$DBS_GRCh38@matrices$DBS_GRCh38), channel_tables$DBS78$labels)
+  expect_identical(
+    rownames(refs$SBS_GRCh37@matrices$SBS_GRCh37),
+    channel_tables$SBS96$labels
+  )
+  expect_identical(
+    rownames(refs$SBS_GRCh38@matrices$SBS_GRCh38),
+    channel_tables$SBS96$labels
+  )
+  expect_identical(
+    rownames(refs$DBS_GRCh37@matrices$DBS_GRCh37),
+    channel_tables$DBS78$labels
+  )
+  expect_identical(
+    rownames(refs$DBS_GRCh38@matrices$DBS_GRCh38),
+    channel_tables$DBS78$labels
+  )
 })
 
 test_that("build selection honors precedence and the A13 declaration", {
@@ -98,13 +116,22 @@ test_that("the governance manifest carries provenance and license", {
   expect_match(man$upstream$commit, "^[0-9a-f]{40}$")
   expect_identical(man$license, "BSD-2-Clause")
   expect_match(man$license_note, "BSD-2")
-  expect_false(grepl("cancer.sanger.ac.uk", man$upstream$url_base, fixed = TRUE))
-  # Per-file records pin class, build and digests.
-  expect_setequal(names(man$files), c(
-    "COSMIC_v3.6_SBS_GRCh37.txt", "COSMIC_v3.6_SBS_GRCh38.txt",
-    "COSMIC_v3.6_DBS_GRCh37.txt", "COSMIC_v3.6_DBS_GRCh38.txt",
-    "COSMIC_v3.6_ID_GRCh37.txt"
+  expect_false(grepl(
+    "cancer.sanger.ac.uk",
+    man$upstream$url_base,
+    fixed = TRUE
   ))
+  # Per-file records pin class, build and digests.
+  expect_setequal(
+    names(man$files),
+    c(
+      "COSMIC_v3.6_SBS_GRCh37.txt",
+      "COSMIC_v3.6_SBS_GRCh38.txt",
+      "COSMIC_v3.6_DBS_GRCh37.txt",
+      "COSMIC_v3.6_DBS_GRCh38.txt",
+      "COSMIC_v3.6_ID_GRCh37.txt"
+    )
+  )
   for (nm in names(man$files)) {
     e <- man$files[[nm]]
     expect_match(e$sha256, "^[0-9a-f]{64}$")
@@ -164,8 +191,10 @@ test_that("label drift against the manifest fails closed", {
   hdr <- strsplit(lines[1], "\t", fixed = TRUE)[[1]]
   body <- do.call(rbind, strsplit(lines[-1], "\t", fixed = TRUE))
   ord <- order(body[, 1])
-  lines2 <- c(paste(hdr, collapse = "\t"),
-    apply(body[ord, , drop = FALSE], 1, paste, collapse = "\t"))
+  lines2 <- c(
+    paste(hdr, collapse = "\t"),
+    apply(body[ord, , drop = FALSE], 1, paste, collapse = "\t")
+  )
   writeLines(lines2, target, sep = "\n")
   man <- readRDS(file.path(tmp, "refdb_manifest.rds"))
   entry <- man$files$COSMIC_v3.6_ID_GRCh37.txt
@@ -194,28 +223,50 @@ test_that("label drift against the manifest fails closed", {
 
 test_that("byte-pinned reference assets are immune to git eol normalization", {
   root <- normalizePath(testthat::test_path("../.."), mustWork = FALSE)
-  if (!file.exists(file.path(root, "DESCRIPTION")) ||
-      system2("git", c("-C", root, "rev-parse", "--git-dir"),
-              stdout = NULL, stderr = NULL) != 0L) {
+  if (
+    !file.exists(file.path(root, "DESCRIPTION")) ||
+      system2(
+        "git",
+        c("-C", root, "rev-parse", "--git-dir"),
+        stdout = NULL,
+        stderr = NULL
+      ) !=
+        0L
+  ) {
     skip("requires the source checkout (installed-package check context)")
   }
-  txt <- list.files(file.path(root, "inst", "reference"), pattern = "[.]txt$",
-                    recursive = TRUE, full.names = TRUE)
+  txt <- list.files(
+    file.path(root, "inst", "reference"),
+    pattern = "[.]txt$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
   expect_true(length(txt) >= 5L)
   if (!all(startsWith(txt, root))) {
-    stop("inst/reference paths escaped the checkout root: ", paste0(txt, collapse = ", "))
+    stop(
+      "inst/reference paths escaped the checkout root: ",
+      paste0(txt, collapse = ", ")
+    )
   }
   rel <- substring(txt, nchar(root) + 2L)
-  out <- system2("git", c("-C", root, "check-attr", "text", "--", rel),
-                 stdout = TRUE, stderr = FALSE)
+  out <- system2(
+    "git",
+    c("-C", root, "check-attr", "text", "--", rel),
+    stdout = TRUE,
+    stderr = FALSE
+  )
   expect_identical(length(out), length(rel))
   # git's tristate: `-text` is reported as `text: unset` (normalisation
   # actively disabled); `unspecified` means .gitattributes is silent and
   # core.autocrlf decides -- the exact release-blocker state.
   bad <- rel[!grepl("text: *unset[[:space:]]*$", out)]
-  expect_false(length(bad) > 0L,
-                info = paste0(
-                  "inst/reference byte-pinned files lack a `-text` pin in ",
-                  ".gitattributes (autocrlf checkouts break the sha256 ",
-                  "fail-closed guard): ", paste0(bad, collapse = ", ")))
+  expect_false(
+    length(bad) > 0L,
+    info = paste0(
+      "inst/reference byte-pinned files lack a `-text` pin in ",
+      ".gitattributes (autocrlf checkouts break the sha256 ",
+      "fail-closed guard): ",
+      paste0(bad, collapse = ", ")
+    )
+  )
 })

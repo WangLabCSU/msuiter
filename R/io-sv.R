@@ -277,9 +277,12 @@ msuiter_sv_parse_int <- function(x, col, src) {
       "the BEDPE coordinate column must contain non-negative integers",
       i = "BEDPE coordinates are integer positions; missing values are rejected",
       j = paste0(
-        "column '", col, "' in ",
+        "column '",
+        col,
+        "' in ",
         if (is.null(src)) "the input table" else basename(src),
-        ", offending rows: ", msuiter_quote_trunc(offenders)
+        ", offending rows: ",
+        msuiter_quote_trunc(offenders)
       ),
       c = "write coordinates as plain non-negative integers"
     )
@@ -302,7 +305,11 @@ msuiter_sv_from_table <- function(tab, src) {
   }
   where <- function(idx) {
     paste0(
-      if (is.null(src)) "input row(s) " else paste0(basename(src), ", data row(s) "),
+      if (is.null(src)) {
+        "input row(s) "
+      } else {
+        paste0(basename(src), ", data row(s) ")
+      },
       msuiter_quote_trunc(idx)
     )
   }
@@ -325,7 +332,9 @@ msuiter_sv_from_table <- function(tab, src) {
   start2 <- msuiter_sv_parse_int(tab$start2, "start2", src)
   end2 <- msuiter_sv_parse_int(tab$end2, "end2", src)
 
-  bad_chrom <- which(is.na(chrom1) | !nzchar(chrom1) | is.na(chrom2) | !nzchar(chrom2))
+  bad_chrom <- which(
+    is.na(chrom1) | !nzchar(chrom1) | is.na(chrom2) | !nzchar(chrom2)
+  )
   if (length(bad_chrom) > 0L) {
     msuiter_abort(
       "sv",
@@ -383,8 +392,9 @@ msuiter_sv_from_table <- function(tab, src) {
     derived <- character(length(todo))
     trans <- chrom1[todo] != chrom2[todo]
     derived[trans] <- "translocation" # :1108-1110
-    inv <- !trans & ((strand1[todo] == "+" & strand2[todo] == "-") |
-      (strand1[todo] == "-" & strand2[todo] == "+"))
+    inv <- !trans &
+      ((strand1[todo] == "+" & strand2[todo] == "-") |
+        (strand1[todo] == "-" & strand2[todo] == "+"))
     derived[inv] <- "inversion" # :1112-1116
     del <- !trans & !inv & strand1[todo] == "+" & strand2[todo] == "+"
     derived[del] <- "deletion" # :1117-1119
@@ -406,9 +416,15 @@ msuiter_sv_from_table <- function(tab, src) {
     svclass[todo] <- derived
   }
 
-  bad_class <- which(!svclass %in% c(
-    "deletion", "tandem-duplication", "inversion", "translocation"
-  ))
+  bad_class <- which(
+    !svclass %in%
+      c(
+        "deletion",
+        "tandem-duplication",
+        "inversion",
+        "translocation"
+      )
+  )
   if (length(bad_class) > 0L) {
     msuiter_abort(
       "sv",
@@ -440,7 +456,11 @@ msuiter_sv_from_table <- function(tab, src) {
 
   # kat-region clustering (annotateBedpe :797-930), per sample group
   # when the sample column is present (upstream runs per sample file).
-  sample <- if ("sample" %in% names(tab)) trimws(as.character(tab$sample)) else NULL
+  sample <- if ("sample" %in% names(tab)) {
+    trimws(as.character(tab$sample))
+  } else {
+    NULL
+  }
   if (!is.null(sample)) {
     bad_sample <- which(is.na(sample) | !nzchar(sample))
     if (length(bad_sample) > 0L) {
@@ -463,7 +483,10 @@ msuiter_sv_from_table <- function(tab, src) {
   for (g in unique(groups)) {
     idx <- which(groups == g)
     kat <- msuiter_annotate_bedpe(
-      chrom1[idx], start1[idx], chrom2[idx], start2[idx]
+      chrom1[idx],
+      start1[idx],
+      chrom2[idx],
+      start2[idx]
     )
     clustered[idx] <- kat$clustered
     n_kat_regions <- n_kat_regions + kat$n_kat_regions
@@ -476,8 +499,12 @@ msuiter_sv_from_table <- function(tab, src) {
     stringsAsFactors = FALSE
   )
   coords <- data.frame(
-    chrom1 = chrom1, start1 = start1, end1 = end1,
-    chrom2 = chrom2, start2 = start2, end2 = end2,
+    chrom1 = chrom1,
+    start1 = start1,
+    end1 = end1,
+    chrom2 = chrom2,
+    start2 = start2,
+    end2 = end2,
     stringsAsFactors = FALSE
   )
   out <- cbind(coords, out)
@@ -521,9 +548,13 @@ msuiter_medfilt <- function(x, k = 25L) {
   half <- k %/% 2L
   pad <- c(numeric(half), x, numeric(half))
   idx <- seq_len(n)
-  vapply(idx, function(i) {
-    sort(pad[i:(i + k - 1L)], method = "radix")[half + 1L]
-  }, numeric(1L))
+  vapply(
+    idx,
+    function(i) {
+      sort(pad[i:(i + k - 1L)], method = "radix")[half + 1L]
+    },
+    numeric(1L)
+  )
 }
 
 # getMad (:349-356): drop zero observations, subtract the running
@@ -592,7 +623,9 @@ msuiter_exact_pcf <- function(y, kmin = 10L, gamma = 0L) {
     n_mkmin_p1 <- nn - kmin + 1L
     sl2 <- kmin_p1:n_mkmin_p1
     cost[sl2] <- best_cost[kmin:(nn - kmin)] +
-      kvad[sl2] - sum_v[sl2] * aver[sl2] + gamma
+      kvad[sl2] -
+      sum_v[sl2] * aver[sl2] +
+      gamma
     pos <- which.min(cost[sl2]) - 1L + kmin # 0-based argmin + kmin (:413)
     cost_v <- cost[pos + 1L]
     aver_v <- aver[pos + 1L]
@@ -647,17 +680,25 @@ msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10L) {
   j <- 2L:n
   neq <- yhat[j] != yhat[j - 1L] # float equality on segment means (:650)
   start_v <- (j - 1L)[kat[j] & (!kat[j - 1L] | (kat[j - 1L] & neq))]
-  end_v <- (j - 2L)[(!kat[j] & kat[j - 1L]) |
-    ((kat[j] & kat[j - 1L]) & neq)]
-  if (kat[1L]) start_v <- c(0L, start_v) # :656-657
-  if (kat[n]) end_v <- c(end_v, n - 1L) # :667-668
+  end_v <- (j - 2L)[
+    (!kat[j] & kat[j - 1L]) |
+      ((kat[j] & kat[j - 1L]) & neq)
+  ]
+  if (kat[1L]) {
+    start_v <- c(0L, start_v)
+  } # :656-657
+  if (kat[n]) {
+    end_v <- c(end_v, n - 1L)
+  } # :667-668
   if (length(end_v) + length(start_v) > 0L) {
     if (length(end_v) == 1L && length(start_v) == 0L) {
       start_v <- 0L
     } else if (length(end_v) == 0L && length(start_v) == 1L) {
       end_v <- n - 1L
-    } else if (end_v[1L] < start_v[1L] &&
-      start_v[length(start_v)] > end_v[length(end_v)]) {
+    } else if (
+      end_v[1L] < start_v[1L] &&
+        start_v[length(start_v)] > end_v[length(end_v)]
+    ) {
       start_v <- c(0L, start_v)
       end_v <- c(end_v, n - 1L)
     } else if (end_v[1L] < start_v[1L]) {
@@ -726,8 +767,11 @@ msuiter_kat_regions <- function(yhat, thresh, pos, kmin_filter = 10L) {
     h <- hot(first_bp, last_bp) # re-run after merge (:789-790)
   }
   list(
-    first_bp = first_bp, last_bp = last_bp, start_bp = h$start_bp,
-    end_bp = h$end_bp, number_bps = h$number_bps
+    first_bp = first_bp,
+    last_bp = last_bp,
+    start_bp = h$start_bp,
+    end_bp = h$end_bp,
+    number_bps = h$number_bps
   )
 }
 
@@ -747,10 +791,13 @@ msuiter_annotate_bedpe <- function(chrom1, start1, chrom2, start2) {
   # Chromosomes in appearance order; stable sort by position within a
   # chromosome (:816-823, sort_values kind="mergesort").
   chrom_order <- unique(bp$chrom)
-  ord <- unlist(lapply(chrom_order, function(cc) {
-    idx <- which(bp$chrom == cc)
-    idx[order(bp$pos[idx], method = "radix")]
-  }), use.names = FALSE)
+  ord <- unlist(
+    lapply(chrom_order, function(cc) {
+      idx <- which(bp$chrom == cc)
+      idx[order(bp$pos[idx], method = "radix")]
+    }),
+    use.names = FALSE
+  )
   bp <- bp[ord, , drop = FALSE]
   n <- nrow(bp)
   # Intermutational distances (calcIntermutDist2 :309-341,
@@ -769,7 +816,8 @@ msuiter_annotate_bedpe <- function(chrom1, start1, chrom2, start2) {
   n_kat_regions <- 0L
   for (cc in chrom_order) {
     idx <- which(bp$chrom == cc)
-    if (length(idx) <= 10L) { # MIN_BPS gate (:825-827, :860-862)
+    if (length(idx) <= 10L) {
+      # MIN_BPS gate (:825-827, :860-862)
       next
     }
     yhat <- msuiter_exact_pcf(dist[idx], 10L, gamma) # kmin = 10 (:864-866)

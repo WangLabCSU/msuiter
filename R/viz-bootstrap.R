@@ -53,7 +53,9 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
   }
   idx <- .ms_viz_resolve_sample(fit@exposures, sample)
   sigs <- rownames(fit@exposures)
-  if (is.null(sigs)) sigs <- paste0("sig", seq_len(nrow(fit@exposures)))
+  if (is.null(sigs)) {
+    sigs <- paste0("sig", seq_len(nrow(fit@exposures)))
+  }
   df <- data.frame(
     signature = sigs,
     estimate = fit@exposures[, idx],
@@ -62,9 +64,16 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
     stringsAsFactors = FALSE
   )
   stab <- attr(fit@exposures, "support_stability")
-  if (!is.null(stab)) df$stability <- stab[, idx]
-  if (!show_zero) df <- df[df$estimate > 0L | df$hi > 0L, , drop = FALSE]
-  df$signature <- factor(df$signature, levels = df$signature[order(-df$estimate)])
+  if (!is.null(stab)) {
+    df$stability <- stab[, idx]
+  }
+  if (!show_zero) {
+    df <- df[df$estimate > 0L | df$hi > 0L, , drop = FALSE]
+  }
+  df$signature <- factor(
+    df$signature,
+    levels = df$signature[order(-df$estimate)]
+  )
   n_boot <- attr(fit@exposures, "n_boot")
   level <- attr(fit@exposures, "ci_level")
   sub <- if (!is.null(level) && length(level) == 2L) {
@@ -72,19 +81,26 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
   } else {
     ""
   }
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$signature,
-                                   y = .data$estimate)) +
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$signature, y = .data$estimate)) +
     ggplot2::geom_point(size = 2.6, colour = "#2166AC") +
-    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$lo, ymax = .data$hi),
-                           width = 0.25, colour = "#2166AC") +
+    ggplot2::geom_errorbar(
+      ggplot2::aes(ymin = .data$lo, ymax = .data$hi),
+      width = 0.25,
+      colour = "#2166AC"
+    ) +
     ggplot2::labs(
-      x = NULL, y = "Exposure (mutations)",
-      title = paste0("Bootstrap CIs: ", .ms_viz_sample_name(fit@exposures, idx),
-                     sub)
+      x = NULL,
+      y = "Exposure (mutations)",
+      title = paste0(
+        "Bootstrap CIs: ",
+        .ms_viz_sample_name(fit@exposures, idx),
+        sub
+      )
     ) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
-                                                       vjust = 1L, hjust = 1L))
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45L, vjust = 1L, hjust = 1L)
+    )
 }
 
 #' Bootstrap exposure distributions for one sample
@@ -124,36 +140,58 @@ plot_boot_distribution <- function(fit, sample = 1L, bins = 30L) {
   }
   idx <- .ms_viz_resolve_sample(fit@exposures, sample)
   sigs <- rownames(fit@exposures)
-  if (is.null(sigs)) sigs <- paste0("sig", seq_len(nrow(fit@exposures)))
+  if (is.null(sigs)) {
+    sigs <- paste0("sig", seq_len(nrow(fit@exposures)))
+  }
   ci_lo <- attr(fit@exposures, "ci_lower")
   ci_hi <- attr(fit@exposures, "ci_upper")
   est <- fit@exposures[, idx]
-  long <- do.call(rbind, lapply(seq_len(nrow(draws)), function(a) {
-    data.frame(
-      signature = sigs[a],
-      value = as.numeric(draws[a, idx, ]),
-      estimate = unname(est[a]),
-      lo = unname(ci_lo[a, idx]),
-      hi = unname(ci_hi[a, idx]),
-      stringsAsFactors = FALSE
-    )
-  }))
+  long <- do.call(
+    rbind,
+    lapply(seq_len(nrow(draws)), function(a) {
+      data.frame(
+        signature = sigs[a],
+        value = as.numeric(draws[a, idx, ]),
+        estimate = unname(est[a]),
+        lo = unname(ci_lo[a, idx]),
+        hi = unname(ci_hi[a, idx]),
+        stringsAsFactors = FALSE
+      )
+    })
+  )
   long$signature <- factor(long$signature, levels = sigs[order(-est)])
   ggplot2::ggplot(long, ggplot2::aes(x = .data$value)) +
-    ggplot2::geom_histogram(bins = bins, fill = "#2166AC",
-                            colour = "white", linewidth = 0.2) +
-    ggplot2::geom_vline(ggplot2::aes(xintercept = .data$estimate),
-                        linewidth = 0.6) +
-    ggplot2::geom_vline(ggplot2::aes(xintercept = .data$lo),
-                        linetype = "dashed", colour = "grey40",
-                        linewidth = 0.4) +
-    ggplot2::geom_vline(ggplot2::aes(xintercept = .data$hi),
-                        linetype = "dashed", colour = "grey40",
-                        linewidth = 0.4) +
+    ggplot2::geom_histogram(
+      bins = bins,
+      fill = "#2166AC",
+      colour = "white",
+      linewidth = 0.2
+    ) +
+    ggplot2::geom_vline(
+      ggplot2::aes(xintercept = .data$estimate),
+      linewidth = 0.6
+    ) +
+    ggplot2::geom_vline(
+      ggplot2::aes(xintercept = .data$lo),
+      linetype = "dashed",
+      colour = "grey40",
+      linewidth = 0.4
+    ) +
+    ggplot2::geom_vline(
+      ggplot2::aes(xintercept = .data$hi),
+      linetype = "dashed",
+      colour = "grey40",
+      linewidth = 0.4
+    ) +
     ggplot2::facet_wrap(~signature, scales = "free_x") +
-    ggplot2::labs(x = "Boot exposure (mutations)", y = "Replicates",
-                  title = paste0("Bootstrap distributions: ",
-                                 .ms_viz_sample_name(fit@exposures, idx))) +
+    ggplot2::labs(
+      x = "Boot exposure (mutations)",
+      y = "Replicates",
+      title = paste0(
+        "Bootstrap distributions: ",
+        .ms_viz_sample_name(fit@exposures, idx)
+      )
+    ) +
     .ms_viz_theme() +
     ggplot2::theme(strip.text = ggplot2::element_text(face = "bold"))
 }
@@ -191,28 +229,49 @@ plot_boot_stability <- function(fit, sample = 1L) {
   }
   idx <- .ms_viz_resolve_sample(fit@exposures, sample)
   sigs <- rownames(fit@exposures)
-  if (is.null(sigs)) sigs <- paste0("sig", seq_len(nrow(fit@exposures)))
-  df <- data.frame(signature = sigs, stability = stab[, idx],
-                   stringsAsFactors = FALSE)
-  df$signature <- factor(df$signature, levels = df$signature[order(-df$stability)])
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$signature,
-                                   y = .data$stability)) +
+  if (is.null(sigs)) {
+    sigs <- paste0("sig", seq_len(nrow(fit@exposures)))
+  }
+  df <- data.frame(
+    signature = sigs,
+    stability = stab[, idx],
+    stringsAsFactors = FALSE
+  )
+  df$signature <- factor(
+    df$signature,
+    levels = df$signature[order(-df$stability)]
+  )
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$signature, y = .data$stability)) +
     ggplot2::geom_col(width = 0.7, fill = "#2166AC") +
-    ggplot2::geom_hline(yintercept = .MS_CALIBRATION_STABILITY_FLOOR,
-                        linetype = "dashed",
-                        colour = "#E42926", linewidth = 0.4) +
-    ggplot2::annotate("text", x = 1L, y = .MS_CALIBRATION_STABILITY_FLOOR,
-                      label = paste0("stability floor ",
-                                     .MS_CALIBRATION_STABILITY_FLOOR),
-                      hjust = -0.05,
-                      vjust = -0.4, size = 2.8, colour = "grey30") +
+    ggplot2::geom_hline(
+      yintercept = .MS_CALIBRATION_STABILITY_FLOOR,
+      linetype = "dashed",
+      colour = "#E42926",
+      linewidth = 0.4
+    ) +
+    ggplot2::annotate(
+      "text",
+      x = 1L,
+      y = .MS_CALIBRATION_STABILITY_FLOOR,
+      label = paste0("stability floor ", .MS_CALIBRATION_STABILITY_FLOOR),
+      hjust = -0.05,
+      vjust = -0.4,
+      size = 2.8,
+      colour = "grey30"
+    ) +
     ggplot2::ylim(0L, 1L) +
-    ggplot2::labs(x = NULL, y = "Boot support stability",
-                  title = paste0("Bootstrap stability: ",
-                                 .ms_viz_sample_name(fit@exposures, idx))) +
+    ggplot2::labs(
+      x = NULL,
+      y = "Boot support stability",
+      title = paste0(
+        "Bootstrap stability: ",
+        .ms_viz_sample_name(fit@exposures, idx)
+      )
+    ) +
     .ms_viz_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45L,
-                                                       vjust = 1L, hjust = 1L))
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45L, vjust = 1L, hjust = 1L)
+    )
 }
 
 # Sample resolution shared by the three faces.

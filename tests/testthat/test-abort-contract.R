@@ -16,38 +16,61 @@
 # yields byte-true line numbers and nesting, so a NESTED call's own commas are
 # never read as the outer call's argument separators.
 .abort_census_text <- function(text) {
-  empty <- data.frame(line = integer(0), missing = character(0),
-                      stringsAsFactors = FALSE)
+  empty <- data.frame(
+    line = integer(0),
+    missing = character(0),
+    stringsAsFactors = FALSE
+  )
   pd <- utils::getParseData(parse(text = text, keep.source = TRUE))
-  if (is.null(pd) || nrow(pd) == 0L) return(empty)
+  if (is.null(pd) || nrow(pd) == 0L) {
+    return(empty)
+  }
   nr <- nrow(pd)
-  calls <- which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == "msuiter_abort")
-  if (length(calls) == 0L) return(empty)
+  calls <- which(
+    pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == "msuiter_abort"
+  )
+  if (length(calls) == 0L) {
+    return(empty)
+  }
   out <- lapply(calls, function(r) {
     opn <- which(pd$token == "'('" & seq_len(nr) > r)[1L]
-    if (is.na(opn)) return(NULL)
+    if (is.na(opn)) {
+      return(NULL)
+    }
     depth <- 0L
     cls <- NA_integer_
     for (i in opn:nr) {
       tok <- pd$token[i]
-      if (tok == "'('") depth <- depth + 1L
-      else if (tok == "')'") {
+      if (tok == "'('") {
+        depth <- depth + 1L
+      } else if (tok == "')'") {
         depth <- depth - 1L
-        if (depth == 0L) { cls <- i; break }
+        if (depth == 0L) {
+          cls <- i
+          break
+        }
       }
     }
-    if (is.na(cls) || cls <= opn + 1L) return(NULL)
+    if (is.na(cls) || cls <= opn + 1L) {
+      return(NULL)
+    }
     d <- 0L
     subs <- character(0L)
     for (i in (opn + 1L):(cls - 1L)) {
       tok <- pd$token[i]
-      if (tok == "'('") d <- d + 1L
-      else if (tok == "')'") d <- d - 1L
-      else if (tok == "SYMBOL_SUB" && d == 0L) subs <- c(subs, pd$text[i])
+      if (tok == "'('") {
+        d <- d + 1L
+      } else if (tok == "')'") {
+        d <- d - 1L
+      } else if (tok == "SYMBOL_SUB" && d == 0L) {
+        subs <- c(subs, pd$text[i])
+      }
     }
-    data.frame(line = pd$line1[r],
-               missing = paste(setdiff(c("i", "j", "c"), subs), collapse = ","),
-               stringsAsFactors = FALSE)
+    data.frame(
+      line = pd$line1[r],
+      missing = paste(setdiff(c("i", "j", "c"), subs), collapse = ","),
+      stringsAsFactors = FALSE
+    )
   })
   out <- do.call(rbind, out)
   if (is.null(out)) empty else out
@@ -70,8 +93,10 @@
       # (scheduled run 46012520485, adjudicated in
       # paper/devlog-2026-11-28-t5-covr-shard4-adjudication.qmd; the same
       # discriminator class first banked at run 39536641469).
-      if (any(grepl("^Package: msuiter", desc)) &&
-          !any(grepl("^Built:", desc, useBytes = FALSE))) {
+      if (
+        any(grepl("^Package: msuiter", desc)) &&
+          !any(grepl("^Built:", desc, useBytes = FALSE))
+      ) {
         return(d)
       }
     }
@@ -86,33 +111,47 @@
 test_that("a census sees a missing i/j/c bullet (firing control)", {
   bad <- "f <- function() { msuiter_abort('input', 'msg', i = 'x', j = 'y') }"
   expect_identical(.abort_census_text(bad)$missing, "c")
-  good <- paste0("f <- function() { msuiter_abort('input', 'msg', i = 'x', ",
-                 "j = 'y', c = 'z') }")
+  good <- paste0(
+    "f <- function() { msuiter_abort('input', 'msg', i = 'x', ",
+    "j = 'y', c = 'z') }"
+  )
   expect_false(any(nzchar(.abort_census_text(good)$missing)))
   # A nested call's commas belong to the inner list, not the outer arg list.
-  nest <- paste0("f <- function() { msuiter_abort('input', 'msg', i = 'x', ",
-                 "j = paste(c('a', 'b'), collapse = ','), c = 'z') }")
+  nest <- paste0(
+    "f <- function() { msuiter_abort('input', 'msg', i = 'x', ",
+    "j = paste(c('a', 'b'), collapse = ','), c = 'z') }"
+  )
   expect_false(any(nzchar(.abort_census_text(nest)$missing)))
 })
 
 test_that("every msuiter_abort() call carries the mandatory i/j/c payload", {
   root <- .abort_root()
   if (is.na(root)) {
-    skip(paste0("the abort census parses the R/ sources: requires the source ",
-                "checkout, which the check layout does not ship ",
-                "(R CMD check context)"))
+    skip(paste0(
+      "the abort census parses the R/ sources: requires the source ",
+      "checkout, which the check layout does not ship ",
+      "(R CMD check context)"
+    ))
   }
-  files <- list.files(file.path(root, "R"), pattern = "[.]R$",
-                      full.names = TRUE)
+  files <- list.files(
+    file.path(root, "R"),
+    pattern = "[.]R$",
+    full.names = TRUE
+  )
   total <- 0L
   offenders <- character()
   for (f in files) {
-    res <- .abort_census_text(paste(readLines(f, warn = FALSE), collapse = "\n"))
+    res <- .abort_census_text(paste(
+      readLines(f, warn = FALSE),
+      collapse = "\n"
+    ))
     total <- total + nrow(res)
     bad <- res[nzchar(res$missing), , drop = FALSE]
     if (nrow(bad) > 0L) {
-      offenders <- c(offenders, sprintf("%s:%d (missing %s)", basename(f),
-                                        bad$line, bad$missing))
+      offenders <- c(
+        offenders,
+        sprintf("%s:%d (missing %s)", basename(f), bad$line, bad$missing)
+      )
     }
   }
   # Window liveness on the real tree: a scan reading nothing would pass blind.

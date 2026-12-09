@@ -9,22 +9,33 @@
 
 .ms_bd_grid <- function() {
   list(
-    easy = ms_benchmark_grid(name = "easy", n_samples = 6, burden = 3000,
-      k_active = 2, arm = "multinomial")
+    easy = ms_benchmark_grid(
+      name = "easy",
+      n_samples = 6,
+      burden = 3000,
+      k_active = 2,
+      arm = "multinomial"
+    )
   )
 }
 
 test_that("grid and engine validation errors are structured", {
-  sc <- ms_benchmark_grid(name = "s", n_samples = 6, burden = 3000,
-    k_active = 2)
+  sc <- ms_benchmark_grid(
+    name = "s",
+    n_samples = 6,
+    burden = 3000,
+    k_active = 2
+  )
   expect_ms_error(ms_run_benchmark("junk"), "input")
   expect_ms_error(ms_run_benchmark(list(sc)), "input") # unnamed
-  bad <- sc; bad$name <- NULL
+  bad <- sc
+  bad$name <- NULL
   expect_ms_error(ms_run_benchmark(list(s = bad)), "input")
-  expect_ms_error(ms_run_benchmark(list(s = sc), engines = list()),
-    "input")
-  expect_ms_error(ms_run_benchmark(list(s = sc),
-    engines = list(nmf = ms_nmf()), seed = -1), "input")
+  expect_ms_error(ms_run_benchmark(list(s = sc), engines = list()), "input")
+  expect_ms_error(
+    ms_run_benchmark(list(s = sc), engines = list(nmf = ms_nmf()), seed = -1),
+    "input"
+  )
 })
 
 test_that("scenario constructor validation errors are structured", {
@@ -39,12 +50,24 @@ test_that("scenario constructor validation errors are structured", {
 
 test_that("the driver runs a tiny cell with the full metric schema", {
   skip_if_not_installed("ggplot2") # registry assembly pulls the viz deps
-  bm <- ms_run_benchmark(.ms_bd_grid(),
-    engines = list(nmf = ms_nmf()), seed = 1)
+  bm <- ms_run_benchmark(
+    .ms_bd_grid(),
+    engines = list(nmf = ms_nmf()),
+    seed = 1
+  )
   expect_is_ms(bm, "MsBenchmark")
   metrics <- bm@results$.metric
-  expect_setequal(metrics, c("precision", "recall", "f1",
-    "paired_l1_abs", "paired_l1_comp", "runtime_s"))
+  expect_setequal(
+    metrics,
+    c(
+      "precision",
+      "recall",
+      "f1",
+      "paired_l1_abs",
+      "paired_l1_comp",
+      "runtime_s"
+    )
+  )
   expect_identical(unique(bm@results$.engine), "nmf")
   expect_identical(unique(bm@results$.scenario), "easy")
   # No error row on the easy cell.
@@ -55,10 +78,8 @@ test_that("the driver runs a tiny cell with the full metric schema", {
 })
 
 test_that("seed determinism: identical seeds give identical tables", {
-  a <- ms_run_benchmark(.ms_bd_grid(),
-    engines = list(nmf = ms_nmf()), seed = 7)
-  b <- ms_run_benchmark(.ms_bd_grid(),
-    engines = list(nmf = ms_nmf()), seed = 7)
+  a <- ms_run_benchmark(.ms_bd_grid(), engines = list(nmf = ms_nmf()), seed = 7)
+  b <- ms_run_benchmark(.ms_bd_grid(), engines = list(nmf = ms_nmf()), seed = 7)
   # Runtime varies; every other metric is a bitwise function of the seed.
   a2 <- a@results[a@results$.metric != "runtime_s", ]
   b2 <- b@results[b@results$.metric != "runtime_s", ]
@@ -73,25 +94,41 @@ test_that("engines = NULL runs all three certified defaults (P0 regression)", {
 })
 
 test_that("duplicate scenario names are refused (P1 regression)", {
-  expect_ms_error(ms_run_benchmark(
-    list(a = ms_benchmark_grid(name = "a"),
-         a = ms_benchmark_grid(name = "a")), seed = 1), "input")
+  expect_ms_error(
+    ms_run_benchmark(
+      list(
+        a = ms_benchmark_grid(name = "a"),
+        a = ms_benchmark_grid(name = "a")
+      ),
+      seed = 1
+    ),
+    "input"
+  )
 })
 
 test_that("zero-TP cells score 0 with no NA and no L1 rows (P1 regression)", {
-  grid <- list(easy = ms_benchmark_grid(name = "easy", n_samples = 6,
-    burden = 3000, k_active = 2, arm = "multinomial"))
+  grid <- list(
+    easy = ms_benchmark_grid(
+      name = "easy",
+      n_samples = 6,
+      burden = 3000,
+      k_active = 2,
+      arm = "multinomial"
+    )
+  )
   testthat::local_mocked_bindings(
-    ms_match_solutions_rust = function(estimated, reference, dim,
-                                       thresholds) {
+    ms_match_solutions_rust = function(estimated, reference, dim, thresholds) {
       # Every pair misses the 0.90 line: tp = 0, fp = 2, fn = 2.
-      list(threshold = thresholds, tp = rep(0L, length(thresholds)),
-           fp = rep(2L, length(thresholds)),
-           fn = rep(2L, length(thresholds)),
-           p_per_threshold = rep(2L, length(thresholds)),
-           estimate_index = c(1L, 2L),
-           estimated_class = rep("novel", 2L),
-           reference_index = c(0L, 0L))
+      list(
+        threshold = thresholds,
+        tp = rep(0L, length(thresholds)),
+        fp = rep(2L, length(thresholds)),
+        fn = rep(2L, length(thresholds)),
+        p_per_threshold = rep(2L, length(thresholds)),
+        estimate_index = c(1L, 2L),
+        estimated_class = rep("novel", 2L),
+        reference_index = c(0L, 0L)
+      )
     },
     .package = "msuiter"
   )
@@ -105,14 +142,30 @@ test_that("zero-TP cells score 0 with no NA and no L1 rows (P1 regression)", {
 
 test_that("scenario-level generation failure isolates per engine", {
   grid <- list(
-    good = ms_benchmark_grid(name = "good", n_samples = 6, burden = 3000,
-      k_active = 2, arm = "multinomial"),
-    doomed = ms_benchmark_grid(name = "doomed", n_samples = 6,
-      burden = 3000, k_active = 2, arm = "multinomial")
+    good = ms_benchmark_grid(
+      name = "good",
+      n_samples = 6,
+      burden = 3000,
+      k_active = 2,
+      arm = "multinomial"
+    ),
+    doomed = ms_benchmark_grid(
+      name = "doomed",
+      n_samples = 6,
+      burden = 3000,
+      k_active = 2,
+      arm = "multinomial"
+    )
   )
   testthat::local_mocked_bindings(
-    ms_simulate = function(signatures, exposures, arm = "multinomial",
-                           size = 8, burden = 1000, seed = 1) {
+    ms_simulate = function(
+      signatures,
+      exposures,
+      arm = "multinomial",
+      size = 8,
+      burden = 1000,
+      seed = 1
+    ) {
       # Honest contract for this unit: generation fails for EVERY scenario
       # and the driver still completes, tagging each cell cell_error. The
       # mock used to fail by accident on an undefined-counter line
@@ -129,8 +182,13 @@ test_that("scenario-level generation failure isolates per engine", {
 })
 
 test_that("single-cell error isolation: the grid continues", {
-  sc <- ms_benchmark_grid(name = "doomed", n_samples = 6, burden = 3000,
-    k_active = 2, arm = "multinomial")
+  sc <- ms_benchmark_grid(
+    name = "doomed",
+    n_samples = 6,
+    burden = 3000,
+    k_active = 2,
+    arm = "multinomial"
+  )
   # testthat 3e's own mocking (no withr dependency needed on the Suggests
   # list -- local_mocked_bindings ships with testthat itself).
   testthat::local_mocked_bindings(
@@ -139,8 +197,11 @@ test_that("single-cell error isolation: the grid continues", {
     },
     .package = "msuiter"
   )
-  bm <- ms_run_benchmark(list(doomed = sc),
-    engines = list(nmf = ms_nmf()), seed = 1)
+  bm <- ms_run_benchmark(
+    list(doomed = sc),
+    engines = list(nmf = ms_nmf()),
+    seed = 1
+  )
   # The failed cell reports ONLY its cell_error row (the container
   # validator rejects NA estimates).
   expect_identical(nrow(bm@results), 1L)

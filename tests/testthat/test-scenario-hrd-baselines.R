@@ -32,63 +32,88 @@
   data.frame(
     sample = paste0("B", 1:6),
     scarhrd_hrd_loh = c(0L, 1L, 1L, 0L, 0L, 0L),
-    scarhrd_tai     = c(0L, 1L, 1L, 0L, 0L, 0L),
-    scarhrd_lst     = c(0L, 1L, 1L, 0L, 0L, 0L),
+    scarhrd_tai = c(0L, 1L, 1L, 0L, 0L, 0L),
+    scarhrd_lst = c(0L, 1L, 1L, 0L, 0L, 0L),
     scarhrd_hrd_sum = c(0L, 3L, 3L, 0L, 0L, 0L),
     stringsAsFactors = FALSE
   )
 }
 
 .hrd_bl_read <- function(name, sep) {
-  read.csv(file.path(.hrd_bl_out(), name), header = TRUE, sep = sep,
-           stringsAsFactors = FALSE, check.names = FALSE)
+  read.csv(
+    file.path(.hrd_bl_out(), name),
+    header = TRUE,
+    sep = sep,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
 }
 
 .hrd_bl_cohort <- function() {
   c0 <- .hrd_bl_read("hrd_baselines_cohort.tsv", "\t")
-  for (k in c("start", "end", "state", "minor_cn")) c0[[k]] <- as.integer(c0[[k]])
+  for (k in c("start", "end", "state", "minor_cn")) {
+    c0[[k]] <- as.integer(c0[[k]])
+  }
   c0
 }
 
 .hrd_bl_arms <- function() {
   a <- .hrd_bl_read("hrd_baselines_arms.tsv", "\t")
-  for (k in c("arm_start", "arm_end")) a[[k]] <- as.integer(a[[k]])
+  for (k in c("arm_start", "arm_end")) {
+    a[[k]] <- as.integer(a[[k]])
+  }
   a
 }
 
 .hrd_bl_witness <- function() .hrd_bl_read("hrd_baselines_witness.csv", ",")
 
 .hrd_bl_report <- function() {
-  ms_hrd_report(.hrd_bl_cohort(), genome = "GRCh37", caller = "ascat",
-                assay = "wgs", chr_size = .hrd_bl_chr_size,
-                arms = .hrd_bl_arms(), ploidy = 2)
+  ms_hrd_report(
+    .hrd_bl_cohort(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    chr_size = .hrd_bl_chr_size,
+    arms = .hrd_bl_arms(),
+    ploidy = 2
+  )
 }
 
 test_that("the baselines runner stands executable beside its siblings", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   runner <- file.path(.hrd_bl_root(), "run_hrd_baselines.R")
   expect_true(file.exists(runner))
   src <- paste(readLines(runner, warn = FALSE), collapse = "\n")
-  expect_match(src, "--file=", fixed = TRUE)   # sibling argv probe pattern
-  expect_match(src, "quit(", fixed = TRUE)      # verdict face
+  expect_match(src, "--file=", fixed = TRUE) # sibling argv probe pattern
+  expect_match(src, "quit(", fixed = TRUE) # verdict face
   expect_match(src, "scar_score", fixed = TRUE) # competitor public face
   expect_match(src, "ms_hrd_report", fixed = TRUE)
 })
 
 test_that("witness carries the hand-traced scarHRD goldens", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .hrd_bl_witness()
   g <- .hrd_bl_scarhrd_goldens()
   w <- w[order(w$sample), , drop = FALSE]
   expect_identical(as.character(w$sample), g$sample)
-  for (k in c("scarhrd_hrd_loh", "scarhrd_tai", "scarhrd_lst",
-              "scarhrd_hrd_sum")) {
+  for (k in c(
+    "scarhrd_hrd_loh",
+    "scarhrd_tai",
+    "scarhrd_lst",
+    "scarhrd_hrd_sum"
+  )) {
     expect_identical(as.integer(w[[k]]), g[[k]], info = k)
   }
 })
 
 test_that("msuiter columns agree end to end with the dual oracles", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .hrd_bl_witness()
   w <- w[order(w$sample), , drop = FALSE]
   rows <- as.data.frame(.hrd_bl_report())
@@ -98,20 +123,31 @@ test_that("msuiter columns agree end to end with the dual oracles", {
   for (i in seq_len(nrow(rows))) {
     s <- rows$sample[i]
     sub <- segs[segs$sample == s, , drop = FALSE]
-    expect_equal(as.numeric(w$ploh_fraction[i]),
-                 as.numeric(rows$ploh_fraction[i]), tolerance = 1e-12)
-    expect_identical(as.integer(w$aneuploidy_count[i]),
-                     as.integer(rows$aneuploidy_count[i]))
-    expect_equal(rows$ploh_fraction[i],
-                 .hrd_ref_ploh(sub, .hrd_bl_chr_size), tolerance = 1e-12)
-    expect_identical(as.integer(rows$aneuploidy_count[i]),
-                     .hrd_ref_aneuploidy_count(sub, .hrd_bl_arms(), 2,
-                                               rm_black_arms = FALSE))
+    expect_equal(
+      as.numeric(w$ploh_fraction[i]),
+      as.numeric(rows$ploh_fraction[i]),
+      tolerance = 1e-12
+    )
+    expect_identical(
+      as.integer(w$aneuploidy_count[i]),
+      as.integer(rows$aneuploidy_count[i])
+    )
+    expect_equal(
+      rows$ploh_fraction[i],
+      .hrd_ref_ploh(sub, .hrd_bl_chr_size),
+      tolerance = 1e-12
+    )
+    expect_identical(
+      as.integer(rows$aneuploidy_count[i]),
+      .hrd_ref_aneuploidy_count(sub, .hrd_bl_arms(), 2, rm_black_arms = FALSE)
+    )
   }
 })
 
 test_that("the planted composite arm fires exactly one HRD call", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .hrd_bl_witness()
   w <- w[order(w$sample), , drop = FALSE]
   # Only B6 is double-positive (pLOH >= 0.4 AND aneuploidy >= 4); every
@@ -120,7 +156,9 @@ test_that("the planted composite arm fires exactly one HRD call", {
 })
 
 test_that("geometry attribution columns name each tool's own coordinates", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   w <- .hrd_bl_witness()
   expect_true(all(grepl("grch37", w$geometry_scarhrd, fixed = TRUE)))
   expect_true(all(grepl("2881033286", w$geometry_msuiter, fixed = TRUE)))
@@ -128,11 +166,12 @@ test_that("geometry attribution columns name each tool's own coordinates", {
 })
 
 test_that("the arm fixture is self-consistent with the planted cohort spans", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   a <- .hrd_bl_arms()
   c0 <- .hrd_bl_cohort()
-  expect_identical(sort(unique(as.character(a$chrom))),
-                   sort(.hrd_bl_chroms))
+  expect_identical(sort(unique(as.character(a$chrom))), sort(.hrd_bl_chroms))
   for (ch in .hrd_bl_chroms) {
     arm <- a[a$chrom == ch, , drop = FALSE]
     expect_identical(nrow(arm), 2L)

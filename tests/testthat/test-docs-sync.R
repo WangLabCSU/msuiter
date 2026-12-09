@@ -61,8 +61,12 @@ test_that("checkbox-truth half catches a checked box with no evidence citation",
   expect_match(lines[hit], "evidence pending", fixed = TRUE)
   writeLines(lines, tf)
   out <- tempfile("docs-sync-roadmap-tamper-")
-  rc <- system2(.ms_rscript(), c(script, paste0("--roadmap=", tf)),
-                stdout = out, stderr = FALSE)
+  rc <- system2(
+    .ms_rscript(),
+    c(script, paste0("--roadmap=", tf)),
+    stdout = out,
+    stderr = FALSE
+  )
   msgs <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_identical(rc, 1L)
   expect_match(msgs, "checkbox-truth: DRIFT")
@@ -100,8 +104,12 @@ test_that("pkgdown-index half catches an export dropped from the reference index
   expect_length(hit, 1L)
   writeLines(lines[-hit], tf)
   out <- tempfile("docs-sync-tamper-")
-  rc <- system2(.ms_rscript(), c(script, paste0("--pkgdown=", tf)),
-                stdout = out, stderr = FALSE)
+  rc <- system2(
+    .ms_rscript(),
+    c(script, paste0("--pkgdown=", tf)),
+    stdout = out,
+    stderr = FALSE
+  )
   msgs <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_identical(rc, 1L)
   expect_match(msgs, "export missing from the index: ms_sitrep")
@@ -116,9 +124,16 @@ test_that("pkgdown-index half flags ghost entries with no export and no Rd", {
   lines <- append(lines, "  - ms_no_such_export", after = hit[1])
   writeLines(lines, tf)
   out <- tempfile("docs-sync-ghost-")
-  rc <- system2(.ms_rscript(), c(script, paste0("--pkgdown=", tf)),
-                stdout = out, stderr = FALSE)
+  rc <- system2(
+    .ms_rscript(),
+    c(script, paste0("--pkgdown=", tf)),
+    stdout = out,
+    stderr = FALSE
+  )
   msgs <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_identical(rc, 1L)
-  expect_match(msgs, "index entry with no export and no man/ms_no_such_export.Rd")
+  expect_match(
+    msgs,
+    "index entry with no export and no man/ms_no_such_export.Rd"
+  )
 })

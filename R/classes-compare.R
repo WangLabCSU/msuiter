@@ -43,8 +43,11 @@ MsComparison <- S7::new_class(
 
 msuiter_validate_comparison <- function(self) {
   metrics <- self@metrics
-  if (!is.list(metrics) || length(metrics) == 0L ||
-      (is.null(names(metrics)) || !all(nzchar(names(metrics))))) {
+  if (
+    !is.list(metrics) ||
+      length(metrics) == 0L ||
+      (is.null(names(metrics)) || !all(nzchar(names(metrics))))
+  ) {
     msuiter_abort(
       "comparison",
       "comparison metrics must be a named non-empty list",
@@ -109,11 +112,21 @@ msuiter_validate_comparison <- function(self) {
 #' @inheritParams MsComparison
 #' @return An [MsComparison] object.
 #' @export
-ms_comparison <- function(metrics, hungarian = NULL, islam = NULL,
-                          jiang = NULL, null = NULL, meta = list()) {
+ms_comparison <- function(
+  metrics,
+  hungarian = NULL,
+  islam = NULL,
+  jiang = NULL,
+  null = NULL,
+  meta = list()
+) {
   MsComparison(
-    metrics = metrics, hungarian = hungarian, islam = islam,
-    jiang = jiang, null = null, meta = meta
+    metrics = metrics,
+    hungarian = hungarian,
+    islam = islam,
+    jiang = jiang,
+    null = null,
+    meta = meta
   )
 }
 
@@ -127,7 +140,11 @@ S7::`method<-`(format, MsComparison, function(x, ...) {
   sprintf(
     "<MsComparison> metrics: %s | protocols: %s",
     paste(names(x@metrics), collapse = ","),
-    if (any(protocols)) paste(names(protocols)[protocols], collapse = "+") else "none"
+    if (any(protocols)) {
+      paste(names(protocols)[protocols], collapse = "+")
+    } else {
+      "none"
+    }
   )
 })
 

@@ -11,7 +11,9 @@
 .ms_ffi_surface_manifest <- function() {
   path <- testthat::test_path("../../vignettes/articles/ffi-surface.qmd")
   if (!file.exists(path)) {
-    skip("vignettes/articles/ffi-surface.qmd not available (R CMD check context)")
+    skip(
+      "vignettes/articles/ffi-surface.qmd not available (R CMD check context)"
+    )
   }
   text <- paste(readLines(path, warn = FALSE), collapse = "\n")
   m <- regexpr(
@@ -20,7 +22,9 @@
     perl = TRUE
   )
   if (m < 0L) {
-    stop("vignettes/articles/ffi-surface.qmd: missing ```msuiter-ffi-surface manifest block")
+    stop(
+      "vignettes/articles/ffi-surface.qmd: missing ```msuiter-ffi-surface manifest block"
+    )
   }
   cs <- attr(m, "capture.start")[1L]
   cl <- attr(m, "capture.length")[1L]
@@ -37,7 +41,9 @@
   text <- paste(readLines(path, warn = FALSE), collapse = "\n")
   # Generated passthroughs call .Call(wrap__<name>, ...); the wrap__ prefix
   # marks every registered Rust export.
-  all <- regmatches(text, gregexpr("wrap__[A-Za-z0-9_]+", text, perl = TRUE))[[1]]
+  all <- regmatches(text, gregexpr("wrap__[A-Za-z0-9_]+", text, perl = TRUE))[[
+    1
+  ]]
   unique(sub("^wrap__", "", all))
 }
 

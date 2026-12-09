@@ -77,8 +77,10 @@ msuiter_validate_signature <- function(self) {
       "signature",
       "exposure rows must carry the signature labels of the signatures matrix",
       i = "signatures and exposures are matched by label, element by element",
-      j = paste0("signature labels missing from exposures: ",
-        msuiter_quote_trunc(offenders)),
+      j = paste0(
+        "signature labels missing from exposures: ",
+        msuiter_quote_trunc(offenders)
+      ),
       c = "refit the exposures against the exact signature set"
     )
   }
@@ -86,7 +88,12 @@ msuiter_validate_signature <- function(self) {
   msuiter_check_catalog_summary(self@catalog_summary, self, sigs, exp1)
 
   engine <- self@engine
-  if (!is.character(engine) || length(engine) != 1L || is.na(engine) || !nzchar(engine)) {
+  if (
+    !is.character(engine) ||
+      length(engine) != 1L ||
+      is.na(engine) ||
+      !nzchar(engine)
+  ) {
     msuiter_abort(
       "signature",
       "engine must be a single non-empty string",
@@ -96,7 +103,9 @@ msuiter_validate_signature <- function(self) {
     )
   }
   seed <- self@seed
-  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed) || !is.finite(seed)) {
+  if (
+    !is.numeric(seed) || length(seed) != 1L || is.na(seed) || !is.finite(seed)
+  ) {
     msuiter_abort(
       "signature",
       "seed must be a single finite number",
@@ -119,7 +128,10 @@ msuiter_validate_signature <- function(self) {
       "signature",
       "non-empty k_evidence must have a 'k' column",
       i = "the K value is the join key for arbitration (A10)",
-      j = paste0("received columns: ", msuiter_quote_trunc(names(self@k_evidence))),
+      j = paste0(
+        "received columns: ",
+        msuiter_quote_trunc(names(self@k_evidence))
+      ),
       c = "add the k column to the evidence table"
     )
   }
@@ -153,7 +165,8 @@ msuiter_check_signature_matrix <- function(m, what, topic) {
       i = "labels are the only legal matching key (never position)",
       j = sprintf(
         "rownames missing: %s; colnames missing: %s",
-        is.null(rownames(m)), is.null(colnames(m))
+        is.null(rownames(m)),
+        is.null(colnames(m))
       ),
       c = "set the matrix dimnames before construction"
     )
@@ -177,7 +190,10 @@ msuiter_check_signature_matrix <- function(m, what, topic) {
       topic,
       sprintf("%s must not contain NA or non-finite values", what),
       i = "the FFI contract rejects NA",
-      j = paste0("offending cells: ", msuiter_quote_trunc(which(is.na(m) | !is.finite(m)))),
+      j = paste0(
+        "offending cells: ",
+        msuiter_quote_trunc(which(is.na(m) | !is.finite(m)))
+      ),
       c = "fix the upstream computation"
     )
   }
@@ -196,7 +212,13 @@ msuiter_check_signature_matrix <- function(m, what, topic) {
 # Snapshot-summary contract: exact fields, correct types, dimension agreement
 # with the matrices (A5).
 msuiter_check_catalog_summary <- function(summary1, self, sigs, exp1) {
-  required <- c("n_channels", "n_samples", "channel_name", "channel_hash", "build")
+  required <- c(
+    "n_channels",
+    "n_samples",
+    "channel_name",
+    "channel_hash",
+    "build"
+  )
   if (!is.list(summary1) || !setequal(names(summary1), required)) {
     msuiter_abort(
       "signature",
@@ -206,7 +228,9 @@ msuiter_check_catalog_summary <- function(summary1, self, sigs, exp1) {
       c = "build it with msuiter_catalog_summary(catalog)"
     )
   }
-  whole <- function(x) is.numeric(x) && length(x) == 1L && !is.na(x) && x == trunc(x)
+  whole <- function(x) {
+    is.numeric(x) && length(x) == 1L && !is.na(x) && x == trunc(x)
+  }
   if (!whole(summary1$n_channels) || !whole(summary1$n_samples)) {
     msuiter_abort(
       "signature",
@@ -225,7 +249,10 @@ msuiter_check_catalog_summary <- function(summary1, self, sigs, exp1) {
     if (!is.character(v) || length(v) != 1L || is.na(v) || !nzchar(v)) {
       msuiter_abort(
         "signature",
-        sprintf("catalog_summary field '%s' must be a single non-empty string", nm),
+        sprintf(
+          "catalog_summary field '%s' must be a single non-empty string",
+          nm
+        ),
         i = "the summary pins channel table identity and build",
         j = paste0("received: ", msuiter_quote_trunc(v)),
         c = "derive the summary from a validated MsCatalog"
@@ -246,8 +273,11 @@ msuiter_check_catalog_summary <- function(summary1, self, sigs, exp1) {
       "signature",
       "signatures rows disagree with the catalog_summary channel count",
       i = "signatures live in the catalog's channel space",
-      j = sprintf("nrow(signatures) = %d, summary$n_channels = %d",
-        nrow(sigs), summary1$n_channels),
+      j = sprintf(
+        "nrow(signatures) = %d, summary$n_channels = %d",
+        nrow(sigs),
+        summary1$n_channels
+      ),
       c = "re-extract signatures in the same channel space as the catalog"
     )
   }
@@ -256,8 +286,11 @@ msuiter_check_catalog_summary <- function(summary1, self, sigs, exp1) {
       "signature",
       "exposures columns disagree with the catalog_summary sample count",
       i = "exposures live in the catalog's sample space",
-      j = sprintf("ncol(exposures) = %d, summary$n_samples = %d",
-        ncol(exp1), summary1$n_samples),
+      j = sprintf(
+        "ncol(exposures) = %d, summary$n_samples = %d",
+        ncol(exp1),
+        summary1$n_samples
+      ),
       c = "re-fit exposures on the same samples as the catalog"
     )
   }
@@ -288,12 +321,23 @@ msuiter_check_catalog_summary <- function(summary1, self, sigs, exp1) {
 #' )
 #' ms_signature(sigs, exp1, summary1, engine = "synthetic", seed = 1)
 #' @export
-ms_signature <- function(signatures, exposures, catalog_summary, engine, seed,
-                         stability = list(), k_evidence = data.frame()) {
+ms_signature <- function(
+  signatures,
+  exposures,
+  catalog_summary,
+  engine,
+  seed,
+  stability = list(),
+  k_evidence = data.frame()
+) {
   out <- MsSignature(
-    signatures = signatures, exposures = exposures,
-    catalog_summary = catalog_summary, engine = engine, seed = seed,
-    stability = stability, k_evidence = k_evidence
+    signatures = signatures,
+    exposures = exposures,
+    catalog_summary = catalog_summary,
+    engine = engine,
+    seed = seed,
+    stability = stability,
+    k_evidence = k_evidence
   )
   out
 }
@@ -302,7 +346,10 @@ ms_signature <- function(signatures, exposures, catalog_summary, engine, seed,
 S7::`method<-`(format, MsSignature, function(x, ...) {
   sprintf(
     "<MsSignature> %d signatures x %d samples | engine: %s | seed: %s",
-    ncol(x@signatures), ncol(x@exposures), x@engine, format(x@seed)
+    ncol(x@signatures),
+    ncol(x@exposures),
+    x@engine,
+    format(x@seed)
   )
 })
 

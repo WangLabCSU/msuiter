@@ -15,9 +15,13 @@
 # --- tool access ------------------------------------------------------------------
 
 .pe_tool <- function() {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   f <- file.path(.ms_root, "tools", "peer-evidence.R")
-  if (!file.exists(f)) stop("tools/peer-evidence.R missing (US-G2 defect)")
+  if (!file.exists(f)) {
+    stop("tools/peer-evidence.R missing (US-G2 defect)")
+  }
   f
 }
 
@@ -37,13 +41,17 @@
 }
 
 .pe_cli <- function(root, out) {
-  res <- suppressWarnings(system2(.ms_rscript(),
-                                  c(.pe_tool(), paste0("--out=", out),
-                                    paste0("--root=", root)),
-                                  stdout = TRUE, stderr = TRUE))
+  res <- suppressWarnings(system2(
+    .ms_rscript(),
+    c(.pe_tool(), paste0("--out=", out), paste0("--root=", root)),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
   st <- attr(res, "status")
-  list(status = if (is.null(st)) 0L else as.integer(st),
-       out = paste0(as.character(res), collapse = "\n"))
+  list(
+    status = if (is.null(st)) 0L else as.integer(st),
+    out = paste0(as.character(res), collapse = "\n")
+  )
 }
 
 .pe_disk_sha <- function(f) {
@@ -57,13 +65,17 @@
 # a -1 vector with a -1 match.length attribute, not NULL (measured 2026-11-02)
 .pe_gscan <- function(pat, text) {
   g <- gregexpr(pat, text, fixed = TRUE)[[1L]]
-  if (is.null(g)) return(NULL)
+  if (is.null(g)) {
+    return(NULL)
+  }
   starts <- as.integer(g)
   lens <- as.integer(attr(g, "match.length"))
   if (!length(starts) || identical(lens, -1L) || identical(starts, -1L)) {
     return(NULL)
   }
-  if (any(starts < 1L) || any(is.na(lens)) || any(lens < 1L)) return(NULL)
+  if (any(starts < 1L) || any(is.na(lens)) || any(lens < 1L)) {
+    return(NULL)
+  }
   list(starts = starts, lens = lens)
 }
 
@@ -72,14 +84,18 @@
   out <- character(0)
   g1 <- .pe_gscan(open, text)
   g2 <- .pe_gscan(close, text)
-  if (is.null(g1) || is.null(g2)) return(out)
+  if (is.null(g1) || is.null(g2)) {
+    return(out)
+  }
   os <- g1$starts
   ol <- g1$lens
   cs <- g2$starts
   for (i in seq_along(os)) {
     a <- os[i] + ol[i]
     k <- which(cs >= a)
-    if (!length(k)) break
+    if (!length(k)) {
+      break
+    }
     out <- c(out, substr(text, a, cs[k[1L]] - 1L))
   }
   out
@@ -92,8 +108,12 @@
 .pe_spans <- function(text) {
   g <- .pe_gscan(.pe_SPAN_OPEN, text)
   if (is.null(g)) {
-    return(data.frame(col = character(0), rel = character(0),
-                      value = character(0), stringsAsFactors = FALSE))
+    return(data.frame(
+      col = character(0),
+      rel = character(0),
+      value = character(0),
+      stringsAsFactors = FALSE
+    ))
   }
   starts <- g$starts
   olen <- g$lens
@@ -111,20 +131,30 @@
     k <- which(cands >= floor_pos)
     if (length(k)) cands[k[1L]] else NA_integer_
   }
-  cols <- character(0); rels <- character(0); vals <- character(0)
+  cols <- character(0)
+  rels <- character(0)
+  vals <- character(0)
   for (i in seq_along(starts)) {
     a <- starts[i] + olen[i]
     q1 <- nxt(qs, a)
-    if (is.na(q1)) break
+    if (is.na(q1)) {
+      break
+    }
     col <- substr(text, a, q1 - 1L)
     w1 <- nxt(ws, q1 + 1L)
-    if (is.na(w1)) break
+    if (is.na(w1)) {
+      break
+    }
     ra <- w1 + wl[1L]
     q3 <- nxt(qs, ra)
-    if (is.na(q3)) break
+    if (is.na(q3)) {
+      break
+    }
     rel <- substr(text, ra, q3 - 1L)
     e1 <- nxt(es, q3)
-    if (is.na(e1)) break
+    if (is.na(e1)) {
+      break
+    }
     cols <- c(cols, col)
     rels <- c(rels, rel)
     vals <- c(vals, substr(text, q3 + 2L, e1 - 1L))
@@ -144,10 +174,16 @@
     rel <- c(rel, paste0("bench/results/", hit))
   }
   sweep <- "bench/scenarios/out/compare_sweep.csv"
-  if (file.exists(file.path(root, sweep))) rel <- c(rel, sweep)
+  if (file.exists(file.path(root, sweep))) {
+    rel <- c(rel, sweep)
+  }
   rel <- sort(unique(rel))
-  rel[vapply(rel, function(r) file.exists(file.path(root, r)), logical(1),
-             USE.NAMES = FALSE)]
+  rel[vapply(
+    rel,
+    function(r) file.exists(file.path(root, r)),
+    logical(1),
+    USE.NAMES = FALSE
+  )]
 }
 
 .pe_SWEEP_REL <- "bench/scenarios/out/compare_sweep.csv"
@@ -155,14 +191,21 @@
 .pe_audit <- function(rendered, root) {
   corpus <- .pe_corpus(root)
   if (!length(corpus)) {
-    return(list(violations = paste0("vacuous: sanctioned peer corpus is empty ",
-                                    "under ", file.path(root, "bench", "results")),
-                spans = 0L))
+    return(list(
+      violations = paste0(
+        "vacuous: sanctioned peer corpus is empty ",
+        "under ",
+        file.path(root, "bench", "results")
+      ),
+      spans = 0L
+    ))
   }
   sp <- .pe_spans(paste0(rendered, collapse = "\n"))
   if (!nrow(sp)) {
-    return(list(violations = "vacuous: the rendered page asserts no peer byte",
-                spans = 0L))
+    return(list(
+      violations = "vacuous: the rendered page asserts no peer byte",
+      spans = 0L
+    ))
   }
   v <- character(0)
   for (i in seq_len(nrow(sp))) {
@@ -173,8 +216,15 @@
     }
     bytes <- paste0(readLines(f, warn = FALSE), collapse = "\n")
     if (!nzchar(sp$value[i]) || !grepl(sp$value[i], bytes, fixed = TRUE)) {
-      v <- c(v, paste0("peer numeric off the witness bytes: ", sp$rel[i],
-                       " -- ", sp$value[i]))
+      v <- c(
+        v,
+        paste0(
+          "peer numeric off the witness bytes: ",
+          sp$rel[i],
+          " -- ",
+          sp$value[i]
+        )
+      )
     }
   }
   list(violations = v, spans = nrow(sp))
@@ -187,37 +237,53 @@
 .pe_cells <- function(line) {
   ch <- strsplit(line, "")[[1L]]
   n <- length(ch)
-  out <- character(0); cur <- character(0); quoted <- FALSE
+  out <- character(0)
+  cur <- character(0)
+  quoted <- FALSE
   i <- 1L
   while (i <= n) {
     c0 <- ch[[i]]
     if (identical(c0, "\"")) {
       if (quoted && i < n && identical(ch[[i + 1L]], "\"")) {
-        cur <- c(cur, "\""); i <- i + 2L; next
+        cur <- c(cur, "\"")
+        i <- i + 2L
+        next
       }
       quoted <- !quoted
     } else if (!quoted && identical(c0, ",")) {
-      out <- c(out, paste0(cur, collapse = "")); cur <- character(0)
-    } else cur <- c(cur, c0)
+      out <- c(out, paste0(cur, collapse = ""))
+      cur <- character(0)
+    } else {
+      cur <- c(cur, c0)
+    }
     i <- i + 1L
   }
   c(out, paste0(cur, collapse = ""))
 }
 
 .pe_sweep_rows <- function(lines) {
-  list(header = .pe_cells(lines[1L]),
-       rows = lapply(lines[-1L], .pe_cells))
+  list(header = .pe_cells(lines[1L]), rows = lapply(lines[-1L], .pe_cells))
 }
 
 # --- site locator (DS-2 shared posture) --------------------------------------------------
 
 .pe_site_dir <- function() {
-  if (is.na(.ms_root)) return(NA_character_)
+  if (is.na(.ms_root)) {
+    return(NA_character_)
+  }
   sd <- Sys.getenv("MSUITER_DS2_SITE_DIR", "")
-  if (nzchar(sd) && dir.exists(sd)) return(normalizePath(sd))
+  if (nzchar(sd) && dir.exists(sd)) {
+    return(normalizePath(sd))
+  }
   cand <- file.path(.ms_root, "docs", "dev")
-  if (file.exists(file.path(cand, "reference", "index.html")) &&
-      file.exists(file.path(cand, "articles", "index.html"))) cand else NA_character_
+  if (
+    file.exists(file.path(cand, "reference", "index.html")) &&
+      file.exists(file.path(cand, "articles", "index.html"))
+  ) {
+    cand
+  } else {
+    NA_character_
+  }
 }
 
 # --- green halves -------------------------------------------------------------------------
@@ -228,11 +294,18 @@ test_that("US-G2 every rendered peer-value span is a byte of the witness it cite
   rendered <- e$spe_render(.ms_root)
   expect_gte(length(rendered), 1L)
   a <- .pe_audit(rendered, .ms_root)
-  expect_identical(a$violations, character(0),
-                   info = paste0(a$violations, collapse = "\n"))
+  expect_identical(
+    a$violations,
+    character(0),
+    info = paste0(a$violations, collapse = "\n")
+  )
   expect_gte(a$spans, 8L)
-  cat("US-G2 WITNESS-ONLY CENSUS: spans=", a$spans, " off-corpus=0 off-bytes=0\n",
-      sep = "")
+  cat(
+    "US-G2 WITNESS-ONLY CENSUS: spans=",
+    a$spans,
+    " off-corpus=0 off-bytes=0\n",
+    sep = ""
+  )
 })
 
 test_that("US-G2 provenance stamps re-derive stably and match the disk bytes", {
@@ -245,18 +318,34 @@ test_that("US-G2 provenance stamps re-derive stably and match the disk bytes", {
   for (i in seq_len(nrow(m1))) {
     f <- file.path(.ms_root, m1$rel[i])
     expect_true(file.exists(f), info = m1$rel[i])
-    expect_identical(m1$sha256[i], .pe_disk_sha(f),
-                     info = paste0("stamp off disk: ", m1$rel[i]))
-    expect_identical(m1$rows[i],
-                      as.character(length(readLines(f, warn = FALSE))))
+    expect_identical(
+      m1$sha256[i],
+      .pe_disk_sha(f),
+      info = paste0("stamp off disk: ", m1$rel[i])
+    )
+    expect_identical(
+      m1$rows[i],
+      as.character(length(readLines(f, warn = FALSE)))
+    )
     expect_true(nzchar(m1$campaign[i]))
   }
   hex <- strsplit("0123456789abcdef", "")[[1L]]
-  expect_true(all(vapply(m1$sha256,
-                         function(s) all(strsplit(s, "")[[1L]] %in% hex),
-                         logical(1), USE.NAMES = FALSE)))
-  cat("US-G2 PROVENANCE CENSUS: witnesses=", nrow(m1), " campaigns=",
-      length(unique(m1$campaign)), " stamps-verified=", nrow(m1), "\n", sep = "")
+  expect_true(all(vapply(
+    m1$sha256,
+    function(s) all(strsplit(s, "")[[1L]] %in% hex),
+    logical(1),
+    USE.NAMES = FALSE
+  )))
+  cat(
+    "US-G2 PROVENANCE CENSUS: witnesses=",
+    nrow(m1),
+    " campaigns=",
+    length(unique(m1$campaign)),
+    " stamps-verified=",
+    nrow(m1),
+    "\n",
+    sep = ""
+  )
 })
 
 test_that("US-G2 the scored sweep columns render live values from the committed CSV", {
@@ -273,28 +362,49 @@ test_that("US-G2 the scored sweep columns render live values from the committed 
   for (col in .pe_SCORED) {
     j <- which(indep$header == col)
     expect_length(j, 1L)
-    want <- vapply(indep$rows, function(r) r[j], character(1), USE.NAMES = FALSE)
+    want <- vapply(
+      indep$rows,
+      function(r) r[j],
+      character(1),
+      USE.NAMES = FALSE
+    )
     got <- sp$value[sp$rel == .pe_SWEEP_REL & sp$col == col]
     expect_identical(got, want, info = paste0("column off witness: ", col))
     if (identical(col, "precision")) {
-      expect_true(any(got != "0"), info = "precision renders only zeros (dead?)")
+      expect_true(
+        any(got != "0"),
+        info = "precision renders only zeros (dead?)"
+      )
     }
   }
-  cat("US-G2 SWEEP CENSUS: scored-cols=", length(.pe_SCORED), " rows=",
-      length(indep$rows), " live=verified\n", sep = "")
+  cat(
+    "US-G2 SWEEP CENSUS: scored-cols=",
+    length(.pe_SCORED),
+    " rows=",
+    length(indep$rows),
+    " live=verified\n",
+    sep = ""
+  )
 })
 
 test_that("US-G2 the built peer page (when the lane site is present) stays witness-only", {
-  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
   sd <- .pe_site_dir()
-  if (is.na(sd)) skip("no lane-built site tree (R CMD check context)")
+  if (is.na(sd)) {
+    skip("no lane-built site tree (R CMD check context)")
+  }
   page <- file.path(sd, "articles", "peer-evidence.html")
   if (!file.exists(page)) {
     stop("the lane-built site lacks articles/peer-evidence.html (US-G2 defect)")
   }
   a <- .pe_audit(readLines(page, warn = FALSE), .ms_root)
-  expect_identical(a$violations, character(0),
-                   info = paste0(a$violations, collapse = "\n"))
+  expect_identical(
+    a$violations,
+    character(0),
+    info = paste0(a$violations, collapse = "\n")
+  )
   expect_gte(a$spans, 8L)
   cat("US-G2 BUILT CENSUS: spans=", a$spans, " violations=0\n", sep = "")
 })
@@ -305,16 +415,31 @@ test_that("US-G2 a fabricated peer numeric and a mispointed witness pointer are 
   .pe_tool()
   e <- .pe_env()
   rendered <- e$spe_render(.ms_root)
-  forged <- c(rendered,
+  forged <- c(
+    rendered,
     "<span class=\"peer-value\" data-col=\"fabricated\" data-witness=\"bench/results/does_not_exist_20260101T000000Z/witnesses/x.jsonl\">1.23</span>",
-    "<span class=\"peer-value\" data-col=\"fabricated\" data-witness=\"bench/scenarios/out/compare_sweep.csv\">9.99999</span>")
+    "<span class=\"peer-value\" data-col=\"fabricated\" data-witness=\"bench/scenarios/out/compare_sweep.csv\">9.99999</span>"
+  )
   a <- .pe_audit(forged, .ms_root)
   expect_true(any(grepl("non-sanctioned witness", a$violations, fixed = TRUE)))
-  expect_true(any(grepl("9.99999", a$violations, fixed = TRUE) &
-                  grepl("off the witness bytes", a$violations, fixed = TRUE)))
-  bytes <- paste0(readLines(file.path(.ms_root, "bench", "results",
-    "bootstrap_vs_sigminer_20261013T175859Z", "witnesses", "arm_A1.jsonl"),
-    warn = FALSE), collapse = "\n")
+  expect_true(any(
+    grepl("9.99999", a$violations, fixed = TRUE) &
+      grepl("off the witness bytes", a$violations, fixed = TRUE)
+  ))
+  bytes <- paste0(
+    readLines(
+      file.path(
+        .ms_root,
+        "bench",
+        "results",
+        "bootstrap_vs_sigminer_20261013T175859Z",
+        "witnesses",
+        "arm_A1.jsonl"
+      ),
+      warn = FALSE
+    ),
+    collapse = "\n"
+  )
   hit <- .pe_gscan("\"wall\":", bytes)
   expect_false(is.null(hit))
   tail <- substr(bytes, hit$starts[1L] + hit$lens[1L], nchar(bytes))
@@ -322,12 +447,22 @@ test_that("US-G2 a fabricated peer numeric and a mispointed witness pointer are 
   expect_gte(length(vend), 1L)
   tok <- substr(tail, 1L, vend[1L] - 1L)
   expect_gte(nchar(tok), 2L)
-  mis <- c(rendered, paste0("<span class=\"peer-value\" data-col=\"fabricated\" ",
-                            "data-witness=\"", .pe_SWEEP_REL, "\">", tok,
-                            "</span>"))
+  mis <- c(
+    rendered,
+    paste0(
+      "<span class=\"peer-value\" data-col=\"fabricated\" ",
+      "data-witness=\"",
+      .pe_SWEEP_REL,
+      "\">",
+      tok,
+      "</span>"
+    )
+  )
   a2 <- .pe_audit(mis, .ms_root)
-  expect_true(any(grepl("off the witness bytes", a2$violations, fixed = TRUE) &
-                  grepl(tok, a2$violations, fixed = TRUE)))
+  expect_true(any(
+    grepl("off the witness bytes", a2$violations, fixed = TRUE) &
+      grepl(tok, a2$violations, fixed = TRUE)
+  ))
 })
 
 test_that("US-G2 the constructed-perfect sweep greens every scored column (dead-metric law)", {
@@ -335,29 +470,57 @@ test_that("US-G2 the constructed-perfect sweep greens every scored column (dead-
   e <- .pe_env()
   fake <- tempfile("pe-perfect-")
   dir.create(file.path(fake, "bench", "scenarios", "out"), recursive = TRUE)
-  dir.create(file.path(fake, "bench", "results", "peer_control_campaign_T",
-                        "witnesses"), recursive = TRUE)
-  writeLines("{\"kind\":\"probe\",\"arm\":\"A1\",\"wall\":1.25,\"cpu\":1.25,\"rep\":1}",
-             file.path(fake, "bench", "results", "peer_control_campaign_T",
-                       "witnesses", "probe_A1_1.jsonl"))
+  dir.create(
+    file.path(fake, "bench", "results", "peer_control_campaign_T", "witnesses"),
+    recursive = TRUE
+  )
+  writeLines(
+    "{\"kind\":\"probe\",\"arm\":\"A1\",\"wall\":1.25,\"cpu\":1.25,\"rep\":1}",
+    file.path(
+      fake,
+      "bench",
+      "results",
+      "peer_control_campaign_T",
+      "witnesses",
+      "probe_A1_1.jsonl"
+    )
+  )
   csv <- file.path(fake, "bench", "scenarios", "out", "compare_sweep.csv")
-  writeLines(c("tau,tp,fp,fn,precision,recall,f1,split,merge",
-               "0.5,5,0,0,1,1,1,0,0"), csv)
+  writeLines(
+    c("tau,tp,fp,fn,precision,recall,f1,split,merge", "0.5,5,0,0,1,1,1,0,0"),
+    csv
+  )
   on.exit(unlink(fake, recursive = TRUE), add = TRUE)
   sw <- e$spe_sweep(csv)
-  expect_identical(sw$names, strsplit("tau,tp,fp,fn,precision,recall,f1,split,merge",
-                                      ",", fixed = TRUE)[[1L]])
+  expect_identical(
+    sw$names,
+    strsplit(
+      "tau,tp,fp,fn,precision,recall,f1,split,merge",
+      ",",
+      fixed = TRUE
+    )[[1L]]
+  )
   sp <- .pe_spans(paste0(e$spe_render(fake), collapse = "\n"))
   for (col in .pe_SCORED) {
     got <- sp$value[sp$rel == .pe_SWEEP_REL & sp$col == col]
     perfect_value <- if (identical(col, "tau")) "0.5" else "1"
-    expect_identical(got, perfect_value,
-                     info = paste0("perfect control did not render perfect: ", col))
+    expect_identical(
+      got,
+      perfect_value,
+      info = paste0("perfect control did not render perfect: ", col)
+    )
   }
-  a <- .pe_audit(strsplit(paste0(e$spe_render(fake), collapse = "\n"),
-                          "\n", fixed = TRUE)[[1L]], fake)
-  expect_identical(a$violations, character(0),
-                   info = paste0(a$violations, collapse = "\n"))
+  a <- .pe_audit(
+    strsplit(paste0(e$spe_render(fake), collapse = "\n"), "\n", fixed = TRUE)[[
+      1L
+    ]],
+    fake
+  )
+  expect_identical(
+    a$violations,
+    character(0),
+    info = paste0(a$violations, collapse = "\n")
+  )
   expect_gte(a$spans, length(.pe_SCORED))
 })
 
@@ -367,22 +530,38 @@ test_that("US-G2 a removed scored column reddens the tool, never a silent zero (
   fake <- tempfile("pe-dead-")
   dir.create(fake, recursive = TRUE)
   on.exit(unlink(fake, recursive = TRUE), add = TRUE)
-  base_cells <- strsplit("tau,tp,fp,fn,precision,recall,f1,split,merge", ",",
-                         fixed = TRUE)[[1L]]
+  base_cells <- strsplit(
+    "tau,tp,fp,fn,precision,recall,f1,split,merge",
+    ",",
+    fixed = TRUE
+  )[[1L]]
   for (col in .pe_SCORED) {
-    keep <- vapply(base_cells, function(c0) !identical(c0, col), logical(1),
-                   USE.NAMES = FALSE)
+    keep <- vapply(
+      base_cells,
+      function(c0) !identical(c0, col),
+      logical(1),
+      USE.NAMES = FALSE
+    )
     csv <- file.path(fake, paste0("sweep_", col, ".csv"))
-    writeLines(c(paste0(base_cells[keep], collapse = ","),
-                 "0.7,5,0,0,1,1,1,0,0"), csv)
-    err <- tryCatch({
-      e$spe_sweep(csv)
-      NA_character_
-    }, error = function(cnd) conditionMessage(cnd))
-    expect_true(is.character(err) && grepl("dead column", err, fixed = TRUE),
-                info = paste0(col, ": the tool zero-filled a removed column"))
-    expect_true(is.character(err) && grepl(col, err, fixed = TRUE),
-                info = paste0(col, ": the refusal did not name the column"))
+    writeLines(
+      c(paste0(base_cells[keep], collapse = ","), "0.7,5,0,0,1,1,1,0,0"),
+      csv
+    )
+    err <- tryCatch(
+      {
+        e$spe_sweep(csv)
+        NA_character_
+      },
+      error = function(cnd) conditionMessage(cnd)
+    )
+    expect_true(
+      is.character(err) && grepl("dead column", err, fixed = TRUE),
+      info = paste0(col, ": the tool zero-filled a removed column")
+    )
+    expect_true(
+      is.character(err) && grepl(col, err, fixed = TRUE),
+      info = paste0(col, ": the refusal did not name the column")
+    )
   }
 })
 
@@ -390,8 +569,10 @@ test_that("US-G2 an empty sanctioned corpus is vacuous-red, never empty-green", 
   .pe_tool()
   fake <- tempfile("pe-empty-")
   dir.create(file.path(fake, "bench", "scenarios", "out"), recursive = TRUE)
-  dir.create(file.path(fake, "bench", "results", "some_campaign", "notes"),
-             recursive = TRUE)
+  dir.create(
+    file.path(fake, "bench", "results", "some_campaign", "notes"),
+    recursive = TRUE
+  )
   on.exit(unlink(fake, recursive = TRUE), add = TRUE)
   a <- .pe_audit("<p>quiet page</p>", fake)
   expect_true(any(grepl("vacuous", a$violations, fixed = TRUE)))

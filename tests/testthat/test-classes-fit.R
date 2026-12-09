@@ -27,8 +27,10 @@ test_that("valid MsFit constructs and prints a one-line summary", {
 test_that("reference_summary is a snapshot with the contracted fields", {
   refdb <- .make_refdb()
   ref_summary <- msuiter_refdb_summary(refdb)
-  expect_named(ref_summary,
-    c("version", "class", "build", "schema_version", "sha256", "n_signatures"))
+  expect_named(
+    ref_summary,
+    c("version", "class", "build", "schema_version", "sha256", "n_signatures")
+  )
   expect_identical(ref_summary$version, "1.0.0")
   expect_identical(ref_summary$n_signatures, 2L)
   expect_false("matrices" %in% names(ref_summary))
@@ -40,21 +42,42 @@ test_that("fit exposures are validated", {
   exp1 <- .make_exposures()
   exp1[1, 1] <- -2
   expect_ms_error(
-    MsFit(exposures = exp1, engine = "msu-fit", reference_summary = ref_summary, support = data.frame(), tests = data.frame()),
-    "fit", regexp = "negative"
+    MsFit(
+      exposures = exp1,
+      engine = "msu-fit",
+      reference_summary = ref_summary,
+      support = data.frame(),
+      tests = data.frame()
+    ),
+    "fit",
+    regexp = "negative"
   )
   exp2 <- .make_exposures()
   exp2[1, 1] <- NA_real_
   expect_ms_error(
-    MsFit(exposures = exp2, engine = "msu-fit", reference_summary = ref_summary, support = data.frame(), tests = data.frame()),
-    "fit", regexp = "NA"
+    MsFit(
+      exposures = exp2,
+      engine = "msu-fit",
+      reference_summary = ref_summary,
+      support = data.frame(),
+      tests = data.frame()
+    ),
+    "fit",
+    regexp = "NA"
   )
   # Duplicated exposure row labels are rejected (labels are identities).
   exp3 <- .make_exposures()
   rownames(exp3)[2] <- "SIG1"
   expect_ms_error(
-    MsFit(exposures = exp3, engine = "msu-fit", reference_summary = ref_summary, support = data.frame(), tests = data.frame()),
-    "fit", regexp = "duplicate"
+    MsFit(
+      exposures = exp3,
+      engine = "msu-fit",
+      reference_summary = ref_summary,
+      support = data.frame(),
+      tests = data.frame()
+    ),
+    "fit",
+    regexp = "duplicate"
   )
 })
 
@@ -62,15 +85,28 @@ test_that("reference_summary structure is validated", {
   bad <- msuiter_refdb_summary(.make_refdb())
   bad$sha256 <- NULL
   expect_ms_error(
-    MsFit(exposures = .make_exposures(), engine = "msu-fit", reference_summary = bad, support = data.frame(), tests = data.frame()),
-    "fit", regexp = "reference_summary"
+    MsFit(
+      exposures = .make_exposures(),
+      engine = "msu-fit",
+      reference_summary = bad,
+      support = data.frame(),
+      tests = data.frame()
+    ),
+    "fit",
+    regexp = "reference_summary"
   )
 })
 
 test_that("support and tests must be data frames", {
   expect_ms_error(
     S7::set_props(
-      MsFit(exposures = .make_exposures(), engine = "msu-fit", reference_summary = msuiter_refdb_summary(.make_refdb()), support = data.frame(), tests = data.frame()),
+      MsFit(
+        exposures = .make_exposures(),
+        engine = "msu-fit",
+        reference_summary = msuiter_refdb_summary(.make_refdb()),
+        support = data.frame(),
+        tests = data.frame()
+      ),
       support = "nope"
     ),
     "fit"
@@ -78,7 +114,13 @@ test_that("support and tests must be data frames", {
 })
 
 test_that("RDS round trip preserves dispatch and validity", {
-  fit <- MsFit(exposures = .make_exposures(), engine = "msu-fit", reference_summary = msuiter_refdb_summary(.make_refdb()), support = data.frame(), tests = data.frame())
+  fit <- MsFit(
+    exposures = .make_exposures(),
+    engine = "msu-fit",
+    reference_summary = msuiter_refdb_summary(.make_refdb()),
+    support = data.frame(),
+    tests = data.frame()
+  )
   fit2 <- .roundtrip(fit)
   expect_identical(format(fit2), format(fit))
   expect_no_error(S7::validate(fit2))

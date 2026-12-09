@@ -10,15 +10,22 @@
 .ms_bt_fixture <- function() {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   set.seed(42)
-  sigs <- matrix(abs(rnorm(96 * 2)) + 0.01, 96, 2,
-    dimnames = list(labels, c("A", "B")))
+  sigs <- matrix(
+    abs(rnorm(96 * 2)) + 0.01,
+    96,
+    2,
+    dimnames = list(labels, c("A", "B"))
+  )
   sigs <- sweep(sigs, 2, colSums(sigs), "/")
   counts <- round(as.numeric(sigs %*% c(600, 400)))
   counts <- matrix(counts, 96, 1, dimnames = list(labels, "T1"))
-  cat1 <- ms_catalog(counts, list(name = "SBS96", labels = labels),
-    "T1", provenance = list(genome = "GRCh37"))
-  boot <- ms_fit_bootstrap(cat1, sigs, method = "nnls", n_boot = 30,
-    seed = 1)
+  cat1 <- ms_catalog(
+    counts,
+    list(name = "SBS96", labels = labels),
+    "T1",
+    provenance = list(genome = "GRCh37")
+  )
+  boot <- ms_fit_bootstrap(cat1, sigs, method = "nnls", n_boot = 30, seed = 1)
   list(catalog = cat1, sigs = sigs, boot = boot)
 }
 
@@ -27,8 +34,12 @@ test_that("the CI face renders point + errorbar with the contract title", {
   fx <- .ms_bt_fixture()
   p <- plot_boot_ci(fx$boot)
   expect_s3_class(p, "ggplot")
-  geoms <- vapply(p$layers, function(l) class(l$geom)[1L],
-    character(1L), USE.NAMES = FALSE)
+  geoms <- vapply(
+    p$layers,
+    function(l) class(l$geom)[1L],
+    character(1L),
+    USE.NAMES = FALSE
+  )
   expect_true("GeomPoint" %in% geoms)
   expect_true("GeomErrorbar" %in% geoms)
   # Title carries the CI level and boot count from the attributes.
@@ -45,9 +56,12 @@ test_that("the stability face renders with the 0.95 floor line", {
   fx <- .ms_bt_fixture()
   p <- plot_boot_stability(fx$boot)
   expect_s3_class(p, "ggplot")
-  hlines <- unlist(lapply(p$layers, function(l) {
-    if (inherits(l$geom, "GeomHline")) l$data$yintercept else numeric(0)
-  }), use.names = FALSE)
+  hlines <- unlist(
+    lapply(p$layers, function(l) {
+      if (inherits(l$geom, "GeomHline")) l$data$yintercept else numeric(0)
+    }),
+    use.names = FALSE
+  )
   expect_identical(hlines, 0.95)
   built <- ggplot2::ggplot_build(p)
   expect_true(all(built$data[[1]]$y >= 0 & built$data[[1]]$y <= 1))
@@ -57,13 +71,24 @@ test_that("the histogram face reads the draws cube; guards are structured", {
   skip_if_not_installed("ggplot2")
   fx <- .ms_bt_fixture()
   # U-M7-pre: the draws face unlocked the real histogram.
-  boot_d <- ms_fit_bootstrap(fx$catalog, fx$sigs, method = "nnls",
-    n_boot = 40, seed = 1, return_draws = TRUE)
+  boot_d <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 40,
+    seed = 1,
+    return_draws = TRUE
+  )
   p <- plot_boot_distribution(boot_d)
   expect_s3_class(p, "ggplot")
   # ggplot2 renders histograms as GeomBar/GeomRect (no GeomHistogram).
-  expect_true(any(vapply(p$layers, function(l)
-    inherits(l$geom, "GeomBar"), logical(1L))))
+  expect_true(any(vapply(
+    p$layers,
+    function(l) {
+      inherits(l$geom, "GeomBar")
+    },
+    logical(1L)
+  )))
   # The draws cube reproduces the CI attributes: quantile(type = 7)
   # parity within 2 ulp (R's FMA contraction -- the compare.rs type-7
   # audit finding, same situation).

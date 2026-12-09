@@ -26,7 +26,13 @@ test_that("the channel snapshot stores name, labels and a computed hash", {
   # every property write, not only at construction).
   forged <- ch
   forged$hash <- paste0(rep("0", 32), collapse = "")
-  expect_ms_error({cat1@channels <- forged}, "catalog", regexp = "hash")
+  expect_ms_error(
+    {
+      cat1@channels <- forged
+    },
+    "catalog",
+    regexp = "hash"
+  )
 })
 
 test_that("dimension mismatches are rejected", {
@@ -139,8 +145,12 @@ test_that("counts without dimnames and duplicate labels are rejected", {
   counts <- .make_counts()
   counts <- unname(counts)
   expect_ms_error(
-    ms_catalog(counts, .make_catalog_channels(), c("S1", "S2", "S3"),
-      provenance = list(genome = "GRCh38")),
+    ms_catalog(
+      counts,
+      .make_catalog_channels(),
+      c("S1", "S2", "S3"),
+      provenance = list(genome = "GRCh38")
+    ),
     "catalog"
   )
   labels <- .make_catalog_labels()
@@ -148,8 +158,12 @@ test_that("counts without dimnames and duplicate labels are rejected", {
   counts <- .make_counts()
   rownames(counts) <- labels
   expect_ms_error(
-    ms_catalog(counts, .make_catalog_channels(labels = labels), c("S1", "S2", "S3"),
-      provenance = list(genome = "GRCh38")),
+    ms_catalog(
+      counts,
+      .make_catalog_channels(labels = labels),
+      c("S1", "S2", "S3"),
+      provenance = list(genome = "GRCh38")
+    ),
     "catalog",
     regexp = "duplicate"
   )
@@ -157,8 +171,12 @@ test_that("counts without dimnames and duplicate labels are rejected", {
 
 test_that("provenance must carry the genome build", {
   expect_ms_error(
-    ms_catalog(.make_counts(), .make_catalog_channels(), c("S1", "S2", "S3"),
-      provenance = list(caller = "x")),
+    ms_catalog(
+      .make_counts(),
+      .make_catalog_channels(),
+      c("S1", "S2", "S3"),
+      provenance = list(caller = "x")
+    ),
     "catalog",
     regexp = "genome"
   )

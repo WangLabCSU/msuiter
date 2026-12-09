@@ -42,17 +42,32 @@
   index <- raw()
   body <- raw()
   for (r in recs) {
-    index <- c(index, as.raw(nchar(r$name)), charToRaw(r$name), .tally_u32le(off))
+    index <- c(
+      index,
+      as.raw(nchar(r$name)),
+      charToRaw(r$name),
+      .tally_u32le(off)
+    )
     rec <- c(
-      .tally_u32le(r$size), .tally_u32le(length(r$nb)),
-      .tally_u32le(r$nb), .tally_u32le(r$nl), # empty raw() when no N blocks
-      .tally_u32le(0L), .tally_u32le(0L), r$dna
+      .tally_u32le(r$size),
+      .tally_u32le(length(r$nb)),
+      .tally_u32le(r$nb),
+      .tally_u32le(r$nl), # empty raw() when no N blocks
+      .tally_u32le(0L),
+      .tally_u32le(0L),
+      r$dna
     )
     body <- c(body, rec)
     off <- off + length(rec)
   }
-  c(.tally_u32le(0x1A412743), .tally_u32le(0L), .tally_u32le(length(recs)),
-    .tally_u32le(0L), index, body)
+  c(
+    .tally_u32le(0x1A412743),
+    .tally_u32le(0L),
+    .tally_u32le(length(recs)),
+    .tally_u32le(0L),
+    index,
+    body
+  )
 }
 
 .tally_write_bytes <- function(path, bytes) {
@@ -67,8 +82,20 @@
   chr1[51L:53L] <- 0L # N block (0-based 50..52), packed as zeros
   chr2 <- rep(c(3L, 1L), 20L) # G C G C ...
   recs <- list(
-    list(name = "chr1", size = 64L, dna = .tally_pack_bases(chr1), nb = 50L, nl = 3L),
-    list(name = "chr2", size = 40L, dna = .tally_pack_bases(chr2), nb = integer(0), nl = integer(0))
+    list(
+      name = "chr1",
+      size = 64L,
+      dna = .tally_pack_bases(chr1),
+      nb = 50L,
+      nl = 3L
+    ),
+    list(
+      name = "chr2",
+      size = 40L,
+      dna = .tally_pack_bases(chr2),
+      nb = integer(0),
+      nl = integer(0)
+    )
   )
   .tally_write_bytes(path, .tally_2bit_bytes(recs))
 }
@@ -83,7 +110,13 @@
   chrR[5L:6L] <- 2L # A A
   chrR[13L:16L] <- 2L # A A A A
   recs <- list(
-    list(name = "chrR", size = 48L, dna = .tally_pack_bases(chrR), nb = integer(0), nl = integer(0))
+    list(
+      name = "chrR",
+      size = 48L,
+      dna = .tally_pack_bases(chrR),
+      nb = integer(0),
+      nl = integer(0)
+    )
   )
   .tally_write_bytes(path, .tally_2bit_bytes(recs))
 }
@@ -102,29 +135,148 @@
 .tally_golden_records <- function() {
   data.frame(
     chrom = c(
-      "chr2", "chr2", "chr1", "chr1", "chr1", "chr1", "chr1", "chr1",
-      "chr1", "chr1", "chr1", "chr1", "chr1", "chr1", "chr1", "chr1",
-      "chr1", "chr1", "chrZ", "chr2", "chr1", "chr1"
+      "chr2",
+      "chr2",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chr1",
+      "chrZ",
+      "chr2",
+      "chr1",
+      "chr1"
     ),
     pos = c(
-      34, 35, 12, 17, 23, 22, 25, 28, 33, 32, 44, 37,
-      50, 54, 57, 61, 64, 2, 11, 26, 52, 53
+      34,
+      35,
+      12,
+      17,
+      23,
+      22,
+      25,
+      28,
+      33,
+      32,
+      44,
+      37,
+      50,
+      54,
+      57,
+      61,
+      64,
+      2,
+      11,
+      26,
+      52,
+      53
     ),
     ref_ = c(
-      "C", "G", "C", "A", "A", "C", "A", "C", "AC", "C", "T", "ACACAC",
-      "C", "C", "CA", "AC", "C", "C", "A", "C", "C", "C"
+      "C",
+      "G",
+      "C",
+      "A",
+      "A",
+      "C",
+      "A",
+      "C",
+      "AC",
+      "C",
+      "T",
+      "ACACAC",
+      "C",
+      "C",
+      "CA",
+      "AC",
+      "C",
+      "C",
+      "A",
+      "C",
+      "C",
+      "C"
     ),
     alt = c(
-      "A", "T", "A", "G", "G", "T", "T", "G", "G", "TA", "G", "TTTTTT",
-      "A", "A", "C", "TTT", "A", "A", "T", "A", "A", "T"
+      "A",
+      "T",
+      "A",
+      "G",
+      "G",
+      "T",
+      "T",
+      "G",
+      "G",
+      "TA",
+      "G",
+      "TTTTTT",
+      "A",
+      "A",
+      "C",
+      "TTT",
+      "A",
+      "A",
+      "T",
+      "A",
+      "A",
+      "T"
     ),
     sample = c(
-      "S2", "S2", "S1", "S2", "S1", "S1", "S2", "S2", "S2", "S2", "S1",
-      "S1", "S1", "S1", "S1", "S1", "S1", "S1", "S1", "S2", "S1", "S1"
+      "S2",
+      "S2",
+      "S1",
+      "S2",
+      "S1",
+      "S1",
+      "S2",
+      "S2",
+      "S2",
+      "S2",
+      "S1",
+      "S1",
+      "S1",
+      "S1",
+      "S1",
+      "S1",
+      "S1",
+      "S1",
+      "S1",
+      "S2",
+      "S1",
+      "S1"
     ),
     strand = c(
-      "T", "T", "T", "U", "T", "T", "N", "B", "N", "N", "N", "N",
-      "N", "N", "N", "N", "N", "N", "N", "T", "N", "N"
+      "T",
+      "T",
+      "T",
+      "U",
+      "T",
+      "T",
+      "N",
+      "B",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "N",
+      "T",
+      "N",
+      "N"
     ),
     stringsAsFactors = FALSE
   )
@@ -168,13 +320,27 @@
 .tally_golden_ledger <- function() {
   lines <- paste0(
     c(
-      "1\tdbs", "2\tdbs", "3\tsbs", "4\tsbs", "5\tdbs", "6\tdbs",
-      "7\tsbs", "8\tsbs", "9\tid83",
-      "10\tid83", "11\tskipped:ref_mismatch",
-      "12\tlong_mnv", "13\tskipped:n_context", "14\tskipped:n_context",
-      "15\tskipped:indel_anchor_mismatch", "16\tcomplex_indel",
-      "17\tskipped:context_bounds", "18\tskipped:context_bounds",
-      "19\tskipped:unknown_chrom", "20\tsbs", "21\tskipped:n_dinuc",
+      "1\tdbs",
+      "2\tdbs",
+      "3\tsbs",
+      "4\tsbs",
+      "5\tdbs",
+      "6\tdbs",
+      "7\tsbs",
+      "8\tsbs",
+      "9\tid83",
+      "10\tid83",
+      "11\tskipped:ref_mismatch",
+      "12\tlong_mnv",
+      "13\tskipped:n_context",
+      "14\tskipped:n_context",
+      "15\tskipped:indel_anchor_mismatch",
+      "16\tcomplex_indel",
+      "17\tskipped:context_bounds",
+      "18\tskipped:context_bounds",
+      "19\tskipped:unknown_chrom",
+      "20\tsbs",
+      "21\tskipped:n_dinuc",
       "22\tskipped:n_dinuc"
     ),
     collapse = "\n"

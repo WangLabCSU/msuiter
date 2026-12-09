@@ -8,13 +8,21 @@
 
 .ms_ds_catalog <- function() {
   labels <- sprintf("CH%02d", 1:8)
-  counts <- matrix(0, nrow = 8, ncol = 3,
-    dimnames = list(labels, c("S1", "S2", "S3")))
+  counts <- matrix(
+    0,
+    nrow = 8,
+    ncol = 3,
+    dimnames = list(labels, c("S1", "S2", "S3"))
+  )
   counts[, 1] <- c(100, 50, 40, 30, 20, 10, 0, 0) # total 250
   counts[, 2] <- c(10, 10, 10, 10, 10, 10, 10, 10) # total 80
   counts[, 3] <- 0 # a dead sample
-  ms_catalog(counts, list(name = "SYN8", labels = labels),
-    c("S1", "S2", "S3"), provenance = list(genome = "SYN-true"))
+  ms_catalog(
+    counts,
+    list(name = "SYN8", labels = labels),
+    c("S1", "S2", "S3"),
+    provenance = list(genome = "SYN-true")
+  )
 }
 
 test_that("ms_downsample thins deep samples, keeps shallow and dead ones", {
@@ -58,18 +66,28 @@ test_that("ms_downsample error paths are structured", {
   expect_ms_error(ms_downsample(cat1, depth = 10.5), "input")
   expect_ms_error(ms_downsample(cat1, depth = "min", seed = -1), "input")
   dead_labels <- cat1@channels$labels
-  dead <- ms_catalog(matrix(0, 8, 3, dimnames = list(dead_labels,
-    c("S1", "S2", "S3"))), list(name = "SYN8", labels = dead_labels),
-    c("S1", "S2", "S3"), provenance = list(genome = "SYN-true"))
+  dead <- ms_catalog(
+    matrix(0, 8, 3, dimnames = list(dead_labels, c("S1", "S2", "S3"))),
+    list(name = "SYN8", labels = dead_labels),
+    c("S1", "S2", "S3"),
+    provenance = list(genome = "SYN-true")
+  )
   expect_ms_error(ms_downsample(dead, depth = "min"), "input")
 })
 
 test_that("cosmic export roundtrips counts bit-for-bit", {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
-  counts <- matrix(sample(0:50, 96 * 3, replace = TRUE), nrow = 96,
-    dimnames = list(labels, c("T1", "T2", "T3")))
-  cat1 <- ms_catalog(counts, list(name = "SBS96", labels = labels),
-    c("T1", "T2", "T3"), provenance = list(genome = "GRCh37"))
+  counts <- matrix(
+    sample(0:50, 96 * 3, replace = TRUE),
+    nrow = 96,
+    dimnames = list(labels, c("T1", "T2", "T3"))
+  )
+  cat1 <- ms_catalog(
+    counts,
+    list(name = "SBS96", labels = labels),
+    c("T1", "T2", "T3"),
+    provenance = list(genome = "GRCh37")
+  )
   out <- ms_export(cat1, format = "cosmic")
   expect_identical(names(out), c("Type", "T1", "T2", "T3"))
   expect_identical(as.character(out$Type), labels)
@@ -90,11 +108,12 @@ test_that("the REAL bundled COSMIC v3.6 file imports as signatures", {
   # The upstream specimen (signature probabilities): kind = "catalog"
   # must reach the integer gate (structured error), kind = "signatures"
   # must import the real bytes label-perfectly.
-  path <- system.file("reference/refdb/COSMIC_v3.6/COSMIC_v3.6_SBS_GRCh37.txt",
-    package = "msuiter")
+  path <- system.file(
+    "reference/refdb/COSMIC_v3.6/COSMIC_v3.6_SBS_GRCh37.txt",
+    package = "msuiter"
+  )
   skip_if(!nzchar(path), "bundled COSMIC file unavailable")
-  expect_ms_error(ms_import(path, format = "cosmic", kind = "catalog"),
-    "input")
+  expect_ms_error(ms_import(path, format = "cosmic", kind = "catalog"), "input")
   sigs <- ms_import(path, format = "cosmic", kind = "signatures")
   expect_is_ms(sigs, "MsSignature")
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
@@ -108,9 +127,12 @@ test_that("the REAL bundled COSMIC v3.6 file imports as signatures", {
 
 test_that("interop error paths are structured", {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
-  cat1 <- ms_catalog(matrix(1, 96, 1, dimnames = list(labels, "S")),
-    list(name = "SBS96", labels = labels), "S",
-    provenance = list(genome = "GRCh37"))
+  cat1 <- ms_catalog(
+    matrix(1, 96, 1, dimnames = list(labels, "S")),
+    list(name = "SBS96", labels = labels),
+    "S",
+    provenance = list(genome = "GRCh37")
+  )
   expect_ms_error(ms_export(cat1, format = "wtsi_long"), "option")
   expect_ms_error(ms_export("junk"), "input")
   # Label order is the interop contract: a shuffled label vector against
@@ -118,8 +140,7 @@ test_that("interop error paths are structured", {
   # exist -- the MsCatalog validator enforces registry order -- so the
   # resolution helper is the exact violation point).
   expect_ms_error(
-    msuiter:::.ms_io_resolve_table(sample(labels),
-      channel_table = "SBS96"),
+    msuiter:::.ms_io_resolve_table(sample(labels), channel_table = "SBS96"),
     "input"
   )
   expect_ms_error(ms_import(tempfile(), format = "cosmic"), "input")
@@ -135,26 +156,48 @@ test_that("audit #74 P1-3/P2: header collisions and non-numeric cells refuse str
   # (1) export: a sample named like the header column would silently lose
   # its identity on roundtrip -- the only legal move is a structured stop.
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
-  collide <- ms_catalog(matrix(1, 96, 1, dimnames = list(labels, "Type")),
-    list(name = "SBS96", labels = labels), "Type",
-    provenance = list(genome = "GRCh37"))
-  expect_ms_error(ms_export(collide, format = "cosmic"), "input",
-    regexp = "collide")
+  collide <- ms_catalog(
+    matrix(1, 96, 1, dimnames = list(labels, "Type")),
+    list(name = "SBS96", labels = labels),
+    "Type",
+    provenance = list(genome = "GRCh37")
+  )
+  expect_ms_error(
+    ms_export(collide, format = "cosmic"),
+    "input",
+    regexp = "collide"
+  )
   # (2) import: a literal cell in the numeric grid is uninterpretable --
   # it must arrive as msuiter_error_input naming the offending cell, not
   # as a bare simpleError out of the coercion (the no-bare-stop law).
   path <- tempfile(fileext = ".txt")
   on.exit(unlink(path), add = TRUE)
-  body <- matrix(c(labels, rep("1", 96L)), nrow = 96L, ncol = 2L,
-                 dimnames = list(labels, NULL))
-  body[3L, 2L] <- "x"                                # one literal value cell
-  write.table(data.frame(Type = body[, 1L], sample.a = body[, 2L],
-    stringsAsFactors = FALSE), file = path, sep = "\t",
-    row.names = FALSE, quote = FALSE)
-  cnd <- tryCatch(ms_import(path, format = "cosmic", kind = "catalog"),
-                  error = function(e) e)
-  expect_false(inherits(cnd, "warning"),
-    info = "the bad cell must arrive as an error, not a coercion warning")
+  body <- matrix(
+    c(labels, rep("1", 96L)),
+    nrow = 96L,
+    ncol = 2L,
+    dimnames = list(labels, NULL)
+  )
+  body[3L, 2L] <- "x" # one literal value cell
+  write.table(
+    data.frame(
+      Type = body[, 1L],
+      sample.a = body[, 2L],
+      stringsAsFactors = FALSE
+    ),
+    file = path,
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+  )
+  cnd <- tryCatch(
+    ms_import(path, format = "cosmic", kind = "catalog"),
+    error = function(e) e
+  )
+  expect_false(
+    inherits(cnd, "warning"),
+    info = "the bad cell must arrive as an error, not a coercion warning"
+  )
   expect_s3_class(cnd, "msuiter_error_input")
   # The header is spelled correctly, so a green here can only come from the
   # cell gate: pin the message, or the test rides the header refusal instead.
@@ -173,14 +216,23 @@ test_that("the pinned SigProfiler specimen imports and roundtrips", {
   expect_identical(rownames(sigs@signatures), labels)
   raw <- utils::read.delim(path, check.names = FALSE, stringsAsFactors = FALSE)
   expect_identical(colnames(sigs@signatures), names(raw)[-1L])
-  expect_identical(sigs@signatures[nrow(sigs@signatures), ncol(sigs@signatures)],
-    raw[nrow(raw), ncol(raw)])
+  expect_identical(
+    sigs@signatures[nrow(sigs@signatures), ncol(sigs@signatures)],
+    raw[nrow(raw), ncol(raw)]
+  )
   # Counts dialect: the same reader takes integer SigProfiler catalogs.
   sp <- msuiter:::.ms_io_channel_tables()$SBS96
-  counts <- matrix(sample(0:40, 96 * 2, replace = TRUE), nrow = 96,
-    dimnames = list(sp, c("SA", "SB")))
-  cat2 <- ms_catalog(counts, list(name = "SBS96", labels = sp),
-    c("SA", "SB"), provenance = list(genome = "GRCh37"))
+  counts <- matrix(
+    sample(0:40, 96 * 2, replace = TRUE),
+    nrow = 96,
+    dimnames = list(sp, c("SA", "SB"))
+  )
+  cat2 <- ms_catalog(
+    counts,
+    list(name = "SBS96", labels = sp),
+    c("SA", "SB"),
+    provenance = list(genome = "GRCh37")
+  )
   path2 <- tempfile(fileext = ".txt")
   on.exit(unlink(path2), add = TRUE)
   ms_export(cat2, format = "sigprofiler", file = path2)
@@ -192,8 +244,10 @@ test_that("the probability face roundtrips at full precision", {
   # Audit P2-3b: the upstream COSMIC files carry 16-digit literals; the
   # 15-digit write.table default truncated them (max rel err 3.98e-15).
   # The exporter now writes 17 significant digits: roundtrip is exact.
-  path <- system.file("reference/refdb/COSMIC_v3.6/COSMIC_v3.6_SBS_GRCh37.txt",
-    package = "msuiter")
+  path <- system.file(
+    "reference/refdb/COSMIC_v3.6/COSMIC_v3.6_SBS_GRCh37.txt",
+    package = "msuiter"
+  )
   skip_if(!nzchar(path), "bundled COSMIC file unavailable")
   sigs <- ms_import(path, format = "cosmic", kind = "signatures")
   path2 <- tempfile(fileext = ".txt")
@@ -203,9 +257,9 @@ test_that("the probability face roundtrips at full precision", {
   # 17-significant-digit output (write.table's as.character path only
   # carries 15 — audit P2-3b; the exporter pre-formats numerics): the
   # roundtrip residual is pure parse-boundary noise, <= 1 ulp relative.
-  rel <- abs(sigs2@signatures - sigs@signatures) / pmax(abs(sigs@signatures),
-    .Machine$double.xmin)
-  expect_lt(max(rel), 1e-14)  # measured 3.06e-16 (<= 2 ulp)
+  rel <- abs(sigs2@signatures - sigs@signatures) /
+    pmax(abs(sigs@signatures), .Machine$double.xmin)
+  expect_lt(max(rel), 1e-14) # measured 3.06e-16 (<= 2 ulp)
   # And the import provenance digest rides on catalog_summary$build.
   expect_match(sigs@catalog_summary$build, "imported:sha256=")
 })
@@ -214,9 +268,19 @@ test_that("cosmic exports a signatures object with the Type header", {
   sp <- msuiter:::.ms_io_channel_tables()$SBS96
   sig <- matrix(runif(96 * 3), 96, 3, dimnames = list(sp, c("X1", "X2", "X3")))
   e0 <- matrix(0, 3, 0, dimnames = list(c("X1", "X2", "X3"), character(0)))
-  s1 <- ms_signature(sig, e0, list(n_channels = 96L, n_samples = 0L,
-    channel_name = "SBS96", channel_hash = "ffffffffffffffffffffffffffffffff",
-    build = "imported"), engine = "imported", seed = 0)
+  s1 <- ms_signature(
+    sig,
+    e0,
+    list(
+      n_channels = 96L,
+      n_samples = 0L,
+      channel_name = "SBS96",
+      channel_hash = "ffffffffffffffffffffffffffffffff",
+      build = "imported"
+    ),
+    engine = "imported",
+    seed = 0
+  )
   out <- ms_export(s1, format = "cosmic")
   expect_identical(names(out)[1L], "Type")
   expect_identical(as.character(out$Type), sp)

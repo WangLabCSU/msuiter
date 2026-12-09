@@ -22,11 +22,17 @@ test_that("catalog_summary is a snapshot summary, not an embedded catalog", {
   catalog <- .make_catalog()
   summary1 <- msuiter_catalog_summary(catalog)
   expect_type(summary1, "list")
-  expect_named(summary1, c("n_channels", "n_samples", "channel_name", "channel_hash", "build"))
+  expect_named(
+    summary1,
+    c("n_channels", "n_samples", "channel_name", "channel_hash", "build")
+  )
   expect_identical(summary1$n_channels, 6L)
   expect_identical(summary1$n_samples, 3L)
   expect_identical(summary1$channel_name, "SYN")
-  expect_identical(summary1$channel_hash, msuiter_hash_labels(.make_catalog_labels()))
+  expect_identical(
+    summary1$channel_hash,
+    msuiter_hash_labels(.make_catalog_labels())
+  )
   expect_identical(summary1$build, "GRCh38")
   # No full objects smuggled into the snapshot (A5: no memory doubling).
   expect_false("counts" %in% names(summary1))
@@ -89,24 +95,39 @@ test_that("matrices must be non-negative and NA free", {
   sigs <- .make_signatures()
   sigs[2, 1] <- -0.5
   expect_ms_error(
-    ms_signature(sigs, .make_exposures(), msuiter_catalog_summary(.make_catalog()),
-      "synthetic-engine", 1),
+    ms_signature(
+      sigs,
+      .make_exposures(),
+      msuiter_catalog_summary(.make_catalog()),
+      "synthetic-engine",
+      1
+    ),
     "signature",
     regexp = "negative"
   )
   sigs <- .make_signatures()
   sigs[2, 1] <- NA_real_
   expect_ms_error(
-    ms_signature(sigs, .make_exposures(), msuiter_catalog_summary(.make_catalog()),
-      "synthetic-engine", 1),
+    ms_signature(
+      sigs,
+      .make_exposures(),
+      msuiter_catalog_summary(.make_catalog()),
+      "synthetic-engine",
+      1
+    ),
     "signature",
     regexp = "NA"
   )
   exp1 <- .make_exposures()
   exp1[1, 2] <- NA_real_
   expect_ms_error(
-    ms_signature(.make_signatures(), exp1, msuiter_catalog_summary(.make_catalog()),
-      "synthetic-engine", 1),
+    ms_signature(
+      .make_signatures(),
+      exp1,
+      msuiter_catalog_summary(.make_catalog()),
+      "synthetic-engine",
+      1
+    ),
     "signature"
   )
 })
@@ -116,7 +137,13 @@ test_that("catalog_summary structure is validated", {
   bad <- msuiter_catalog_summary(.make_catalog())
   bad$channel_hash <- NULL
   expect_ms_error(
-    ms_signature(.make_signatures(), .make_exposures(), bad, "synthetic-engine", 1),
+    ms_signature(
+      .make_signatures(),
+      .make_exposures(),
+      bad,
+      "synthetic-engine",
+      1
+    ),
     "signature",
     regexp = "catalog_summary"
   )
@@ -124,21 +151,37 @@ test_that("catalog_summary structure is validated", {
   bad2 <- msuiter_catalog_summary(.make_catalog())
   bad2$n_channels <- "6"
   expect_ms_error(
-    ms_signature(.make_signatures(), .make_exposures(), bad2, "synthetic-engine", 1),
+    ms_signature(
+      .make_signatures(),
+      .make_exposures(),
+      bad2,
+      "synthetic-engine",
+      1
+    ),
     "signature"
   )
 })
 
 test_that("engine and seed are validated", {
   expect_ms_error(
-    ms_signature(.make_signatures(), .make_exposures(),
-      msuiter_catalog_summary(.make_catalog()), "", 1),
+    ms_signature(
+      .make_signatures(),
+      .make_exposures(),
+      msuiter_catalog_summary(.make_catalog()),
+      "",
+      1
+    ),
     "signature",
     regexp = "engine"
   )
   expect_ms_error(
-    ms_signature(.make_signatures(), .make_exposures(),
-      msuiter_catalog_summary(.make_catalog()), "synthetic-engine", NA_real_),
+    ms_signature(
+      .make_signatures(),
+      .make_exposures(),
+      msuiter_catalog_summary(.make_catalog()),
+      "synthetic-engine",
+      NA_real_
+    ),
     "signature",
     regexp = "seed"
   )

@@ -20,9 +20,16 @@
 
 .ms_census_root <- function() {
   root <- normalizePath(testthat::test_path("../.."), mustWork = FALSE)
-  if (!file.exists(file.path(root, "DESCRIPTION")) ||
-      system2("git", c("-C", root, "rev-parse", "--git-dir"),
-              stdout = NULL, stderr = NULL) != 0L) {
+  if (
+    !file.exists(file.path(root, "DESCRIPTION")) ||
+      system2(
+        "git",
+        c("-C", root, "rev-parse", "--git-dir"),
+        stdout = NULL,
+        stderr = NULL
+      ) !=
+        0L
+  ) {
     return(NULL)
   }
   tool <- file.path(root, "tools", "cjk-census.R")
@@ -39,8 +46,12 @@
 # test-kernel-cli.R .kernel_status). Spawns go R.home-absolute: R CMD check
 # poisons PATH with R_check_bin stubs (helper-check-layout.R).
 .ms_run_census <- function(tool, args) {
-  res <- suppressWarnings(system2(.ms_rscript(), c(tool, args),
-                                  stdout = TRUE, stderr = TRUE))
+  res <- suppressWarnings(system2(
+    .ms_rscript(),
+    c(tool, args),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
   st <- attr(res, "status")
   out <- paste0(as.character(res), collapse = "\n")
   # Evidence rides the expectation's info= (call sites below), not a print:
@@ -58,9 +69,9 @@ test_that("the census controls FIRE on the shipped scanner (green attestation)",
   }
   r <- .ms_run_census(tool, "--self-test")
   expect_identical(r$status, 0L)
-  expect_match(r$out, "SELF-TEST han FIRES")          # two Han ideographs
-  expect_match(r$out, "SELF-TEST kana FIRES")         # two hiragana
-  expect_match(r$out, "SELF-TEST ascii stays dark")   # negative control
+  expect_match(r$out, "SELF-TEST han FIRES") # two Han ideographs
+  expect_match(r$out, "SELF-TEST kana FIRES") # two hiragana
+  expect_match(r$out, "SELF-TEST ascii stays dark") # negative control
   expect_match(r$out, "cjk-census: SELF-TEST OK")
 })
 
@@ -79,18 +90,23 @@ test_that("a tampered character class takes the controls DARK and fails the gate
   k <- if (length(j) == 1L) {
     cl <- grep("^\\)$", src[(j + 1L):length(src)])
     if (length(cl)) j + cl[1L] else integer(0)
-  } else integer(0)
+  } else {
+    integer(0)
+  }
   if (length(j) != 1L || length(k) != 1L) {
-    stop("census class block not locatable for the tamper (j=",
-         paste0(j, collapse = ","), " k=", paste0(k, collapse = ","),
-         ") -- the red half cannot attest a live battery")
+    stop(
+      "census class block not locatable for the tamper (j=",
+      paste0(j, collapse = ","),
+      " k=",
+      paste0(k, collapse = ","),
+      ") -- the red half cannot attest a live battery"
+    )
   }
   # Tamper: excise the numeric block and ship one ASCII-control range no
   # control string can hit. The tampered copy runs the SAME control
   # battery; a battery that still reports FIRES under this tamper is a lie --
   # the assertions below pin that it cannot.
-  src[j:k] <- c(".cjk_regex <- paste0(",
-                "  \"[\\\\x{1}-\\\\x{1f}]\")")
+  src[j:k] <- c(".cjk_regex <- paste0(", "  \"[\\\\x{1}-\\\\x{1f}]\")")
   # The excision is attested before the run: the Han-block digits are carried
   # only by the rule, so their survival would mean the tamper missed it.
   if (any(grepl("4e00", src, fixed = TRUE))) {
@@ -100,11 +116,11 @@ test_that("a tampered character class takes the controls DARK and fails the gate
   on.exit(unlink(bad), add = TRUE)
   writeLines(src, bad, useBytes = TRUE)
   r <- .ms_run_census(bad, "--self-test")
-  expect_identical(r$status, 1L)                     # misbehaving controls = exit 1
+  expect_identical(r$status, 1L) # misbehaving controls = exit 1
   expect_match(r$out, "SELF-TEST han FAILED TO FIRE")
   expect_match(r$out, "SELF-TEST kana FAILED TO FIRE")
-  expect_match(r$out, "SELF-TEST ascii stays dark")  # negative control honest
-  expect_match(r$out, "MUST NOT be trusted")         # the advisory fires with it
+  expect_match(r$out, "SELF-TEST ascii stays dark") # negative control honest
+  expect_match(r$out, "MUST NOT be trusted") # the advisory fires with it
 })
 
 test_that("the full census exits green over the normative corpus", {
@@ -114,9 +130,12 @@ test_that("the full census exits green over the normative corpus", {
   }
   r <- .ms_run_census(tool, character(0))
   expect_identical(r$status, 0L, info = r$out)
-  expect_match(r$out, "cjk-census: SELF-TEST OK", info = r$out)   # controls ride every run
-  expect_match(r$out, "normative CJK outside quote/code context: 0 line\\(s\\)",
-               info = r$out)
+  expect_match(r$out, "cjk-census: SELF-TEST OK", info = r$out) # controls ride every run
+  expect_match(
+    r$out,
+    "normative CJK outside quote/code context: 0 line\\(s\\)",
+    info = r$out
+  )
   expect_match(r$out, "cjk-census: OK", info = r$out)
 })
 
@@ -130,43 +149,52 @@ test_that("the specs enrollment covers the governed surface (firing control)", {
   enrolled <- function(path) {
     # Regex-escape every non-alphanumeric path character instead of trusting
     # the reader to spot an unescaped metacharacter.
-    esc <- paste0(vapply(strsplit(path, "")[[1L]], function(ch) {
-      if (grepl("^[[:alnum:]_/-]$", ch)) ch else paste0("\\", ch)
-    }, character(1L)), collapse = "")
+    esc <- paste0(
+      vapply(
+        strsplit(path, "")[[1L]],
+        function(ch) {
+          if (grepl("^[[:alnum:]_/-]$", ch)) ch else paste0("\\", ch)
+        },
+        character(1L)
+      ),
+      collapse = ""
+    )
     any(grepl(paste0("^", esc, "\\s+normative\\s"), out_lines, perl = TRUE))
   }
   # Hidden-by-absence is the defect ([[governance-scan-integrity]]): every
   # specs glob must demonstrably admit a representative it governs, including
   # the files this pass pulled in from outside the old hand-curated roster.
-  for (path in c("R/zzz.R",
-                 "README.md",
-                 "tools/ci-selfcheck.py",
-                 "tools/deep-checks/run_valgrind_leg.sh",
-                 "tools/deep-checks/valgrind-canary/src/main.rs",
-                 ".github/workflows/scheduled.yml",
-                 "tests/testthat/test-cjk-census.R",
-                 "src/rust/engine/src/assign.rs",
-                 "bench/g0/g0/__init__.py",
-                 # review-06 (the seventh review, review-06 T-ledger source) was
-                 # omitted from the hand-curated roster though review-00..05 and
-                 # research-00..09 were enrolled; its one CJK line is the quoted
-                 # user order, kept inside quote context. Pin the enrollment so a
-                 # future roster edit cannot silently re-open the blind spot.
-                 "paper/review-06-full-stack-architecture-audit.qmd",
-                 # The vignettes tree rode the hand-curated roster too, which
-                 # named six of the eleven articles; the tree now joins by glob
-                 # (vign spec). Pin one article that only the glob admits
-                 # (never on the roster) plus one top-level .Rmd, so dropping
-                 # the spec re-opens the blind spot loudly.
-                 "vignettes/articles/msu-map.qmd",
-                 "vignettes/get-started.Rmd",
-                 # The root surface joined too: the community/licence
-                 # docs are shipped English prose, and the configure/
-                 # cleanup build scripts carry user-facing contract
-                 # comments (the root spec pins them by exact name,
-                 # top-level only).
-                 "CODE_OF_CONDUCT.md",
-                 "configure")) {
+  for (path in c(
+    "R/zzz.R",
+    "README.md",
+    "tools/ci-selfcheck.py",
+    "tools/deep-checks/run_valgrind_leg.sh",
+    "tools/deep-checks/valgrind-canary/src/main.rs",
+    ".github/workflows/scheduled.yml",
+    "tests/testthat/test-cjk-census.R",
+    "src/rust/engine/src/assign.rs",
+    "bench/g0/g0/__init__.py",
+    # review-06 (the seventh review, review-06 T-ledger source) was
+    # omitted from the hand-curated roster though review-00..05 and
+    # research-00..09 were enrolled; its one CJK line is the quoted
+    # user order, kept inside quote context. Pin the enrollment so a
+    # future roster edit cannot silently re-open the blind spot.
+    "paper/review-06-full-stack-architecture-audit.qmd",
+    # The vignettes tree rode the hand-curated roster too, which
+    # named six of the eleven articles; the tree now joins by glob
+    # (vign spec). Pin one article that only the glob admits
+    # (never on the roster) plus one top-level .Rmd, so dropping
+    # the spec re-opens the blind spot loudly.
+    "vignettes/articles/msu-map.qmd",
+    "vignettes/get-started.Rmd",
+    # The root surface joined too: the community/licence
+    # docs are shipped English prose, and the configure/
+    # cleanup build scripts carry user-facing contract
+    # comments (the root spec pins them by exact name,
+    # top-level only).
+    "CODE_OF_CONDUCT.md",
+    "configure"
+  )) {
     expect_true(enrolled(path), info = paste0("not enrolled: ", path))
   }
 })

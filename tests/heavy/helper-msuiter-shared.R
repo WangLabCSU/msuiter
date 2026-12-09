@@ -11,19 +11,26 @@
   while (TRUE) {
     desc <- file.path(d, "DESCRIPTION")
     if (file.exists(desc)) {
-      hdr <- tryCatch(readLines(desc, n = 5L, warn = FALSE),
-                      error = function(e) character())
+      hdr <- tryCatch(
+        readLines(desc, n = 5L, warn = FALSE),
+        error = function(e) character()
+      )
       if (any(grepl("^Package:\\s*msuiter\\s*$", hdr))) return(d)
     }
     parent <- dirname(d)
-    if (identical(parent, d)) return(NA_character_)
+    if (identical(parent, d)) {
+      return(NA_character_)
+    }
     d <- parent
   }
 }
 
 .ms_heavy_root <- .ms_heavy_pkg_root()
 if (is.na(.ms_heavy_root)) {
-  stop("tests/heavy: no msuiter package root above ", getwd(),
-       " -- run tools/test-heavy.R from the checkout")
+  stop(
+    "tests/heavy: no msuiter package root above ",
+    getwd(),
+    " -- run tools/test-heavy.R from the checkout"
+  )
 }
 source(file.path(.ms_heavy_root, "tests", "testthat", "helper-check-layout.R"))

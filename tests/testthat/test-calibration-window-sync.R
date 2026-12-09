@@ -28,9 +28,13 @@
   stopifnot("CALIBRATION_WINDOW declaration not found" = length(decl) == 1L)
   # The declaration is a single line: pull its decimal literals by class,
   # no regex metacharacters needed (avoids backend escaping fragility).
-  nums <- regmatches(lines[[decl]], gregexpr("[0-9]+[.][0-9]+", lines[[decl]]))[[1L]]
-  stopifnot("expected two decimal literals in CALIBRATION_WINDOW" =
-              length(nums) == 2L)
+  nums <- regmatches(
+    lines[[decl]],
+    gregexpr("[0-9]+[.][0-9]+", lines[[decl]])
+  )[[1L]]
+  stopifnot(
+    "expected two decimal literals in CALIBRATION_WINDOW" = length(nums) == 2L
+  )
   as.numeric(nums)
 }
 
@@ -43,8 +47,11 @@
   # The bare wire names are the match arms of GenerativeArm::parse that
   # resolve to Ok(..) (the "nb:<size>" form is a prefix, not a bare arm, and
   # "nb" alone is an Err arm, so it is correctly excluded).
-  hits <- grep('^[[:space:]]*"[a-z]+"[[:space:]]*=>[[:space:]]*Ok\\(', lines,
-               value = TRUE)
+  hits <- grep(
+    '^[[:space:]]*"[a-z]+"[[:space:]]*=>[[:space:]]*Ok\\(',
+    lines,
+    value = TRUE
+  )
   gsub('"', "", regmatches(hits, regexpr('"[a-z]+"', hits)), fixed = TRUE)
 }
 
@@ -55,11 +62,19 @@
   }
   lines <- readLines(path, warn = FALSE)
   decl <- grep("pub const CALIBRATION_STABILITY_FLOOR", lines, fixed = TRUE)
-  stopifnot("CALIBRATION_STABILITY_FLOOR declaration not found" =
-              length(decl) == 1L)
-  nums <- regmatches(lines[[decl]], gregexpr("[0-9]+[.][0-9]+", lines[[decl]]))[[1L]]
-  stopifnot("expected one decimal literal in CALIBRATION_STABILITY_FLOOR" =
-              length(nums) == 1L)
+  stopifnot(
+    "CALIBRATION_STABILITY_FLOOR declaration not found" = length(decl) == 1L
+  )
+  nums <- regmatches(
+    lines[[decl]],
+    gregexpr("[0-9]+[.][0-9]+", lines[[decl]])
+  )[[1L]]
+  stopifnot(
+    "expected one decimal literal in CALIBRATION_STABILITY_FLOOR" = length(
+      nums
+    ) ==
+      1L
+  )
   as.numeric(nums)
 }
 
@@ -75,6 +90,8 @@ test_that("R .MS_CALIBRATION_ARMS matches the Rust bare wire arm names", {
 })
 
 test_that("R .MS_CALIBRATION_STABILITY_FLOOR matches the Rust floor", {
-  expect_identical(.MS_CALIBRATION_STABILITY_FLOOR,
-                   .ms_rust_calibration_stability_floor())
+  expect_identical(
+    .MS_CALIBRATION_STABILITY_FLOOR,
+    .ms_rust_calibration_stability_floor()
+  )
 })

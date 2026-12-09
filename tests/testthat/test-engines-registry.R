@@ -6,10 +6,12 @@
 
 # Synthetic S7 engine class with the property defaults required for string
 # sugar: a registered engine class must build a valid spec from its defaults.
-.make_engine_class <- function(name = "synth_a",
-                               mode = "extract",
-                               packages = character(0),
-                               deterministic = TRUE) {
+.make_engine_class <- function(
+  name = "synth_a",
+  mode = "extract",
+  packages = character(0),
+  deterministic = TRUE
+) {
   S7::new_class(
     paste0("SynthEngine_", name),
     package = "msuiter.test",
@@ -17,7 +19,10 @@
     properties = list(
       name = S7::new_property(S7::class_character, default = name),
       mode = S7::new_property(S7::class_character, default = mode),
-      deterministic = S7::new_property(S7::class_logical, default = deterministic),
+      deterministic = S7::new_property(
+        S7::class_logical,
+        default = deterministic
+      ),
       packages = S7::new_property(S7::class_character, default = packages)
     )
   )
@@ -31,8 +36,12 @@
   }
 }
 
-.register_synth <- function(name = "synth_a", mode = "extract",
-                            packages = character(0), certified = "certified") {
+.register_synth <- function(
+  name = "synth_a",
+  mode = "extract",
+  packages = character(0),
+  certified = "certified"
+) {
   suppressWarnings(register_ms_engine(
     name = name,
     mode = mode,
@@ -51,7 +60,10 @@ test_that("ms_engines() on an empty registry returns a zero-row summary", {
   df <- ms_engines()
   expect_s3_class(df, "data.frame")
   expect_identical(nrow(df), 0L)
-  expect_named(df, c("name", "mode", "engine_version", "contract_version", "certified"))
+  expect_named(
+    df,
+    c("name", "mode", "engine_version", "contract_version", "certified")
+  )
 })
 
 test_that("register_ms_engine stores governance fields; ms_engines() lists them", {
@@ -103,46 +115,61 @@ test_that("registry field violations raise msuiter_error_registry", {
   expect_ms_error(register(name = "Bad Name"), "registry", regexp = "name")
   expect_ms_error(
     register(name = "synth_x", mode = "transform"),
-    "registry", regexp = "mode"
+    "registry",
+    regexp = "mode"
   )
   # missing governance fields (A17: all three are mandatory and explicit)
   expect_ms_error(
     register(name = "synth_x", engine_version = NULL),
-    "registry", regexp = "engine_version"
+    "registry",
+    regexp = "engine_version"
   )
   expect_ms_error(
     register(name = "synth_x", contract_version = NULL),
-    "registry", regexp = "contract_version"
+    "registry",
+    regexp = "contract_version"
   )
   expect_ms_error(
     register(name = "synth_x", certified = NULL),
-    "registry", regexp = "certified"
+    "registry",
+    regexp = "certified"
   )
   # certified outside the three governance states
   expect_ms_error(
     register(name = "synth_x", certified = "verified"),
-    "registry", regexp = "certified"
+    "registry",
+    regexp = "certified"
   )
   # engine_class must be an S7 class deriving from MsEngine
   expect_ms_error(
     register(name = "synth_x", engine_class = "not-a-class"),
-    "registry", regexp = "engine_class"
+    "registry",
+    regexp = "engine_class"
   )
   expect_ms_error(
-    register(name = "synth_x",
-             engine_class = S7::new_class("NotAnEngine", package = "msuiter.test")),
-    "registry", regexp = "engine_class"
+    register(
+      name = "synth_x",
+      engine_class = S7::new_class("NotAnEngine", package = "msuiter.test")
+    ),
+    "registry",
+    regexp = "engine_class"
   )
   # fit_fn must be a function
-  expect_ms_error(register(name = "synth_x", fit_fn = "nope"), "registry", regexp = "fit_fn")
+  expect_ms_error(
+    register(name = "synth_x", fit_fn = "nope"),
+    "registry",
+    regexp = "fit_fn"
+  )
   # packages / tags must be NA-free character vectors
   expect_ms_error(
     register(name = "synth_x", packages = c("S7", NA)),
-    "registry", regexp = "packages"
+    "registry",
+    regexp = "packages"
   )
   expect_ms_error(
     register(name = "synth_x", tags = NA_character_),
-    "registry", regexp = "tags"
+    "registry",
+    regexp = "tags"
   )
   expect_identical(nrow(ms_engines()), 0L)
 })
@@ -217,7 +244,9 @@ test_that("third-party .onLoad registration path works end to end", {
   # generics, in its own namespace.
   fake_onLoad <- function() {
     cls <- S7::new_class(
-      "ThirdPartyEngine", package = "fake.othersig", parent = MsEngine,
+      "ThirdPartyEngine",
+      package = "fake.othersig",
+      parent = MsEngine,
       properties = list(
         name = S7::new_property(S7::class_character, default = "othersig_kl"),
         mode = S7::new_property(S7::class_character, default = "fit"),
@@ -260,16 +289,21 @@ test_that("engine classes without usable defaults fail resolution clearly", {
   # design since the hard-reject downgrade) — expect it here.
   expect_warning(
     register_ms_engine(
-    name = "nodefault",
-    mode = "extract",
-    engine_class = S7::new_class("NoDefaults", package = "msuiter.test", parent = MsEngine),
-    fit_fn = function(engine, ...) NULL,
-    packages = character(0),
-    tags = character(0),
-    engine_version = "1",
-    contract_version = "1",
-    certified = "certified"
-  ))
+      name = "nodefault",
+      mode = "extract",
+      engine_class = S7::new_class(
+        "NoDefaults",
+        package = "msuiter.test",
+        parent = MsEngine
+      ),
+      fit_fn = function(engine, ...) NULL,
+      packages = character(0),
+      tags = character(0),
+      engine_version = "1",
+      contract_version = "1",
+      certified = "certified"
+    )
+  )
 
   expect_ms_error(
     match_ms_engine("nodefault"),
@@ -312,40 +346,63 @@ test_that("non-certified engines warn once per session per engine on resolution"
 # lineage, never to object address. Witness: PR #52 covr child transcripts,
 # REARM-DEGRADED on every engine re-arm under covr.
 test_that("derivation accepts a shape-true re-materialization and rejects clones", {
-  twin_shape <- function() list(
-    name = S7::new_property(S7::class_character),
-    mode = S7::new_property(S7::class_character),
-    params = S7::new_property(S7::class_list, default = list()),
-    deterministic = S7::new_property(S7::class_logical),
-    packages = S7::new_property(S7::class_character, default = character(0)),
-    label = S7::new_property(S7::class_character, default = "")
+  twin_shape <- function() {
+    list(
+      name = S7::new_property(S7::class_character),
+      mode = S7::new_property(S7::class_character),
+      params = S7::new_property(S7::class_list, default = list()),
+      deterministic = S7::new_property(S7::class_logical),
+      packages = S7::new_property(S7::class_character, default = character(0)),
+      label = S7::new_property(S7::class_character, default = "")
+    )
+  }
+  twin <- S7::new_class(
+    "MsEngine",
+    package = "msuiter",
+    abstract = TRUE,
+    properties = twin_shape()
   )
-  twin <- S7::new_class("MsEngine", package = "msuiter", abstract = TRUE,
-                        properties = twin_shape())
-  twin_child <- S7::new_class("MsTwinKl", package = "msuiter", parent = twin,
+  twin_child <- S7::new_class(
+    "MsTwinKl",
+    package = "msuiter",
+    parent = twin,
     properties = list(
       name = S7::new_property(default = "twin_kl"),
       mode = S7::new_property(default = "fit"),
       deterministic = S7::new_property(default = TRUE)
-    ))
-  expect_false(identical(attr(twin_child, "parent"), MsEngine))  # the split is real
-  expect_true(.ms_registry_derives(twin_child, MsEngine))        # shape+lineage binds
-  expect_true(.ms_registry_derives(MsSparse, MsEngine))           # identity path intact
+    )
+  )
+  expect_false(identical(attr(twin_child, "parent"), MsEngine)) # the split is real
+  expect_true(.ms_registry_derives(twin_child, MsEngine)) # shape+lineage binds
+  expect_true(.ms_registry_derives(MsSparse, MsEngine)) # identity path intact
 
   msuiter_registry_reset()
   expect_no_error(register_ms_engine(
-    name = "twin_kl", mode = "fit", engine_class = twin_child,
-    fit_fn = .make_fit_fn(), tags = "synthetic",
-    engine_version = "0.1.0", contract_version = "1",
-    certified = "certified"))
+    name = "twin_kl",
+    mode = "fit",
+    engine_class = twin_child,
+    fit_fn = .make_fit_fn(),
+    tags = "synthetic",
+    engine_version = "0.1.0",
+    contract_version = "1",
+    certified = "certified"
+  ))
 
   # adversarial: a name-only MsEngine clone (no shape, not abstract) must not pass
   bogus <- S7::new_class("MsEngine", package = "msuiter")
   expect_false(.ms_registry_derives(
-    S7::new_class("MsBogusKid", package = "msuiter", parent = bogus), MsEngine))
+    S7::new_class("MsBogusKid", package = "msuiter", parent = bogus),
+    MsEngine
+  ))
   # adversarial: full shape under a foreign package identity must not pass
-  alien <- S7::new_class("MsEngine", package = "msuiter.test", abstract = TRUE,
-                         properties = twin_shape())
+  alien <- S7::new_class(
+    "MsEngine",
+    package = "msuiter.test",
+    abstract = TRUE,
+    properties = twin_shape()
+  )
   expect_false(.ms_registry_derives(
-    S7::new_class("MsAlienKid", package = "msuiter", parent = alien), MsEngine))
+    S7::new_class("MsAlienKid", package = "msuiter", parent = alien),
+    MsEngine
+  ))
 })

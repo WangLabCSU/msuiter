@@ -22,14 +22,34 @@
 
 test_that("ms_calibration_grid assembles the tidy curve in kernel cell order", {
   sigs <- .ms_calib_fixture()
-  df <- ms_calibration_grid(sigs, n_grid = c(100, 200), shares = c(0.10, 0.50),
-    m = 3, n_boot = 20, seed = 7, n_threads = 1)
+  df <- ms_calibration_grid(
+    sigs,
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 7,
+    n_threads = 1
+  )
   expect_s3_class(df, "data.frame")
   expect_identical(nrow(df), 4L) # 2 x 2 grid
-  expect_named(df, c(
-    "n", "share", "cell", "mean_coverage", "se", "n_reps", "pass_window",
-    "true_zero", "false_keep", "false_zero", "kept_covered", "kept_missed"
-  ))
+  expect_named(
+    df,
+    c(
+      "n",
+      "share",
+      "cell",
+      "mean_coverage",
+      "se",
+      "n_reps",
+      "pass_window",
+      "true_zero",
+      "false_keep",
+      "false_zero",
+      "kept_covered",
+      "kept_missed"
+    )
+  )
   # Cell order: n_grid-major x shares (the kernel's contract), 1-based ids.
   expect_identical(df$n, c(100, 100, 200, 200))
   expect_identical(df$share, c(0.10, 0.50, 0.10, 0.50))
@@ -45,8 +65,7 @@ test_that("ms_calibration_grid assembles the tidy curve in kernel cell order", {
   # separable truth) no false-zero; the kept cells carry all tallies.
   expect_true(all(df$true_zero == 0))
   expect_true(all(df$false_keep == 0))
-  expect_identical(df$false_zero + df$kept_covered + df$kept_missed,
-    rep(6, 4L))
+  expect_identical(df$false_zero + df$kept_covered + df$kept_missed, rep(6, 4L))
   # Protocol echoes ride along as attributes.
   expect_identical(attr(df, "window"), c(0.930, 0.970))
   expect_identical(attr(df, "arm"), "multinomial")
@@ -59,8 +78,15 @@ test_that("ms_calibration_grid assembles the tidy curve in kernel cell order", {
 
 test_that("the verdict twin matches the kernel membership bit-for-bit", {
   sigs <- .ms_calib_fixture()
-  df <- ms_calibration_grid(sigs, n_grid = c(100, 200), shares = c(0.10, 0.50),
-    m = 3, n_boot = 20, seed = 7, n_threads = 1)
+  df <- ms_calibration_grid(
+    sigs,
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 7,
+    n_threads = 1
+  )
   v <- ms_calibration_verdict(df)
   expect_named(v, c("all_in_window", "per_cell_in", "failing_cells", "window"))
   expect_identical(v$per_cell_in, unname(df$pass_window)) # kernel verdict
@@ -89,49 +115,128 @@ test_that("verdict membership is inclusive and failing cells ascend", {
 
 test_that("the grid is deterministic and thread-invariant through the R face", {
   sigs <- .ms_calib_fixture()
-  one <- ms_calibration_grid(sigs, n_grid = c(100, 200),
-    shares = c(0.10, 0.50), m = 3, n_boot = 20, seed = 7, n_threads = 1)
-  two <- ms_calibration_grid(sigs, n_grid = c(100, 200),
-    shares = c(0.10, 0.50), m = 3, n_boot = 20, seed = 7, n_threads = 2)
+  one <- ms_calibration_grid(
+    sigs,
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 7,
+    n_threads = 1
+  )
+  two <- ms_calibration_grid(
+    sigs,
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 7,
+    n_threads = 2
+  )
   expect_identical(one, two) # contract 6: threads {1, N} identical
-  again <- ms_calibration_grid(sigs, n_grid = c(100, 200),
-    shares = c(0.10, 0.50), m = 3, n_boot = 20, seed = 7, n_threads = 1)
+  again <- ms_calibration_grid(
+    sigs,
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 7,
+    n_threads = 1
+  )
   expect_identical(one, again)
-  other <- ms_calibration_grid(sigs, n_grid = c(100, 200),
-    shares = c(0.10, 0.50), m = 3, n_boot = 20, seed = 8, n_threads = 1)
+  other <- ms_calibration_grid(
+    sigs,
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 8,
+    n_threads = 1
+  )
   expect_false(identical(one, other)) # a different seed moves the grid
 })
 
 test_that("bca = TRUE selects the BCa face and echoes the arm protocol", {
   sigs <- .ms_calib_fixture()
-  df <- ms_calibration_grid(sigs, n_grid = c(1000), shares = c(0.25),
-    m = 2, n_boot = 20, bca = TRUE, seed = 3, n_threads = 1)
+  df <- ms_calibration_grid(
+    sigs,
+    n_grid = c(1000),
+    shares = c(0.25),
+    m = 2,
+    n_boot = 20,
+    bca = TRUE,
+    seed = 3,
+    n_threads = 1
+  )
   expect_identical(nrow(df), 1L)
   expect_identical(attr(df, "bca"), TRUE)
-  pois <- ms_calibration_grid(sigs, n_grid = c(1000), shares = c(0.25),
-    m = 2, n_boot = 20, arm = "poisson", seed = 3, n_threads = 1)
+  pois <- ms_calibration_grid(
+    sigs,
+    n_grid = c(1000),
+    shares = c(0.25),
+    m = 2,
+    n_boot = 20,
+    arm = "poisson",
+    seed = 3,
+    n_threads = 1
+  )
   expect_identical(attr(pois, "arm"), "poisson")
-  nb <- ms_calibration_grid(sigs, n_grid = c(1000), shares = c(0.25),
-    m = 2, n_boot = 20, arm = "nb:8", seed = 3, n_threads = 1)
+  nb <- ms_calibration_grid(
+    sigs,
+    n_grid = c(1000),
+    shares = c(0.25),
+    m = 2,
+    n_boot = 20,
+    arm = "nb:8",
+    seed = 3,
+    n_threads = 1
+  )
   expect_identical(attr(nb, "arm"), "nb")
 })
 
 test_that("grid error paths are structured msuiter_error_* conditions", {
   sigs <- .ms_calib_fixture()
-  run <- function(n_grid = c(100, 200), shares = c(0.10, 0.50), m = 3,
-                  n_boot = 20, seed = 7, bca = FALSE, n_samples = 1,
-                  nb_size = 8, arm = "multinomial",
-                  window = .MS_CALIBRATION_WINDOW, ...) {
-    ms_calibration_grid(sigs, n_grid = n_grid, shares = shares, m = m,
-      n_boot = n_boot, seed = seed, bca = bca, n_samples = n_samples,
-      nb_size = nb_size, arm = arm, window = window, ...)
+  run <- function(
+    n_grid = c(100, 200),
+    shares = c(0.10, 0.50),
+    m = 3,
+    n_boot = 20,
+    seed = 7,
+    bca = FALSE,
+    n_samples = 1,
+    nb_size = 8,
+    arm = "multinomial",
+    window = .MS_CALIBRATION_WINDOW,
+    ...
+  ) {
+    ms_calibration_grid(
+      sigs,
+      n_grid = n_grid,
+      shares = shares,
+      m = m,
+      n_boot = n_boot,
+      seed = seed,
+      bca = bca,
+      n_samples = n_samples,
+      nb_size = nb_size,
+      arm = arm,
+      window = window,
+      ...
+    )
   }
   # sigs shape / domain.
   expect_ms_error(ms_calibration_grid("not-a-matrix", 100, 0.5, m = 2), "input")
-  expect_ms_error(ms_calibration_grid(matrix(c(0.5, NA)), 100, 0.5, m = 2), "na")
-  bad <- sigs; bad[1, 1] <- -1
+  expect_ms_error(
+    ms_calibration_grid(matrix(c(0.5, NA)), 100, 0.5, m = 2),
+    "na"
+  )
+  bad <- sigs
+  bad[1, 1] <- -1
   expect_ms_error(ms_calibration_grid(bad, 100, 0.5, m = 2), "input")
-  expect_ms_error(ms_calibration_grid(sigs, n_grid = 0, shares = 0.5, m = 2), "input")
+  expect_ms_error(
+    ms_calibration_grid(sigs, n_grid = 0, shares = 0.5, m = 2),
+    "input"
+  )
   # n_grid axis: whole / range / strictly increasing.
   expect_ms_error(run(n_grid = c(200, 100)), "input")
   expect_ms_error(run(n_grid = c(100.5)), "input")
@@ -165,10 +270,13 @@ test_that("grid error paths are structured msuiter_error_* conditions", {
   expect_ms_error(ms_calibration_verdict("not-a-df"), "input")
   expect_ms_error(ms_calibration_verdict(data.frame(x = 1)), "input")
   expect_ms_error(
-    ms_calibration_verdict(data.frame(mean_coverage = NA_real_)), "input")
+    ms_calibration_verdict(data.frame(mean_coverage = NA_real_)),
+    "input"
+  )
   expect_ms_error(
     ms_calibration_verdict(data.frame(mean_coverage = 0.95), window = c(2, 1)),
-    "input")
+    "input"
+  )
 })
 
 test_that("the FFI wrapper validates the boundary before crossing", {
@@ -176,17 +284,60 @@ test_that("the FFI wrapper validates the boundary before crossing", {
   # NA matrix at the boundary (contract 3, first layer).
   na_sigs <- sigs
   na_sigs[1, 1] <- NA
-  expect_ms_error(.ms_calibration_grid_rust(
-    na_sigs, 100, 0.5, 1, 2, 10, 8, FALSE, "multinomial", 1, c(0.93, 0.97)),
-    "na")
+  expect_ms_error(
+    .ms_calibration_grid_rust(
+      na_sigs,
+      100,
+      0.5,
+      1,
+      2,
+      10,
+      8,
+      FALSE,
+      "multinomial",
+      1,
+      c(0.93, 0.97)
+    ),
+    "na"
+  )
   # The happy path returns the kernel list the assembly consumes.
   res <- .ms_calibration_grid_rust(
-    sigs, 100, 0.5, 1, 2, 10, 8, FALSE, "multinomial", 1, c(0.93, 0.97))
+    sigs,
+    100,
+    0.5,
+    1,
+    2,
+    10,
+    8,
+    FALSE,
+    "multinomial",
+    1,
+    c(0.93, 0.97)
+  )
   expect_type(res, "list")
-  expect_named(res, c(
-    "mean_coverage", "se", "n_reps", "n_grid", "shares", "arm", "bca",
-    "n_boot", "nb_size", "seed", "true_zero", "false_keep", "false_zero",
-    "kept_covered", "kept_missed", "window_lo", "window_hi", "all_in_window",
-    "per_cell_in", "failing_cells"
-  ))
+  expect_named(
+    res,
+    c(
+      "mean_coverage",
+      "se",
+      "n_reps",
+      "n_grid",
+      "shares",
+      "arm",
+      "bca",
+      "n_boot",
+      "nb_size",
+      "seed",
+      "true_zero",
+      "false_keep",
+      "false_zero",
+      "kept_covered",
+      "kept_missed",
+      "window_lo",
+      "window_hi",
+      "all_in_window",
+      "per_cell_in",
+      "failing_cells"
+    )
+  )
 })

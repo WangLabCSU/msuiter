@@ -24,7 +24,11 @@
     for (j in seq_len(n)) {
       dom <- ((j - 1L) %/% 2L) + 1L # groups 1..2 near-pure, 3 mixed
       for (s in seq_len(k)) {
-        h[s, j] <- if (dom == 3L || s == dom) 400 + 800 * runif(1) else 30 * runif(1)
+        h[s, j] <- if (dom == 3L || s == dom) {
+          400 + 800 * runif(1)
+        } else {
+          30 * runif(1)
+        }
       }
     }
     counts <- round(w %*% h)
@@ -77,13 +81,18 @@ test_that("all three methods fit a separable catalog to an MsFit", {
     # tidy evidence tables: one row per (signature, sample).
     expect_identical(nrow(fit@support), 12L)
     expect_identical(nrow(fit@tests), 12L)
-    expect_named(fit@support, c("signature", "sample", "exposure", "share", "active"))
+    expect_named(
+      fit@support,
+      c("signature", "sample", "exposure", "share", "active")
+    )
     expect_named(fit@tests, c("signature", "sample", "lrt_stat", "lrt_p", "se"))
     expect_true(all(fit@tests$lrt_stat >= 0))
     expect_true(all(fit@tests$lrt_p >= 0 & fit@tests$lrt_p <= 0.5))
     # adhoc reference_summary: contracted snapshot fields + sha256 hex.
-    expect_named(fit@reference_summary,
-      c("version", "class", "build", "schema_version", "sha256", "n_signatures"))
+    expect_named(
+      fit@reference_summary,
+      c("version", "class", "build", "schema_version", "sha256", "n_signatures")
+    )
     expect_identical(fit@reference_summary$class, "adhoc")
     expect_true(is.na(fit@reference_summary$build))
     expect_match(fit@reference_summary$sha256, "^[0-9a-f]{64}$")
@@ -94,7 +103,8 @@ test_that("all three methods fit a separable catalog to an MsFit", {
 test_that("exposures recover the truth on near-pure samples (nnls)", {
   fx <- .ms_fit_fixture()
   fit <- ms_fit(fx$catalog, fx$sigs)
-  for (j in 1:4) { # the two near-pure groups
+  for (j in 1:4) {
+    # the two near-pure groups
     h_est <- fit@exposures[, j]
     h_true <- fx$truth$h[, j]
     cos <- sum(h_est * h_true) / sqrt(sum(h_est^2) * sum(h_true^2))
@@ -110,7 +120,8 @@ test_that("default method is nnls and string sugar validates", {
   )
   cnd <- expect_ms_error(
     ms_fit(fx$catalog, fx$sigs, method = "em"),
-    "input", regexp = "three methods"
+    "input",
+    regexp = "three methods"
   )
   expect_match(conditionMessage(cnd), "lrt", all = FALSE)
 })
@@ -123,7 +134,9 @@ test_that("MsSignature input dispatches to its signatures matrix", {
     signatures = fx$sigs,
     exposures = h_labelled,
     catalog_summary = list(
-      n_channels = nrow(fx$sigs), n_samples = 6L, channel_name = "SYN24",
+      n_channels = nrow(fx$sigs),
+      n_samples = 6L,
+      channel_name = "SYN24",
       channel_hash = msuiter_hash_labels(rownames(fx$sigs)),
       build = "SYN-true"
     ),
@@ -144,14 +157,18 @@ test_that("zeroing zeroes tiny-share exposures and marks the tables", {
   # with an aggressive threshold so every minority exposure is zeroed.
   fit <- ms_fit(fx$catalog, fx$sigs, zero_threshold = 0.2)
   # In the near-pure groups the minority signature carries < 20% share.
-  minority <- fit@support[fit@support$signature == "SIGb" &
-    fit@support$sample %in% c("F01", "F02"), ]
+  minority <- fit@support[
+    fit@support$signature == "SIGb" &
+      fit@support$sample %in% c("F01", "F02"),
+  ]
   expect_true(all(!minority$active))
   expect_true(all(minority$exposure == 0))
   # Zeroed entries keep share 0 and lose their interval (boundary).
   expect_true(all(minority$share == 0))
-  zeroed_tests <- fit@tests[fit@tests$signature == "SIGb" &
-    fit@tests$sample %in% c("F01", "F02"), ]
+  zeroed_tests <- fit@tests[
+    fit@tests$signature == "SIGb" &
+      fit@tests$sample %in% c("F01", "F02"),
+  ]
   expect_true(all(is.na(zeroed_tests$se)))
   # Shares of active rows sum to 1 per sample (up to rounding).
   per_sample <- aggregate(share ~ sample, data = fit@support, FUN = sum)
@@ -165,12 +182,20 @@ test_that("presence tests separate present from absent signatures (lrt)", {
   # present; a tiny minority exposure (< 30 of ~1400 mutations) may
   # legitimately be ambiguous, so only the p-value domain is pinned there.
   expect_true(all(fit@tests$lrt_p >= 0 & fit@tests$lrt_p <= 0.5))
-  dom_a <- fit@tests[fit@tests$sample %in% c("F01", "F02") &
-    fit@tests$signature == "SIGa", ] # group 1: SIGa dominant
-  dom_b <- fit@tests[fit@tests$sample %in% c("F03", "F04") &
-    fit@tests$signature == "SIGb", ] # group 2: SIGb dominant
-  expect_true(all(dom_a$lrt_p < 0.01), info = "group-1 dominant decisively present")
-  expect_true(all(dom_b$lrt_p < 0.01), info = "group-2 dominant decisively present")
+  dom_a <- fit@tests[
+    fit@tests$sample %in% c("F01", "F02") & fit@tests$signature == "SIGa",
+  ] # group 1: SIGa dominant
+  dom_b <- fit@tests[
+    fit@tests$sample %in% c("F03", "F04") & fit@tests$signature == "SIGb",
+  ] # group 2: SIGb dominant
+  expect_true(
+    all(dom_a$lrt_p < 0.01),
+    info = "group-1 dominant decisively present"
+  )
+  expect_true(
+    all(dom_b$lrt_p < 0.01),
+    info = "group-2 dominant decisively present"
+  )
   # And the deterministic boundary case: an all-zero sample scores p = 0.5.
   cat0 <- fx$catalog
   cat0@counts[, 1] <- 0
@@ -190,13 +215,15 @@ test_that("channel labels align by label, not by position", {
   bad <- fx$sigs[1:12, ]
   expect_ms_error(
     ms_fit(fx$catalog, bad),
-    "input", regexp = "channel dimension"
+    "input",
+    regexp = "channel dimension"
   )
   broken <- fx$sigs
   rownames(broken)[1] <- "NOPE"
   expect_ms_error(
     ms_fit(fx$catalog, broken),
-    "input", regexp = "missing from signatures"
+    "input",
+    regexp = "missing from signatures"
   )
 })
 
@@ -207,21 +234,24 @@ test_that("error paths are structured msuiter_error_* conditions", {
   # Dictionary form.
   expect_ms_error(
     ms_fit(fx$catalog, as.numeric(fx$sigs)),
-    "input", regexp = "matrix"
+    "input",
+    regexp = "matrix"
   )
   # Degenerate dictionary column.
   degenerate <- fx$sigs
   degenerate[, 2] <- 0
   expect_ms_error(
     ms_fit(fx$catalog, degenerate),
-    "signature", regexp = "no positive mass"
+    "signature",
+    regexp = "no positive mass"
   )
   # Duplicate signature labels.
   dup <- fx$sigs
   colnames(dup)[2] <- "SIGa"
   expect_ms_error(
     ms_fit(fx$catalog, dup),
-    "input", regexp = "unique"
+    "input",
+    regexp = "unique"
   )
   # Scalar domains.
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, nb_size = 0), "input")
@@ -243,8 +273,14 @@ test_that("fitting is deterministic across calls", {
 test_that("the adhoc digest is a real SHA-256 (FIPS 180-4 vectors)", {
   sha <- function(s) .ms_fit_sha256(charToRaw(s))
   # Known vectors.
-  expect_identical(sha(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
-  expect_identical(sha("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+  expect_identical(
+    sha(""),
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  )
+  expect_identical(
+    sha("abc"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  )
   # Long payload crossing several blocks (56+ bytes of padding boundary).
   expect_identical(
     sha(strrep("msuiter", 40L)),
@@ -269,7 +305,11 @@ test_that("the adhoc digest is a real SHA-256 (FIPS 180-4 vectors)", {
 .ms_fit_connected_fixture <- function() {
   labels <- c("CH1", "CH2")
   counts <- matrix(c(58, 42), nrow = 2, dimnames = list(labels, "S01"))
-  sigs <- matrix(c(0.6, 0.4, 0.5, 0.5), nrow = 2, dimnames = list(labels, c("SIGa", "SIGb")))
+  sigs <- matrix(
+    c(0.6, 0.4, 0.5, 0.5),
+    nrow = 2,
+    dimnames = list(labels, c("SIGa", "SIGb"))
+  )
   catalog <- ms_catalog(
     counts = counts,
     channels = list(name = "SYN2", labels = labels),
@@ -281,14 +321,23 @@ test_that("the adhoc digest is a real SHA-256 (FIPS 180-4 vectors)", {
 
 test_that("connected FixAndRefit rejoins the clock signature (golden)", {
   fx <- .ms_fit_connected_fixture()
-  ref <- ms_fit(fx$catalog, fx$sigs, method = "likelihood_bidirectional",
-    rescale = FALSE)
+  ref <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    rescale = FALSE
+  )
   # Without the rejoin the sparse refit keeps only SIGa (h0 = 99.2308...).
   expect_identical(ref@support$active, c(TRUE, FALSE))
   # connected = 2: SIGb is FIXED at its initial NNLS value 20, SIGa is
   # re-optimized on the residual to exactly 80.
-  fit <- ms_fit(fx$catalog, fx$sigs, method = "likelihood_bidirectional",
-    rescale = FALSE, connected = 2)
+  fit <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    rescale = FALSE,
+    connected = 2
+  )
   expect_equal(as.numeric(fit@exposures), c(80, 20), tolerance = 1e-8)
   expect_true(all(fit@support$active))
   # Presence evidence is untouched by the post-steps (bit-identical grids).
@@ -300,8 +349,12 @@ test_that("rescale restores the original per-sample totals (conservation)", {
   fx <- .ms_fit_connected_fixture()
   # The bidirectional solution sums to 99.23... < 100 on this fixture; the
   # default rescale multiplies it back onto the 100-mutation total.
-  raw <- ms_fit(fx$catalog, fx$sigs, method = "likelihood_bidirectional",
-    rescale = FALSE)
+  raw <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    rescale = FALSE
+  )
   expect_equal(sum(raw@exposures), 51.6 / 0.52, tolerance = 1e-8)
   rescaled <- ms_fit(fx$catalog, fx$sigs, method = "likelihood_bidirectional")
   expect_equal(sum(rescaled@exposures), sum(fx$counts), tolerance = 1e-12)
@@ -314,7 +367,9 @@ test_that("default rescale keeps separable recovery and conserves totals", {
   fx <- .ms_fit_fixture()
   fit <- ms_fit(fx$catalog, fx$sigs, zero_threshold = 0)
   expect_gte(.ms_fit_recon_cos(fit, fx$sigs, fx$catalog@counts), 0.99)
-  expect_equal(colSums(fit@exposures), colSums(fx$catalog@counts),
+  expect_equal(
+    colSums(fit@exposures),
+    colSums(fx$catalog@counts),
     tolerance = 1e-12
   )
 })
@@ -326,9 +381,16 @@ test_that("connected rejoin keeps separable recovery (regression)", {
   # With the nnls method the full-dictionary rejoin is (numerically) the
   # plain fit: every component already sits at its initial NNLS value.
   plain <- ms_fit(fx$catalog, fx$sigs, zero_threshold = 0, rescale = FALSE)
-  full <- ms_fit(fx$catalog, fx$sigs, connected = c(1, 2),
-    zero_threshold = 0, rescale = FALSE)
-  expect_equal(as.vector(full@exposures), as.vector(plain@exposures),
+  full <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    connected = c(1, 2),
+    zero_threshold = 0,
+    rescale = FALSE
+  )
+  expect_equal(
+    as.vector(full@exposures),
+    as.vector(plain@exposures),
     tolerance = 1e-8
   )
 })
@@ -336,10 +398,14 @@ test_that("connected rejoin keeps separable recovery (regression)", {
 test_that("connected and rescale gates raise structured errors", {
   fx <- .ms_fit_fixture()
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, connected = 0), "input")
-  expect_ms_error(ms_fit(fx$catalog, fx$sigs, connected = 3), "input",
+  expect_ms_error(
+    ms_fit(fx$catalog, fx$sigs, connected = 3),
+    "input",
     regexp = "1, k]"
   )
-  expect_ms_error(ms_fit(fx$catalog, fx$sigs, connected = c(1, 1)), "input",
+  expect_ms_error(
+    ms_fit(fx$catalog, fx$sigs, connected = c(1, 1)),
+    "input",
     regexp = "distinct"
   )
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, connected = "SIGa"), "input")
@@ -356,7 +422,10 @@ test_that("connected spec is order-insensitive (audited P1-1 regression)", {
   dimnames(counts) <- list(paste0("C", seq_len(ch)), paste0("S", seq_len(ns)))
   cat1 <- ms_catalog(
     counts = counts,
-    channels = list(name = "SYN24", labels = labels <- paste0("C", seq_len(ch))),
+    channels = list(
+      name = "SYN24",
+      labels = labels <- paste0("C", seq_len(ch))
+    ),
     samples = paste0("S", seq_len(ns)),
     provenance = list(genome = "SYN")
   )

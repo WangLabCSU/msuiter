@@ -21,8 +21,14 @@
 .dfield <- function(lines, key) {
   hit <- grep(paste0("^", key, ":"), lines)
   if (length(hit) != 1L) {
-    stop(sprintf("release-materials: field '%s' must appear exactly once in DESCRIPTION (found %d)",
-                 key, length(hit)), call. = FALSE)
+    stop(
+      sprintf(
+        "release-materials: field '%s' must appear exactly once in DESCRIPTION (found %d)",
+        key,
+        length(hit)
+      ),
+      call. = FALSE
+    )
   }
   trimws(sub(paste0("^", key, ":[[:space:]]*"), "", lines[hit[1]]))
 }
@@ -37,12 +43,18 @@ test_that("inst/CITATION regenerates byte-exactly from DESCRIPTION", {
     skip("inst/CITATION not available (R CMD check context)")
   }
   out <- tempfile("gen-citation-")
-  rc <- system2(.ms_rscript(), c(script, paste0("--out=", out)),
-                stdout = FALSE, stderr = FALSE)
+  rc <- system2(
+    .ms_rscript(),
+    c(script, paste0("--out=", out)),
+    stdout = FALSE,
+    stderr = FALSE
+  )
   expect_identical(rc, 0L)
   drop_year <- function(ls) ls[!grepl("^  year = \"[0-9]{4}\",$", ls)]
-  expect_identical(drop_year(readLines(cit, warn = FALSE)),
-                   drop_year(readLines(out, warn = FALSE)))
+  expect_identical(
+    drop_year(readLines(cit, warn = FALSE)),
+    drop_year(readLines(out, warn = FALSE))
+  )
 })
 
 test_that("committed CITATION year is the release year or the current year", {
@@ -54,8 +66,12 @@ test_that("committed CITATION year is the release year or the current year", {
   if (is.na(newsf)) {
     skip("NEWS.md not available (R CMD check context)")
   }
-  ly <- grep('^  year = "[0-9]{4}",$', readLines(cit, warn = FALSE),
-             value = TRUE, perl = TRUE)
+  ly <- grep(
+    '^  year = "[0-9]{4}",$',
+    readLines(cit, warn = FALSE),
+    value = TRUE,
+    perl = TRUE
+  )
   expect_length(ly, 1L)
   hy <- regmatches(ly, gregexec('year = "([0-9]{4})"', ly, perl = TRUE))[[1]]
   expect_length(hy, 2L)
@@ -64,11 +80,21 @@ test_that("committed CITATION year is the release year or the current year", {
   # The 0.1.0 heading carries a full-width paren (byte-measured) -- match
   # the date shape instead of the punctuation, and require exactly one line
   # so the 0.1.0.9000 dev heading can never enter through it.
-  ml <- grep("^# msuiter 0\\.1\\.0.{0,3}[0-9]{4}-[0-9]{2}-[0-9]{2}",
-             news, value = TRUE, perl = TRUE)
+  ml <- grep(
+    "^# msuiter 0\\.1\\.0.{0,3}[0-9]{4}-[0-9]{2}-[0-9]{2}",
+    news,
+    value = TRUE,
+    perl = TRUE
+  )
   expect_length(ml, 1L)
-  hn <- regmatches(ml, gregexec('^# msuiter 0\\.1\\.0.{0,3}?([0-9]{4})-[0-9]{2}-[0-9]{2}',
-                                ml, perl = TRUE))[[1]]
+  hn <- regmatches(
+    ml,
+    gregexec(
+      '^# msuiter 0\\.1\\.0.{0,3}?([0-9]{4})-[0-9]{2}-[0-9]{2}',
+      ml,
+      perl = TRUE
+    )
+  )[[1]]
   expect_length(hn, 2L)
   y_news <- hn[2L]
   expect_true(y_cit %in% c(y_news, format(Sys.time(), "%Y")))
@@ -97,11 +123,21 @@ test_that("URL triangle: DESCRIPTION <-> CITATION", {
   # bibentry fields as emitted, not as re-derived from the object classes.
   cap <- new.env(baseenv())
   shims <- new.env(baseenv())
-  assign("bibentry", function(...) { assign("bib", list(...), envir = cap); invisible(NULL) }, shims)
+  assign(
+    "bibentry",
+    function(...) {
+      assign("bib", list(...), envir = cap)
+      invisible(NULL)
+    },
+    shims
+  )
   assign("citFooter", function(...) invisible(NULL), shims)
   assign("citHeader", function(...) invisible(NULL), shims)
   assign("citEntry", function(...) invisible(NULL), shims)
-  eval(parse(text = paste(readLines(cfile, warn = FALSE), collapse = "\n")), envir = shims)
+  eval(
+    parse(text = paste(readLines(cfile, warn = FALSE), collapse = "\n")),
+    envir = shims
+  )
   expect_identical(cap$bib$url, url_d)
 })
 
@@ -112,15 +148,19 @@ test_that("URL triangle: DESCRIPTION <-> _pkgdown.yml (repository-only leg)", {
   }
   yfile <- .ms_src("_pkgdown.yml")
   if (is.na(yfile)) {
-    skip("_pkgdown.yml not shipped in the tarball (repository-only site config)")
+    skip(
+      "_pkgdown.yml not shipped in the tarball (repository-only site config)"
+    )
   }
   # The site is published to GitHub Pages from the push-built workflow, so
   # the _pkgdown.yml url: is the PAGES face -- re-derived mechanically from
   # the DESCRIPTION github URL (owner.github.io/repo) rather than required
   # to equal it.
   url_d <- .dfield(readLines(dfile, warn = FALSE), "URL")
-  m <- regmatches(url_d,
-                  regexec("^https://github[.]com/([^/]+)/([^/]+)$", url_d))[[1]]
+  m <- regmatches(
+    url_d,
+    regexec("^https://github[.]com/([^/]+)/([^/]+)$", url_d)
+  )[[1]]
   expect_length(m, 3L)
   # GitHub Pages hosts are lowercase: derive the owner part lowercased
   expected_pages <- sprintf("https://%s.github.io/%s", tolower(m[2L]), m[3L])
