@@ -24,7 +24,7 @@
 args <- commandArgs(FALSE)
 .has <- function(flag) any(grepl(paste0("^", flag), args))
 .get <- function(pref, required = TRUE) {
-  hit <- which(grepl(paste0("^", pref), args))
+  hit <- grep(paste0("^", pref), args)
   if (!length(hit)) {
     if (required) {
       stop("missing required argument ", pref, "<value>")

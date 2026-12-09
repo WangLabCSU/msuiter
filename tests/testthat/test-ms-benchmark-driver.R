@@ -134,7 +134,7 @@ test_that("zero-TP cells score 0 with no NA and no L1 rows (P1 regression)", {
   )
   bm <- ms_run_benchmark(grid, engines = list(nmf = ms_nmf()), seed = 1)
   metrics <- bm@results$.metric
-  expect_false(any(is.na(bm@results$.estimate))) # container contract
+  expect_false(anyNA(bm@results$.estimate)) # container contract
   expect_false(any(metrics %in% c("paired_l1_abs", "paired_l1_comp")))
   expect_identical(bm@results$.estimate[bm@results$.metric == "precision"], 0)
   expect_identical(bm@results$.estimate[bm@results$.metric == "f1"], 0)

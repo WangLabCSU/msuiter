@@ -332,9 +332,7 @@ lines <- c(
   "## Reading against bbaf042 (memo section 3)",
   "",
   "bbaf042's top tools land at Combined Score ~ 2.5-2.7 on their",
-  sprintf(
-    "synthetic scenarios. This grid's cleaned CS range across all N >= 300"
-  ),
+  "synthetic scenarios. This grid's cleaned CS range across all N >= 300",
   sprintf(
     "and both arms sits inside/above that band (the %d-active/%d-decoy",
     N_ACTIVE,

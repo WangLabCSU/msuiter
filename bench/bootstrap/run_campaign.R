@@ -505,7 +505,7 @@ probe_once <- function(arm, reps, threads) {
   }
 }
 # -- correctness anchor (share-normalized, protocol §5 + addendum) --------------------
-qcell <- function(x) stats::quantile(x, c(.025, .5, .975), names = FALSE)
+qcell <- function(x) stats::quantile(x, c(0.025, 0.5, 0.975), names = FALSE)
 write_anchor <- function(path, recs) {
   writeLines(
     vapply(

@@ -380,8 +380,8 @@ test_that("the five witnesses exist with hard shape gates", {
   expect_identical(nrow(sc), length(.CS19_SCAL_KEYS))
   for (df in list(lw, sp, pr, dg, sc)) {
     expect_true(all(vapply(df, is.character, logical(1L))))
-    expect_false(any(vapply(df, function(cc) any(is.na(cc)), logical(1L))))
-    expect_false(any(vapply(df, function(cc) any(!nzchar(cc)), logical(1L))))
+    expect_false(any(vapply(df, function(cc) anyNA(cc), logical(1L))))
+    expect_false(any(vapply(df, function(cc) !all(nzchar(cc)), logical(1L))))
   }
 })
 
@@ -596,7 +596,7 @@ test_that("the frozen roster speaks its own shape", {
   expect_identical(length(.CS19_ARM), 54L)
   expect_identical(length(.CS19_CENSUS), 6L)
   allc <- c(.CS19_LAW_ARMS, .CS19_SPEC_ARMS, .CS19_PREC_ARMS, .CS19_DEGEN_ARMS)
-  expect_false(any(duplicated(allc)))
+  expect_false(anyDuplicated(allc) > 0)
   expect_true(all(allc %in% names(.CS19_ARM)))
   for (a in names(.CS19_ARM)) {
     expect_identical(length(parse(text = .CS19_ARM[[a]])), 1L, info = a)

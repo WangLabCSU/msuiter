@@ -211,7 +211,7 @@ test_that("update from an injected source page lays the canonical cache", {
   expect_identical(rec$latest_release, "9.9")
   expect_identical(rec$structure_release, "9.9")
   expect_named(rec$documents)
-  expect_false(any(duplicated(names(rec$documents))))
+  expect_false(anyDuplicated(names(rec$documents)) > 0)
   expect_setequal(
     names(rec$documents),
     c("reference_data", "availability_data")

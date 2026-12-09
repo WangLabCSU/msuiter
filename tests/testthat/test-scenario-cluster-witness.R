@@ -308,7 +308,7 @@ test_that("the clean arm holds its hard rail: every member matches the roster", 
   expect_identical(as.integer(clean_row$n_medoids), 4L)
   # the tie law on display: the exact-duplicate family's medoid is its
   # FIRST member (observed committed fact, re-derived by hand above)
-  fam1 <- clean[substr(clean$member, 1L, 2L) == "F1", , drop = FALSE]
+  fam1 <- clean[startsWith(clean$member, "F1"), , drop = FALSE]
   expect_identical(as.integer(fam1$is_medoid), c(1L, 0L, 0L))
 })
 
@@ -320,18 +320,18 @@ test_that("the jitter arm wins its medoid strictly, not by tie", {
   jit <- per[per$arm == "jitter", , drop = FALSE]
   expect_identical(as.character(jit$member), .CS8_MEMBERS)
   ros <- .rs_csv("cs8_roster.csv")
-  fam1 <- jit[substr(jit$member, 1L, 2L) == "F1", , drop = FALSE]
+  fam1 <- jit[startsWith(jit$member, "F1"), , drop = FALSE]
   # the CENTRE member (base, index 2 of the family) is the sole medoid:
   # the mean-cosine computation adjudicates, not the first-member tie law
   expect_identical(as.integer(fam1$is_medoid), c(0L, 1L, 0L))
   # the family stays one cluster and keeps its committed label
   expect_identical(
     as.character(fam1$cluster),
-    as.character(ros$cluster[substr(ros$member, 1L, 2L) == "F1"])
+    as.character(ros$cluster[startsWith(ros$member, "F1")])
   )
   # the other families keep the committed roster exactly
-  rest <- jit[substr(jit$member, 1L, 2L) != "F1", , drop = FALSE]
-  ros_rest <- ros[substr(ros$member, 1L, 2L) != "F1", , drop = FALSE]
+  rest <- jit[!startsWith(jit$member, "F1"), , drop = FALSE]
+  ros_rest <- ros[!startsWith(ros$member, "F1"), , drop = FALSE]
   expect_identical(as.character(rest$cluster), as.character(ros_rest$cluster))
   expect_identical(as.integer(rest$is_medoid), as.integer(ros_rest$is_medoid))
   # fresh re-derivation: the strict winner stands and the margin is real
@@ -482,8 +482,8 @@ test_that("the witness payload census: every column alive and in-domain", {
   expect_true(all(grepl("^C[1-9][0-9]*$", as.character(per$cluster))))
   expect_true(all(is.finite(as.numeric(per$cluster_size))))
   expect_true(all(as.numeric(per$cluster_size) >= 1L))
-  expect_false(any(is.na(as.numeric(per$is_medoid))))
-  expect_false(any(is.na(as.numeric(per$match))))
+  expect_false(anyNA(as.numeric(per$is_medoid)))
+  expect_false(anyNA(as.numeric(per$match)))
   arms <- .rs_csv("cs8_arms.csv")
   expect_identical(
     names(arms),

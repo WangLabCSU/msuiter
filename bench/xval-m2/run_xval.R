@@ -254,7 +254,7 @@ k_auto <- ncol(sig_auto)
     sub <- C
     sub[used_r, ] <- -Inf
     sub[, used_c] <- -Inf
-    if (all(!is.finite(sub))) {
+    if (!any(is.finite(sub))) {
       break
     }
     w <- arrayInd(which.max(sub), dim(sub))

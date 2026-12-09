@@ -161,7 +161,7 @@ test_that("zeroing zeroes tiny-share exposures and marks the tables", {
     fit@support$signature == "SIGb" &
       fit@support$sample %in% c("F01", "F02"),
   ]
-  expect_true(all(!minority$active))
+  expect_true(!any(minority$active))
   expect_true(all(minority$exposure == 0))
   # Zeroed entries keep share 0 and lose their interval (boundary).
   expect_true(all(minority$share == 0))

@@ -418,7 +418,7 @@
   )
   .assert(
     all(
-      substr(dec$alt, 1L, 1L) != substr(dec$ref, 1L, 1L) &
+      !startsWith(dec$alt, substr(dec$ref, 1L, 1L)) &
         substr(dec$alt, 2L, 2L) != substr(dec$ref, 2L, 2L)
     ),
     "DBS78: channel with an unchanged position"
@@ -432,7 +432,7 @@
   alts_g$alt <- paste0(alts_g$n, alts_g$z)
   uni <- merge(refs_g["ref"], alts_g["alt"], by = NULL)
   uni <- uni[
-    substr(uni$alt, 1L, 1L) != substr(uni$ref, 1L, 1L) &
+    !startsWith(uni$alt, substr(uni$ref, 1L, 1L)) &
       substr(uni$alt, 2L, 2L) != substr(uni$ref, 2L, 2L),
   ]
   muts <- paste0(uni$ref, ">", uni$alt)

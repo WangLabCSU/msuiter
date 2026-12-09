@@ -665,7 +665,7 @@ test_that("the five witnesses exist with hard shape gates", {
   expect_identical(nrow(sc), length(.CS14_SCAL_KEYS))
   for (df in list(sp, lw, pr, dg, sc)) {
     expect_true(all(vapply(df, is.character, logical(1L))))
-    expect_false(any(vapply(df, function(cc) any(is.na(cc)), logical(1L))))
+    expect_false(any(vapply(df, function(cc) anyNA(cc), logical(1L))))
   }
 })
 

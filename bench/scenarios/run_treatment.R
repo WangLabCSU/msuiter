@@ -120,12 +120,12 @@ cat(sprintf(
   prov$n_boot,
   prov$seed
 ))
-cat(sprintf(
+cat(
   "[attest] ID/SV treatment fitting: no public ID83/CN/SV tally or fit path -- SBS96-only face (declared gap)\n"
-))
-cat(sprintf(
+)
+cat(
   "[attest] longitudinal relapse-pair differencing: needs a paired fit-delta face (named follow-up, not fabricated)\n"
-))
+)
 cat(sprintf(
   "== treatment-forensics scenario: %s == (evidence: %s)\n",
   if (verdict) "OVERALL PASS" else "OVERALL FAIL",

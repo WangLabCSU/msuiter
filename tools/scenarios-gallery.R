@@ -307,7 +307,7 @@ scg_prose_audit <- function(page, numset) {
   }
   lines <- readLines(page, warn = FALSE)
   prose <- rep(TRUE, length(lines))
-  fence <- which(grepl("^```", lines))
+  fence <- grep("^```", lines)
   k <- 1L
   while (k <= length(fence)) {
     a <- fence[k]

@@ -175,7 +175,7 @@ test_that("the weights roster keeps lockstep with the test roster", {
   names(tiers) <- files
   expect_identical(sort(files), sort(.ci_test_roster()))
   secs <- suppressWarnings(as.integer(vapply(rows, `[`, character(1), 2L)))
-  expect_false(any(is.na(secs)))
+  expect_false(anyNA(secs))
   expect_gte(min(secs), -1L) # weights steer balance only; the reporter census is the truth
   expect_true(
     all(tiers %in% c("T0", "T1", "T2")),
@@ -279,7 +279,7 @@ test_that("the fan-out rosters keep the eight-arm census across the two gates (i
     info = "the scheduled version fan-out vanished"
   )
   win <- sched[seq(from = h + 1L, to = length(sched))]
-  nxt <- which(grepl("^  [A-Za-z0-9_-]+:$", win))
+  nxt <- grep("^  [A-Za-z0-9_-]+:$", win)
   if (length(nxt)) {
     win <- win[seq_len(nxt[1L] - 1L)]
   }
@@ -334,7 +334,7 @@ test_that("the CRAN-shape monolithic check rides the scheduled gate, not the PR 
     info = "scheduled.yml lost the CRAN-shape job"
   )
   win <- sched[seq(from = h + 1L, to = length(sched))]
-  nxt <- which(grepl("^  [A-Za-z0-9_-]+:$", win))
+  nxt <- grep("^  [A-Za-z0-9_-]+:$", win)
   if (length(nxt)) {
     win <- win[seq_len(nxt[1L] - 1L)]
   }
@@ -533,7 +533,7 @@ test_that("the committed T0 budget bounds the PR-gate battery and the generator 
   val <- suppressWarnings(as.integer(vapply(kv, `[`, character(1), 2L)))
   names(val) <- key
   expect_false(
-    any(is.na(val[c("t0-measured", "t0-ceiling")])),
+    anyNA(val[c("t0-measured", "t0-ceiling")]),
     info = "pr-gate-budget.tsv lacks numeric t0-measured/t0-ceiling rows"
   )
   expect_gte(val[["t0-ceiling"]], val[["t0-measured"]])
@@ -691,7 +691,7 @@ test_that("the tier-T2 heavy class keeps a committed nightly face (issue #76)", 
     info = "the nightly heavy leg vanished -- T2 would run nowhere in CI"
   )
   win <- sc[seq(from = h + 1L, to = length(sc))]
-  nxt <- which(grepl("^  [A-Za-z0-9_-]+:$", win))
+  nxt <- grep("^  [A-Za-z0-9_-]+:$", win)
   if (length(nxt)) {
     win <- win[seq_len(nxt[1L] - 1L)]
   }
@@ -768,7 +768,7 @@ test_that("the covr coverage aggregate is ledger-gated, never advisory", {
   rows <- readLines(ledger, warn = FALSE)
   rows <- rows[!grepl("^#", rows) & nzchar(rows)]
   fields <- strsplit(rows, "\t", fixed = TRUE)
-  lens <- vapply(fields, length, integer(1L))
+  lens <- lengths(fields)
   # Issue #76 retired the two tier-T2 sanction rows -- the covr lane's
   # mandatory --tier=T0,T1 keeps those files out of the coverage roster
   # by construction, and the reverse audit makes a zombie row a defect.
@@ -926,17 +926,17 @@ test_that("a cached R path cannot survive into the cargo jobs", {
     h <- which(ci == paste0("  ", key, ":"))
     expect_identical(length(h), 1L, info = key)
     win <- ci[seq(from = h + 1L, to = length(ci))]
-    nxt <- which(grepl("^  [A-Za-z0-9_-]+:$", win))
+    nxt <- grep("^  [A-Za-z0-9_-]+:$", win)
     if (length(nxt)) win[seq_len(nxt[1L] - 1L)] else win
   }
   for (key in c("rust", "msrv")) {
     win <- job_window(key)
-    cache_i <- which(grepl("Swatinem/rust-cache@", win, fixed = TRUE))
-    cargo_i <- which(grepl(
+    cache_i <- grep("Swatinem/rust-cache@", win, fixed = TRUE)
+    cargo_i <- grep(
       "^\\s*(- name:|run:).*cargo [^\\n]*--workspace",
       win
-    ))
-    clean_i <- which(grepl("clean -p extendr-ffi", win, fixed = TRUE))
+    )
+    clean_i <- grep("clean -p extendr-ffi", win, fixed = TRUE)
     # The patterns must speak on the committed bytes before the ordering
     # assertions mean anything (vacuous-green ban).
     expect_true(length(cache_i) >= 1L, info = paste0(key, ": cache restore"))

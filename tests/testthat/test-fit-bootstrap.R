@@ -294,7 +294,7 @@ test_that("bca = TRUE adds BCa attributes with percentile-bit-identical fallback
   # On this separable fixture both paths are exercised (fixed seed):
   # most cells sit in the degenerate band, near-pure group 1 clears z0.
   expect_true(any(flag), info = "fallback cells exist")
-  expect_true(any(!flag), info = "BCa cells exist")
+  expect_true(!all(flag), info = "BCa cells exist")
   # Non-fallback cells cleared the stability floor by construction.
   stab <- attr(ex, "support_stability")
   expect_true(all(stab[!flag] >= 0.9))

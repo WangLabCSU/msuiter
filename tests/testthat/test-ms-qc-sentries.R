@@ -18,8 +18,8 @@
 
 .p4_labels <- function() msuiter:::.ms_io_channel_tables()$SBS96
 
-.p4_gt_idx <- function() which(grepl("C>A", .p4_labels(), fixed = TRUE))
-.p4_ct_idx <- function() which(grepl("C>T", .p4_labels(), fixed = TRUE))
+.p4_gt_idx <- function() grep("C>A", .p4_labels(), fixed = TRUE)
+.p4_ct_idx <- function() grep("C>T", .p4_labels(), fixed = TRUE)
 
 # Clean non-artifact dictionary: three shapes whose mass avoids the two
 # guarded channel families (C>A / C>T stay <= 0.25 of every column), so a

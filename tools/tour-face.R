@@ -297,7 +297,7 @@ tf_fixture_params <- function(rmd, chunks) {
     integer(1),
     USE.NAMES = FALSE
   )
-  if (any(is.na(sz)) || any(is.na(nm)) || !all(nm %in% c("chr1", "chr2"))) {
+  if (anyNA(sz) || anyNA(nm) || !all(nm %in% c("chr1", "chr2"))) {
     .tf_stop("fixture chunk record declarations unreadable")
   }
   # The N-block mask the fixture writes (`chr1[51L:53L] <- 0L`): the prose

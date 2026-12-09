@@ -88,7 +88,7 @@ options(warn = 1)
   data.frame(
     api = unlist(hits, use.names = FALSE),
     file = basename(file),
-    line = rep(seq_along(lines), vapply(hits, length, integer(1))),
+    line = rep(seq_along(lines), lengths(hits)),
     stringsAsFactors = FALSE
   )
 }

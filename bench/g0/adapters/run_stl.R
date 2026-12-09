@@ -88,7 +88,7 @@ tryCatch(
         fail(paste0(path, ": need >= 2 columns (id + data)"))
       }
       ids <- trimws(as.character(df[[1]]))
-      if (any(!nzchar(ids)) || anyNA(ids)) {
+      if (!all(nzchar(ids)) || anyNA(ids)) {
         fail(paste0(path, ": empty id in first column"))
       }
       if (anyDuplicated(ids)) {
@@ -107,7 +107,7 @@ tryCatch(
       }
       m <- as.matrix(dat)
       rownames(m) <- ids
-      if (any(!is.finite(m))) {
+      if (!all(is.finite(m))) {
         fail(paste0(path, ": non-finite values (NA/NaN/Inf) not allowed"))
       }
       m

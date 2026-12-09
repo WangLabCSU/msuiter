@@ -335,10 +335,10 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 }
 .census <- function(nm, df, want.rows, key.col = 1L) {
   stopif(nrow(df) != want.rows, paste0("census ", nm, ": rows ", nrow(df)))
-  stopif(any(duplicated(df[[key.col]])), paste0("census ", nm, ": duplicate keys"))
+  stopif(anyDuplicated(df[[key.col]]) > 0, paste0("census ", nm, ": duplicate keys"))
   for (cnm in names(df)) {
     col <- df[[cnm]]
-    bad <- !is.character(col) || any(is.na(col)) || any(!nzchar(col)) ||
+    bad <- !is.character(col) || anyNA(col) || !all(nzchar(col)) ||
       any(grepl("\t", col, fixed = TRUE))
     stopif(bad, paste0("census ", nm, ".", cnm, ": non-character/NA/empty/tab"))
   }

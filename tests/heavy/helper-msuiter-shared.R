@@ -8,7 +8,7 @@
 
 .ms_heavy_pkg_root <- function(start = getwd()) {
   d <- normalizePath(start, mustWork = TRUE)
-  while (TRUE) {
+  repeat {
     desc <- file.path(d, "DESCRIPTION")
     if (file.exists(desc)) {
       hdr <- tryCatch(

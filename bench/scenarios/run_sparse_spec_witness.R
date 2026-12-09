@@ -303,7 +303,7 @@ msg_of <- function(e) gsub("\n", " ", paste(conditionMessage(e)))
     if (!is.character(col)) {
       return(FALSE)
     }
-    if (any(is.na(col)) || !all(nzchar(col))) {
+    if (anyNA(col) || !all(nzchar(col))) {
       return(FALSE)
     }
     if (any(grepl(sep, col, fixed = TRUE))) {
@@ -312,7 +312,7 @@ msg_of <- function(e) gsub("\n", " ", paste(conditionMessage(e)))
     if (any(grepl("\n", col, fixed = TRUE))) {
       return(FALSE)
     }
-    if (any(substr(col, 1L, 1L) == "\"")) return(FALSE)
+    if (any(startsWith(col, "\""))) return(FALSE)
   }
   TRUE
 }

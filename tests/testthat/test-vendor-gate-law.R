@@ -132,7 +132,7 @@ if (!file.exists("/bin/sh")) {
 # the measurement figure, never the parenthetical baseline text.
 .ms_vg_measure <- function(r, what) {
   pat <- paste0("^vendor ", gsub("[.]", "[.]", what), ":\\s+([0-9]+) B")
-  hit <- which(grepl(pat, r$lines))
+  hit <- grep(pat, r$lines)
   if (!length(hit)) {
     stop("measure row '", what, "' absent from the vendor.sh report:\n", r$out)
   }

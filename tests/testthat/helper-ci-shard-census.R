@@ -277,7 +277,7 @@
   names(df) <- c("shard", "file", "seconds", "tier")
   df$shard <- as.integer(df$shard)
   df$seconds <- as.integer(df$seconds)
-  if (any(is.na(df$shard)) || any(is.na(df$seconds)) || any(df$seconds < 0L)) {
+  if (anyNA(df$shard) || anyNA(df$seconds) || any(df$seconds < 0L)) {
     stop("non-numeric or negative manifest fields: ", path)
   }
   if (!all(df$tier %in% c("T0", "T1", "T2"))) {

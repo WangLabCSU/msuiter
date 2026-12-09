@@ -70,7 +70,7 @@ options(warn = 1)
   id <- sub("^\\s*(CS-[0-9]+)\\s.*$", "\\1", parts)
   label <- trimws(sub("^\\s*CS-[0-9]+\\s+", "", parts))
   ok <- grepl("^CS-[0-9]+$", id) & nzchar(label)
-  if (any(!ok)) {
+  if (!all(ok)) {
     .die("unparsable Fig. 5 clause(s): ", paste(parts[!ok], collapse = " | "))
   }
   list(id = id, label = label)

@@ -903,7 +903,7 @@ test_that("the five witnesses exist with hard shape gates", {
   expect_identical(nrow(sc), length(.CS13_SCALAR_KEYS))
   for (df in list(sp, lw, pr, fd, sc)) {
     expect_true(all(vapply(df, is.character, logical(1L))))
-    expect_false(any(vapply(df, function(cc) any(is.na(cc)), logical(1L))))
+    expect_false(any(vapply(df, function(cc) anyNA(cc), logical(1L))))
   }
 })
 
@@ -1025,7 +1025,7 @@ test_that("the fidelity drill holds its byte and census posture", {
   expect_identical(fd$token, .CS13_FID_TOKENS)
   for (cn in c("plant20", "import20", "direct20")) {
     v <- as.numeric(fd[[cn]])
-    expect_false(any(is.na(v)), info = cn)
+    expect_false(anyNA(v), info = cn)
     expect_true(all(is.finite(v)), info = cn)
     expect_true(all(v > 0), info = cn)
   }

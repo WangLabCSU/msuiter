@@ -248,7 +248,7 @@ test_that("every required column is present and equal length across samples", {
     assay = "wgs"
   ))
   expect_identical(nrow(df), 2L)
-  lens <- vapply(df[.ms_hrd_required_cols], length, integer(1))
+  lens <- lengths(df[.ms_hrd_required_cols])
   expect_true(all(lens == 2L))
 })
 

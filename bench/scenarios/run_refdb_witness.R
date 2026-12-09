@@ -679,7 +679,7 @@ rail("plants-reconstructed",
      is.matrix(P$M1) && identical(dim(P$M1), c(4L, 2L)) &&
      is.matrix(P$M2) && identical(dim(P$M2), c(4L, 2L)) &&
      is.numeric(P$M1) && is.list(P$META) &&
-     !any(is.na(P$META)) && !anyDuplicated(names(P$META)) &&
+     !anyNA(P$META) && !anyDuplicated(names(P$META)) &&
      all(nzchar(names(P$META))) &&
      is.character(P$CH) && length(P$CH) == 4L &&
      is.character(P$SN) && length(P$SN) == 2L &&
@@ -803,7 +803,7 @@ rail("scal-keys-exact", identical(scal_key, .CS15_SCAL_KEYS))
 census <- function(df) {
   is.data.frame(df) && nrow(df) > 0L &&
     all(vapply(df, is.character, logical(1L))) &&
-    !any(vapply(df, function(cc) any(is.na(cc)), logical(1L)))
+    !any(vapply(df, function(cc) anyNA(cc), logical(1L)))
 }
 rail("specs-shape", nrow(specs_dat) == 8L && census(specs_dat))
 rail("laws-shape", nrow(laws_dat) == 46L && census(laws_dat))

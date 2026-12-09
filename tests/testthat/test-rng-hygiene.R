@@ -161,10 +161,10 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
   offenders <- character()
   for (f in files) {
     lines <- readLines(f, warn = FALSE)
-    starts <- which(grepl(
+    starts <- grep(
       "^[a-zA-Z._][^.]*[[:space:]]*<-[[:space:]]*function[(]",
       lines
-    ))
+    )
     ends <- c(starts[-1L] - 1L, length(lines))
     keeps <- grepl("^[[:space:]]*set[.]seed[(]", lines)
     for (b in seq_along(starts)) {

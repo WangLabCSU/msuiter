@@ -73,7 +73,7 @@
   if (!length(starts) || identical(lens, -1L) || identical(starts, -1L)) {
     return(NULL)
   }
-  if (any(starts < 1L) || any(is.na(lens)) || any(lens < 1L)) {
+  if (any(starts < 1L) || anyNA(lens) || any(lens < 1L)) {
     return(NULL)
   }
   list(starts = starts, lens = lens)

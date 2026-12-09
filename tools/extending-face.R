@@ -165,7 +165,7 @@ ef_slug <- function(heading) {
 # fence-pair prose mask: TRUE on lines outside any fenced block
 .ef_prose_mask <- function(lines, at) {
   prose <- rep(TRUE, length(lines))
-  fence <- which(grepl("^```", lines))
+  fence <- grep("^```", lines)
   k <- 1L
   while (k <= length(fence)) {
     a <- fence[k]

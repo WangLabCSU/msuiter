@@ -81,7 +81,7 @@ test_that("extraction pipeline agrees with sigminer on a separable truth (M2 xva
       sub <- C
       sub[keep_r, ] <- -Inf
       sub[, keep_c] <- -Inf
-      if (all(!is.finite(sub))) {
+      if (!any(is.finite(sub))) {
         break
       }
       w <- arrayInd(which.max(sub), dim(sub))

@@ -58,7 +58,7 @@ root <- .kv("root", NULL)
 if (is.null(root)) {
   root <- local({
     p <- normalizePath(getwd())
-    while (TRUE) {
+    repeat {
       if (file.exists(file.path(p, "DESCRIPTION"))) {
         break
       }
@@ -121,7 +121,7 @@ if (any(bad)) {
 }
 wfile <- vapply(rows, `[`, character(1), 1L)
 wsec <- suppressWarnings(as.numeric(vapply(rows, `[`, character(1), 2L)))
-if (any(is.na(wsec))) {
+if (anyNA(wsec)) {
   stop("non-numeric seconds in weights")
 }
 wtier <- vapply(rows, `[`, character(1), 4L)

@@ -114,7 +114,7 @@ test_that("DBS78 refs/alts follow SPMG normalization and cover all doublets", {
     c(9L, 6L, 9L, 6L, 9L, 6L, 6L, 9L, 9L, 9L)
   )
   # Both positions of every channel change (no single-base events).
-  expect_true(all(substr(dec$alt, 1, 1) != substr(dec$ref, 1, 1)))
+  expect_true(!any(startsWith(dec$alt, substr(dec$ref, 1, 1))))
   expect_true(all(substr(dec$alt, 2, 2) != substr(dec$ref, 2, 2)))
 
   # Coverage contract: over the 144 doublet mutations where both positions
@@ -135,7 +135,7 @@ test_that("DBS78 refs/alts follow SPMG normalization and cover all doublets", {
   alts$alt <- paste0(alts$n, alts$z)
   grid <- merge(refs["ref"], alts["alt"], by = NULL)
   grid <- grid[
-    substr(grid$alt, 1, 1) != substr(grid$ref, 1, 1) &
+    !startsWith(grid$alt, substr(grid$ref, 1, 1)) &
       substr(grid$alt, 2, 2) != substr(grid$ref, 2, 2),
   ]
   muts <- paste0(grid$ref, ">", grid$alt)

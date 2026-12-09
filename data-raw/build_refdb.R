@@ -232,7 +232,7 @@ if (!exists("channel_tables", envir = sysdata, inherits = FALSE)) {
     ncol = length(sigs),
     dimnames = list(channels, sigs)
   )
-  if (anyNA(m) || any(!is.finite(m))) {
+  if (anyNA(m) || !all(is.finite(m))) {
     .stop("NA/non-finite cells in ", path)
   }
   if (any(m < 0)) {

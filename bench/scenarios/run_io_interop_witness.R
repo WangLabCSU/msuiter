@@ -996,7 +996,7 @@ census <- function(df) {
   is.data.frame(df) &&
     nrow(df) > 0L &&
     all(vapply(df, is.character, logical(1L))) &&
-    !any(vapply(df, function(cc) any(is.na(cc)), logical(1L)))
+    !any(vapply(df, function(cc) anyNA(cc), logical(1L)))
 }
 rail("specs-shape", nrow(specs_dat) == 13L && census(specs_dat))
 rail("laws-shape", nrow(laws_dat) == 36L && census(laws_dat))
