@@ -620,10 +620,11 @@ def main():
     # ---- check-run census ([ci-checkrun-level-green] convention) ------------
     # Run-level green can hide a dead arm, so the expected PR-gate check-run
     # count is pinned: 3 fan-out arms (the TSV is the source; issue #76
-    # slimming) + guard-prep + guards-shards + guards + rust + msrv x2 = 9
-    # (issue #76 moved the coverage leg to the nightly gate; the nightly job
-    # census below counts it there). A family vanishing from ci.yml reddens
-    # here before CI could ever miss it.
+    # slimming) + guard-prep + guards-shards + guards + rust + msrv x2 +
+    # style = 10 (issue #76 moved the coverage leg to the nightly gate; the
+    # nightly job census below counts it there; issue #172 added the single
+    # style arm). A family vanishing from ci.yml reddens here before CI could
+    # ever miss it.
     def arms(jobname):
         if jobname == "R-CMD-check-fanout":
             return len(fan_pairs)
@@ -634,13 +635,50 @@ def main():
                 n *= len(axis)
         return n
     census = {j: arms(j) for j in ci["jobs"]}
-    check("PR-gate check-run census = 9 arms",
-          sum(census.values()) == 9, str(census))
+    check("PR-gate check-run census = 10 arms",
+          sum(census.values()) == 10, str(census))
     check("check-run census firing control: an amputated family drops the count",
-          sum(c for j, c in census.items() if j != "rust") == 8)
+          sum(c for j, c in census.items() if j != "rust") == 9)
     check("check-run census C3 control: the coverage leg rides the nightly "
           "file, not this one (a re-smuggled covr veto would double-count)",
           "coverage" not in ci["jobs"] and "coverage" in sched["jobs"])
+
+    # ---- style gate (issue #172: air + Jarl) -------------------------------
+    # The formatter/linter gate is a HARD gate: an air or Jarl violation must
+    # redden the job, so no continue-on-error may ride it. Both tools are
+    # self-contained binaries shipped by their own setup actions, so the job
+    # installs neither an R nor a rust toolchain (the setup_jobs loop below
+    # would otherwise demand a rust toolchain of it). A "simplification" that
+    # drops either the check or its pin reddens here.
+    st = ci["jobs"].get("style", {})
+    check("style job exists -- the air/Jarl gate (issue #172)",
+          bool(st), "no style job in ci.yml")
+    check("style job is a hard gate (no continue-on-error)",
+          st.get("continue-on-error") is not True)
+    check("style job is offline-cheap (carries a timeout-minutes budget)",
+          isinstance(st.get("timeout-minutes"), (int, float))
+          and 0 < st.get("timeout-minutes") <= 30,
+          f"got {st.get('timeout-minutes')}")
+    st_uses = uses_list(st)
+    check("style job configures air via posit-dev/setup-air",
+          any(u.startswith("posit-dev/setup-air@") for u in st_uses))
+    check("style job configures Jarl via etiennebacher/setup-jarl",
+          any(u.startswith("etiennebacher/setup-jarl@") for u in st_uses))
+    st_text = job_script(ci, "style")
+    check("style job runs the air formatting verdict there (air format . --check)",
+          "air format . --check" in st_text)
+    check("style job needs no R toolchain (the binaries ship themselves)",
+          not any("r-lib/actions/setup-r@" in u for u in st_uses))
+    # Firing controls (house law): the needles above must redden on gutted
+    # subjects, never pass by absence of what they scan.
+    st_gutted = "\n".join(r for r in st_text.splitlines()
+                          if "air format . --check" not in r)
+    check("style-gate firing control: gutted run body reddens the air verdict",
+          "air format . --check" in st_text
+          and "air format . --check" not in st_gutted)
+    check("style-gate firing control: a setup-r-using copy trips the no-R law",
+          any("r-lib/actions/setup-r@" in u for u in
+              st_uses + ["r-lib/actions/setup-r@f9a7 # v2"]))
 
     # every job that runs R must also set up SOME rust toolchain before
     # src/rust builds (extendr 0.9 needs R_HOME; the compiler needs a
@@ -898,6 +936,14 @@ def main():
     check("r-lib actions @v2",
           all(action_pins.has_major(u, c, 2) for u, c in pairs
               if u.startswith("r-lib/actions/")))
+    # The style-gate pins (issue #172): SHA-pinned with their audit notes, so
+    # an anonymised bump (a bare SHA with no `# vN`) reddens the generic law
+    # above while a swap of the tool family reddens these.
+    check("air/Jarl setup actions pinned to audited SHAs",
+          action_pins.has_major("posit-dev/setup-air@482cb5912394878ab5a63b75db0f9d19cc6df5ba",
+                                "v1.0.3", 1)
+          and action_pins.has_major("etiennebacher/setup-jarl@eabf7e572f2991d165059007531b9bbe2987e39c",
+                                    "v0.1.1", 0))
 
     # ---- scheduled.yml -----------------------------------------------------
     # yaml 1.1 parses the bare key `on` as boolean True

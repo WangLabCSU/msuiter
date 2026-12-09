@@ -34,12 +34,24 @@ The R side (the repository root):
 
 ```sh
 Rscript -e 'devtools::test()'          # the full testthat edition-3 suite (incl. the ffi-surface drift guard)
+air format . --check                   # the formatter verdict (default formatter: air; config air.toml)
+jarl check .                           # the linter verdict (default linter: Jarl; config jarl.toml)
 R CMD build .                          # the artifact *.tar.gz
 R CMD check <tar.gz> --no-manual       # no degradation: the 0 error / 0 warning baseline
 Rscript tools/docs-sync.R              # the ARCH/ROADMAP ms_* API ↔ CAPABILITY-MATRIX L-H table sync
 Rscript tools/test-heavy.R             # the tier-T2 heavy battery: the two check-layout-sim
                                      # provisioning simulations (~41 min together), one command
 ```
+
+The formatter/linter law (issue #172): the repository default formatter is
+**air** (`air.toml`) and the default linter is **Jarl** (`jarl.toml`); a
+contributor formats with `air format .` and lints with `jarl check .`
+before committing. The CI `style` job enforces both as a **hard gate**
+(`air format . --check` plus `jarl check`, no `continue-on-error`), so a
+PR that leaves the tree unformatted or carries a lint finding reddens. Jarl
+findings are fixed, never silenced inline: a deliberate idiom goes on the
+documented allow-list in `jarl.toml`, and a byte-frozen tree goes on the
+`exclude` list in both configs (its bytes are pinned by digest elsewhere).
 
 The shard manifest carries a tier column (issue #76): tier T0 is the
 PR-gate battery every push runs, T1 the scheduled deep battery (xval,

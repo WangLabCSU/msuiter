@@ -48,6 +48,12 @@
 #                 (formal closure of the ADR 0002 section 5 residual
 #                 "three-platform build proofs"; macos arm64 already proven
 #                 locally in ADR 0002 §4).
+#   style       : the formatter/linter gate (issue #172): `air format .
+#                 --check` plus `jarl check` over the tree, against the
+#                 committed air.toml / jarl.toml. A HARD gate (no
+#                 continue-on-error); no R or rust toolchain needed -- both
+#                 tools are self-contained binaries shipped by their own
+#                 setup actions.
 #   coverage    : moved to the nightly gate (scheduled.yml) with issue #76
 #                 -- the covr leg is measurement, not a per-push veto, and
 #                 its gating census and merge law travelled with it verbatim.
@@ -279,6 +285,33 @@ jobs:
           rows=$(awk '!/^#/ && NF { printf "%s{\"os\":\"%s\",\"r\":\"%s\"}", sep, $1, $2; sep="," }' \
             tools/ci/fanout-configs.tsv)
           echo "matrix={\"config\":[${rows}]}" >> "$GITHUB_OUTPUT"
+
+  # Style gate (issue #172): the repository default formatter is air and the
+  # linter is Jarl -- their configs live at the repo root (air.toml, jarl.toml)
+  # and are enforced here. This is a HARD gate: a formatting or lint violation
+  # reddens the job, with no continue-on-error, so a "simplification" that drops
+  # the check cannot pass green. Both tools are self-contained Rust binaries
+  # shipped by their own setup actions, so the job installs neither an R nor a
+  # rust toolchain and stays cheap (well under a minute). The byte-frozen trees
+  # and the CS-witness files are excluded in air.toml/jarl.toml, not here.
+  style:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # posit-dev/setup-air is INSTALL-ONLY, so the verdict is its own visible
+      # step: `air format . --check` exits non-zero if any tracked R file would
+      # be reformatted. The whole tree is scanned (no paths argument), which the
+      # air.toml `exclude` list narrows to the byte-frozen exceptions.
+      - uses: posit-dev/setup-air@482cb5912394878ab5a63b75db0f9d19cc6df5ba # v1.0.3
+      - name: Formatting check (air, fail-closed)
+        run: air format . --check
+
+      # etiennebacher/setup-jarl runs `jarl check --output-format github` itself
+      # and FAILS the step on any un-allow-listed diagnostic; jarl.toml carries
+      # the documented allow-list and the byte-frozen excludes.
+      - uses: etiennebacher/setup-jarl@eabf7e572f2991d165059007531b9bbe2987e39c # v0.1.1
 
   # The attestation gate. It exists so a shard that vanished -- or ran
   # nothing -- cannot hide behind a green matrix: every manifest shard must

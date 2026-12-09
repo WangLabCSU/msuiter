@@ -672,6 +672,12 @@ test_that("job budgets cover the measured tails -- no arm dies on its own timer"
   expect_identical(budget_line("rust"), "30")
   expect_identical(budget_line("msrv"), "30")
   expect_identical(budget_line("site", sc), "30")
+  # The style gate (issue #172): air + Jarl over the whole tree. Both tools
+  # are self-contained binaries shipped by their own setup actions, so the
+  # leg needs neither an R nor a rust toolchain and its measured tail is
+  # seconds; 15 is a hang detector with ample headroom, not a starvation
+  # budget (the strike-3 class the caps above were re-priced away from).
+  expect_identical(budget_line("style"), "15")
   expect_identical(budget_line("build-source", rl), "30")
   expect_identical(budget_line("build-binaries", rl), "30")
   expect_identical(budget_line("github-release", rl), "15")

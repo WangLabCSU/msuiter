@@ -16,6 +16,8 @@
 ^\.github$
 ^CONTRIBUTING\.md$
 ^CODE_OF_CONDUCT\.md$
+^air\.toml$
+^jarl\.toml$
 ^bench$
 ^tools/kl-crosscheck/driver/target$
 ^paper$
