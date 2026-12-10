@@ -126,8 +126,10 @@ env -u NOT_CRAN -u DEBUG R_ENVIRON_USER=/tmp/empty-renviron \
 ### 4.4 The MSRV maintenance constraints (entering the CI/process notices, carried by U-M0-07)
 
 1. **matrixmultiply must not, along `cargo update`, rise to ≥0.3.10** (1.75+); the dependabot/lock check must retain that pin or an equivalent rust-version gate.
-2. **Cargo.lock must stay version 3** (v4 needs cargo ≥1.78 to be read); it is currently v3.
-3. The this-machine reproduction pitfall: `~/.Renviron` injects `PATH="a conda bin/ prefix:${PATH}"`, and inside the R subprocess the conda-bundled cargo 1.92.0 shadows the prepended toolchain directory (Makevars appends `~/.cargo/bin` to the PATH tail and cannot correct it). To verify the MSRV on this machine one needs `R_ENVIRON_USER=/tmp/empty-renviron` + the 1.71 bin prepended to the PATH; the CI images have no conda rust, unaffected.
+2. **rayon must not rise to ≥1.11** (1.80+); held by the same dependabot `ignore`/lock assertion.
+3. **sha2 must not rise to ≥0.11** (declares `rust_version = 1.88` AND edition 2024; cargo 1.71 cannot even parse its `hybrid-array` transitive). Refuted empirically by the PR #182 bump: `rust` red with the 0.11 `LowerHex` API break at `refdb/src/sha256.rs`, `msrv (ubuntu)`/`guard-prep` red with "failed to parse the `edition` key". The dependabot `ignore` list and `tools/ci-selfcheck.py` now assert it alongside the two crates above.
+4. **Cargo.lock must stay version 3** (v4 needs cargo ≥1.78 to be read); it is currently v3.
+5. The this-machine reproduction pitfall: `~/.Renviron` injects `PATH="a conda bin/ prefix:${PATH}"`, and inside the R subprocess the conda-bundled cargo 1.92.0 shadows the prepended toolchain directory (Makevars appends `~/.cargo/bin` to the PATH tail and cannot correct it). To verify the MSRV on this machine one needs `R_ENVIRON_USER=/tmp/empty-renviron` + the 1.71 bin prepended to the PATH; the CI images have no conda rust, unaffected.
 
 ## 5. The acceptance cross-check (the U-M0-02 [engineering] items)
 

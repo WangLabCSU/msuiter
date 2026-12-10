@@ -1329,6 +1329,13 @@ def main():
           str(ignores))
     check("dependabot ignore: rayon >=1.11 (ADR 0002 §4.4)",
           any("1.11" in v for v in ignores.get("rayon", [])), str(ignores))
+    # sha2 0.11.x declares rustc 1.88 AND edition 2024, so cargo 1.71 cannot
+    # even parse its transitives (PR #182 CI: "failed to parse the `edition`
+    # key" on hybrid-array 0.4.16 under msrv/guard-prep, plus the 0.11 API
+    # break at refdb/src/sha256.rs). Same MSRV-1.71 pin class as the two
+    # above; without this ignore the bump recurs weekly.
+    check("dependabot ignore: sha2 >=0.11 (ADR 0002 §4.4)",
+          any("0.11" in v for v in ignores.get("sha2", [])), str(ignores))
 
     # ---- Cargo.lock pins (same assertion the CI step makes) ----------------
     lock = txt(LOCK)

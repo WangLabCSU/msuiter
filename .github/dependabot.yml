@@ -4,7 +4,8 @@
 #
 # Pin protection (vignettes/articles/adr-0002-vendor-budget.qmd §4.4): the Cargo.lock pins
 # exist ONLY to hold MSRV 1.71 (matrixmultiply >= 0.3.10 and rayon >= 1.11
-# both declare rustc >= 1.75/1.80). Dependabot must not lift them; the pins
+# both declare rustc >= 1.75/1.80; sha2 >= 0.11 declares rustc >= 1.88 and
+# edition 2024). Dependabot must not lift them; the pins
 # are additionally asserted in CI by the guards job and by
 # tools/ci-selfcheck.py (belt and braces). Lifting a pin requires a deliberate
 # ADR revision, not an automated PR.
@@ -24,6 +25,12 @@ updates:
       - dependency-name: rayon
         versions:
           - ">=1.11"
+      # MSRV 1.71 pin (ADR 0002 §4.4): 0.11.x declares rustc 1.88 and
+      # edition 2024 (refuted by PR #182 CI: cargo 1.71 cannot parse the
+      # hybrid-array 0.4.16 manifest). 0.10.9 is the frozen-budget line.
+      - dependency-name: sha2
+        versions:
+          - ">=0.11"
 
   - package-ecosystem: github-actions
     directory: /
