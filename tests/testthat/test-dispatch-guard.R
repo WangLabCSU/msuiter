@@ -34,30 +34,12 @@
 #              catches `format`, which carries no S3method() line today but
 #              would darken format() dispatch the moment one were added.
 
-.ms_dg_root <- local({
-  found <- NA_character_
-  d <- try(normalizePath(getwd()), silent = TRUE)
-  ok <- !inherits(d, "try-error") && nzchar(d)
-  while (ok && is.na(found)) {
-    f <- file.path(d, "DESCRIPTION")
-    if (file.exists(f)) {
-      l <- try(readLines(f, warn = FALSE), silent = TRUE)
-      if (
-        !inherits(l, "try-error") &&
-          length(grep("^Package:[[:space:]]*msuiter[[:space:]]*$", l)) &&
-          !any(grepl("^Built:", l))
-      ) {
-        found <- d
-      }
-    }
-    up <- dirname(d)
-    if (identical(up, d)) {
-      ok <- FALSE
-    }
-    d <- up
-  }
-  found
-})
+# The source root is the shared checkout locator (helper-check-layout.R),
+# not a private copy of the ancestor walk: two walks that drift silently
+# would let one guard read a checkout the other refuses. Same value, one
+# law; the sanctioned installed-package skip below follows from the shared
+# contract.
+.ms_dg_root <- .ms_root
 
 .ms_dg_sources <- function() {
   if (is.na(.ms_dg_root)) {
@@ -122,7 +104,7 @@
 test_that("no replacement-form S7 registration for any registered generic", {
   files <- .ms_dg_sources()
   if (!length(files)) {
-    skip("repo root not reachable")
+    skip("requires the source checkout (installed-package check context)")
   }
   census <- .ms_dg_census()
   gens <- .ms_dg_generics(census)
@@ -163,7 +145,7 @@ test_that("no replacement-form S7 registration for any registered generic", {
 test_that("the guard reddens on a fabricated replacement-form line", {
   census <- .ms_dg_census()
   if (!length(.ms_dg_generics(census))) {
-    skip("repo root not reachable")
+    skip("requires the source checkout (installed-package check context)")
   }
   # One probe from each census source, so every membership class is exercised
   # and a passing run is demonstrably not vacuous.
@@ -230,7 +212,7 @@ test_that("no foreign generic is shadowed in the loaded namespace", {
   census <- .ms_dg_census()
   foreign <- sort(unique(c(census$s3, census$foreign)))
   if (!length(foreign)) {
-    skip("repo root not reachable")
+    skip("requires the source checkout (installed-package check context)")
   }
   shadowed <- foreign[vapply(
     foreign,
