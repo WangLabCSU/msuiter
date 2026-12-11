@@ -83,7 +83,7 @@
   v8 <- .cs10_v8()
   list(
     "9.4" = c(v8, v8 + 0.62),
-    "2.6" = c(v8 + 0.50, v8),
+    "2.6" = c(v8[7:12], v8[1:6] + 1, v8),
     "9.1" = c(v8, rev(v8)),
     "2.2" = c(v8, v8),
     "9.8" = c(v8, v8 + .CS10_DB),
@@ -150,7 +150,7 @@ test_that("the plant re-derives deterministically from frozen arithmetic", {
   expect_equal(names(legs), .CS10_ROSTER)
   expect_true(all(vapply(legs, function(l) length(l) == 24L, logical(1L))))
   expect_equal(legs[["9.4"]], c(v8, v8 + 0.62), tolerance = 0)
-  expect_equal(legs[["2.6"]], c(v8 + 0.50, v8), tolerance = 0)
+  expect_equal(legs[["2.6"]], c(v8[7:12], v8[1:6] + 1, v8), tolerance = 0)
   expect_equal(legs[["9.1"]], c(v8, rev(v8)), tolerance = 0)
   expect_equal(legs[["2.2"]], c(v8, v8), tolerance = 0)
   expect_equal(legs[["9.8"]], c(v8, v8 + .CS10_DB), tolerance = 0)
