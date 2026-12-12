@@ -33,7 +33,7 @@ alterations in human cancer." bioRxiv (2021)` → the Nature 2022
 version of the same work). The 9d.5 negative result stands superseded:
 the citation string is VALID and now pinned.
 
-## 3. The Cortes-Castro pin — HONEST NEGATIVE, with a correction proposal (user-owned)
+## 3. The false "Cortes-Castro" attribution — HONEST NEGATIVE, ruling applied (2026-12-12)
 
 The project attributes the pLOH+aneuploidy HRD classifier cut-offs to
 "Cortes-Castro et al., Cancer Research 2020"
@@ -50,16 +50,31 @@ searches, on a working network:
 - Steele et al. 2022's 24-author list contains **no Cortés-Castro**.
 
 Verdict: the attribution as committed is **unverifiable in both major
-bibliographic databases**. The evidence points to **Steele et al.
-2022 (Nature 606:984-991, §2 above)** as the true anchor for the
-pLOH/aneuploidy scores (the paper the reference implementation itself
-cites). Correcting this touches committed provenance claims
-(`R/hrd-reference.R`, `tests/testthat/helper-hrd.R`,
-`paper/devlog-2026-11-17-r8-independent-hrd-reference.qmd`,
-`paper/paper-draft.qmd:346`) — that is a **user-owned ruling**, not a
-silent edit; the proposal is recorded here and surfaced in the session
-report. Until ruled, the manuscript must not cite "Cortes-Castro et
-al., Cancer Research 2020".
+bibliographic databases** — an honest negative. The evidence points to
+**Steele et al. 2022 (Nature 606:984-991, §2 above)** as the true anchor
+for the pLOH score (the paper the reference implementation itself cites)
+and to **Cohen-Sharir et al. 2021 (Nature 590:486-491)** with **Taylor
+et al. 2018 (Cancer Cell 33.4:676-689)** for the aneuploidy score.
+
+**Ruling applied (2026-12-12, user-owned; ruling "apply the full
+correction").** The false "Cortes-Castro et al., Cancer Research 2020"
+attribution has been fully removed from the manuscript and code base and
+replaced with the verified anchors above. The composite classifier
+cut-offs (`.HRD_PLOH_CUTOFF <- 0.4`, `.HRD_ANEU_CUTOFF <- 4L`) are now
+documented as a **project-protocol choice — not a published value**: no
+upstream SigMiner score file carries any composite threshold, and the
+removed record never existed. Sites corrected: `R/hrd-reference.R`,
+`R/hrd-report.R`, `tests/testthat/helper-hrd.R`,
+`tests/testthat/test-hrd-reference.R`,
+`tests/testthat/helper-hrd-independent.R`,
+`tests/testthat/test-hrd-independent.R` (including the test assertion,
+now keyed to `Steele`), `tests/testthat/test-scenario-hrd.R`,
+`tests/testthat/test-scenario-hrd-baselines.R`,
+`bench/scenarios/run_hrd.R`, `NEWS.md`, `vignettes/scenarios.Rmd`,
+`paper/paper-draft.qmd`, and this devlog set. The manuscript no longer
+cites "Cortes-Castro et al., Cancer Research 2020" anywhere; the false
+PMID 31151873 is likewise gone. The correction is tracked in the
+`fix/hrd-attribution` branch.
 
 ## 4. The 0.80–0.90 band citation pin — candidate named; one false pin refuted
 

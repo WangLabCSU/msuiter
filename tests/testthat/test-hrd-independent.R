@@ -4,7 +4,9 @@
 # SigMiner copy) adjudicated by helper-hrd.R's .hrd_ref_* oracle -- one
 # implementation family. This unit adds the second, INDEPENDENT derivation
 # (helper-hrd-independent.R's .hrd_ind_*): read from the published
-# Cortes-Castro et al. 2020 (Cancer Research) classifier definitions, never
+# genomic-scar definitions the reference implementation itself cites (Steele
+# et al. 2022 Nature for pLOH; Cohen-Sharir et al. 2021 Nature and Taylor et al.
+# 2018 Cancer Cell for aneuploidy), never
 # from any SigMiner file, with its conventions named in an adjudication table.
 # The two derivations must agree byte-exactly wherever the paper pins the
 # reading, and every unpinning convention (interval closure, minor fold,
@@ -207,5 +209,5 @@ test_that("the independent face shares no lineage symbol and names its source", 
   expect_true(!any(grepl(".HRD_", src, fixed = TRUE)))
   expect_true(!any(grepl("hrd-reference", src, fixed = TRUE)))
   expect_true(!any(grepl("sigminer", src, fixed = TRUE)))
-  expect_match(src, "Cortes-Castro", fixed = TRUE)
+  expect_match(src, "Steele", fixed = TRUE)
 })

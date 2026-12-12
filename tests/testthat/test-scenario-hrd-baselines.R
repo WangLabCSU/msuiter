@@ -12,7 +12,7 @@
 # calc.ai_new / calc.lst, per-chromosome ploidy grouped by the written A
 # column, centromere geometry from chrominfo_grch37). The msuiter columns are
 # adjudicated end to end: the witness must equal a fresh ms_hrd_report()
-# scoring of the committed cohort, which must equal the Cortes-Castro dual
+# scoring of the committed cohort, which must equal the dual
 # oracles in helper-hrd.R.
 
 .hrd_bl_out <- function() file.path(.ms_root, "bench", "scenarios", "out")

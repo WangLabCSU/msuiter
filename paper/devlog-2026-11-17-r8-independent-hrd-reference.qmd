@@ -1,5 +1,5 @@
 ---
-title: "R8 independent HRD reference — the Cortes-Castro definitions re-derived from the published paper alone, cross-adjudicated byte-exact against the implementation-lineage oracles, conventions pinned by a named table (reified, paper-grade)"
+title: "R8 independent HRD reference — the published genomic-scar definitions re-derived from the primary sources alone, cross-adjudicated byte-exact against the implementation-lineage oracles, conventions pinned by a named table (reified, paper-grade)"
 ---
 
 Date: 2026-11-17.
@@ -18,7 +18,9 @@ lands*. The label landed; this devlog lands the reference. "Independent" here
 carries teeth: a second transcription of the same source files is one
 derivation wearing two hats, so the new face —
 `tests/testthat/helper-hrd-independent.R` — was read **from the published
-Cortes-Castro 2020 (Cancer Research) classifier definitions alone**,
+primary sources the reference implementation itself cites alone**
+(Steele et al. 2022 Nature for pLOH; Cohen-Sharir et al. 2021 Nature with
+Taylor et al. 2018 Cancer Cell for aneuploidy; see the correction note below),
 consulting none of the implementation-lineage files. The independence is
 also enforced mechanically: the law test scans the independent file for any
 lineage symbol and refuses the change set if one appears.

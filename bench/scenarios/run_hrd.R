@@ -2,7 +2,7 @@
 # bench/scenarios/run_hrd.R -- the executable HRD scoring scenario
 # (Phase-8 CS-2; paper/research-03-applications.qmd section 4). Synthetic
 # cohorts carry PLANTED pLOH/aneuploidy truth adjudicated byte-exact against
-# the verbatim Cortes-Castro dual oracles (helper-hrd.R is the authority).
+# the verbatim dual oracles (helper-hrd.R is the authority).
 # The scenario adds no scoring semantics of its own.
 
 .script_dir <- function() {

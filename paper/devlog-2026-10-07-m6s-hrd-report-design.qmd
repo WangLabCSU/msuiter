@@ -13,7 +13,7 @@ single ground truth: no locally invented thresholds may appear.
 
 | fact | value |
 |---|---|
-| authoritative repo | `cran/SigMiner` (CRAN release mirror of the peer-reviewed SigMiner; SigMiner is the SigProfiler-suite tool whose HRD scoring is the Cortes-Castro et al. publication implementation) |
+| authoritative repo | `cran/SigMiner` (CRAN release mirror of the peer-reviewed SigMiner; SigMiner is the SigProfiler-suite tool whose HRD scoring re-implements the published genomic-scar definitions of Steele et al. 2022 Nature 606:984-991 (pLOH) and Cohen-Sharir et al. 2021 Nature 590:486-491 with Taylor et al. 2018 Cancer Cell 33.4:676-689 (aneuploidy); the composite cut-offs are a project-protocol choice -- attribution corrected 2026-12-12) |
 | scoring functions | `R/get_pLOH_score.R`, `R/get_Aneuploidy_score.R` (read from the mirror; no file named `*hrd*` exists — HRD analysis IS these two scores) |
 | pLOH definition (verbatim) | segments with `segVal >= 1 & minor_cn == 0`, `minor_cn <- pmin(segVal - minor_cn, minor_cn)`, autosome-only (`rm_chrs = c("chrX","chrY")`), score = `sum(end - start + 1) / chr_size` |
 | aneuploidy definition (verbatim) | arm-level (`location` type `p`/`q`, whole-chromosome arms split `p,q` with fraction/2), autosome 1..22, `flag = as.integer(round(sum(segVal * fraction) - ploidy[1]))` per arm; blacklisted p-arms 13,14,15,21,22 optional via `rm_black_arms` |

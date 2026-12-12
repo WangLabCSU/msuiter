@@ -137,8 +137,8 @@
   )
 }
 
-# Composite HRD classifier (adjudication section 4; provenance Cortes-Castro
-# et al., Cancer Research 2020 -- see .HRD_PLOH_CUTOFF/.HRD_ANEU_CUTOFF).
+# Composite HRD classifier (adjudication section 4; project-protocol
+# cut-offs, not a published value -- see .HRD_PLOH_CUTOFF/.HRD_ANEU_CUTOFF).
 # 1L iff BOTH cut-offs are met inclusively; NA where a sub-score is unknown.
 .hrd_composite <- function(ploh_fraction, aneuploidy_count) {
   n <- length(ploh_fraction)
@@ -234,7 +234,7 @@
 #' HRD report from allele-specific segment calls
 #'
 #' `ms_hrd_report()` scores each sample of an allele-specific segment table
-#' with the two Cortes-Castro genomic-scar scores -- the fraction of partial
+#' with the two published genomic-scar scores -- the fraction of partial
 #' loss of heterozygosity ([pLOH][hrd_ploh_score]) and the autosome-level
 #' [aneuploidy][hrd_aneuploidy] count -- and combines them into the composite
 #' HRD call. The verbatim scoring expressions are anchored on the
