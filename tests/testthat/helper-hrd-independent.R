@@ -1,9 +1,12 @@
 # helper-hrd-independent.R -- the SECOND, INDEPENDENT derivation of the HRD
 # sub-scores for the dual-derivation cross-adjudication (novelty-scan §4 R8).
 #
-# Provenance: read from the published classifier definitions of Cortes-Castro
-# et al., "Development of a Bioinformatic Method to Identify Homologous
-# Recombination Deficiency in Cancer Genomes" (Cancer Research, 2020): pLOH is
+# Provenance: read from the published genomic-scar definitions the reference
+# implementation itself cites -- Steele et al., "Signatures of copy number
+# alterations in human cancer" (Nature 606:984-991, 2022) for pLOH, and
+# Cohen-Sharir et al., "Aneuploidy renders cancer cells vulnerable to mitotic
+# checkpoint inhibition" (Nature 590:486-491, 2021) with Taylor et al.
+# (Cancer Cell 33.4:676-689, 2018) for aneuploidy: pLOH is
 # the fraction of the autosome genome carried in loss-of-heterozygosity, and
 # aneuploidy counts the autosome arms whose measured copy burden departs from
 # the modal ploidy. NO file of the implementation lineage behind the shipping

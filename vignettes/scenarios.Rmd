@@ -116,8 +116,13 @@ the gallery census face, each cell adjudicated against planted synthetic truth.
 
 ## Byte-exact HRD: adjudication against the dual oracles
 
-The HRD leg reproduces Cortes-Castro's published values (PMID 31151873) <!-- ms-num kind="citation" reason="PMID 31151873: external published reference, not our measurement" -->
-pLOH-by-segment-integration and the aneuploidy count, and every adjudicated
+The HRD leg re-implements the two published genomic-scar scores cited by the
+upstream SigMiner reference — the pLOH fraction by segment integration
+[Steele et al., *Nature* 606:984-991 (2022)] <!-- ms-num kind="citation" reason="Steele 2022, doi 10.1038/s41586-022-04738-6: external published reference, not our measurement" -->
+and the autosome aneuploidy count
+[Cohen-Sharir et al., *Nature* 590:486-491 (2021)] <!-- ms-num kind="citation" reason="Cohen-Sharir 2021, doi 10.1038/s41586-020-03114-6: external published reference" -->
+[Taylor et al., *Cancer Cell* 33.4:676-689 (2018)] <!-- ms-num kind="citation" reason="Taylor 2018, Cancer Cell 33:676-689: external published reference" -->
+— and every adjudicated
 row must be *byte-identical* to the independent oracle implementation carried
 in `tests/testthat/helper-hrd.R`. The planted geometry encodes the composite
 claim: only the double-positive sample (pLOH-high **and** aneuploid) scores

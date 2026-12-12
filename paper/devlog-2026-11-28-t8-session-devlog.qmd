@@ -93,8 +93,11 @@ Recorded with resolver-exact evidence in
 `paper/devlog-2026-11-28-t10-submission-citations.qmd`: Morrill 2025
 VERIFIED; the m7 memo's "malformed" DOI RESOLVED as Steele et al. 2022
 (Nature 606:984-991) — the 2026-10-08 negative was a network artifact;
-the Cortes-Castro attribution is an honest negative (PubMed count 0)
-with a correction proposal (Steele et al. 2022) left user-owned; the
+the false "Cortes-Castro" attribution is an honest negative (PubMed
+count 0); the correction it proposed (Steele et al. 2022 for pLOH,
+Cohen-Sharir et al. 2021 + Taylor et al. 2018 for aneuploidy) was
+**APPLIED 2026-12-12** under the user ruling (branch
+`fix/hrd-attribution`); the
 0.80-0.90 band keeps its protocol-fact citation, the mmsig candidate
 refuted (default 0.01), the Degasperi candidate named; the novelty
 rescan pass found no blockage (full rescan re-runs pre-submission).
@@ -118,5 +121,7 @@ above is the committed counterpart.
 
 Left gated exactly as §6 states: T-7 (other machine + user-approved
 ignition), the ≤2x definition ruling, L6 implementation (post-G0),
-the Cortes-Castro correction (user-owned), and the pre-submission
-re-runs of T-10's fresh checks.
+and the pre-submission re-runs of T-10's fresh checks. The
+Cortes-Castro correction has since closed: the user ruled "apply the
+full correction" and it landed 2026-12-12 (branch
+`fix/hrd-attribution`).

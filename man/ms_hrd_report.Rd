@@ -52,7 +52,7 @@ as \code{attr(rep, "aneuploidy_detail")}.
 }
 \description{
 \code{ms_hrd_report()} scores each sample of an allele-specific segment table
-with the two Cortes-Castro genomic-scar scores -- the fraction of partial
+with the two published genomic-scar scores -- the fraction of partial
 loss of heterozygosity (\link[=hrd_ploh_score]{pLOH}) and the autosome-level
 \link[=hrd_aneuploidy]{aneuploidy} count -- and combines them into the composite
 HRD call. The verbatim scoring expressions are anchored on the

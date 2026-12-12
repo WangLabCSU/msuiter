@@ -372,7 +372,7 @@ the three-in-one cohort choice is exercised with its selection below]
   final line is OVERALL PASS or OVERALL FAIL" (runner header bytes).
 - **CS-2 HRD, dual-derivation byte-exactness** (`bench/scenarios/run_hrd.R`, #56):
   planted pLOH/aneuploidy truth adjudicated byte-exact against the verbatim
-  Cortes-Castro dual oracles (`tests/testthat/helper-hrd.R` as the authority),
+  SigMiner-lineage oracle (`tests/testthat/helper-hrd.R` as the authority),
   each independently reproduced from the published definitions
   (`tests/testthat/helper-hrd-independent.R`, novelty-scan §4 R8);
   the composite truth row calls HRD on exactly the double-positive sample;
@@ -983,7 +983,9 @@ submission.
 5. **Ground-truth lineage.** CS-2's byte-exactness oracle pair is named by
    lineage: one face is the team's own prior package (CRAN sigminer 2.3.3
    lineage, labeled as such), the other an independent derivation read from
-   the published Cortes-Castro 2020 classifier definitions alone
+   the published genomic-scar definitions alone (Steele et al. 2022 Nature for
+   pLOH; Cohen-Sharir et al. 2021 Nature with Taylor et al. 2018 Cancer Cell
+   for aneuploidy)
    (novelty-scan §4 R8 landed 2026-11-17,
    paper/devlog-2026-11-17-r8-independent-hrd-reference.qmd);
    the two are cross-adjudicated byte-exact, their open conventions pinned

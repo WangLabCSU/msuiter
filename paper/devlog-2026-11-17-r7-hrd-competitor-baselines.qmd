@@ -24,7 +24,7 @@ R7) rules: *"HRD must be benchmarked against HRDetect/SigProfiler-assignment
 on identical inputs."* This devlog lands the first competitor arm of that
 mandate on identical inputs — the scarHRD caller-side trio
 (HRD-LOH/TAI/LST), the public face of scarHRD 0.1.1, scored on the same
-planted segmentation as the msuiter Cortes-Castro-composite face.
+planted segmentation as the msuiter pLOH+aneuploidy composite face.
 
 ## 2. Expedition and law separation
 
@@ -36,7 +36,7 @@ public face per record. The law test
 the committed scarHRD columns are adjudicated against hand-traced goldens,
 and the msuiter columns are adjudicated end to end: witness must equal a
 fresh `ms_hrd_report()` scoring of the committed cohort, which must equal
-the verbatim Cortes-Castro dual oracles in `helper-hrd.R`. Geometry
+the verbatim SigMiner dual oracles in `helper-hrd.R`. Geometry
 attribution travels inside the witness itself: each row names which
 centromere table and which pLOH denominator scored it
 (scarHRD: `chrominfo_grch37`, centromere-snapped LST arms; msuiter:
@@ -78,12 +78,12 @@ Three findings, each fired by a planted record:
    the haploid genome; scarHRD's `calc.hrd` detects every-chromosome
    minor-loss *before* capping and then excludes those arms, reporting
    zero LOH — and the AI face files it as a whole-chromosome event that
-   the reported telomeric count never sees. The Cortes-Castro composite
+   the reported telomeric count never sees. The pLOH+aneuploidy composite
    measures the same bytes as pLOH 0.0687. This is not a scoring error in
    either package; it is two different questions.
 2. **The composite gap.** B6 is the record the paper needs: 42.8% pLOH
    with six aneuploid chromosomes calls the composite HRD-positive in the
-   Cortes-Castro frame, while the scarHRD trio reports a pristine 0/0/0 —
+   the msuiter composite frame, while the scarHRD trio reports a pristine 0/0/0 —
    the same genome is silent under the LOH/TAI/LST currency and positive
    under the composite currency, on identical segment bytes.
 3. **Estimand currency on the concordant rows.** B2/B3 are captured by

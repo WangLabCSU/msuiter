@@ -3,7 +3,7 @@
 # Ground-truth anchoring (design memo paper/devlog-2026-10-07-m6s-hrd-report-design.qmd
 # section 1, "Ground-truth provenance"). The single ground truth is
 # cran/SigMiner R/get_pLOH_score.R and R/get_Aneuploidy_score.R -- the
-# Cortes-Castro et al. HRD implementation carried by the SigProfiler-suite
+# pLOH + aneuploidy score implementation carried by the SigProfiler-suite
 # SigMiner tool (there is no *hrd* file; HRD analysis IS these two scores).
 # The verbatim expressions replayed here, from memo section 1:
 #
@@ -363,18 +363,18 @@ test_that("aneuploidy consumes ploidy[1] and reports it as caller-provided", {
 })
 
 # --- composite hrd_score golden ------------------------------------------------
-# Provenance (adjudication memo section 4): the composite classifier is the
-# combined pLOH + aneuploidy HRD call of Cortes-Castro et al., Cancer Research
-# 2020 -- hrd_score is 1L if and only if BOTH normalised pLOH >= 0.4 AND the
-# autosome-level aneuploidy count >= 4. The two cut-offs are inclusive (a score
-# of exactly 0.4, or a count of exactly 4, still calls HRD-positive); this
-# block pins that inclusivity on both edges with dedicated boundary fixtures.
+# Provenance (adjudication memo section 4): the composite classifier combines
+# the two published genomic-scar scores -- hrd_score is 1L if and only if BOTH
+# normalised pLOH >= 0.4 AND the autosome-level aneuploidy count >= 4. The
+# 0.4/4 cut-offs are a PROJECT-PROTOCOL choice, not a published value (no
+# upstream SigMiner file carries any composite threshold). The two cut-offs are
+# inclusive (a score of exactly 0.4, or a count of exactly 4, still calls
+# HRD-positive); this block pins that inclusivity on both edges with dedicated
+# boundary fixtures.
 #
-# TODO(paper): the numeric pin follows the adjudication memo's authoritative
-# cut-offs; the primary-source methods-section citation (exact DOI/volume/
-# pages, and the two thresholds as printed there) could not be re-verified
-# from inside the build sandbox (no network egress to NCBI/Publisher) and MUST
-# be confirmed against Cortes-Castro et al., Cancer Res 2020 at PR review.
+# The sub-score anchors are the upstream SigMiner citations: Steele et al.,
+# Nature 606:984-991 (2022) for pLOH; Cohen-Sharir et al., Nature 590:486-491
+# (2021) and Taylor et al., Cancer Cell 33.4:676-689 (2018) for aneuploidy.
 # The sub-scores below are produced by the verbatim SigMiner oracle in
 # helper-hrd.R, so the composite pin is anchored on already-fidelity-tested
 # parts and adds no new biological constants.

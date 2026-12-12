@@ -1,6 +1,6 @@
 # ms_hrd_report() -- CS-2 scenario law units (03-applications section 4)
 # Synthetic cohorts with PLANTED pLOH/aneuploidy ground truth adjudicated
-# byte-exact against the verbatim Cortes-Castro dual oracles in
+# byte-exact against the verbatim dual oracles in
 # helper-hrd.R (and through the report, R/hrd-reference.R). The oracles are
 # the authority; these units add no scoring semantics of their own.
 
