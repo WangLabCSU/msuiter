@@ -127,7 +127,7 @@ The unnumbered cross-cutting items: U-M0-07 (the CI matrix), U-M0-08 (the govern
 - U-M3b-03 the G0 outcome written into the narrative decision (the Framing A/B ADR finalised).
 
 **M4 · the similarity calibration library + viz (3 weeks)**
-- U-M4-01 the `ms_compare()` calibrated-similarity library: the multi-metric + the signature-uniform (analytic-anchor) and catalog (Monte-Carlo) null distributions + the Hungarian primary metric / Islam greedy / Jiang activity three-protocol reference implementations [bit-for-bit].
+- U-M4-01 the `ms_compare()` calibrated-similarity library: the multi-metric + the signature-uniform (channel-count-only, closed-form anchors) and catalog (the truth reconstructed at burden N) null distributions + the Hungarian primary metric / Islam greedy / Jiang activity three-protocol reference implementations [bit-for-bit].
 - U-M4-02 `ms_qc_report()` + `ms_downsample()` + the first batch of `ms_import/ms_export` (the SigProfiler txt / the COSMIC txt / the WTSI long format).
 - U-M4-03 the first viz batch of 8 figure types (the COSMIC palette, the canonical order, vector output) + the first exposure-UMAP version + `ms_convert()`.
 

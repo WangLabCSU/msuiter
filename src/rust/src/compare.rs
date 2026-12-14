@@ -9,7 +9,7 @@
 //! * [`NullFamily::SignatureUniform`] — the "unrelated signatures at
 //!   channel count m" null: one draw = cosine between two independent
 //!   uniform `Dirichlet(1, …, 1)` signatures over m channels
-//!   (`engine::resample::dirichlet_uniform`). The analytic anchors are the
+//!   (`engine::resample::dirichlet_uniform`). The closed-form anchors are the
 //!   exact moment identities `E⟨x,y⟩ = 1/m`, `E‖x‖² = 2/(m+1)` and the
 //!   large-m delta approximation `E[cos] ≈ (m+1)/(2m)` — the test layer
 //!   pins the MC against all three. Islam 2022's "random 96-vector chance

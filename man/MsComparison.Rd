@@ -58,7 +58,7 @@ several estimated signatures and this ratio \strong{can exceed 1} when
 \code{recall} (\code{tp / (tp + fn)}, bounded by 1).}
 \item{\code{f1}}{the generalized harmonic mean
 \code{2 * precision * truth_coverage / (precision + truth_coverage)}. Because
-\code{truth_coverage} may exceed 1, this \code{f1} is \strong{not bounded
-by 1}.}
+\code{truth_coverage} may exceed 1, this generalized \code{f1} is \strong{not
+bounded by 1}.}
 }
 }

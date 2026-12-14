@@ -201,8 +201,9 @@ build_independent declaration, fully offline tests).
 ### M4 -- similarity calibration library + viz (3 weeks)
 
 - [x] **calibrated similarity library (`ms_compare()`, a framework
-  component)**: multi-metric + the signature-uniform (analytic-anchor) and
-  catalog (Monte-Carlo) null distributions + the
+  component)**: multi-metric + the signature-uniform (channel-count-only,
+  closed-form anchors) and catalog (the truth reconstructed at burden N) null
+  distributions + the
   three-protocol reference implementations Hungarian primary metric / Islam
   greedy / Jiang activity (golden-standard tests) (U-M4-01,
   ca69806+cd67c71; the adversarial audit P1 stream-band collision + P2x6

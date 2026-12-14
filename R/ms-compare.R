@@ -121,7 +121,7 @@
   0.5 * kl(p, m) + 0.5 * kl(q, m)
 }
 
-# The analytic anchors of the signature null (memo §2): exact moment
+# The closed-form anchors of the signature null (memo §2): exact moment
 # identities plus the large-m delta approximation with the auditor-verified
 # second-order term — the U-M4-01 audit measured a systematic
 # delta-approximation bias of +1/(3m) (constant across m in {12, 48, 96},
