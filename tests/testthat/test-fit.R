@@ -232,6 +232,27 @@ test_that("channel labels align by label, not by position", {
     "input",
     regexp = "must both carry labels"
   )
+  rows_only <- unlabelled
+  colnames(rows_only) <- colnames(fx$sigs)
+  expect_ms_error(
+    ms_fit(fx$catalog, rows_only),
+    "input",
+    regexp = "must both carry labels"
+  )
+  # Duplicated dictionary channel labels are diagnosed as duplicates.
+  dup_rows <- fx$sigs
+  rownames(dup_rows)[2] <- rownames(dup_rows)[1]
+  expect_ms_error(
+    ms_fit(fx$catalog, dup_rows),
+    "input",
+    regexp = "duplicated channel labels"
+  )
+  # The shared preparation fails closed for ms_test_presence() as well.
+  expect_ms_error(
+    ms_test_presence(fx$catalog, unlabelled),
+    "input",
+    regexp = "must both carry labels"
+  )
 })
 
 test_that("error paths are structured msuiter_error_* conditions", {

@@ -63,9 +63,9 @@
 # ---------------------------------------------------------------------------
 # Shared preparation (U-M3a-03): dictionary resolution + channel alignment +
 # display normalization + label validation, and the scalar-domain gates.
-# Extracted VERBATIM from the ms_fit(MsCatalog) method so that
-# ms_fit_bootstrap() / ms_test_presence() reuse the identical semantics
-# (no behavior change -- the untouched ms_fit tests pin the messages).
+# ms_fit(), ms_fit_bootstrap(), ms_test_presence() and the calibration
+# sanity path share these semantics: dictionary rows are aligned strictly
+# by channel label and the helper fails closed when labels are missing.
 # ---------------------------------------------------------------------------
 
 # Dictionary resolution + alignment + normalization + labels. Returns
@@ -143,6 +143,22 @@
         "set rownames(signatures) to the dictionary channel labels,",
         "e.g. rownames(catalog@counts)"
       )
+    )
+  }
+  if (
+    anyDuplicated(channel_labels) != 0L || anyDuplicated(sig_labels_rows) != 0L
+  ) {
+    msuiter_abort(
+      "input",
+      "duplicated channel labels make label matching ambiguous",
+      i = "labels are the only legal matching key (never position)",
+      j = paste0(
+        "duplicated catalog channels: ",
+        msuiter_quote_trunc(channel_labels[duplicated(channel_labels)]),
+        "; duplicated dictionary channels: ",
+        msuiter_quote_trunc(sig_labels_rows[duplicated(sig_labels_rows)])
+      ),
+      c = "de-duplicate or rename the channel labels"
     )
   }
   if (!identical(sig_labels_rows, channel_labels)) {
