@@ -22,8 +22,9 @@
 #'
 #' @param metrics named list of numeric matrices (k_est x k_ref).
 #' @param hungarian,islam data.frame protocol sweeps, or NULL. The `hungarian`
-#'   sweep's classification table (`attr(,"classes")`) carries `recall`; the
-#'   `islam` sweep carries `truth_coverage` instead -- see Details.
+#'   sweep carries `recall` in its per-threshold table; its `attr(,"classes")`
+#'   sub-table carries the per-signature classes. The `islam` sweep carries
+#'   `truth_coverage` instead -- see Details.
 #' @param jiang named list of Jiang-protocol results, or NULL.
 #' @param null named list of null evaluations, or NULL.
 #' @param meta named list of reproducibility metadata.
@@ -44,7 +45,7 @@
 #'     `k_est > k_ref`. It is named `truth_coverage` -- deliberately not
 #'     `sensitivity` -- so it is not read as the `hungarian` face's `recall`
 #'     (`tp / (tp + fn)`, bounded by 1).}
-#'   \item{`f1`}{the harmonic mean `2 * precision * truth_coverage /
+#'   \item{`f1`}{the generalized harmonic mean `2 * precision * truth_coverage /
 #'     (precision + truth_coverage)`. Because `truth_coverage` may exceed 1,
 #'     this generalized `f1` is **not bounded by 1**.}
 #' }
