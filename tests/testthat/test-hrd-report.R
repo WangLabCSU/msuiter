@@ -267,16 +267,29 @@ test_that("the per-chromosome aneuploidy detail is exposed as a chrom-level tabl
 
 # --- uncertainty reporting -----------------------------------------------------
 
-test_that("n_windows_scored is a non-negative integer aligned to the sample rows", {
-  df <- as.data.frame(msuiter::ms_hrd_report(
+test_that("n_windows_scored is NA without geometry and a non-negative integer with it", {
+  no_geom <- as.data.frame(msuiter::ms_hrd_report(
     .ms_hrd_ok_segments(),
     genome = "GRCh37",
     caller = "ascat",
     assay = "wgs"
   ))
-  expect_true(is.integer(df$n_windows_scored))
-  expect_true(all(df$n_windows_scored >= 0L))
-  expect_identical(length(df$n_windows_scored), nrow(df))
+  expect_true(is.integer(no_geom$n_windows_scored))
+  expect_true(all(is.na(no_geom$n_windows_scored)))
+  expect_identical(length(no_geom$n_windows_scored), nrow(no_geom))
+
+  scored <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = .hrd_arms_chr1(),
+    ploidy = 2
+  ))
+  expect_true(is.integer(scored$n_windows_scored))
+  expect_false(anyNA(scored$n_windows_scored))
+  expect_true(all(scored$n_windows_scored >= 0L))
+  expect_identical(length(scored$n_windows_scored), nrow(scored))
 })
 
 test_that("coverage_note is a character column and ploidy_source is caller or derived", {
@@ -397,4 +410,194 @@ test_that("print renders the header with the caller label and the null default",
   class(bare) <- "MsHrdReport"
   out2 <- paste(capture.output(print(bare)), collapse = "\n")
   expect_match(out2, "caller=\\(none\\)")
+})
+
+# --- fail-closed geometry validation ------------------------------------------
+
+test_that("unknown geometry arguments are rejected instead of ignored", {
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      .ms_hrd_ok_segments(),
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      arm_table = .hrd_arms_chr1()
+    ),
+    "input",
+    regexp = "arm_table"
+  )
+})
+
+test_that("malformed chr_size is rejected", {
+  bad <- list("1000", 0, -1, NA_real_, Inf, c(1e6, 2e6), numeric(0))
+  for (x in bad) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        .ms_hrd_ok_segments(),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        chr_size = x
+      ),
+      "input"
+    )
+  }
+})
+
+test_that("malformed arm tables are rejected", {
+  base <- .hrd_arms_chr1()
+  bad_tables <- list(
+    base[0, , drop = FALSE],
+    "not a data.frame",
+    base[, c("chrom", "location"), drop = FALSE],
+    transform(base, location = c("p", "x")),
+    transform(base, location = c("p", NA_character_)),
+    transform(base, chrom = c(NA_character_, "chr1")),
+    transform(base, arm_end = c(-1, 1000000)),
+    transform(base, arm_end = c(Inf, 1000000)),
+    transform(base, arm_start = c(1, 1), arm_end = c(500, 500))[
+      1,
+      ,
+      drop = FALSE
+    ],
+    data.frame(
+      chrom = c("chr1", "chr1"),
+      location = c("p", "q"),
+      arm_start = c(1, 400),
+      arm_end = c(500, 1000000)
+    ),
+    data.frame(
+      chrom = c("chr1", "chr1"),
+      location = c("p", "p"),
+      arm_start = c(1, 501),
+      arm_end = c(500, 1000000)
+    ),
+    data.frame(
+      chrom = c("chr1", "chr1"),
+      location = c("p", "q"),
+      arm_start = c(1, 501),
+      arm_end = c(500, 1000000),
+      stringsAsFactors = FALSE
+    )[, 1:3, drop = FALSE]
+  )
+  for (tb in bad_tables) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        .ms_hrd_ok_segments(),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        arms = tb,
+        ploidy = 2
+      ),
+      "input"
+    )
+  }
+  # The well-formed table is accepted.
+  expect_no_error(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = base,
+    ploidy = 2
+  ))
+})
+
+test_that("malformed ploidy and rm_black_arms are rejected", {
+  for (p in list("2", NA_real_, Inf, numeric(0))) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        .ms_hrd_ok_segments(),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        ploidy = p
+      ),
+      "input"
+    )
+  }
+  for (r in list(NA, "TRUE", c(TRUE, FALSE), 1)) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        .ms_hrd_ok_segments(),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        rm_black_arms = r
+      ),
+      "input"
+    )
+  }
+})
+
+test_that("missing geometry propagates NA to its dependent score and composite", {
+  # chr_size only: pLOH scored, aneuploidy/n_windows/composite NA.
+  only_size <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    chr_size = .HRD_TEST_CHR_SIZE
+  ))
+  expect_false(is.na(only_size$ploh_fraction))
+  expect_true(is.na(only_size$aneuploidy_count))
+  expect_true(is.na(only_size$n_windows_scored))
+  expect_true(is.na(only_size$hrd_score))
+
+  # arms + ploidy only: aneuploidy scored, pLOH/composite NA.
+  no_size <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = .hrd_arms_chr1(),
+    ploidy = 2
+  ))
+  expect_true(is.na(no_size$ploh_fraction))
+  expect_false(is.na(no_size$aneuploidy_count))
+  expect_false(is.na(no_size$n_windows_scored))
+  expect_true(is.na(no_size$hrd_score))
+
+  # arms without ploidy: aneuploidy stays NA and the note says no-ploidy.
+  arms_only <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    chr_size = .HRD_TEST_CHR_SIZE,
+    arms = .hrd_arms_chr1()
+  ))
+  expect_true(is.na(arms_only$aneuploidy_count))
+  expect_true(is.na(arms_only$n_windows_scored))
+  expect_true(grepl(
+    "aneuploidy=no-ploidy",
+    arms_only$coverage_note,
+    fixed = TRUE
+  ))
+})
+
+test_that("multi-sample scoring applies the first ploidy element uniformly", {
+  segs <- rbind(
+    .ms_hrd_ok_segments(sample = "A"),
+    .ms_hrd_ok_segments(sample = "B")
+  )
+  one <- as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = .hrd_arms_chr1(),
+    ploidy = 2
+  ))
+  two <- as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = .hrd_arms_chr1(),
+    ploidy = c(2, 10)
+  ))
+  expect_identical(one$aneuploidy_count, two$aneuploidy_count)
+  expect_true(all(one$ploidy_source == "caller"))
 })

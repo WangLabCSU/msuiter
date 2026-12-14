@@ -35,12 +35,15 @@ refused unless \code{experimental = TRUE}.}
 \code{"wes"} assay through the WGS-only gate; the tier column then reads
 \code{"experimental"}.}
 
-\item{...}{Reference-geometry injections: \code{chr_size} (positive pLOH
-denominator), \code{arms} (\code{data.frame(chrom, location, arm_start, arm_end)}),
-\code{ploidy} (numeric; \code{ploidy[1]} is subtracted by the aneuploidy flag) and
-\code{rm_black_arms} (single logical, default \code{FALSE}; drops the acrocentric
-p-arms \verb{13,14,15,21,22} from the aneuploidy count). Any other name is
-ignored.}
+\item{...}{Reference-geometry injections: \code{chr_size} (single finite
+positive pLOH denominator), \code{arms} (\code{data.frame(chrom, location,
+arm_start, arm_end)}; non-empty, one p and one non-overlapping q arm per
+chromosome, \code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_start}),
+\code{ploidy} (numeric with a finite first element; \code{ploidy[1]} is subtracted
+by the aneuploidy flag) and \code{rm_black_arms} (single non-NA logical,
+default \code{FALSE}; drops the acrocentric p-arms \verb{13,14,15,21,22} from the
+aneuploidy count). Unknown names and malformed values raise
+\code{msuiter_error_input} rather than being ignored.}
 }
 \value{
 An object of class \code{MsHrdReport}. Its \link[=as.data.frame.MsHrdReport]{as.data.frame()}
@@ -69,6 +72,11 @@ denominator, the arm table and ploidy) is injected through \code{...} --
 msuiter ships no genome-derived default and never fabricates one, so
 un-supplied geometry is surfaced through the uncertainty columns
 (\code{n_windows_scored}, \code{coverage_note}, \code{ploidy_source}) rather than invented.
+A missing \code{chr_size} yields \code{NA} \code{ploh_fraction}; a missing \code{arms} or
+\code{ploidy} yields \code{NA} \code{aneuploidy_count} and \code{n_windows_scored}; any \code{NA}
+input propagates to \code{NA} \code{hrd_score}. Every injected value is validated
+fail-closed: unknown \code{...} names and malformed geometry raise
+\code{msuiter_error_input}.
 }
 \examples{
 seg <- data.frame(

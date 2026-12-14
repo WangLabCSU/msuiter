@@ -131,7 +131,9 @@ test_that("missing geometry degrades to attestation, never fabrication", {
     ploidy = 2
   )
   rows <- as.data.frame(rep1)
-  expect_true(all(rows$aneuploidy_count == 0L))
+  expect_true(all(is.na(rows$aneuploidy_count)))
+  expect_true(all(is.na(rows$n_windows_scored)))
+  expect_true(all(is.na(rows$hrd_score)))
   expect_true(all(grepl("no-arm-table", rows$coverage_note, fixed = TRUE)))
   rep2 <- ms_hrd_report(
     .hrd_scenario_segments(),

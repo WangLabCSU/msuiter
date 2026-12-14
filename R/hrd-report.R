@@ -67,21 +67,36 @@
 # The reference-geometry resolution (adjudication section 5). Geometry is
 # injected through `...`; there is deliberately NO invented genome default --
 # msuiter ships no get_cn_ploidy / arm-table API, so un-supplied geometry is
-# reported as unavailable (NA score / zero count) through the uncertainty
-# columns rather than fabricated. Injected values always win (this is the only
-# source). Validates the injected shapes; raises `msuiter_error_input`.
+# reported as NA through the uncertainty columns rather than fabricated.
+# Injected values always win (this is the only source) and are validated
+# fail-closed: an unknown `...` name or a malformed injection raises
+# `msuiter_error_input` instead of being silently dropped or mis-scored.
 .hrd_resolve_geometry <- function(opts) {
+  allowed <- c("chr_size", "arms", "ploidy", "rm_black_arms")
+  unknown <- setdiff(names(opts), allowed)
+  if (length(unknown)) {
+    msuiter_abort(
+      "input",
+      paste0(
+        "unknown geometry argument(s): ",
+        msuiter_quote_trunc(unknown)
+      ),
+      i = "reference geometry is injected only through the four documented names",
+      j = paste0("accepted: ", msuiter_quote_trunc(allowed)),
+      c = "use chr_size, arms, ploidy and/or rm_black_arms"
+    )
+  }
   chr_size <- opts$chr_size
   arms <- opts$arms
   ploidy <- opts$ploidy
-  rm_black_arms <- isTRUE(opts$rm_black_arms)
+  rm_black_arms <- opts$rm_black_arms
 
   if (
     !is.null(chr_size) &&
       (!is.numeric(chr_size) ||
         length(chr_size) != 1L ||
-        is.na(chr_size) ||
-        chr_size <= 0L)
+        !is.finite(chr_size) ||
+        chr_size <= 0)
   ) {
     msuiter_abort(
       "input",
@@ -93,13 +108,13 @@
   }
   if (!is.null(arms)) {
     need <- c("chrom", "location", "arm_start", "arm_end")
-    if (
-      !is.data.frame(arms) ||
-        !all(need %in% names(arms)) ||
-        !is.numeric(arms$arm_start) ||
-        !is.numeric(arms$arm_end) ||
-        !is.character(arms$location)
-    ) {
+    bad_shape <- !is.data.frame(arms) ||
+      !all(need %in% names(arms)) ||
+      !is.character(arms$chrom) ||
+      !is.character(arms$location) ||
+      !is.numeric(arms$arm_start) ||
+      !is.numeric(arms$arm_end)
+    if (bad_shape) {
       msuiter_abort(
         "input",
         "injected 'arms' must be a data.frame(chrom, location, arm_start, arm_end)",
@@ -115,24 +130,101 @@
         c = "pass a data.frame with columns chrom, location (p/q), arm_start, arm_end"
       )
     }
+    n_arms <- nrow(arms)
+    bad_values <- n_arms == 0L ||
+      anyNA(arms$chrom) ||
+      !all(nzchar(arms$chrom)) ||
+      anyNA(arms$location) ||
+      !all(arms$location %in% c("p", "q")) ||
+      !all(is.finite(arms$arm_start)) ||
+      !all(is.finite(arms$arm_end)) ||
+      any(arms$arm_end < arms$arm_start)
+    if (bad_values) {
+      msuiter_abort(
+        "input",
+        "injected 'arms' has invalid rows",
+        i = "each arm row must name a chromosome, p or q, and a finite closed interval",
+        j = sprintf(
+          "rows: %d; locations: %s",
+          n_arms,
+          msuiter_quote_trunc(unique(arms$location))
+        ),
+        c = "supply non-empty chrom, location in {p, q}, and finite arm_end >= arm_start"
+      )
+    }
+    chroms <- unique(arms$chrom)
+    locs_ok <- vapply(
+      chroms,
+      function(ch) {
+        ca <- arms[arms$chrom == ch, , drop = FALSE]
+        sum(ca$location == "p") == 1L && sum(ca$location == "q") == 1L
+      },
+      logical(1L)
+    )
+    if (!all(locs_ok)) {
+      msuiter_abort(
+        "input",
+        "injected 'arms' must carry exactly one p and one q arm per chromosome",
+        i = "the aneuploidy_weighting weights the two arms of every chromosome",
+        j = paste0(
+          "offending chrom(s): ",
+          msuiter_quote_trunc(chroms[!locs_ok])
+        ),
+        c = "keep one p row and one q row for every chrom in the arm table"
+      )
+    }
+    pa <- arms[arms$location == "p", , drop = FALSE]
+    qa <- arms[arms$location == "q", , drop = FALSE]
+    key_p <- match(chroms, pa$chrom)
+    key_q <- match(chroms, qa$chrom)
+    if (any(pa$arm_end[key_p] >= qa$arm_start[key_q])) {
+      msuiter_abort(
+        "input",
+        "injected 'arms' p and q arms must not overlap",
+        i = "overlapping arms would double-count the same bases in the aneuploidy score",
+        j = paste0(
+          "chrom(s): ",
+          msuiter_quote_trunc(
+            chroms[pa$arm_end[key_p] >= qa$arm_start[key_q]]
+          )
+        ),
+        c = "make every p arm end before its q arm starts"
+      )
+    }
   }
   if (
     !is.null(ploidy) &&
-      (!is.numeric(ploidy) || length(ploidy) < 1L || all(is.na(ploidy)))
+      (!is.numeric(ploidy) ||
+        length(ploidy) < 1L ||
+        !is.finite(ploidy[[1L]]))
   ) {
     msuiter_abort(
       "input",
-      "injected 'ploidy' must be a numeric vector with a non-NA first element",
+      "injected 'ploidy' must be a numeric vector with a finite first element",
       i = "the aneuploidy flag subtracts ploidy[1] from the arm-weighted copy number",
       j = paste0("received: ", msuiter_quote_trunc(ploidy)),
-      c = "pass the caller ploidy (e.g. 2), or omit it to mark the row ploidy-derived"
+      c = "pass the caller ploidy (e.g. 2), or omit it to leave the row unscored"
+    )
+  }
+  if (
+    !is.null(rm_black_arms) &&
+      (!is.logical(rm_black_arms) ||
+        length(rm_black_arms) != 1L ||
+        is.na(rm_black_arms))
+  ) {
+    msuiter_abort(
+      "input",
+      "injected 'rm_black_arms' must be a single non-NA logical",
+      i = "the blacklist switch toggles the acrocentric p-arm drop",
+      j = paste0("received: ", msuiter_quote_trunc(rm_black_arms)),
+      c = "pass TRUE or FALSE"
     )
   }
   list(
     chr_size = chr_size,
     arms = arms,
     ploidy = ploidy,
-    rm_black_arms = rm_black_arms,
+    rm_black_arms = isTRUE(rm_black_arms),
     ploidy_source = if (!is.null(ploidy)) "caller" else "derived"
   )
 }
@@ -155,8 +247,8 @@
 
 # Per-sample scoring: one row per sample. pLOH needs only an injected
 # denominator; aneuploidy needs both an arm table and a ploidy. Missing
-# geometry degrades to NA / 0 (uncertainty reporting, memo section 2) instead
-# of fabricating a biological constant.
+# geometry yields NA for the dependent score (and NA n_windows_scored when
+# arms/ploidy are missing) instead of fabricating a biological constant.
 .hrd_score_samples <- function(segments, geom) {
   samples <- unique(segments$sample)
   n <- length(samples)
@@ -186,8 +278,8 @@
 
   if (is.null(geom$arms) || is.null(geom$ploidy)) {
     an <- list(
-      count = integer(n),
-      windows = integer(n),
+      count = rep(NA_integer_, n),
+      windows = rep(NA_integer_, n),
       detail = .hrd_empty_detail()
     )
   } else {
@@ -250,6 +342,11 @@
 #' msuiter ships no genome-derived default and never fabricates one, so
 #' un-supplied geometry is surfaced through the uncertainty columns
 #' (`n_windows_scored`, `coverage_note`, `ploidy_source`) rather than invented.
+#' A missing `chr_size` yields `NA` `ploh_fraction`; a missing `arms` or
+#' `ploidy` yields `NA` `aneuploidy_count` and `n_windows_scored`; any `NA`
+#' input propagates to `NA` `hrd_score`. Every injected value is validated
+#' fail-closed: unknown `...` names and malformed geometry raise
+#' `msuiter_error_input`.
 #'
 #' @param segments A `data.frame` with columns `sample`, `chromosome`, `start`,
 #'   `end`, `state` (integer major copy number), `minor_cn`, `caller` and
@@ -267,12 +364,15 @@
 #' @param experimental Single logical (default `FALSE`): the opt-in that lets a
 #'   `"wes"` assay through the WGS-only gate; the tier column then reads
 #'   `"experimental"`.
-#' @param ... Reference-geometry injections: `chr_size` (positive pLOH
-#'   denominator), `arms` (`data.frame(chrom, location, arm_start, arm_end)`),
-#'   `ploidy` (numeric; `ploidy[1]` is subtracted by the aneuploidy flag) and
-#'   `rm_black_arms` (single logical, default `FALSE`; drops the acrocentric
-#'   p-arms `13,14,15,21,22` from the aneuploidy count). Any other name is
-#'   ignored.
+#' @param ... Reference-geometry injections: `chr_size` (single finite
+#'   positive pLOH denominator), `arms` (`data.frame(chrom, location,
+#'   arm_start, arm_end)`; non-empty, one p and one non-overlapping q arm per
+#'   chromosome, `location` in `p`/`q`, finite `arm_end >= arm_start`),
+#'   `ploidy` (numeric with a finite first element; `ploidy[1]` is subtracted
+#'   by the aneuploidy flag) and `rm_black_arms` (single non-NA logical,
+#'   default `FALSE`; drops the acrocentric p-arms `13,14,15,21,22` from the
+#'   aneuploidy count). Unknown names and malformed values raise
+#'   `msuiter_error_input` rather than being ignored.
 #'
 #' @return An object of class `MsHrdReport`. Its [as.data.frame()][as.data.frame.MsHrdReport]
 #'   face is an all-atomic table with one row per sample and the columns
