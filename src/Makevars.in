@@ -4,6 +4,12 @@
 # each shard at a private home/target through these namespaced env vars.
 MSUITER_CARGO_HOME ?= $(CURDIR)/.cargo
 MSUITER_TARGET_DIR ?= ./rust/target
+ifeq ($(strip $(MSUITER_CARGO_HOME)),)
+MSUITER_CARGO_HOME = $(CURDIR)/.cargo
+endif
+ifeq ($(strip $(MSUITER_TARGET_DIR)),)
+MSUITER_TARGET_DIR = ./rust/target
+endif
 TARGET_DIR = $(MSUITER_TARGET_DIR)
 LIBDIR = $(TARGET_DIR)/@LIBDIR@
 STATLIB = $(LIBDIR)/libmsuiter.a
@@ -17,6 +23,9 @@ $(SHLIB): $(STATLIB)
 
 CARGOTMP = $(MSUITER_CARGO_HOME)
 VENDOR_DIR = $(CURDIR)/vendor
+VENDOR_CFG_DIR = $(CURDIR)/vendor
+# sed replacement escapes for the & and | delimiter.
+SED_ESC = $(subst &,\&,$(subst |,\|,$(1)))
 
 
 # RUSTFLAGS appends --print=native-static-libs to ensure that
@@ -32,12 +41,14 @@ $(STATLIB):
 	if [ -d ./vendor ]; then \
 		echo "=== Using offline vendor directory ==="; \
 		mkdir -p $(CARGOTMP) && \
-		sed "s|directory = \"vendor\"|directory = \"$(CURDIR)/vendor\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
+		sed "s|directory = \"vendor\"|directory = \"$(call SED_ESC,$(VENDOR_CFG_DIR))\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml && \
+		grep -qF "directory = \"$(VENDOR_CFG_DIR)\"" $(CARGOTMP)/config.toml; \
 	elif [ -f ./rust/vendor.tar.xz ]; then \
 		echo "=== Using offline vendor tarball ==="; \
 		tar xf rust/vendor.tar.xz && \
 		mkdir -p $(CARGOTMP) && \
-		sed "s|directory = \"vendor\"|directory = \"$(CURDIR)/vendor\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
+		sed "s|directory = \"vendor\"|directory = \"$(call SED_ESC,$(VENDOR_CFG_DIR))\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml && \
+		grep -qF "directory = \"$(VENDOR_CFG_DIR)\"" $(CARGOTMP)/config.toml; \
 	fi
 
 	export CARGO_HOME=$(CARGOTMP) && \

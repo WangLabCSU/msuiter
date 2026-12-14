@@ -1027,6 +1027,17 @@ test_that("covr shard hooks reach cargo in both Makevars templates", {
   # against the process cwd and fails under an external home (probed
   # 2026-12-15: rc=101 relative, rc=0 absolute).
   .ci_require_checkout()
+  recipe_block <- function(mv, i) {
+    j <- i
+    while (j > 1L && grepl("^\t", mv[j - 1L])) {
+      j <- j - 1L
+    }
+    k <- i
+    while (k < length(mv) && grepl("^\t", mv[k + 1L])) {
+      k <- k + 1L
+    }
+    mv[j:k]
+  }
   for (rel in c("src/Makevars.in", "src/Makevars.win.in")) {
     mv <- readLines(.ci_repo_file(rel), warn = FALSE)
     expect_true(
@@ -1041,22 +1052,100 @@ test_that("covr shard hooks reach cargo in both Makevars templates", {
       any(grepl("MSUITER_TARGET_DIR ?=", mv, fixed = TRUE)),
       info = paste(rel, "target dir hook")
     )
+    expect_true(
+      any(grepl("TARGET_DIR = $(MSUITER_TARGET_DIR)", mv, fixed = TRUE)),
+      info = paste(rel, "target dir wiring")
+    )
+    # An empty env var must fall back to the default, not hand cargo an
+    # empty CARGO_HOME / target dir.
+    expect_true(
+      any(grepl("ifeq ($(strip $(MSUITER_CARGO_HOME)),)", mv, fixed = TRUE)),
+      info = paste(rel, "cargo home empty fallback")
+    )
+    expect_true(
+      any(grepl("ifeq ($(strip $(MSUITER_TARGET_DIR)),)", mv, fixed = TRUE)),
+      info = paste(rel, "target dir empty fallback")
+    )
+    # Both vendor branches must sed the template and fail closed when the
+    # substitution did not take (a silent no-op falls back to a relative dir).
     vcfg <- grep("vendor-config.toml", mv, fixed = TRUE)
-    expect_true(length(vcfg) >= 1L, info = paste(rel, "vendor config"))
+    expect_identical(length(vcfg), 2L, info = paste(rel, "vendor config"))
+    expect_true(
+      all(grepl("sed ", mv[vcfg], fixed = TRUE)),
+      info = paste(rel, "vendor config sed")
+    )
+    expect_true(
+      all(grepl("$(call SED_ESC,$(VENDOR_CFG_DIR))", mv[vcfg], fixed = TRUE)),
+      info = paste(rel, "escaped vendor directory")
+    )
+    expect_true(
+      all(vapply(
+        vcfg,
+        function(i) {
+          any(grepl(
+            "grep -qF",
+            mv[seq(i, min(i + 2L, length(mv)))],
+            fixed = TRUE
+          ))
+        },
+        logical(1)
+      )),
+      info = paste(rel, "vendor config verification")
+    )
+    expect_true(
+      any(grepl("VENDOR_CFG_DIR = ", mv, fixed = TRUE)),
+      info = paste(rel, "vendor directory variable")
+    )
     if (grepl("win", rel, fixed = TRUE)) {
       # Windows cargo is a native binary: msys make CURDIR is /c/... and
       # cargo reads that as C:\c\..., so cygpath -m gives a mixed path.
       expect_true(
-        any(grepl("VENDOR_CFG_DIR = $(shell cygpath -m", mv, fixed = TRUE)),
+        any(grepl(
+          "VENDOR_CFG_DIR = $(shell cygpath -m \"$(abspath $(CURDIR)/vendor)\")",
+          mv,
+          fixed = TRUE
+        )),
         info = paste(rel, "cygpath mixed vendor directory")
       )
       expect_true(
-        all(grepl("$(VENDOR_CFG_DIR)", mv[vcfg], fixed = TRUE)),
-        info = paste(rel, "absolute vendor directory")
+        any(grepl("test -n \"$(VENDOR_CFG_DIR)\"", mv, fixed = TRUE)),
+        info = paste(rel, "cygpath fail-closed")
+      )
+      for (v in c("TARGET_DIR_M", "CARGOTMP_M", "LIBGCC_MOCK_M")) {
+        expect_true(
+          any(grepl(paste0(v, " = $(shell cygpath -m"), mv, fixed = TRUE)),
+          info = paste(rel, v, "cygpath mixed")
+        )
+      }
+      build_i <- grep("cargo build ", mv, fixed = TRUE)
+      run_i <- grep("cargo run ", mv, fixed = TRUE)
+      stopifnot(length(build_i) == 1L, length(run_i) == 1L)
+      bblk <- paste(recipe_block(mv, build_i), collapse = "\n")
+      rblk <- paste(recipe_block(mv, run_i), collapse = "\n")
+      expect_true(
+        grepl("CARGO_HOME=$(CARGOTMP_M)", bblk, fixed = TRUE),
+        info = paste(rel, "build cargo home mixed")
+      )
+      expect_true(
+        grepl("CARGO_HOME=$(CARGOTMP_M)", rblk, fixed = TRUE),
+        info = paste(rel, "run cargo home mixed")
+      )
+      expect_true(
+        grepl("--target-dir=$(TARGET_DIR_M)", mv[build_i], fixed = TRUE),
+        info = paste(rel, "build target dir mixed")
+      )
+      expect_true(
+        grepl("--target-dir $(TARGET_DIR_M)", mv[run_i], fixed = TRUE),
+        info = paste(rel, "run target dir mixed")
+      )
+      expect_true(
+        grepl("LIBGCC_MOCK_M", bblk, fixed = TRUE) &&
+          grepl("LIBGCC_MOCK_M", rblk, fixed = TRUE),
+        info = paste(rel, "libgcc mock mixed")
       )
     } else {
       expect_true(
-        all(grepl("$(CURDIR)/vendor", mv[vcfg], fixed = TRUE)),
+        any(grepl("VENDOR_CFG_DIR = $(CURDIR)/vendor", mv, fixed = TRUE)),
         info = paste(rel, "absolute vendor directory")
       )
     }
