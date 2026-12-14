@@ -962,3 +962,90 @@ test_that("a cached R path cannot survive into the cargo jobs", {
     )
   }
 })
+
+test_that("the document bin recipe reuses the lib build's profile and flags", {
+  # Law from run 49271947457 (2026-12-14): the document bin was compiled
+  # without @PROFILE@ and without the build wave's RUSTFLAGS. Cargo
+  # fingerprints include RUSTFLAGS, so the second wave recompiled every
+  # dependency: 41 Compiling lines, 31.05s dev profile on macOS and 17.81s on
+  # Ubuntu, on top of the release build in the same INSTALL step. Both waves
+  # must agree on profile, RUSTFLAGS and panic exports.
+  .ci_require_checkout()
+  for (rel in c("src/Makevars.in", "src/Makevars.win.in")) {
+    mv <- readLines(.ci_repo_file(rel), warn = FALSE)
+    build_i <- grep("cargo build ", mv, fixed = TRUE)
+    run_i <- grep("cargo run ", mv, fixed = TRUE)
+    expect_identical(length(build_i), 1L, info = paste(rel, "build wave"))
+    expect_identical(length(run_i), 1L, info = paste(rel, "document wave"))
+    if (length(build_i) != 1L || length(run_i) != 1L) {
+      next
+    }
+    b <- mv[build_i]
+    r <- mv[run_i]
+    flags <- "RUSTFLAGS=\"$(RUSTFLAGS) --print=native-static-libs\""
+    expect_true(grepl(flags, b, fixed = TRUE), info = paste(rel, "build flags"))
+    expect_true(grepl(flags, r, fixed = TRUE), info = paste(rel, "run flags"))
+    expect_true(
+      grepl("@PROFILE@", b, fixed = TRUE),
+      info = paste(rel, "build profile")
+    )
+    expect_true(
+      grepl("@PROFILE@", r, fixed = TRUE),
+      info = paste(rel, "run profile")
+    )
+    expect_true(
+      grepl("@PANIC_EXPORTS@", b, fixed = TRUE),
+      info = paste(rel, "build panic")
+    )
+    expect_true(
+      grepl("@PANIC_EXPORTS@", r, fixed = TRUE),
+      info = paste(rel, "run panic")
+    )
+    expect_true(
+      grepl("--bin document", r, fixed = TRUE),
+      info = paste(rel, "document bin")
+    )
+    if (grepl("win.in$", rel)) {
+      blk <- mv[(build_i - 4L):(build_i - 1L)]
+      rblk <- mv[(run_i - 4L):(run_i - 1L)]
+      expect_true(
+        any(grepl("LIBRARY_PATH", blk, fixed = TRUE)),
+        info = paste(rel, "build libpath")
+      )
+      expect_true(
+        any(grepl("LIBRARY_PATH", rblk, fixed = TRUE)),
+        info = paste(rel, "run libpath")
+      )
+    }
+  }
+})
+
+test_that("covr shard hooks reach cargo in both Makevars templates", {
+  # run-covr-shard.R gives each shard its own MSUITER_CARGO_HOME and
+  # MSUITER_TARGET_DIR. The vendored source config must be made absolute when
+  # copied into that private CARGO_HOME: cargo resolves a relative `directory`
+  # against the process cwd and fails under an external home (probed
+  # 2026-12-15: rc=101 relative, rc=0 absolute).
+  .ci_require_checkout()
+  for (rel in c("src/Makevars.in", "src/Makevars.win.in")) {
+    mv <- readLines(.ci_repo_file(rel), warn = FALSE)
+    expect_true(
+      any(grepl("MSUITER_CARGO_HOME ?=", mv, fixed = TRUE)),
+      info = paste(rel, "cargo home hook")
+    )
+    expect_true(
+      any(grepl("CARGOTMP = $(MSUITER_CARGO_HOME)", mv, fixed = TRUE)),
+      info = paste(rel, "cargo home wiring")
+    )
+    expect_true(
+      any(grepl("TARGET_DIR ?=", mv, fixed = TRUE)),
+      info = paste(rel, "target dir hook")
+    )
+    vcfg <- grep("vendor-config.toml", mv, fixed = TRUE)
+    expect_true(length(vcfg) >= 1L, info = paste(rel, "vendor config"))
+    expect_true(
+      all(grepl("$(CURDIR)/vendor", mv[vcfg], fixed = TRUE)),
+      info = paste(rel, "absolute vendor directory")
+    )
+  }
+})
