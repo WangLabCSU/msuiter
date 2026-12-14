@@ -451,6 +451,34 @@ test_that("unnamed and duplicated geometry arguments are rejected", {
     ),
     "input"
   )
+  # An unnamed fifth positional binds to the `experimental` formal, not `...`;
+  # it must be rejected rather than silently coerced to FALSE.
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      .ms_hrd_ok_segments(),
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      .hrd_arms_chr1()
+    ),
+    "input",
+    regexp = "experimental"
+  )
+})
+
+test_that("malformed experimental is rejected", {
+  for (x in list("TRUE", NA, c(TRUE, FALSE), 1, NULL)) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        .ms_hrd_ok_segments(),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        experimental = x
+      ),
+      "input"
+    )
+  }
 })
 
 test_that("malformed chr_size is rejected", {

@@ -33,7 +33,8 @@ refused unless \code{experimental = TRUE}.}
 
 \item{experimental}{Single logical (default \code{FALSE}): the opt-in that lets a
 \code{"wes"} assay through the WGS-only gate; the tier column then reads
-\code{"experimental"}.}
+\code{"experimental"}. Anything other than a single non-NA logical raises
+\code{msuiter_error_input}.}
 
 \item{...}{Reference-geometry injections: \code{chr_size} (single finite
 positive pLOH denominator), \code{arms} (\code{data.frame(chrom, location,
@@ -42,8 +43,11 @@ chromosome, \code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_st
 \code{ploidy} (numeric with a finite first element; \code{ploidy[1]} is subtracted
 by the aneuploidy flag) and \code{rm_black_arms} (single non-NA logical,
 default \code{FALSE}; drops the acrocentric p-arms \verb{13,14,15,21,22} from the
-aneuploidy count). Unknown names and malformed values raise
-\code{msuiter_error_input} rather than being ignored.}
+aneuploidy count). Names must be unique, non-empty and drawn from the four
+above; unknown, unnamed or duplicated names and malformed values raise
+\code{msuiter_error_input} rather than being ignored. Because \code{experimental} is
+the fifth formal, an unnamed fifth argument binds there and is rejected as
+a non-logical \code{experimental}.}
 }
 \value{
 An object of class \code{MsHrdReport}. Its \link[=as.data.frame.MsHrdReport]{as.data.frame()}
@@ -75,8 +79,8 @@ un-supplied geometry is surfaced through the uncertainty columns
 A missing \code{chr_size} yields \code{NA} \code{ploh_fraction}; a missing \code{arms} or
 \code{ploidy} yields \code{NA} \code{aneuploidy_count} and \code{n_windows_scored}; any \code{NA}
 sub-score propagates to \code{NA} \code{hrd_score}. Every injected value is validated
-fail-closed: unknown \code{...} names and malformed geometry raise
-\code{msuiter_error_input}.
+fail-closed: unknown, unnamed or duplicated \code{...} names and malformed
+geometry raise \code{msuiter_error_input}.
 }
 \examples{
 seg <- data.frame(

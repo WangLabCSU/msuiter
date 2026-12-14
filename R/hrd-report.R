@@ -77,17 +77,25 @@
   if (is.null(nms)) {
     nms <- rep("", length(opts))
   }
-  unknown <- setdiff(nms[nzchar(nms)], allowed)
-  if (length(unknown) || !all(nzchar(nms)) || anyDuplicated(nms)) {
+  unknown <- nms[!is.na(nms) & nzchar(nms) & !nms %in% allowed]
+  if (
+    anyNA(nms) ||
+      !all(nzchar(nms)) ||
+      length(unknown) ||
+      anyDuplicated(nms)
+  ) {
+    shown <- nms
+    shown[is.na(shown)] <- "<NA>"
+    shown[!nzchar(shown)] <- "<unnamed>"
     msuiter_abort(
       "input",
       paste0(
         "unknown, unnamed or duplicated geometry argument(s): ",
-        msuiter_quote_trunc(nms)
+        msuiter_quote_trunc(shown)
       ),
       i = "reference geometry is injected only through the four documented names",
       j = paste0("accepted: ", msuiter_quote_trunc(allowed)),
-      c = "use chr_size, arms, ploidy and/or rm_black_arms"
+      c = "pass chr_size, arms, ploidy and/or rm_black_arms by name"
     )
   }
   chr_size <- opts$chr_size
@@ -349,8 +357,8 @@
 #' A missing `chr_size` yields `NA` `ploh_fraction`; a missing `arms` or
 #' `ploidy` yields `NA` `aneuploidy_count` and `n_windows_scored`; any `NA`
 #' sub-score propagates to `NA` `hrd_score`. Every injected value is validated
-#' fail-closed: unknown `...` names and malformed geometry raise
-#' `msuiter_error_input`.
+#' fail-closed: unknown, unnamed or duplicated `...` names and malformed
+#' geometry raise `msuiter_error_input`.
 #'
 #' @param segments A `data.frame` with columns `sample`, `chromosome`, `start`,
 #'   `end`, `state` (integer major copy number), `minor_cn`, `caller` and
@@ -367,7 +375,8 @@
 #'   refused unless `experimental = TRUE`.
 #' @param experimental Single logical (default `FALSE`): the opt-in that lets a
 #'   `"wes"` assay through the WGS-only gate; the tier column then reads
-#'   `"experimental"`.
+#'   `"experimental"`. Anything other than a single non-NA logical raises
+#'   `msuiter_error_input`.
 #' @param ... Reference-geometry injections: `chr_size` (single finite
 #'   positive pLOH denominator), `arms` (`data.frame(chrom, location,
 #'   arm_start, arm_end)`; non-empty, one p and one non-overlapping q arm per
@@ -375,8 +384,11 @@
 #'   `ploidy` (numeric with a finite first element; `ploidy[1]` is subtracted
 #'   by the aneuploidy flag) and `rm_black_arms` (single non-NA logical,
 #'   default `FALSE`; drops the acrocentric p-arms `13,14,15,21,22` from the
-#'   aneuploidy count). Unknown names and malformed values raise
-#'   `msuiter_error_input` rather than being ignored.
+#'   aneuploidy count). Names must be unique, non-empty and drawn from the four
+#'   above; unknown, unnamed or duplicated names and malformed values raise
+#'   `msuiter_error_input` rather than being ignored. Because `experimental` is
+#'   the fifth formal, an unnamed fifth argument binds there and is rejected as
+#'   a non-logical `experimental`.
 #'
 #' @return An object of class `MsHrdReport`. Its [as.data.frame()][as.data.frame.MsHrdReport]
 #'   face is an all-atomic table with one row per sample and the columns
@@ -490,7 +502,19 @@ ms_hrd_report <- function(
   caller_label <- .hrd_check_caller(caller, segments)
 
   # -- WGS-only gate (topic: hrd-wes-experimental) -------------------------
-  experimental <- isTRUE(experimental)
+  if (
+    !is.logical(experimental) ||
+      length(experimental) != 1L ||
+      is.na(experimental)
+  ) {
+    msuiter_abort(
+      "input",
+      "experimental must be a single non-NA logical",
+      i = "experimental is the explicit opt-in for the experimental WES tier",
+      j = paste0("received: ", msuiter_quote_trunc(experimental)),
+      c = "pass experimental = TRUE or FALSE; geometry arguments must be named"
+    )
+  }
   if (identical(assay, "wes") && !experimental) {
     msuiter_abort(
       "hrd-wes-experimental",
