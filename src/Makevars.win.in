@@ -16,6 +16,9 @@ MSUITER_CARGO_HOME ?= $(CURDIR)/.cargo
 CARGOTMP = $(MSUITER_CARGO_HOME)
 VENDOR_DIR = vendor
 LIBGCC_MOCK = $(abspath $(TARGET_DIR)/libgcc_mock)
+# msys make reports CURDIR as /c/...; cargo is a native Windows binary and
+# reads that as C:\c\..., so convert the vendored-source path to a mixed path.
+VENDOR_CFG_DIR = $(shell cygpath -m "$(CURDIR)/vendor")
 
 $(STATLIB):
 	mkdir -p $(TARGET_DIR)/libgcc_mock
@@ -26,12 +29,12 @@ $(STATLIB):
 	if [ -d ./vendor ]; then \
 		echo "=== Using offline vendor directory ==="; \
 		mkdir -p $(CARGOTMP) && \
-		sed "s|directory = \"vendor\"|directory = \"$(CURDIR)/vendor\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
+		sed "s|directory = \"vendor\"|directory = \"$(VENDOR_CFG_DIR)\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
 	elif [ -f ./rust/vendor.tar.xz ]; then \
 		echo "=== Using offline vendor tarball ==="; \
 		tar xf rust/vendor.tar.xz && \
 		mkdir -p $(CARGOTMP) && \
-		sed "s|directory = \"vendor\"|directory = \"$(CURDIR)/vendor\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
+		sed "s|directory = \"vendor\"|directory = \"$(VENDOR_CFG_DIR)\"|" rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
 	fi
 
 	# Build the project using Cargo with additional flags

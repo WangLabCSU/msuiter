@@ -1043,9 +1043,22 @@ test_that("covr shard hooks reach cargo in both Makevars templates", {
     )
     vcfg <- grep("vendor-config.toml", mv, fixed = TRUE)
     expect_true(length(vcfg) >= 1L, info = paste(rel, "vendor config"))
-    expect_true(
-      all(grepl("$(CURDIR)/vendor", mv[vcfg], fixed = TRUE)),
-      info = paste(rel, "absolute vendor directory")
-    )
+    if (grepl("win", rel, fixed = TRUE)) {
+      # Windows cargo is a native binary: msys make CURDIR is /c/... and
+      # cargo reads that as C:\c\..., so cygpath -m gives a mixed path.
+      expect_true(
+        any(grepl("VENDOR_CFG_DIR = $(shell cygpath -m", mv, fixed = TRUE)),
+        info = paste(rel, "cygpath mixed vendor directory")
+      )
+      expect_true(
+        all(grepl("$(VENDOR_CFG_DIR)", mv[vcfg], fixed = TRUE)),
+        info = paste(rel, "absolute vendor directory")
+      )
+    } else {
+      expect_true(
+        all(grepl("$(CURDIR)/vendor", mv[vcfg], fixed = TRUE)),
+        info = paste(rel, "absolute vendor directory")
+      )
+    }
   }
 })
