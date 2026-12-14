@@ -295,14 +295,17 @@ print.MsQcArtifactRoster <- function(x, ...) {
 #' share is NA). The computation delegates to the same certified block
 #' [ms_qc_report()] uses, including the full label-protocol validation
 #' (exposure row labels must equal the signature column labels -- labels
-#' are the only legal matching key, never position).
+#' are the only legal matching key, never position; missing or duplicated
+#' labels fail closed).
 #'
 #' @param catalog An [MsCatalog] in the SBS96 channel space.
 #' @param signatures A signature matrix (m x k) in the catalog's SBS96
-#'   channel space; required here (this surface has no NA-only mode --
-#'   use [ms_qc_report()] for the optional share block).
+#'   channel space, with unique column labels; required here (this surface
+#'   has no NA-only mode -- use [ms_qc_report()] for the optional share
+#'   block).
 #' @param exposures A k x n count-scale exposure matrix matching
-#'   `signatures` and the catalog's samples; required.
+#'   `signatures` and the catalog's samples, with row labels equal to
+#'   `colnames(signatures)`; required.
 #'
 #' @return An `MsQcRosterShare` data.frame, one row per sample, columns
 #'   in the frozen order `sample`, `exposure_total`, `artifact_share`,

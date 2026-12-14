@@ -10,11 +10,13 @@ ms_qc_roster_share(catalog, signatures, exposures)
 \item{catalog}{An \link{MsCatalog} in the SBS96 channel space.}
 
 \item{signatures}{A signature matrix (m x k) in the catalog's SBS96
-channel space; required here (this surface has no NA-only mode --
-use \code{\link[=ms_qc_report]{ms_qc_report()}} for the optional share block).}
+channel space, with unique column labels; required here (this surface
+has no NA-only mode -- use \code{\link[=ms_qc_report]{ms_qc_report()}} for the optional share
+block).}
 
 \item{exposures}{A k x n count-scale exposure matrix matching
-\code{signatures} and the catalog's samples; required.}
+\code{signatures} and the catalog's samples, with row labels equal to
+\code{colnames(signatures)}; required.}
 }
 \value{
 An \code{MsQcRosterShare} data.frame, one row per sample, columns
@@ -32,7 +34,8 @@ denominator, and the frozen \code{artifact_share_flag} verdict clause
 share is NA). The computation delegates to the same certified block
 \code{\link[=ms_qc_report]{ms_qc_report()}} uses, including the full label-protocol validation
 (exposure row labels must equal the signature column labels -- labels
-are the only legal matching key, never position).
+are the only legal matching key, never position; missing or duplicated
+labels fail closed).
 }
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 1

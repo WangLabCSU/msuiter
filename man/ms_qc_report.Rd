@@ -10,10 +10,13 @@ ms_qc_report(catalog, signatures = NULL, exposures = NULL)
 \item{catalog}{An \link{MsCatalog} in the SBS96 channel space.}
 
 \item{signatures}{Optional signature matrix (m x k, SBS96 labels) —
-with \code{exposures}, enables the artifact-share block.}
+with \code{exposures}, enables the artifact-share block. Column names must
+carry the signature labels (fail closed when missing or duplicated).}
 
 \item{exposures}{Optional k x n count-scale exposure matrix matching
-\code{signatures} and the catalog's samples.}
+\code{signatures} and the catalog's samples. Row names must carry the
+signature labels and equal \code{colnames(signatures)} (labels are the
+only legal matching key, never position).}
 }
 \value{
 A data.frame, one row per sample.

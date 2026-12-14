@@ -184,7 +184,7 @@
     msuiter_abort(
       "input",
       "exposures rows must match the signature columns",
-      i = "exposures are matched to signatures by label/position",
+      i = "exposures rows and signature columns are matched by label",
       j = sprintf(
         "exposures rows: %d; signatures: %d",
         nrow(exposures),
@@ -195,19 +195,44 @@
   }
   # The label protocol: exposure rows carry the signature labels --
   # positional acceptance of mislabeled rows would silently misassign
-  # artifact shares.
-  if (
-    !is.null(rownames(exposures)) &&
-      !is.null(colnames(signatures)) &&
-      !identical(rownames(exposures), colnames(signatures))
-  ) {
+  # artifact shares. Labels are the only legal matching key, so missing or
+  # duplicated labels fail closed instead of falling back to position.
+  exp_labels <- rownames(exposures)
+  sig_names <- colnames(signatures)
+  if (is.null(exp_labels) || is.null(sig_names)) {
+    msuiter_abort(
+      "input",
+      "exposure rows and signature columns must both carry labels",
+      i = "labels are the only legal matching key (never position)",
+      j = sprintf(
+        "exposure rownames missing: %s; signature colnames missing: %s",
+        is.null(exp_labels),
+        is.null(sig_names)
+      ),
+      c = "label rownames(exposures) and colnames(signatures) with the signature names"
+    )
+  }
+  if (anyDuplicated(exp_labels) != 0L || anyDuplicated(sig_names) != 0L) {
+    msuiter_abort(
+      "input",
+      "duplicated signature labels make label matching ambiguous",
+      i = "labels are the only legal matching key (never position)",
+      j = sprintf(
+        "duplicated exposure rows: %s; duplicated signature columns: %s",
+        msuiter_quote_trunc(exp_labels[duplicated(exp_labels)]),
+        msuiter_quote_trunc(sig_names[duplicated(sig_names)])
+      ),
+      c = "de-duplicate or rename the signature labels"
+    )
+  }
+  if (!identical(exp_labels, sig_names)) {
     msuiter_abort(
       "input",
       "exposure row labels must equal the signature column labels",
       i = "labels are the only legal matching key (never position)",
       j = sprintf(
         "exposure rows: %s",
-        msuiter_quote_trunc(utils::head(rownames(exposures), 3L))
+        msuiter_quote_trunc(utils::head(exp_labels, 3L))
       ),
       c = "pass the exposure matrix produced with this dictionary"
     )
@@ -215,10 +240,6 @@
   # Match the artifact roster by SIGNATURE NAME stem (dictionaries
   # write SBS43, sometimes suffixed SBS45a -- the roster pin is the
   # numeric stem).
-  sig_names <- colnames(signatures)
-  if (is.null(sig_names)) {
-    sig_names <- paste0("sig", seq_len(ncol(signatures)))
-  }
   stems <- toupper(sub("^(SBS[0-9]+).*$", "\\1", sig_names))
   is_artifact <- stems %in% .ms_qc_artifact_sbs
   col_tot <- colSums(exposures)
@@ -409,9 +430,12 @@
 #'
 #' @param catalog An [MsCatalog] in the SBS96 channel space.
 #' @param signatures Optional signature matrix (m x k, SBS96 labels) —
-#'   with `exposures`, enables the artifact-share block.
+#'   with `exposures`, enables the artifact-share block. Column names must
+#'   carry the signature labels (fail closed when missing or duplicated).
 #' @param exposures Optional k x n count-scale exposure matrix matching
-#'   `signatures` and the catalog's samples.
+#'   `signatures` and the catalog's samples. Row names must carry the
+#'   signature labels and equal `colnames(signatures)` (labels are the
+#'   only legal matching key, never position).
 #'
 #' @return A data.frame, one row per sample.
 #'

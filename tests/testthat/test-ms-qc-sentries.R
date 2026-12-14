@@ -307,8 +307,28 @@ test_that("the roster-share surface delegates and flags the certified clause", {
   expect_ms_error(ms_qc_roster_share(cat1, exposures = expo), "input")
   expect_ms_error(ms_qc_roster_share(cat1, sigs, expo[, 1:5]), "input")
   expect_ms_error(
-    ms_qc_roster_share(cat1, sigs[1:95, ], rbind(expo, `X` = rep(0, 12))),
+    ms_qc_roster_share(cat1, sigs[1:95, ], rbind(expo, X = rep(0, 12))),
     "input"
+  )
+  # Fail closed without labels: positional matching is never a fallback.
+  sigs_nocolnames <- sigs
+  colnames(sigs_nocolnames) <- NULL
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs_nocolnames, expo),
+    "input",
+    regexp = "must both carry labels"
+  )
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, unname(expo)),
+    "input",
+    regexp = "must both carry labels"
+  )
+  sigs_dup <- sigs
+  colnames(sigs_dup)[2] <- "SBS1"
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs_dup, expo),
+    "input",
+    regexp = "duplicated signature labels"
   )
 })
 
