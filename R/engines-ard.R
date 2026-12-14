@@ -133,7 +133,7 @@ msuiter_validate_ard <- function(self) {
 
 #' ms_ard(): ARD-NMF engine factory
 #'
-#' Build an [MsArd] spec for [ms_extract()] with method \code{"ard"}: KL likelihood with an
+#' Build an [MsArd] spec for [ms_extract()] with method `"ard"`: KL likelihood with an
 #' ARD prior over component precisions (SignatureAnalyzer semantics) and
 #' automatic rank pruning — the returned fit reports `k_est <= k0` active
 #' components.

@@ -86,11 +86,13 @@ cmp_isl <- ms_compare(ext@signatures, S, protocol = "islam",
 cmp_isl
 ```
 
-The null faces: an analytic null (catalog-shape conditioned) and an
-empirical Monte-Carlo null controlled by `null_n`, `null_n_draws`, and the
-`seed` (the seed is gated to the same bounded range as every other FFI
-face). Comparing two *extracted* sets — not one against a reference — uses
-the same call with the second matrix in the `reference` position.
+The null faces: a **signature-uniform** null (the analytic-anchor family,
+unconditional on catalog shape) and a **catalog** null (the truth
+reconstructed at burden N, a Monte-Carlo family controlled by `null_n`,
+`null_n_draws`, and the `seed`; the seed is gated to the same bounded range as
+every other FFI face). Comparing two *extracted* sets — not one against a
+reference — uses the same call with the second matrix in the `reference`
+position.
 
 ## Group differences in exposure
 

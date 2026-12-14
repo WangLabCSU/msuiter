@@ -60,8 +60,9 @@ is the authoritative coverage checklist.
 - **Calibrated statistics** — the MSU-Fit family (`ms_calibration_grid()`,
   `ms_calibration_verdict()`, `ms_calibration_sanity()`): coverage-calibrated
   intervals and verdicts for presence calls and exposure uncertainty.
-- **Comparison** — `ms_compare()`: multi-metric similarity with analytic and
-  empirical null distributions, three match protocols, and exposure-level testing.
+- **Comparison** — `ms_compare()`: multi-metric similarity with a
+  signature-uniform null (analytic anchors) and a catalog null (Monte-Carlo at
+  burden N), three match protocols, and exposure-level testing.
 - **Quality control** — `ms_qc_report()` with burden and pseudosignature faces,
   hypermutant stratification, and downsampling tools.
 - **Applications** — `ms_hrd_report()` (HRDetect-coefficient WGS reporting) and
@@ -122,8 +123,8 @@ sim <- ms_simulate(S, exposures = E, burden = 2000, seed = 1)
 ext <- suppressWarnings(ms_extract(sim, k = 3))
 
 # 3. comparison: are the extracted signatures the ones we planted?
-#    null_n / null_n_draws set the size of the analytic-vs-empirical null
-#    simulations (defaults are fine for real data; small here for speed)
+#    null_n / null_n_draws set the size of the signature-uniform and catalog
+#    null simulations (defaults are fine for real data; small here for speed)
 cmp <- ms_compare(ext@signatures, S,
                   exposures_est = ext@exposures, exposures_ref = E,
                   null_n = 200, null_n_draws = 500, seed = 1L)

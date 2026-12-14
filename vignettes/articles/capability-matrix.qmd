@@ -56,7 +56,7 @@ not think of" = L-A/L-B/L-E/L-H + the ⚡ items annotated per layer.
 | the SBS channel family: 6/24/96/192/288/384/1536/6144 | COSMIC/SigProfiler (bit-for-bit semantics) | `ms_tally(mode =)` | SBS96/192 | full-family profile plots | M1s/M1c |
 | the DBS channel family: 78/186/312/1248/2976 | SPMG Q-chain rules | as above | DBS78 | DBS profile/portrait | M1s(78)/⏳ the rest |
 | MNV/complex/double-indel routing + skip ledger | SPMG | `mnv.rs` + provenance | ✅ | — | M1s |
-| the ID channel family: 28/83/89/96/150/415/476 | ID83 = SPMG bit-for-bit; ID89/476 = Koh 2025 | `indel83.rs`->`indel89.rs` | ID83 (89⏳v1.x) | ID profile | 83=M1c; 89=v1.x |
+| the ID channel family: 28/83/89/96/150/415/476 | ID83 = SPMG bit-for-bit; ID89/476 = Koh 2025 | `indel83.rs`->`indel89.rs` | ID83 (89⏳v1.x) | ID profile | 83=M1c(kernel); tidy face=v0.2; 89=v1.x |
 | the CN feature space: CN48 (Steele) / CN40 (Wang) / Macintyre 36 components / Drews features / CN176 (Tao) | each original paper | `cnv_features.R` (a unified typed IR) | CN48 | CN48 spectra/heatmaps | M1c(v0.2) |
 | SV channels: SV32/RS38/PCAWG16 | exactPcf clustered | `sv_features.rs/R` | SV32 | SV spectra/heatmaps | M1c(v0.2) |
 | RNA-SBS192 (non-nucleotide-normalized, 12 ref>alt x 16 flanks) | COSMIC v3.4+/TRACERx | `ms_tally(mode="rna_sbs")` | — | RNA profile | ⏳v1.x (with the RNA workflow) |
@@ -73,7 +73,7 @@ not think of" = L-A/L-B/L-E/L-H + the ⚡ items annotated per layer.
 | `ms_nmf(engine="hals")` | HALS (the RcppML idea) | Rust | ⏳ v1.x | the kernel attests "deliberately absent" (src/rust/engine/src/nmf.rs) |
 | `ms_nmf(engine="nsnmf"/"offset"/"lsnmf")` | the full R NMF family | Rust | ⏳ on demand | — |
 | `ms_ard()` | SignatureAnalyzer ARD (Tan–Févotte; the Broad formula) | Rust | ✅ M2 | diagnostic mode |
-| `ms_sparse()` | the volume-regularized mvNMF (Leplat–Gillis) + L1 (the SparseSignatures idea) | Rust | ✅ M2 | optional |
+| `ms_sparse()` | the volume-regularized mvNMF (Leplat–Gillis) + KL-L1L1 MU (Hoyer/Cichocki; *not* SparseSignatures, which is least-squares + LASSO) | Rust | ✅ M2 | optional |
 | `ms_correlated()` | correlation-aware (the Cornet/Paisley lineage, self-developed optimization) | Rust | ⏳ v1.x | optional (kept or dropped by outcome once pre-registered falsifiable claims qualify, reviews/00 A4) |
 | `ms_tensor()` | NTF+NB tensor (the modern re-implementation of TensorSignatures) | Rust | 🔭 v1.x | — |
 | `ms_lda()` | topic models (the musicatk/topicmodels lineage) | Rust | ⏳ v1.x | — |

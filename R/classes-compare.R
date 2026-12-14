@@ -21,10 +21,33 @@
 #' `msuiter_error_comparison`.
 #'
 #' @param metrics named list of numeric matrices (k_est x k_ref).
-#' @param hungarian,islam data.frame protocol sweeps, or NULL.
+#' @param hungarian,islam data.frame protocol sweeps, or NULL. The `hungarian`
+#'   sweep's classification table (`attr(,"classes")`) carries `recall`; the
+#'   `islam` sweep carries `truth_coverage` instead -- see Details.
 #' @param jiang named list of Jiang-protocol results, or NULL.
 #' @param null named list of null evaluations, or NULL.
 #' @param meta named list of reproducibility metadata.
+#'
+#' @details
+#' The `islam` sweep is the Islam 2022 greedy max-cosine protocol (one row per
+#' threshold `tau`). Its columns are:
+#' \describe{
+#'   \item{`tau`}{the cosine threshold for the row.}
+#'   \item{`tp`,`fp`,`fn`}{counts under the greedy, non-exclusive rule: each
+#'     *estimated* signature whose best cosine against any truth reaches `tau`
+#'     is a TP, the rest are FP; a truth with no estimated signature reaching
+#'     `tau` is an FN.}
+#'   \item{`precision`}{`tp / (tp + fp)`.}
+#'   \item{`truth_coverage`}{`tp / k_ref`. This is **not recall**: the
+#'     classification is greedy and non-exclusive, so one truth may be reached
+#'     by several estimated signatures and this ratio **can exceed 1** when
+#'     `k_est > k_ref`. It is named `truth_coverage` -- deliberately not
+#'     `sensitivity` -- so it is not read as the `hungarian` face's `recall`
+#'     (`tp / (tp + fn)`, bounded by 1).}
+#'   \item{`f1`}{the harmonic mean `2 * precision * truth_coverage /
+#'     (precision + truth_coverage)`. Because `truth_coverage` may exceed 1,
+#'     this generalized `f1` is **not bounded by 1**.}
+#' }
 #'
 #' @return An object of class `MsComparison` (an S7 object) whose validated
 #'   properties are `metrics`, `hungarian`, `islam`, `jiang`, `null` and
