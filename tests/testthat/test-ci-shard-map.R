@@ -1038,7 +1038,7 @@ test_that("covr shard hooks reach cargo in both Makevars templates", {
       info = paste(rel, "cargo home wiring")
     )
     expect_true(
-      any(grepl("TARGET_DIR ?=", mv, fixed = TRUE)),
+      any(grepl("MSUITER_TARGET_DIR ?=", mv, fixed = TRUE)),
       info = paste(rel, "target dir hook")
     )
     vcfg <- grep("vendor-config.toml", mv, fixed = TRUE)
