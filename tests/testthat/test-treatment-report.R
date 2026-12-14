@@ -217,6 +217,31 @@ test_that("provenance rides the sealed refdb and the run parameters", {
   expect_match(prov$dictionary_sha256, "^[0-9a-f]{64}$")
 })
 
+test_that("the GRCh38 dictionary resolves the GRCh38 SBS set", {
+  fx38 <- .ms_trt_cohort(build = "GRCh38")
+  rep38 <- ms_treatment_report(
+    fx38$catalog,
+    fx38$treatments,
+    n_boot = 20,
+    seed = 7,
+    build = "GRCh38"
+  )
+  prov <- attr(rep38, "provenance")
+  expect_identical(prov$build, "GRCh38")
+  fx37 <- .ms_trt_cohort()
+  rep37 <- ms_treatment_report(
+    fx37$catalog,
+    fx37$treatments,
+    n_boot = 20,
+    seed = 7
+  )
+  expect_false(identical(
+    prov$dictionary_sha256,
+    attr(rep37, "provenance")$dictionary_sha256
+  ))
+  expect_true(nrow(as.data.frame(rep38)) > 0L)
+})
+
 test_that("error paths speak structured conditions", {
   fx <- .ms_trt_cohort()
   .ms_trt_expect_err(ms_treatment_report("junk", fx$treatments), "input")

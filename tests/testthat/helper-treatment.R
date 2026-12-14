@@ -17,10 +17,15 @@
 # plants one strong activity on its governed signature(s); every signature
 # carries an equal low baseline everywhere, so the a-priori truth is: the
 # planted (treatment, signature) cells associate, no other cell does.
-.ms_trt_cohort <- function(seed = 301L, baseline = 20, planted = 600) {
+.ms_trt_cohort <- function(
+  seed = 301L,
+  baseline = 20,
+  planted = 600,
+  build = "GRCh37"
+) {
   dict_names <- sort(unique(unlist(.MS_TRT_MAP, use.names = FALSE)))
-  refdb <- ms_refdb_bundled(build = "GRCh37")
-  mat <- refdb$SBS_GRCh37@matrices[[1]]
+  refdb <- ms_refdb_bundled(build = build)
+  mat <- refdb[[paste0("SBS_", build)]]@matrices[[1]]
   dict <- mat[, dict_names, drop = FALSE]
 
   group_of <- rep(c("U", "T", "P", "H"), times = c(5L, 4L, 4L, 4L))

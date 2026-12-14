@@ -353,7 +353,8 @@
 
 # Refdb-governed dictionary: labels must resolve against the sealed roster.
 .ms_trt_dictionary <- function(map, build) {
-  refdb <- ms_refdb_bundled(build = build)[["SBS_GRCh37"]]
+  key <- paste0("SBS_", build)
+  refdb <- ms_refdb_bundled(build = build)[[key]]
   if (is.null(refdb)) {
     msuiter_abort(
       "refdb",
