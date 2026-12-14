@@ -149,7 +149,7 @@ degraded <- as.data.frame(ms_hrd_report(
 ))
 .check(
   "missing arm table degrades to attestation, never fabrication",
-  all(degraded$aneuploidy_count == 0L) &&
+  all(is.na(degraded$aneuploidy_count)) &&
     all(grepl("no-arm-table", degraded$coverage_note, fixed = TRUE))
 )
 cat(sprintf(

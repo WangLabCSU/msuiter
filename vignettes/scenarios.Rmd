@@ -180,7 +180,7 @@ if (is.na(PKG)) {
 
 A missing arm table degrades to attestation, never fabrication: the
 `coverage_note` ledger names the missing input and `aneuploidy_count`
-stays at zero rather than being invented. The committed table for this leg:
+is `NA` rather than being invented. The committed table for this leg:
 `bench/scenarios/out/hrd_report.csv`.
 
 ## Treatment forensics: association plus clonal timing

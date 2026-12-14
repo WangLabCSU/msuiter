@@ -428,6 +428,31 @@ test_that("unknown geometry arguments are rejected instead of ignored", {
   )
 })
 
+test_that("unnamed and duplicated geometry arguments are rejected", {
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      .ms_hrd_ok_segments(),
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      experimental = FALSE,
+      .hrd_arms_chr1()
+    ),
+    "input"
+  )
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      .ms_hrd_ok_segments(),
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      chr_size = 1000,
+      chr_size = 2000
+    ),
+    "input"
+  )
+})
+
 test_that("malformed chr_size is rejected", {
   bad <- list("1000", 0, -1, NA_real_, Inf, c(1e6, 2e6), numeric(0))
   for (x in bad) {
@@ -472,13 +497,14 @@ test_that("malformed arm tables are rejected", {
       arm_start = c(1, 501),
       arm_end = c(500, 1000000)
     ),
+    transform(base, arm_end = NA_real_),
     data.frame(
       chrom = c("chr1", "chr1"),
       location = c("p", "q"),
       arm_start = c(1, 501),
-      arm_end = c(500, 1000000),
+      arm_end = c(600, 1000000),
       stringsAsFactors = FALSE
-    )[, 1:3, drop = FALSE]
+    )
   )
   for (tb in bad_tables) {
     expect_ms_error(
@@ -505,7 +531,7 @@ test_that("malformed arm tables are rejected", {
 })
 
 test_that("malformed ploidy and rm_black_arms are rejected", {
-  for (p in list("2", NA_real_, Inf, numeric(0))) {
+  for (p in list("2", NA_real_, NaN, Inf, numeric(0), c(NA, 2))) {
     expect_ms_error(
       msuiter::ms_hrd_report(
         .ms_hrd_ok_segments(),

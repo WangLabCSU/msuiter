@@ -73,13 +73,17 @@
 # `msuiter_error_input` instead of being silently dropped or mis-scored.
 .hrd_resolve_geometry <- function(opts) {
   allowed <- c("chr_size", "arms", "ploidy", "rm_black_arms")
-  unknown <- setdiff(names(opts), allowed)
-  if (length(unknown)) {
+  nms <- names(opts)
+  if (is.null(nms)) {
+    nms <- rep("", length(opts))
+  }
+  unknown <- setdiff(nms[nzchar(nms)], allowed)
+  if (length(unknown) || !all(nzchar(nms)) || anyDuplicated(nms)) {
     msuiter_abort(
       "input",
       paste0(
-        "unknown geometry argument(s): ",
-        msuiter_quote_trunc(unknown)
+        "unknown, unnamed or duplicated geometry argument(s): ",
+        msuiter_quote_trunc(nms)
       ),
       i = "reference geometry is injected only through the four documented names",
       j = paste0("accepted: ", msuiter_quote_trunc(allowed)),
@@ -344,7 +348,7 @@
 #' (`n_windows_scored`, `coverage_note`, `ploidy_source`) rather than invented.
 #' A missing `chr_size` yields `NA` `ploh_fraction`; a missing `arms` or
 #' `ploidy` yields `NA` `aneuploidy_count` and `n_windows_scored`; any `NA`
-#' input propagates to `NA` `hrd_score`. Every injected value is validated
+#' sub-score propagates to `NA` `hrd_score`. Every injected value is validated
 #' fail-closed: unknown `...` names and malformed geometry raise
 #' `msuiter_error_input`.
 #'

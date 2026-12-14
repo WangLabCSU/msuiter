@@ -74,7 +74,7 @@ un-supplied geometry is surfaced through the uncertainty columns
 (\code{n_windows_scored}, \code{coverage_note}, \code{ploidy_source}) rather than invented.
 A missing \code{chr_size} yields \code{NA} \code{ploh_fraction}; a missing \code{arms} or
 \code{ploidy} yields \code{NA} \code{aneuploidy_count} and \code{n_windows_scored}; any \code{NA}
-input propagates to \code{NA} \code{hrd_score}. Every injected value is validated
+sub-score propagates to \code{NA} \code{hrd_score}. Every injected value is validated
 fail-closed: unknown \code{...} names and malformed geometry raise
 \code{msuiter_error_input}.
 }
