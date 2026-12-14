@@ -19,9 +19,10 @@ ms_fit(
 \code{\link[=ms_catalog]{ms_catalog()}}.}
 
 \item{signatures}{The dictionary to fit against: a numeric matrix
-(channels x signatures; rows match the catalog channel labels by label
-when rownames exist, positionally otherwise), or an \link{MsSignature}
-whose \code{signatures} matrix is used.}
+(channels x signatures) whose rownames are the dictionary channel labels
+and are matched to the catalog channel labels by label (fail closed when
+rownames are missing or do not cover the catalog channels), or an
+\link{MsSignature} whose \code{signatures} matrix is used.}
 
 \item{method}{Single string: \code{"nnls"}, \code{"likelihood_bidirectional"} or
 \code{"lrt"} (the \code{c(...)} form of the default documents the legal choices;
