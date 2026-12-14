@@ -1006,8 +1006,19 @@ test_that("the document bin recipe reuses the lib build's profile and flags", {
       info = paste(rel, "document bin")
     )
     if (grepl("win.in$", rel)) {
-      blk <- mv[(build_i - 4L):(build_i - 1L)]
-      rblk <- mv[(run_i - 4L):(run_i - 1L)]
+      recipe_block <- function(v, i) {
+        j <- i
+        while (j > 1L && grepl("^\t", v[j - 1L])) {
+          j <- j - 1L
+        }
+        k <- i
+        while (k < length(v) && grepl("^\t", v[k + 1L])) {
+          k <- k + 1L
+        }
+        v[j:k]
+      }
+      blk <- recipe_block(mv, build_i)
+      rblk <- recipe_block(mv, run_i)
       expect_true(
         any(grepl("LIBRARY_PATH", blk, fixed = TRUE)),
         info = paste(rel, "build libpath")
@@ -1108,7 +1119,17 @@ test_that("covr shard hooks reach cargo in both Makevars templates", {
         info = paste(rel, "cygpath mixed vendor directory")
       )
       expect_true(
-        any(grepl("test -n \"$(VENDOR_CFG_DIR)\"", mv, fixed = TRUE)),
+        all(vapply(
+          vcfg,
+          function(i) {
+            any(grepl(
+              "test -n \"$(VENDOR_CFG_DIR)\"",
+              mv[seq(max(i - 4L, 1L), min(i + 2L, length(mv)))],
+              fixed = TRUE
+            ))
+          },
+          logical(1)
+        )),
         info = paste(rel, "cygpath fail-closed")
       )
       for (v in c("TARGET_DIR_M", "CARGOTMP_M", "LIBGCC_MOCK_M")) {
@@ -1142,6 +1163,11 @@ test_that("covr shard hooks reach cargo in both Makevars templates", {
         grepl("LIBGCC_MOCK_M", bblk, fixed = TRUE) &&
           grepl("LIBGCC_MOCK_M", rblk, fixed = TRUE),
         info = paste(rel, "libgcc mock mixed")
+      )
+      guard <- "test -n \"$(TARGET_DIR_M)\" && test -n \"$(CARGOTMP_M)\" && test -n \"$(LIBGCC_MOCK_M)\""
+      expect_true(
+        grepl(guard, bblk, fixed = TRUE) && grepl(guard, rblk, fixed = TRUE),
+        info = paste(rel, "cygpath mixed fail-closed")
       )
     } else {
       expect_true(

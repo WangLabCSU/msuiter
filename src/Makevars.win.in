@@ -55,6 +55,7 @@ $(STATLIB):
 	fi
 
 	# Build the project using Cargo with additional flags
+	test -n "$(TARGET_DIR_M)" && test -n "$(CARGOTMP_M)" && test -n "$(LIBGCC_MOCK_M)" && \
 	export CARGO_HOME=$(CARGOTMP_M) && \
 	export CARGO_BUILD_JOBS=2 && \
 	export LIBRARY_PATH="$(LIBRARY_PATH);$(LIBGCC_MOCK_M)" && \
@@ -64,6 +65,7 @@ $(STATLIB):
 	# must carry the same @PROFILE@, RUSTFLAGS and LIBRARY_PATH as the build
 	# above, or cargo treats the compile flags as changed and rebuilds every
 	# crate in the dev profile.
+	test -n "$(TARGET_DIR_M)" && test -n "$(CARGOTMP_M)" && test -n "$(LIBGCC_MOCK_M)" && \
 	export CARGO_HOME=$(CARGOTMP_M) && \
 	export CARGO_BUILD_JOBS=2 && \
 	export LIBRARY_PATH="$(LIBRARY_PATH);$(LIBGCC_MOCK_M)" && \
