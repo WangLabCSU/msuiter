@@ -195,8 +195,9 @@
   }
   # The label protocol: exposure rows carry the signature labels --
   # positional acceptance of mislabeled rows would silently misassign
-  # artifact shares. Labels are the only legal matching key, so missing or
-  # duplicated labels fail closed instead of falling back to position.
+  # artifact shares. Labels are the only legal matching key, so missing,
+  # empty, NA or duplicated labels fail closed instead of falling back to
+  # position.
   exp_labels <- rownames(exposures)
   sig_names <- colnames(signatures)
   if (is.null(exp_labels) || is.null(sig_names)) {
@@ -223,6 +224,26 @@
         msuiter_quote_trunc(sig_names[duplicated(sig_names)])
       ),
       c = "de-duplicate or rename the signature labels"
+    )
+  }
+  if (
+    anyNA(exp_labels) ||
+      !all(nzchar(exp_labels)) ||
+      anyNA(sig_names) ||
+      !all(nzchar(sig_names))
+  ) {
+    msuiter_abort(
+      "input",
+      "signature labels must be non-empty and NA-free",
+      i = "labels are the only legal matching key (never position)",
+      j = sprintf(
+        "invalid exposure rows: %s; invalid signature columns: %s",
+        msuiter_quote_trunc(exp_labels[
+          is.na(exp_labels) | !nzchar(exp_labels)
+        ]),
+        msuiter_quote_trunc(sig_names[is.na(sig_names) | !nzchar(sig_names)])
+      ),
+      c = "set rownames(exposures) and colnames(signatures) to non-empty signature names"
     )
   }
   if (!identical(exp_labels, sig_names)) {
@@ -431,7 +452,8 @@
 #' @param catalog An [MsCatalog] in the SBS96 channel space.
 #' @param signatures Optional signature matrix (m x k, SBS96 labels) —
 #'   with `exposures`, enables the artifact-share block. Column names must
-#'   carry the signature labels (fail closed when missing or duplicated).
+#'   carry the signature labels (fail closed when missing, empty, NA or
+#'   duplicated).
 #' @param exposures Optional k x n count-scale exposure matrix matching
 #'   `signatures` and the catalog's samples. Row names must carry the
 #'   signature labels and equal `colnames(signatures)` (labels are the

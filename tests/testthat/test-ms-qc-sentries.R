@@ -323,6 +323,21 @@ test_that("the roster-share surface delegates and flags the certified clause", {
     "input",
     regexp = "must both carry labels"
   )
+  # Duplicated exposure rows and NA/empty labels fail closed too.
+  expo_dup <- expo
+  rownames(expo_dup) <- c("SBS1", "SBS1", "SBS43", "SBS45b")
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_dup),
+    "input",
+    regexp = "duplicated signature labels"
+  )
+  expo_na <- expo
+  rownames(expo_na)[2] <- NA_character_
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_na),
+    "input",
+    regexp = "non-empty and NA-free"
+  )
   sigs_dup <- sigs
   colnames(sigs_dup)[2] <- "SBS1"
   expect_ms_error(

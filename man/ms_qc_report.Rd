@@ -11,7 +11,8 @@ ms_qc_report(catalog, signatures = NULL, exposures = NULL)
 
 \item{signatures}{Optional signature matrix (m x k, SBS96 labels) —
 with \code{exposures}, enables the artifact-share block. Column names must
-carry the signature labels (fail closed when missing or duplicated).}
+carry the signature labels (fail closed when missing, empty, NA or
+duplicated).}
 
 \item{exposures}{Optional k x n count-scale exposure matrix matching
 \code{signatures} and the catalog's samples. Row names must carry the

@@ -201,6 +201,31 @@ test_that("error paths are structured", {
     "input",
     regexp = "duplicated signature labels"
   )
+  # Duplicated exposure row labels are rejected as ambiguous too.
+  expo_dup <- expo_ok
+  rownames(expo_dup) <- c("a", "a")
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_dup),
+    "input",
+    regexp = "duplicated signature labels"
+  )
+  # NA and empty labels fail closed as missing label information.
+  expo_na <- expo_ok
+  rownames(expo_na) <- c("a", NA_character_)
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_na),
+    "input",
+    regexp = "non-empty and NA-free"
+  )
+  sigs_empty <- sigs
+  colnames(sigs_empty) <- c("a", "")
+  expo_empty <- expo_ok
+  rownames(expo_empty) <- c("a", "")
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs_empty, exposures = expo_empty),
+    "input",
+    regexp = "non-empty and NA-free"
+  )
   # The strand_bias_p placeholder column is in the contract (memo §3).
   rep1 <- ms_qc_report(cat1)
   expect_true("strand_bias_p" %in% names(rep1))
