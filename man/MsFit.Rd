@@ -41,5 +41,5 @@ exposures <- matrix(c(0.6, 0.4, 0.7, 0.3), 2, 2,
 summary1 <- list(version = "v3.6", class = "SBS", build = "GRCh38",
   schema_version = "1", sha256 = strrep("a", 64), n_signatures = 2L)
 MsFit(exposures = exposures, reference_summary = summary1,
-  engine = "synthetic")
+  engine = "synthetic", support = data.frame(), tests = data.frame())
 }
