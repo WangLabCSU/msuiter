@@ -128,27 +128,41 @@ fn log_normal_pdf(x: f64, mean: f64, var: f64) -> f64 {
 }
 
 /// Population mean and standard deviation (ddof = 0) over all elements.
-fn population_mean_sd(values: &[f64]) -> (f64, f64) {
+///
+/// A derived mean, variance or standard deviation leaving the finite domain
+/// (finite totals near `f64::MAX` overflow the sums) is a structured `"na"`
+/// failure, never a silent NaN/∞ that downstream casts would saturate.
+fn population_mean_sd(values: &[f64]) -> Result<(f64, f64), MsError> {
     let n = values.len() as f64;
-    let mean = values.iter().sum::<f64>() / n;
+    let sum = values.iter().sum::<f64>();
+    let mean = sum / n;
+    if !sum.is_finite() || !mean.is_finite() {
+        return Err(MsError::new(
+            "na",
+            "population mean left the finite domain; totals overflow the certifiable range",
+        ));
+    }
     let var = values.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / n;
-    (mean, var.sqrt())
+    let sd = var.sqrt();
+    if !var.is_finite() || !sd.is_finite() {
+        return Err(MsError::new(
+            "na",
+            "population sd left the finite domain; totals overflow the certifiable range",
+        ));
+    }
+    Ok((mean, sd))
 }
 
 /// Validate a sample-value slice for the mixture: non-empty and finite.
 fn validate_values(x: &[f64]) -> Result<usize, MsError> {
     if x.is_empty() {
-        return Err(MsError::new(
-            "argument",
-            "sample values must not be empty",
-        ));
+        return Err(MsError::new("argument", "sample values must not be empty"));
     }
     if let Some(pos) = x.iter().position(|v| !v.is_finite()) {
-        return Err(MsError::new(
-            "argument",
-            "sample values must be finite (no NaN/Inf)",
-        )
-        .with_i(pos as i64 + 1));
+        return Err(
+            MsError::new("argument", "sample values must be finite (no NaN/Inf)")
+                .with_i(pos as i64 + 1),
+        );
     }
     Ok(x.len())
 }
@@ -158,11 +172,9 @@ fn validate_values(x: &[f64]) -> Result<usize, MsError> {
 fn validate_totals(totals: &[f64]) -> Result<usize, MsError> {
     let n = validate_values(totals)?;
     if let Some(pos) = totals.iter().position(|&v| v < 0.0) {
-        return Err(MsError::new(
-            "argument",
-            "mutation totals must be non-negative",
-        )
-        .with_i(pos as i64 + 1));
+        return Err(
+            MsError::new("argument", "mutation totals must be non-negative").with_i(pos as i64 + 1),
+        );
     }
     Ok(n)
 }
@@ -183,7 +195,8 @@ fn validate_totals(totals: &[f64]) -> Result<usize, MsError> {
 /// bit-identical results (single thread, fixed reduction order).
 ///
 /// Errors ([`MsError`] topic `"argument"`): empty input, non-finite values,
-/// or fewer than two points (a two-component fit is undefined).
+/// or fewer than two points (a two-component fit is undefined). Topic `"na"`
+/// when population moments overflow the finite domain.
 pub fn fit_gmm1d(
     x: &[f64],
     master_seed: u64,
@@ -232,8 +245,12 @@ pub fn fit_gmm1d_with_rng(
     if ib == ia {
         ib = (ia + 1) % n;
     }
-    let (lo, hi) = if x[ia] <= x[ib] { (x[ia], x[ib]) } else { (x[ib], x[ia]) };
-    let (_, pop_sd) = population_mean_sd(x);
+    let (lo, hi) = if x[ia] <= x[ib] {
+        (x[ia], x[ib])
+    } else {
+        (x[ib], x[ia])
+    };
+    let (_, pop_sd) = population_mean_sd(x)?;
     let pop_var = pop_sd * pop_sd + GMM_VAR_REG;
     let mut means = [lo, hi];
     let mut vars = [pop_var, pop_var];
@@ -254,8 +271,7 @@ pub fn fit_gmm1d_with_rng(
             let top = l0.max(l1);
             // log-sum-exp of the two component densities (weights enter as
             // additive log terms).
-            let mix = top
-                + det_ln(weights[0] * det_exp(l0 - top) + weights[1] * det_exp(l1 - top));
+            let mix = top + det_ln(weights[0] * det_exp(l0 - top) + weights[1] * det_exp(l1 - top));
             ll_sum += mix;
             // Clamp into [0, 1]: rounding can push the raw responsibility a
             // few ulp past the boundary, and a >1 responsibility makes
@@ -302,8 +318,16 @@ pub fn fit_gmm1d_with_rng(
             v1_num += (1.0 - r0) * (v - new_means[1]) * (v - new_means[1]);
         }
         let new_vars = [
-            if r0_sum > 0.0 { v0_num / n0 + GMM_VAR_REG } else { vars[0] },
-            if r1_sum > 0.0 { v1_num / n1 + GMM_VAR_REG } else { vars[1] },
+            if r0_sum > 0.0 {
+                v0_num / n0 + GMM_VAR_REG
+            } else {
+                vars[0]
+            },
+            if r1_sum > 0.0 {
+                v1_num / n1 + GMM_VAR_REG
+            } else {
+                vars[1]
+            },
         ];
         means = new_means;
         vars = new_vars;
@@ -311,37 +335,61 @@ pub fn fit_gmm1d_with_rng(
         n_iter = it + 1;
     }
 
-    // Final pass: hard labels + log-likelihood under the final model.
+    // Canonicalization: ascending component means (component 0 = low) runs
+    // BEFORE hard labeling so the posterior argmax tie-break (`>= 0.5 -> 0`)
+    // lands on the canonical lower-mean component, as documented on
+    // `Gmm1DFit::labels`. Swapping components leaves the mixture likelihood
+    // unchanged (addition is commutative in IEEE arithmetic).
+    let (model, labels, mean_loglik) = canonical_model_and_labels(x, means, vars, weights);
+
+    Ok(Gmm1DFit {
+        model,
+        labels,
+        mean_loglik,
+        converged,
+        n_iter,
+    })
+}
+
+/// Canonicalize a fitted mixture to ascending means and compute hard labels
+/// and the mean log-likelihood under that canonical model. Labels use the
+/// posterior argmax with exact ties (`>= 0.5`) assigned to canonical
+/// component 0 (the lower-mean component).
+fn canonical_model_and_labels(
+    x: &[f64],
+    mut means: [f64; 2],
+    mut vars: [f64; 2],
+    mut weights: [f64; 2],
+) -> (Gmm1D, Vec<u8>, f64) {
+    if means[0] > means[1] {
+        means.swap(0, 1);
+        vars.swap(0, 1);
+        weights.swap(0, 1);
+    }
+    let n = x.len();
     let mut labels = vec![0_u8; n];
     let mut ll_sum = 0.0_f64;
     for (k, &v) in x.iter().enumerate() {
         let l0 = log_normal_pdf(v, means[0], vars[0]);
         let l1 = log_normal_pdf(v, means[1], vars[1]);
         let top = l0.max(l1);
-        let mix = top
-            + det_ln(weights[0] * det_exp(l0 - top) + weights[1] * det_exp(l1 - top));
+        let mix = top + det_ln(weights[0] * det_exp(l0 - top) + weights[1] * det_exp(l1 - top));
         ll_sum += mix;
-        labels[k] = if weights[0] * det_exp(l0 - mix) >= 0.5 { 0 } else { 1 };
+        labels[k] = if weights[0] * det_exp(l0 - mix) >= 0.5 {
+            0
+        } else {
+            1
+        };
     }
-    let mean_loglik = ll_sum / n as f64;
-
-    // Canonicalization: ascending component means (component 0 = low).
-    if means[0] > means[1] {
-        means.swap(0, 1);
-        vars.swap(0, 1);
-        weights.swap(0, 1);
-        for l in labels.iter_mut() {
-            *l = 1 - *l;
-        }
-    }
-
-    Ok(Gmm1DFit {
-        model: Gmm1D { means, vars, weights },
+    (
+        Gmm1D {
+            means,
+            vars,
+            weights,
+        },
         labels,
-        mean_loglik,
-        converged,
-        n_iter,
-    })
+        ll_sum / n as f64,
+    )
 }
 
 /// Apply the frozen SigProfiler hypermutant normalization-cutoff rule
@@ -364,7 +412,8 @@ pub fn fit_gmm1d_with_rng(
 /// [`classify_hypermutants`] (`total > cutoff`, upstream Sub:236).
 ///
 /// Errors ([`MsError`] topic `"argument"`): empty, non-finite or negative
-/// totals.
+/// totals. Topic `"na"` when cluster moments or the derived cutoff overflow
+/// the finite/representable domain.
 pub fn normalization_cutoff(
     totals: &[f64],
     manual_cutoff: u64,
@@ -405,8 +454,14 @@ pub fn normalization_cutoff(
         // both ties resolve to label 0.
         let bigger = if c0 >= c1 { 0_usize } else { 1_usize };
         let smaller = 1 - bigger;
-        let (mean_big, sd_big) = subset_mean_sd(&values, &fit.labels, bigger);
-        let (mean_small, _) = subset_mean_sd(&values, &fit.labels, smaller);
+        let (mean_big, sd_big) = subset_mean_sd(&values, &fit.labels, bigger)?;
+        let (mean_small, _) = subset_mean_sd(&values, &fit.labels, smaller)?;
+        if !(mean_big - mean_small).abs().is_finite() || !(4.0 * sd_big).is_finite() {
+            return Err(MsError::new(
+                "na",
+                "cluster separation left the finite domain; totals overflow the certifiable range",
+            ));
+        }
         if (mean_big - mean_small).abs() < 4.0 * sd_big {
             break; // bulk is homogeneous enough (Sub:186-192)
         }
@@ -422,8 +477,15 @@ pub fn normalization_cutoff(
         debug_assert!(n_fits <= totals.len());
     }
 
-    let (mean, sd) = population_mean_sd(&values);
-    let mut cutoff = (mean + 2.0 * sd).max(0.0) as u64; // trunc toward zero; positive domain => floor
+    let (mean, sd) = population_mean_sd(&values)?;
+    let derived = mean + 2.0 * sd;
+    if !derived.is_finite() || derived >= (u64::MAX as f64) {
+        return Err(MsError::new(
+            "na",
+            "normalization cutoff left the representable finite domain; totals overflow the certifiable range",
+        ));
+    }
+    let mut cutoff = derived.max(0.0) as u64; // trunc toward zero; positive domain => floor
     if cutoff < manual_cutoff {
         cutoff = manual_cutoff;
     }
@@ -439,7 +501,9 @@ pub fn normalization_cutoff(
 }
 
 /// Population mean/sd over the subset of `values` whose label equals `label`.
-fn subset_mean_sd(values: &[f64], labels: &[u8], label: usize) -> (f64, f64) {
+/// Finite inputs can still overflow the sums/variance; that surfaces as a
+/// structured `"na"` error rather than a silent NaN/∞.
+fn subset_mean_sd(values: &[f64], labels: &[u8], label: usize) -> Result<(f64, f64), MsError> {
     let mut sum = 0.0_f64;
     let mut count = 0_usize;
     for (i, &l) in labels.iter().enumerate() {
@@ -449,9 +513,15 @@ fn subset_mean_sd(values: &[f64], labels: &[u8], label: usize) -> (f64, f64) {
         }
     }
     if count == 0 {
-        return (0.0, 0.0);
+        return Ok((0.0, 0.0));
     }
     let mean = sum / count as f64;
+    if !sum.is_finite() || !mean.is_finite() {
+        return Err(MsError::new(
+            "na",
+            "cluster mean left the finite domain; totals overflow the certifiable range",
+        ));
+    }
     let mut var = 0.0_f64;
     for (i, &l) in labels.iter().enumerate() {
         if l as usize == label {
@@ -459,7 +529,14 @@ fn subset_mean_sd(values: &[f64], labels: &[u8], label: usize) -> (f64, f64) {
             var += d * d;
         }
     }
-    (mean, (var / count as f64).sqrt())
+    let sd = (var / count as f64).sqrt();
+    if !var.is_finite() || !sd.is_finite() {
+        return Err(MsError::new(
+            "na",
+            "cluster sd left the finite domain; totals overflow the certifiable range",
+        ));
+    }
+    Ok((mean, sd))
 }
 
 /// Classification predicate of the cutoff rule: a sample is hypermutated
@@ -492,7 +569,9 @@ mod tests {
             let t = 4200 + 700 * (i % 13) + 130 * (i % 7) + 40 * (i % 3);
             v.push(t as f64);
         }
-        v.extend([81_000.0, 96_000.0, 120_000.0, 133_000.0, 145_000.0, 158_000.0]);
+        v.extend([
+            81_000.0, 96_000.0, 120_000.0, 133_000.0, 145_000.0, 158_000.0,
+        ]);
         v
     }
 
@@ -594,7 +673,11 @@ mod tests {
         // The mixture itself stays finite (no NaN/inf anywhere).
         let fit = fit_gmm1d(&x, 1, GMM_MAX_ITER, GMM_TOL).unwrap();
         assert!(fit.model.means.iter().all(|m| m.is_finite()));
-        assert!(fit.model.vars.iter().all(|v| v.is_finite() && *v >= GMM_VAR_REG));
+        assert!(fit
+            .model
+            .vars
+            .iter()
+            .all(|v| v.is_finite() && *v >= GMM_VAR_REG));
         assert!(fit.mean_loglik.is_finite());
     }
 
@@ -652,6 +735,35 @@ mod tests {
         let fit = fit_gmm1d(&x, 1, GMM_MAX_ITER, GMM_TOL).unwrap();
         assert!(fit.labels[..44].iter().all(|&l| l == 0));
         assert!(fit.labels[44..].iter().all(|&l| l == 1));
+    }
+
+    #[test]
+    fn exact_tie_after_canonical_swap_labels_lower_component() {
+        // Raw components are swapped (means[0] > means[1]); the point at the
+        // exact midpoint is an exact posterior tie, which must go to canonical
+        // component 0 (the lower-mean component), not be flipped to 1.
+        let (model, labels, _) =
+            canonical_model_and_labels(&[5.0], [10.0, 0.0], [1.0, 1.0], [0.5, 0.5]);
+        assert_eq!(model.means, [0.0, 10.0]);
+        assert_eq!(labels, vec![0]);
+        // Symmetric two-point case: each point is strictly closer to one
+        // canonical component; a midpoint tie also stays on 0.
+        let x = [0.0, 5.0, 10.0];
+        let (_, labels, _) = canonical_model_and_labels(&x, [10.0, 0.0], [1.0, 1.0], [0.5, 0.5]);
+        assert_eq!(labels, vec![0, 0, 1]);
+    }
+
+    #[test]
+    fn overflow_at_f64_boundary_is_structured_error() {
+        // Finite totals near f64::MAX overflow summation/variance/cutoff.
+        // Entry validation permits them; the derived statistics must refuse
+        // with a structured "na" error instead of returning a saturated u64.
+        let err = normalization_cutoff(&[1e308, 1e308], 0, 1).unwrap_err();
+        assert_eq!(err.topic(), "na");
+        let err = normalization_cutoff(&[1e308], 0, 1).unwrap_err();
+        assert_eq!(err.topic(), "na");
+        let err = fit_gmm1d(&[1e308, 1e308, 1e308], 1, GMM_MAX_ITER, GMM_TOL).unwrap_err();
+        assert_eq!(err.topic(), "na");
     }
 
     // ------------------------------------------------------------------

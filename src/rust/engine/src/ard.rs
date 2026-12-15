@@ -114,7 +114,7 @@
 //! kernels (tested): with `β ≡ 0` the steps reduce exactly to
 //! [`crate::nmf::kl_h_step`] / [`crate::nmf::kl_w_step`].
 
-use crate::detmath::{det_ln};
+use crate::detmath::det_ln;
 use crate::error::MsError;
 use crate::nmf::{matmul, KL_EPS};
 use crate::rng::{MsRng, StreamId};
@@ -187,7 +187,9 @@ pub fn fit_ard(
 
 /// ARD-NMF from a caller-provided initializer (`w0`: row-major `m×k0`,
 /// `h0`: row-major `k0×n`). Entries must be finite and non-negative; exact
-/// zeros are absorbing under the multiplicative updates.
+/// zeros are absorbing under the multiplicative updates. A β or evidence
+/// objective that leaves the finite domain returns a structured `"na"` error
+/// at first detection.
 #[allow(clippy::too_many_arguments)]
 pub fn fit_ard_with_init(
     v: &[f64],
@@ -207,23 +209,29 @@ pub fn fit_ard_with_init(
 
     let mut w = w0.to_vec();
     let mut h = h0.to_vec();
-    let mut beta = ard_beta(&w, &h, m, n, k0, c, b0);
+    let mut beta = ard_beta(&w, &h, m, n, k0, c, b0)?;
 
     let mut objective = Vec::with_capacity(max_iter + 1);
-    objective.push(ard_evidence(v, &w, &h, m, n, k0, &beta, c, b0));
+    objective.push(finite_objective(
+        ard_evidence(v, &w, &h, m, n, k0, &beta, c, b0),
+        0,
+    )?);
 
     let mut converged = false;
     let mut iterations = 0usize;
     for iter in 1..=max_iter {
         ard_h_step(v, &w, &mut h, m, n, k0, &beta);
         ard_w_step(v, &mut w, &h, m, n, k0, &beta);
-        let next = ard_beta(&w, &h, m, n, k0, c, b0);
+        let next = ard_beta(&w, &h, m, n, k0, c, b0)?;
         let mut del = 0.0f64;
         for s in 0..k0 {
             del = del.max((next[s] - beta[s]).abs() / beta[s]);
         }
         beta = next;
-        objective.push(ard_evidence(v, &w, &h, m, n, k0, &beta, c, b0));
+        objective.push(finite_objective(
+            ard_evidence(v, &w, &h, m, n, k0, &beta, c, b0),
+            iter,
+        )?);
         iterations = iter;
         if del < tol {
             converged = true;
@@ -287,7 +295,34 @@ fn beta_cut(c: f64, b0: f64) -> f64 {
 /// `β_k ← C / (Σ_i w_ik + ½ Σ_j h_kj² + b0)` (`bayesianNMF.R:65`; sum order
 /// mirrors the upstream expression: W column sum, then the half H
 /// square-sum, then `b0`).
-fn ard_beta(w: &[f64], h: &[f64], m: usize, n: usize, k: usize, c: f64, b0: f64) -> Vec<f64> {
+/// A recorded ARD β or objective leaving the finite domain is a structured
+/// `"na"` failure (same class as [`crate::sparse`]'s `finite_objective`): a
+/// fit verdict must never be rendered over terms that cannot speak. Finite
+/// huge counts can overflow `Σw + ½Σh²` to `+∞`, collapsing `β` to `0` and
+/// the evidence to NaN/−∞.
+fn finite_objective(o: f64, t: usize) -> Result<f64, MsError> {
+    if o.is_finite() {
+        Ok(o)
+    } else {
+        Err(MsError::new(
+            "na",
+            format!(
+                "ARD objective left the finite domain at t={t}; the regime overflows the certifiable range"
+            ),
+        )
+        .with_i(t as i64))
+    }
+}
+
+fn ard_beta(
+    w: &[f64],
+    h: &[f64],
+    m: usize,
+    n: usize,
+    k: usize,
+    c: f64,
+    b0: f64,
+) -> Result<Vec<f64>, MsError> {
     let mut beta = vec![0.0f64; k];
     for s in 0..k {
         let mut acc = 0.0f64;
@@ -301,9 +336,19 @@ fn ard_beta(w: &[f64], h: &[f64], m: usize, n: usize, k: usize, c: f64, b0: f64)
         }
         acc += 0.5 * sq;
         acc += b0;
-        beta[s] = c / acc;
+        let b = c / acc;
+        if !acc.is_finite() || !b.is_finite() {
+            return Err(MsError::new(
+                "na",
+                format!(
+                    "ARD beta left the finite domain at component {s}; the regime overflows the certifiable range"
+                ),
+            )
+            .with_i(s as i64 + 1));
+        }
+        beta[s] = b;
     }
-    beta
+    Ok(beta)
 }
 
 /// One ARD H step: `H ← H ⊙ (Wᵀ (V ⊘ max(WH, ε))) ⊘ max(Wᵀ1 + diag(β) H, ε)`
@@ -408,7 +453,13 @@ fn kl_objective(v: &[f64], w: &[f64], h: &[f64], m: usize, n: usize, k: usize) -
 /// (`bayesianNMF.R:58-59`, `runif · sqrt(mean(V))`): open-interval uniforms
 /// (0, 1] (zero-absorbing MU guard), W row-major first, then H row-major,
 /// from `MsRng` on `StreamId::ZERO`.
-fn seeded_init(v: &[f64], m: usize, n: usize, k: usize, seed: u64) -> Result<(Vec<f64>, Vec<f64>), MsError> {
+fn seeded_init(
+    v: &[f64],
+    m: usize,
+    n: usize,
+    k: usize,
+    seed: u64,
+) -> Result<(Vec<f64>, Vec<f64>), MsError> {
     validate_shape(v, m, n, k)?;
     let mut rng = MsRng::from_stream(seed, StreamId::ZERO);
     let scale = {
@@ -441,9 +492,11 @@ fn open_unit(rng: &mut MsRng) -> f64 {
 
 fn validate_shape(v: &[f64], m: usize, n: usize, k: usize) -> Result<(), MsError> {
     if m == 0 || n == 0 || k == 0 {
-        return Err(MsError::new("argument", "matrix dimensions must be positive")
-            .with_i(m as i64)
-            .with_j(n as i64));
+        return Err(
+            MsError::new("argument", "matrix dimensions must be positive")
+                .with_i(m as i64)
+                .with_j(n as i64),
+        );
     }
     if v.len() != m * n {
         return Err(
@@ -480,12 +533,12 @@ fn validate(
     validate_shape(v, m, n, k)?;
     if w0.len() != m * k {
         return Err(
-            MsError::new("argument", "w0 storage must be m*k elements").with_i(w0.len() as i64),
+            MsError::new("argument", "w0 storage must be m*k elements").with_i(w0.len() as i64)
         );
     }
     if h0.len() != k * n {
         return Err(
-            MsError::new("argument", "h0 storage must be k*n elements").with_i(h0.len() as i64),
+            MsError::new("argument", "h0 storage must be k*n elements").with_i(h0.len() as i64)
         );
     }
     for (name, mat) in [("w0", w0), ("h0", h0)] {
@@ -575,7 +628,14 @@ mod tests {
     /// sample groups pin the dictionary rays.
     fn separable_truth(seed: u64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
         let (m, n, k) = (96usize, 20usize, 3usize);
-        let mut rng = MsRng::from_stream(seed, StreamId { replicate: 1, rank: 2, fold: 3 });
+        let mut rng = MsRng::from_stream(
+            seed,
+            StreamId {
+                replicate: 1,
+                rank: 2,
+                fold: 3,
+            },
+        );
         let mut w = vec![0.0f64; m * k];
         for s in 0..k {
             let mut col: Vec<f64> = (0..m)
@@ -645,7 +705,7 @@ mod tests {
         assert!((c - 12.5).abs() < 1e-12);
         assert!((fit.beta_cut - (c / b0) / 1.25).abs() < 1e-12);
         // Initial β from the initializer (before any factor step).
-        let beta0 = ard_beta(&w0, &h0, m, n, k, c, b0);
+        let beta0 = ard_beta(&w0, &h0, m, n, k, c, b0).unwrap();
         assert!((beta0[0] - 12.5 / 10.125).abs() < 1e-12, "β0_0 = {beta0:?}");
         assert!((beta0[1] - 12.5 / 7.625).abs() < 1e-12, "β0_1 = {beta0:?}");
 
@@ -692,9 +752,14 @@ mod tests {
         let beta = [0.25, 0.5];
 
         ard_w_step(&v, &mut w, &h, m, n, k, &beta);
-        let expect = [0.25 * (4.0 / 2.25), 0.5 * (8.0 / 4.5),
-                      1.0 * (4.0 / 2.25), 0.125 * (8.0 / 4.5),
-                      0.5 * (4.0 / 2.25), 0.25 * (8.0 / 4.5)];
+        let expect = [
+            0.25 * (4.0 / 2.25),
+            0.5 * (8.0 / 4.5),
+            1.0 * (4.0 / 2.25),
+            0.125 * (8.0 / 4.5),
+            0.5 * (4.0 / 2.25),
+            0.25 * (8.0 / 4.5),
+        ];
         for (got, want) in w.iter().zip(expect) {
             assert!((got - want).abs() < 1e-12, "w1 = {w:?}");
         }
@@ -706,9 +771,18 @@ mod tests {
     // ------------------------------------------------------------------
     #[test]
     fn ard_zero_penalty_steps_match_kl_kernel_bitwise() {
-        let mut rng = MsRng::from_stream(11, StreamId { replicate: 5, rank: 5, fold: 5 });
+        let mut rng = MsRng::from_stream(
+            11,
+            StreamId {
+                replicate: 5,
+                rank: 5,
+                fold: 5,
+            },
+        );
         let (m, n, k) = (7usize, 5usize, 3usize);
-        let v: Vec<f64> = (0..m * n).map(|_| (uniform(&mut rng) * 20.0).floor()).collect();
+        let v: Vec<f64> = (0..m * n)
+            .map(|_| (uniform(&mut rng) * 20.0).floor())
+            .collect();
         let w: Vec<f64> = (0..m * k).map(|_| 0.1 + uniform(&mut rng)).collect();
         let h: Vec<f64> = (0..k * n).map(|_| 0.1 + uniform(&mut rng)).collect();
         let zero_beta = vec![0.0f64; k];
@@ -823,7 +897,11 @@ mod tests {
         let (v, w_true, _h_true) = separable_truth(0xBEEF);
         let (m, n, k) = (96usize, 20usize, 3usize);
         let fit = fit_ard(&v, m, n, k, 4000, 1e-7, 10.0, 5.0, 42).unwrap();
-        assert_eq!(fit.k_est, k, "ARD killed a true component: {:?}", fit.active);
+        assert_eq!(
+            fit.k_est, k,
+            "ARD killed a true component: {:?}",
+            fit.active
+        );
         assert!(fit.iterations < 4000 || fit.converged);
         let wh = matmul(&fit.w, &fit.h, m, n, k);
         let recon = cosine(&v, &wh);
@@ -866,10 +944,18 @@ mod tests {
         let dup = h0[..n].to_vec();
         h0[3 * n..4 * n].copy_from_slice(&dup);
         let fit = fit_ard_with_init(&v, m, n, k0, &w0, &h0, 4000, 1e-7, 10.0, 5.0).unwrap();
-        assert_eq!(fit.k_est, k_true, "active = {:?}, beta = {:?}", fit.active, fit.beta);
+        assert_eq!(
+            fit.k_est, k_true,
+            "active = {:?}, beta = {:?}",
+            fit.active, fit.beta
+        );
         // Exactly one of the duplicated pair {0, 3} died; the distinct
         // components 1 and 2 survived.
-        assert!(fit.active[1] && fit.active[2], "true components killed: {:?}", fit.active);
+        assert!(
+            fit.active[1] && fit.active[2],
+            "true components killed: {:?}",
+            fit.active
+        );
         assert!(
             fit.active[0] ^ fit.active[3],
             "duplicate pair not collapsed to one: {:?}",
@@ -891,8 +977,17 @@ mod tests {
 
     #[test]
     fn ard_convergence_early_stop_and_cap() {
-        let mut rng = MsRng::from_stream(3, StreamId { replicate: 9, rank: 1, fold: 2 });
-        let v: Vec<f64> = (0..8 * 6).map(|_| (uniform(&mut rng) * 30.0).floor()).collect();
+        let mut rng = MsRng::from_stream(
+            3,
+            StreamId {
+                replicate: 9,
+                rank: 1,
+                fold: 2,
+            },
+        );
+        let v: Vec<f64> = (0..8 * 6)
+            .map(|_| (uniform(&mut rng) * 30.0).floor())
+            .collect();
         let loose = fit_ard(&v, 8, 6, 3, 10_000, 1e-2, 10.0, 5.0, 5).unwrap();
         assert!(loose.converged, "loose tolerance did not converge");
         assert!(loose.iterations < 10_000);
@@ -911,7 +1006,12 @@ mod tests {
         let v = [1.0, 2.0, 3.0, 4.0];
         let w0 = [1.0, 1.0, 1.0, 1.0];
         // k0 = 0.
-        assert_eq!(fit_ard(&v, 2, 2, 0, 1, 1e-5, 10.0, 5.0, 0).unwrap_err().topic(), "argument");
+        assert_eq!(
+            fit_ard(&v, 2, 2, 0, 1, 1e-5, 10.0, 5.0, 0)
+                .unwrap_err()
+                .topic(),
+            "argument"
+        );
         // Storage mismatch (h0 must be k0·n = 4 elements for k0 = 2).
         assert_eq!(
             fit_ard_with_init(&v, 2, 2, 2, &w0, &[1.0, 1.0], 1, 1e-5, 10.0, 5.0)
@@ -927,7 +1027,14 @@ mod tests {
         let err = fit_ard(&[1.0, -2.0, 3.0, 4.0], 2, 2, 1, 1, 1e-5, 10.0, 5.0, 0).unwrap_err();
         assert_eq!(err.topic(), "argument");
         // Bad hyperparameters: tol, a0, b0.
-        for (tol, a0, b0) in [(0.0, 10.0, 5.0), (-1.0, 10.0, 5.0), (1e-5, 0.0, 5.0), (1e-5, f64::NAN, 5.0), (1e-5, 10.0, -5.0), (1e-5, 10.0, f64::INFINITY)] {
+        for (tol, a0, b0) in [
+            (0.0, 10.0, 5.0),
+            (-1.0, 10.0, 5.0),
+            (1e-5, 0.0, 5.0),
+            (1e-5, f64::NAN, 5.0),
+            (1e-5, 10.0, -5.0),
+            (1e-5, 10.0, f64::INFINITY),
+        ] {
             let err = fit_ard(&v, 2, 2, 1, 1, tol, a0, b0, 0).unwrap_err();
             assert_eq!(err.topic(), "argument", "tol={tol} a0={a0} b0={b0}");
         }
@@ -935,5 +1042,23 @@ mod tests {
         let err = fit_ard_with_init(&v, 2, 2, 1, &[1.0, -1.0], &[0.5, 0.5], 1, 1e-5, 10.0, 5.0)
             .unwrap_err();
         assert_eq!(err.topic(), "argument");
+    }
+
+    #[test]
+    fn ard_overflow_is_structured_error() {
+        // Finite counts pass validation, but ½Σh² overflows to +∞ at the
+        // initial β update; the fit must return a structured "na" error
+        // instead of running to cap with a NaN/inf objective.
+        let v = [1e200, 1e200, 1e200, 1e200];
+        let w0 = [1.0, 1.0];
+        let h0 = [1e200, 1e200];
+        let err = fit_ard_with_init(&v, 2, 2, 1, &w0, &h0, 4, 1e-5, 10.0, 5.0).unwrap_err();
+        assert_eq!(err.topic(), "na");
+        assert_eq!(err.i, Some(1));
+        // Seeded entry path on finite counts near f64::MAX: the initializer
+        // scale overflows and is rejected structurally rather than fitted.
+        let huge = [1.7e308; 4];
+        let err = fit_ard(&huge, 2, 2, 1, 4, 1e-5, 10.0, 5.0, 7).unwrap_err();
+        assert_eq!(err.topic(), "na");
     }
 }

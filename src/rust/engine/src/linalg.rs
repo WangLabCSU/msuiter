@@ -110,7 +110,8 @@ impl Ldlt {
     ///
     /// Only the lower triangle is read; the input is symmetrized from it.
     /// Validation errors: `"argument"` on a storage-size mismatch,
-    /// `"na"` on a non-finite entry (FFI contract 3). The factorization
+    /// `"na"` on a non-finite entry in the lower triangle (FFI contract 3).
+    /// The factorization
     /// itself never fails: structural singularity is recorded on the
     /// [`Ldlt`] value and surfaces from [`Ldlt::solve`].
     pub fn factor(sym: &[f64], n: usize) -> Result<Ldlt, MsError> {
@@ -120,11 +121,17 @@ impl Ldlt {
                     .with_i(sym.len() as i64),
             );
         }
-        for (idx, &v) in sym.iter().enumerate() {
-            if !v.is_finite() {
-                return Err(MsError::new("na", "non-finite entry in symmetric matrix")
-                    .with_i((idx / n + 1) as i64)
-                    .with_j((idx % n + 1) as i64));
+        // Validate only the read (lower) triangle; the upper triangle is
+        // ignored by construction and under the documented symmetric-from-lower
+        // contract.
+        for i in 0..n {
+            for j in 0..=i {
+                let v = sym[i * n + j];
+                if !v.is_finite() {
+                    return Err(MsError::new("na", "non-finite entry in symmetric matrix")
+                        .with_i((i + 1) as i64)
+                        .with_j((j + 1) as i64));
+                }
             }
         }
 
@@ -882,6 +889,11 @@ mod tests {
         assert_eq!(err.j, Some(1));
         let err = gram_factor(&[f64::INFINITY], 1, Some(GRAM_RIDGE_EPS)).unwrap_err();
         assert_eq!(err.topic(), "na");
+        // The documented contract reads only the lower triangle: a NaN in
+        // the ignored upper triangle is accepted and does not affect the
+        // factorization.
+        let f = Ldlt::factor(&[4.0, f64::NAN, 1.0, 9.0], 2).unwrap();
+        assert_eq!(f.solve(&[5.0, 10.0]).unwrap(), vec![1.0, 1.0]);
         // Solve length mismatch.
         let f = Ldlt::factor(&[2.0], 1).unwrap();
         assert_eq!(f.solve(&[1.0, 2.0]).unwrap_err().topic(), "argument");
