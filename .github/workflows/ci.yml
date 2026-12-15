@@ -887,24 +887,17 @@ jobs:
       # CI round-3 audit: LNK1181). The Windows MSRV proof for the FULL
       # workspace lives in the release gate (R Makevars build with
       # cargo 1.71 succeeded there); here we prove the PURE-Rust crates
-      # (engine + catalog, no extendr).
-      - name: cargo +1.71.0 build (pure-Rust crates)
-        if: runner.os == 'Windows'
-        working-directory: src/rust
-        run: cargo +1.71.0 build -p msuiter-engine -p msuiter-catalog
-
+      # (engine + catalog, no extendr). One `cargo test` step per toolchain
+      # path builds and runs, so no separate `cargo build` step is needed.
       - name: cargo +1.71.0 test (pure-Rust crates)
         if: runner.os == 'Windows'
         working-directory: src/rust
         run: cargo +1.71.0 test -p msuiter-engine -p msuiter-catalog
 
-      - name: cargo +1.71.0 build --workspace
-        if: runner.os != 'Windows'
-        working-directory: src/rust
-        run: cargo +1.71.0 build --workspace
-
       # The extendr test binary links libR.so: the dynamic loader needs
       # $R_HOME/lib at RUNTIME (CI round-2 audit: exit 127 without it).
+      # `cargo test` builds every workspace target first, so a separate
+      # `cargo build --workspace` step ahead of it only doubled the MSRV leg.
       - name: cargo +1.71.0 test --workspace
         if: runner.os != 'Windows'
         working-directory: src/rust

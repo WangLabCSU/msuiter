@@ -801,10 +801,10 @@ def main():
           set(msrv["strategy"]["matrix"]["os"]) == {"ubuntu-latest",
                                                     "windows-latest"})
     m = job_script(ci, "msrv")
-    check("msrv runs cargo +1.71.0 build --workspace",
-          "cargo +1.71.0 build --workspace" in m)
-    check("msrv runs cargo +1.71.0 test --workspace",
+    check("msrv runs cargo +1.71.0 test --workspace (test builds all targets)",
           "cargo +1.71.0 test --workspace" in m)
+    check("msrv has no redundant cargo build step ahead of cargo test",
+          "cargo +1.71.0 build" not in m)
 
     # ---- coverage (nightly since issue #76; wiring + the gating law) --------
     cov_job_text = str(sched["jobs"].get("coverage", {}))
