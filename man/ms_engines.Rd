@@ -16,3 +16,6 @@ contents: one row per registered engine with its \code{mode} and the governance
 fields. The package ships an empty registry; rows appear as engines are
 registered (including third-party registrations from \code{.onLoad()}).
 }
+\examples{
+ms_engines()
+}

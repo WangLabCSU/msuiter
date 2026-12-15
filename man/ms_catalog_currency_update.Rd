@@ -50,6 +50,30 @@ refuses the default official-site fetch. D3 law: only digests, URLs,
 version labels and shape counts are recorded; COSMIC numeric content
 is never read, kept or committed anywhere in this flow.
 }
+\examples{
+if (requireNamespace("jsonlite", quietly = TRUE)) {
+  src <- tempfile("cc-src")
+  dir.create(src)
+  writeLines(paste0(
+    '{"releases":{"human_cancer":[',
+    '{"id":901,"version":"9.9"},{"id":902,"version":"9.8"},',
+    '{"id":903,"version":"9.7"}],"exposure":[],"cluster":[]},',
+    '"genomes":{"GRCh37":{"id":1},"GRCh38":{"id":2}},',
+    '"species":{"Human":{"id":3}}}'
+  ), file.path(src, "reference_data.json"))
+  writeLines(paste0(
+    '{"human_cancer":{"9.9":{"SBS-96":{"GRCh37":{"profile_count":3},',
+    '"GRCh38":{"profile_count":3}},"DBS-78":{"GRCh37":{"profile_count":2}},',
+    '"ID-83":{"GRCh37":{"profile_count":1}}},',
+    '"9.8":{"SBS-96":{"GRCh37":{"profile_count":2}}},',
+    '"9.7":{"SBS-96":{"GRCh37":{"profile_count":1}}}},',
+    '"exposure":{},"cluster":{}}'
+  ), file.path(src, "availability_data.json"))
+  cache <- tempfile("cc-cache")
+  ms_catalog_currency_update(source = src, cache = cache, offline = TRUE)
+  unlink(c(src, cache), recursive = TRUE)
+}
+}
 \seealso{
 \code{\link[=ms_catalog_currency]{ms_catalog_currency()}} for the verdict semantics.
 }

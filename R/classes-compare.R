@@ -53,6 +53,8 @@
 #' @return An object of class `MsComparison` (an S7 object) whose validated
 #'   properties are `metrics`, `hungarian`, `islam`, `jiang`, `null` and
 #'   `meta`.
+#' @examples
+#' MsComparison(metrics = list(cosine = diag(3)))
 #'
 #' @export
 MsComparison <- S7::new_class(
@@ -139,6 +141,8 @@ msuiter_validate_comparison <- function(self) {
 #'
 #' @inheritParams MsComparison
 #' @return An [MsComparison] object.
+#' @examples
+#' ms_comparison(list(cosine = diag(3)))
 #' @export
 ms_comparison <- function(
   metrics,

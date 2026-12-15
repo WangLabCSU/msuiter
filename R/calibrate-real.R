@@ -261,6 +261,23 @@
 #'   `truth_share` -- the pseudo-truth entries S(N) is measured on);
 #'   `n_live_samples`; `dead_samples`. All violations raise
 #'   `msuiter_error_*` conditions.
+#' @examples
+#' set.seed(23)
+#' m <- 24L
+#' w <- matrix(0, m, 2L)
+#' for (s in 1:2) {
+#'   col <- rep(0, m)
+#'   col[((s - 1L) * 12L + 1L):(s * 12L)] <- 0.5 + stats::runif(12L)
+#'   w[, s] <- col / sum(col)
+#' }
+#' dimnames(w) <- list(sprintf("CH%02d", 1:m), c("SIGa", "SIGb"))
+#' cat0 <- ms_catalog(
+#'   counts = round(w %*% rbind(c(600, 700, 800, 900), c(0, 0, 0, 0))),
+#'   channels = list(name = "SYN24", labels = rownames(w)),
+#'   samples = sprintf("F%02d", 1:4), provenance = list(genome = "SYN-true")
+#' )
+#' ms_calibration_sanity(cat0, w, n_boot = 20L, dilution_sizes = c(50, 200),
+#'   n_dilutions = 3L, seed = 11L, n_threads = 1L)$pass
 #'
 #' @seealso [ms_calibration_grid()] for the synthetic comparison curve,
 #'   [ms_fit_bootstrap()] for the interval face, and

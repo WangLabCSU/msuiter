@@ -26,3 +26,15 @@ A ggplot object.
 Tile heatmap of the exposure matrix; rows are samples, columns are
 signatures. Share mode scales each sample column to 1.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  S <- ref[, c("SBS1", "SBS5", "SBS13")]
+  E <- matrix(
+    rep(c(0.5, 0.3, 0.2), each = 24),
+    3, 24,
+    dimnames = list(colnames(S), paste0("S", 1:24))
+  )
+  plot_exposure_heatmap(E)
+}
+}

@@ -31,6 +31,9 @@
 #' @return [MsEngine] is abstract and cannot be instantiated; concrete
 #'   subclasses (e.g. `MsNmf`, `MsArd`; see [ms_engines()]) are S7 objects
 #'   carrying the validated spec fields.
+#' @examples
+#' S7::S7_inherits(ms_nmf(), MsEngine)
+#' S7::S7_inherits(ms_ard(), MsEngine)
 #'
 #' @export
 MsEngine <- S7::new_class(

@@ -111,6 +111,20 @@
 #'
 #' @return The data.frame (file = NULL) or the file path, invisibly.
 #'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' head(ms_export(sim))
+#' tmp <- tempfile(fileext = ".tsv")
+#' ms_export(sim, file = tmp)
+#' unlink(tmp)
+#'
 #' @export
 ms_export <- function(x, format = "cosmic", file = NULL) {
   if (!format %in% .ms_io_formats) {
@@ -210,6 +224,21 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
 #'   order (SBS96/SBS192/SBS384/SBS1536/DBS78); inferred when omitted.
 #'
 #' @return An [MsCatalog] or an [MsSignature].
+#'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' tmp <- tempfile(fileext = ".tsv")
+#' ms_export(sim, file = tmp)
+#' imp <- ms_import(tmp, kind = "catalog")
+#' length(imp@samples)
+#' unlink(tmp)
 #'
 #' @export
 ms_import <- function(

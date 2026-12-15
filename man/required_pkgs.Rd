@@ -17,3 +17,7 @@ a character vector of package names (possibly empty).
 For a registered engine the registry row is authoritative; for an
 unregistered spec the spec's own \code{packages} property is reported.
 }
+\examples{
+required_pkgs(ms_ard())
+required_pkgs(ms_nmf())
+}

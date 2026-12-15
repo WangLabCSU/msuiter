@@ -30,6 +30,12 @@ multiply by the target ones, re-normalize each column (the sigfit
 COSMIC v2/v3 signature database (via sigfit/sigminer); custom
 opportunity vectors are accepted for panel targets.
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+converted <- ms_convert(sigs)
+dim(converted)
+}
 \references{
 \itemize{
 \item{Opportunity tables: COSMIC signature database v2/v3; sigfit

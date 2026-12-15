@@ -113,6 +113,14 @@
 #' @return A ggplot object. All violations raise `msuiter_error_*`
 #'   conditions (including the missing-ggplot2 case: ggplot2 is a Suggests
 #'   dependency and is required only at call time).
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   cg <- ms_calibration_grid(sigs, n_grid = c(100L, 200L), shares = 0.5,
+#'     m = 10L, n_boot = 20L, seed = 1L)
+#'   plot_calibration_curve(cg)
+#' }
 #'
 #' @seealso [ms_calibration_grid()] for the measurement,
 #'   [ms_calibration_verdict()] for the automated gate.

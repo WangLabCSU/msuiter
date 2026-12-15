@@ -38,6 +38,11 @@
 #'   `is_medoid`, `cluster_size`; the pairwise cosine matrix rides as
 #'   attribute `cosines`.
 #'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' ms_cluster_signatures(sigs)
+#'
 #' @export
 ms_cluster_signatures <- function(signatures, threshold = 0.90) {
   if (S7::S7_inherits(signatures, MsSignature)) {

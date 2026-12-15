@@ -28,6 +28,19 @@
 #' @param show_zero Keep share-zeroed signatures in the plot.
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   fb <- ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L, return_draws = TRUE)
+#'   plot_boot_ci(fb, sample = 1L)
+#' }
 #' @export
 plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
   .ms_viz_require_ggplot()
@@ -115,7 +128,19 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
 #' @param bins Histogram bin count per signature (default 30).
 #'
 #' @return A ggplot object.
-#'
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   fb <- ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L, return_draws = TRUE)
+#'   plot_boot_distribution(fb, sample = 1L, bins = 10L)
+#' }
 #' @export
 plot_boot_distribution <- function(fit, sample = 1L, bins = 30L) {
   .ms_viz_require_ggplot()
@@ -205,6 +230,19 @@ plot_boot_distribution <- function(fit, sample = 1L, bins = 30L) {
 #' @inheritParams plot_boot_ci
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   fb <- ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L, return_draws = TRUE)
+#'   plot_boot_stability(fb, sample = 1L)
+#' }
 #' @export
 plot_boot_stability <- function(fit, sample = 1L) {
   .ms_viz_require_ggplot()

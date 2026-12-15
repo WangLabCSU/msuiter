@@ -33,3 +33,10 @@ Required \code{provenance} fields: \code{caller} (non-empty character) and
 \code{matched_normal} (single character, \code{"none"} for tumor-only calls).
 Optional field: \code{vaf_floor} (numeric in \eqn{[0, 1]}).
 }
+\examples{
+variants <- data.frame(
+  chrom = "chr1", start = 1L, end = 1L, ref = "A", alt = "C"
+)
+MsVariants(table = variants, genome = "GRCh38",
+  provenance = list(caller = "synthetic", matched_normal = "none"))
+}

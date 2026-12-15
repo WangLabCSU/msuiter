@@ -16,3 +16,16 @@ A ggplot object.
 ggplot scatter of an \code{\link[=ms_embed]{ms_embed()}} table; colours by cluster when
 present.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  S <- ref[, c("SBS1", "SBS5", "SBS13")]
+  E <- matrix(
+    rep(c(0.5, 0.3, 0.2), each = 24),
+    3, 24,
+    dimnames = list(colnames(S), paste0("S", 1:24))
+  )
+  em <- ms_embed(E, method = "kmeans", clusters = 2L)
+  plot_embedding(em)
+}
+}

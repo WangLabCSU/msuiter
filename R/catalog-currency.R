@@ -226,6 +226,10 @@
 #'   pinned_release, mirror provenance, refdb pointers, the official
 #'   documents/releases/structure block, and the UNMEASURED matrix-bytes
 #'   record).
+#' @examples
+#' registry <- ms_catalog_registry()
+#' names(registry)
+#'
 #' @seealso [ms_catalog_currency()] for the verdict, [ms_refdb_manifest()]
 #'   for the shipped-bytes governance it cross-checks.
 #' @export
@@ -282,6 +286,10 @@ ms_catalog_registry <- function(path = NULL) {
 #'   the pinned/latest/available legs, per-document states (each with
 #'   `state`, `expected`, `cached`, `record_sha`), plus `messages` and
 #'   `hints`.
+#' @examples
+#' report <- ms_catalog_currency(cache = tempfile("ms-cc"))
+#' report$verdict
+#'
 #' @seealso [ms_catalog_currency_update()] to (re-)derive the cache,
 #'   [ms_catalog_registry()] for the sidecar contract.
 #' @export
@@ -342,6 +350,30 @@ ms_catalog_currency <- function(
 #' @return Invisibly, the [ms_catalog_currency()] report for the freshly
 #'   derived cache, extended with `$update` (the written file paths and
 #'   the candidate sidecar path).
+#' @examples
+#' if (requireNamespace("jsonlite", quietly = TRUE)) {
+#'   src <- tempfile("cc-src")
+#'   dir.create(src)
+#'   writeLines(paste0(
+#'     '{"releases":{"human_cancer":[',
+#'     '{"id":901,"version":"9.9"},{"id":902,"version":"9.8"},',
+#'     '{"id":903,"version":"9.7"}],"exposure":[],"cluster":[]},',
+#'     '"genomes":{"GRCh37":{"id":1},"GRCh38":{"id":2}},',
+#'     '"species":{"Human":{"id":3}}}'
+#'   ), file.path(src, "reference_data.json"))
+#'   writeLines(paste0(
+#'     '{"human_cancer":{"9.9":{"SBS-96":{"GRCh37":{"profile_count":3},',
+#'     '"GRCh38":{"profile_count":3}},"DBS-78":{"GRCh37":{"profile_count":2}},',
+#'     '"ID-83":{"GRCh37":{"profile_count":1}}},',
+#'     '"9.8":{"SBS-96":{"GRCh37":{"profile_count":2}}},',
+#'     '"9.7":{"SBS-96":{"GRCh37":{"profile_count":1}}}},',
+#'     '"exposure":{},"cluster":{}}'
+#'   ), file.path(src, "availability_data.json"))
+#'   cache <- tempfile("cc-cache")
+#'   ms_catalog_currency_update(source = src, cache = cache, offline = TRUE)
+#'   unlink(c(src, cache), recursive = TRUE)
+#' }
+#'
 #' @seealso [ms_catalog_currency()] for the verdict semantics.
 #' @export
 ms_catalog_currency_update <- function(

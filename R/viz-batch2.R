@@ -53,6 +53,18 @@
 #' @param qc The data.frame returned by ms_qc_report().
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   plot_qc_dashboard(ms_qc_report(sim, S, E))
+#' }
 #' @export
 plot_qc_dashboard <- function(qc) {
   .ms_viz_require_ggplot()
@@ -169,6 +181,18 @@ plot_qc_dashboard <- function(qc) {
 #' @param top Maximum number of signature names shown per sample.
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   plot_pseudosig_contribution(ms_qc_roster_share(sim, S, E))
+#' }
 #' @export
 plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
   .ms_viz_require_ggplot()
@@ -274,6 +298,18 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
 #' @param show_gmm Annotate the GMM cutoff diagnostics in the subtitle.
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   plot_hypermutator_burden(ms_stratify_hypermutants(sim, seed = 1))
+#' }
 #' @export
 plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
   .ms_viz_require_ggplot()
@@ -367,6 +403,10 @@ plot_hypermutator_burden <- function(strat, show_gmm = TRUE) {
 #'   `opps` is supplied.
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   plot_opportunity_distribution()
+#' }
 #' @export
 plot_opportunity_distribution <- function(
   opps = NULL,

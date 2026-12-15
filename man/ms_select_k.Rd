@@ -79,6 +79,30 @@ Wilcoxon layer (layer 3; deliberate divergence from the upstream
 ranksums-steered search, PI ruling 2026-09-30 -- the diagnostic columns
 are placeholders in this unit).
 }
+\examples{
+set.seed(11)
+labels <- paste0("CH", 1:9)
+counts <- matrix(rpois(9 * 48, lambda = 20), 9, 48,
+  dimnames = list(labels, paste0("S", 1:48)))
+for (g in 1:3) {
+  idx <- ((g - 1) * 16 + 1):(g * 16)
+  prof <- as.numeric(runif(9))
+  prof <- prof / sum(prof)
+  counts[, idx] <- matrix(rpois(9 * 16, lambda = 400 * rep(prof, 16)), 9, 16)
+}
+cat1 <- ms_catalog(counts, list(name = "SYN9", labels = labels),
+  colnames(counts), provenance = list(genome = "GRCh38"))
+sel <- ms_select_k(
+  cat1,
+  k_grid = 2:5,
+  replicates = 6L,
+  max_iter = 150L,
+  seed = 1L,
+  k_folds = 5L,
+  n_seeds = 3L
+)
+sel$k
+}
 \seealso{
 \code{\link[=ms_extract]{ms_extract()}} for the default extraction at a fixed rank.
 }

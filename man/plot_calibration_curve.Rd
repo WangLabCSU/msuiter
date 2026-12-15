@@ -30,6 +30,15 @@ errors as error bars, and cells outside the window as red cross markers.
 The plot is the visual twin of \code{\link[=ms_calibration_verdict]{ms_calibration_verdict()}} -- it never
 re-judges, it only marks the kernel-side \code{pass_window} column.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+  cg <- ms_calibration_grid(sigs, n_grid = c(100L, 200L), shares = 0.5,
+    m = 10L, n_boot = 20L, seed = 1L)
+  plot_calibration_curve(cg)
+}
+}
 \seealso{
 \code{\link[=ms_calibration_grid]{ms_calibration_grid()}} for the measurement,
 \code{\link[=ms_calibration_verdict]{ms_calibration_verdict()}} for the automated gate.

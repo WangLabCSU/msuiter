@@ -21,3 +21,9 @@ one row per engine/scenario/metric with the columns \code{.engine},
 \code{.scenario}, \code{.metric} (character) and \code{.estimate} (numeric), plus the
 benchmark \code{settings}. Violations raise \code{msuiter_error_benchmark}.
 }
+\examples{
+results <- data.frame(
+  .engine = "nmf", .scenario = "s", .metric = "precision", .estimate = 0.9
+)
+MsBenchmark(results = results)
+}

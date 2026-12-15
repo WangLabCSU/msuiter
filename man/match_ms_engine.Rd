@@ -21,3 +21,7 @@ lists every available engine name. Resolving a non-certified engine
 (\code{certified} is \code{"self-reported"} or \code{"unknown"}) raises a one-time warning
 per session per engine.
 }
+\examples{
+match_ms_engine("nmf")
+match_ms_engine(ms_ard())
+}

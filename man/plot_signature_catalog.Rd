@@ -21,3 +21,10 @@ A ggplot object.
 One panel per signature, the same COSMIC semantics as
 \code{\link[=plot_catalog_profile]{plot_catalog_profile()}}.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  S <- ref[, c("SBS1", "SBS5", "SBS13")]
+  plot_signature_catalog(S)
+}
+}

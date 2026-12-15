@@ -285,6 +285,11 @@
 #'   `schema_version` (`"1"`), `sha256` (a summary digest over the member
 #'   files' manifest digests), `license` (`"BSD-2-Clause"`),
 #'   `build_independent` and `availability`.
+#' @examples
+#' db <- ms_refdb_bundled()
+#' names(db)
+#' db$SBS_GRCh38
+#'
 #' @seealso [ms_refdb_manifest()] for the governance record, [MsRefDb] for
 #'   the container, [ms_fit()] for fitting against a dictionary.
 #' @export
@@ -427,6 +432,10 @@ ms_refdb_bundled <- function(version = NULL, build = NULL) {
 #'
 #' @return A named list (the manifest). Every field is safe to embed in a
 #'   provenance record; the per-file `sha256` digests pin the exact bytes.
+#' @examples
+#' manifest <- ms_refdb_manifest()
+#' manifest$version
+#'
 #' @seealso [ms_refdb_bundled()] for the resolved matrices.
 #' @export
 ms_refdb_manifest <- function() {

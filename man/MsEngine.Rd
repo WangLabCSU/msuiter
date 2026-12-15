@@ -45,3 +45,7 @@ name; printing falls back to \code{name}). Engine specs have no \code{summary()}
 method by design; \code{\link[=format]{format()}} and \code{\link[=print]{print()}} render a one-line descriptor.
 Violations raise \code{msuiter_error_engine}.
 }
+\examples{
+S7::S7_inherits(ms_nmf(), MsEngine)
+S7::S7_inherits(ms_ard(), MsEngine)
+}

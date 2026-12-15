@@ -31,6 +31,10 @@ best-effort), every digests/URL/label field is validated against its
 documented shape, and the login-gated matrix-bytes leg must be recorded
 \code{UNMEASURED} -- a fabricated digests there is a hard stop.
 }
+\examples{
+registry <- ms_catalog_registry()
+names(registry)
+}
 \seealso{
 \code{\link[=ms_catalog_currency]{ms_catalog_currency()}} for the verdict, \code{\link[=ms_refdb_manifest]{ms_refdb_manifest()}}
 for the shipped-bytes governance it cross-checks.

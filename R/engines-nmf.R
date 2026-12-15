@@ -51,6 +51,9 @@
 #' @return An [MsNmf] object (an [MsEngine] subclass; an S7 object) whose
 #'   validated properties are the spec fields plus `variant`, `max_iter` and
 #'   `seed`.
+#' @examples
+#' MsNmf()
+#' MsNmf(variant = "eu", max_iter = 200L)
 #'
 #' @export
 MsNmf <- S7::new_class(

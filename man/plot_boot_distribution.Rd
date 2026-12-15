@@ -23,3 +23,17 @@ carry the draws cube (re-run \code{\link[=ms_fit_bootstrap]{ms_fit_bootstrap()}}
 \code{return_draws = TRUE}); without it the CI endpoints are the only
 stored summary and the structured error says so.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  S <- ref[, c("SBS1", "SBS5", "SBS13")]
+  E <- matrix(
+    rep(c(0.5, 0.3, 0.2), each = 24),
+    3, 24,
+    dimnames = list(colnames(S), paste0("S", 1:24))
+  )
+  sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+  fb <- ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L, return_draws = TRUE)
+  plot_boot_distribution(fb, sample = 1L, bins = 10L)
+}
+}

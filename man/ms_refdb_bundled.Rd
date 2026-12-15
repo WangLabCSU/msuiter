@@ -50,6 +50,11 @@ named (precedence discipline, ARCHITECTURE section 6).
 \code{ms_refdb_bundled()} because \code{ms_refdb()} is already the exported
 \link{MsRefDb} constructor.
 }
+\examples{
+db <- ms_refdb_bundled()
+names(db)
+db$SBS_GRCh38
+}
 \seealso{
 \code{\link[=ms_refdb_manifest]{ms_refdb_manifest()}} for the governance record, \link{MsRefDb} for
 the container, \code{\link[=ms_fit]{ms_fit()}} for fitting against a dictionary.

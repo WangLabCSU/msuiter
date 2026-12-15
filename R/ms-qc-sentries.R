@@ -61,6 +61,17 @@
 #' @return An `MsQcBurden` data.frame, one row per sample, columns in the
 #'   frozen order `sample`, `total`, `log10_total`, `burden_class`.
 #'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' ms_qc_burden(sim)
+#'
 #' @references
 #' Design memo `paper/devlog-2026-10-04-M4-02b-qc-memo.qmd` section 3
 #' (burden block, house-declared classes with the divergence note);
@@ -115,6 +126,17 @@ print.MsQcBurden <- function(x, ...) {
 #' @return An `MsQcSentries` data.frame, one row per sample, columns in
 #'   the frozen order `sample`, `gt_share`, `ct_share`, `gt_verdict`,
 #'   `ct_verdict`, `qc_flag`.
+#'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' ms_qc_sentries(sim)
 #'
 #' @references
 #' Design memo `paper/devlog-2026-10-04-M4-02b-qc-memo.qmd` section 1
@@ -191,6 +213,9 @@ print.MsQcSentries <- function(x, ...) {
 #'   registry order, columns in the frozen order `label`, `mechanism`
 #'   ("oxoG" / "ffpe"), `citation`.
 #'
+#' @examples
+#' ms_qc_mechanism_channels()
+#'
 #' @references
 #' Design memo `paper/devlog-2026-10-04-M4-02b-qc-memo.qmd` section 1 and
 #' section 3 (the two mechanism families); computation core
@@ -252,6 +277,9 @@ print.MsQcMechanismChannels <- function(x, ...) {
 #' @return An `MsQcArtifactRoster` data.frame of 19 rows in the pinned
 #'   enumeration order, one column `name`.
 #'
+#' @examples
+#' ms_qc_artifact_roster()
+#'
 #' @references
 #' Design memo `paper/devlog-2026-10-04-M4-02b-qc-memo.qmd` section 1
 #' (the live-verified 19-entry enumeration; the page prose said "20
@@ -310,6 +338,17 @@ print.MsQcArtifactRoster <- function(x, ...) {
 #' @return An `MsQcRosterShare` data.frame, one row per sample, columns
 #'   in the frozen order `sample`, `exposure_total`, `artifact_share`,
 #'   `artifact_sigs`, `artifact_flag`.
+#'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' ms_qc_roster_share(sim, S, E)
 #'
 #' @references
 #' Design memo `paper/devlog-2026-10-04-M4-02b-qc-memo.qmd` section 1
@@ -403,6 +442,17 @@ print.MsQcRosterShare <- function(x, ...) {
 #'   `provenance.genome`, `provenance.keys`, `refdb.pin`, `roster.pin`,
 #'   `thresholds.declared`, `msuiter.version`), columns `check`,
 #'   `status`, `value`.
+#'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' ms_qc_provenance(sim)
 #'
 #' @references
 #' House provenance idiom: `R/classes-catalog.R:218-236` (the

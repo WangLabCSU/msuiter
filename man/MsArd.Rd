@@ -58,3 +58,7 @@ rank pruning). Build one with \code{\link[=ms_ard]{ms_ard()}}. \code{\link[=form
 \code{MsNmf}); like every engine spec, \code{MsArd} has no \code{summary()}
 method. Violations raise \code{msuiter_error_engine}.
 }
+\examples{
+MsArd()
+ms_ard(a0 = 5L, b0 = 2L, seed = 7L)
+}

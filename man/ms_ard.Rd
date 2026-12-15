@@ -24,3 +24,7 @@ ARD prior over component precisions (SignatureAnalyzer semantics) and
 automatic rank pruning — the returned fit reports \code{k_est <= k0} active
 components.
 }
+\examples{
+eng <- ms_ard(a0 = 5L, b0 = 2L, seed = 7L)
+eng
+}

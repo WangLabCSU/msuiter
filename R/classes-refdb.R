@@ -21,6 +21,13 @@
 #'
 #' @return An object of class `MsRefDb` (an S7 object) whose validated
 #'   properties are `matrices` and `metadata`.
+#' @examples
+#' mat <- matrix(c(0.5, 0.5, 0.25, 0.75), 2, 2,
+#'   dimnames = list(c("A[C>A]A", "C[C>A]A"), c("SBS1", "SBS5")))
+#' metadata <- list(version = "v3.6", class = "SBS", build = "GRCh38",
+#'   schema_version = "1", sha256 = strrep("a", 64), license = "CC0",
+#'   build_independent = FALSE, availability = "bundled")
+#' MsRefDb(matrices = list(SBS = mat), metadata = metadata)
 #'
 #' @export
 MsRefDb <- S7::new_class(

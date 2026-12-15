@@ -24,6 +24,13 @@
 #'
 #' @return An object of class `MsCatalog` (an S7 object) whose validated
 #'   properties are `counts`, `channels`, `samples` and `provenance`.
+#' @examples
+#' labels <- paste0("CH", 1:4)
+#' counts <- matrix(1:8, 4, 2, dimnames = list(labels, c("S1", "S2")))
+#' cat1 <- ms_catalog(counts, list(name = "SYN4", labels = labels),
+#'   c("S1", "S2"), provenance = list(genome = "GRCh38"))
+#' MsCatalog(counts = cat1@counts, channels = cat1@channels,
+#'   samples = cat1@samples, provenance = cat1@provenance)
 #'
 #' @export
 MsCatalog <- S7::new_class(

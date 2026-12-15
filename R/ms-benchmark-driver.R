@@ -43,6 +43,8 @@
 #' @param size NB size kappa (arm = "nb" only).
 #'
 #' @return A validated scenario list.
+#' @examples
+#' ms_benchmark_grid("s", n_samples = 6L, burden = 1000L, k_active = 2L)
 #'
 #' @export
 ms_benchmark_grid <- function(
@@ -175,6 +177,11 @@ ms_benchmark_grid <- function(
 #'   exposures derive from it deterministically).
 #'
 #' @return An [MsBenchmark].
+#' @examples
+#' grid <- list(
+#'   s = ms_benchmark_grid("s", n_samples = 6L, burden = 1000L, k_active = 2L)
+#' )
+#' ms_run_benchmark(grid, engines = list(nmf = ms_nmf(max_iter = 100L)), seed = 1L)
 #'
 #' @export
 ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {

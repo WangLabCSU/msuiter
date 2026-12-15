@@ -41,3 +41,16 @@ A ggplot object.
 Per-channel scatter of an estimated profile against a reference
 profile with the identity line and a cosine annotation.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  S <- ref[, c("SBS1", "SBS5", "SBS13")]
+  E <- matrix(
+    rep(c(0.5, 0.3, 0.2), each = 24),
+    3, 24,
+    dimnames = list(colnames(S), paste0("S", 1:24))
+  )
+  plot_cosmic_scatter(S[, 1, drop = FALSE], S[, 1, drop = FALSE],
+    label = "SBS1", null_n_draws = 200L)
+}
+}

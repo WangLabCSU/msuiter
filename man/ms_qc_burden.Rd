@@ -24,6 +24,17 @@ The values delegate to the same computation core as
 \code{\link[=ms_qc_report]{ms_qc_report()}} -- column-for-column identical, never a second
 implementation.
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+S <- ref[, c("SBS1", "SBS5", "SBS13")]
+E <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(S), paste0("S", 1:24))
+)
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+ms_qc_burden(sim)
+}
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 3
 (burden block, house-declared classes with the divergence note);

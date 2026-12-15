@@ -19,3 +19,17 @@ Per-signature bootstrap support stability for one sample against the
 0.95 floor (the M3b calibration driver's CALIBRATION_STABILITY_FLOOR
 -- the compound zeroing rule's stability clause).
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+  S <- ref[, c("SBS1", "SBS5", "SBS13")]
+  E <- matrix(
+    rep(c(0.5, 0.3, 0.2), each = 24),
+    3, 24,
+    dimnames = list(colnames(S), paste0("S", 1:24))
+  )
+  sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+  fb <- ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L, return_draws = TRUE)
+  plot_boot_stability(fb, sample = 1L)
+}
+}

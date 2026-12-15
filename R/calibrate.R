@@ -321,6 +321,12 @@
 #'
 #' @return A data.frame (one row per grid cell) carrying the protocol
 #'   attributes described above.
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' cg <- ms_calibration_grid(sigs, n_grid = c(100L, 200L), shares = 0.5,
+#'   m = 10L, n_boot = 20L, seed = 1L)
+#' ms_calibration_verdict(cg)
 #'
 #' @seealso [ms_calibration_verdict()] for the verdict,
 #'   [plot_calibration_curve()] for the curve,
@@ -451,6 +457,12 @@ ms_calibration_grid <- function(
 #'   * `window` -- the band actually applied.
 #'
 #'   All violations raise `msuiter_error_*` conditions.
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' cg <- ms_calibration_grid(sigs, n_grid = c(100L, 200L), shares = 0.5,
+#'   m = 10L, n_boot = 20L, seed = 1L)
+#' ms_calibration_verdict(cg)
 #'
 #' @seealso [ms_calibration_grid()] for the measurement,
 #'   [plot_calibration_curve()] for the visual verdict.

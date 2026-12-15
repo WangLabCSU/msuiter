@@ -39,6 +39,17 @@
 #'   for kmeans the sample's loadings on the first two signature axes —
 #'   a deterministic projection, not an embedding), cluster.
 #'
+#' @examples
+#' exposures <- matrix(
+#'   c(
+#'     0.7, 0.2, 0.1, 0.6, 0.3, 0.1, 0.2, 0.7, 0.1, 0.1, 0.8, 0.1,
+#'     0.1, 0.2, 0.7, 0.1, 0.1, 0.8
+#'   ),
+#'   nrow = 3L,
+#'   dimnames = list(c("SIG1", "SIG2", "SIG3"), paste0("S", 1:6))
+#' )
+#' ms_embed(exposures, method = "kmeans", clusters = 2L)
+#'
 #' @export
 ms_embed <- function(
   exposures,
@@ -183,6 +194,17 @@ ms_embed <- function(
 #' @return A data.frame: signature, median_group1, median_group2,
 #'   statistic, p_raw, p_bh, pass_bh.
 #'
+#' @examples
+#' exposures <- matrix(
+#'   c(
+#'     0.7, 0.2, 0.1, 0.6, 0.3, 0.1, 0.2, 0.7, 0.1, 0.1, 0.8, 0.1,
+#'     0.1, 0.2, 0.7, 0.1, 0.1, 0.8
+#'   ),
+#'   nrow = 3L,
+#'   dimnames = list(c("SIG1", "SIG2", "SIG3"), paste0("S", 1:6))
+#' )
+#' ms_exposure_test(exposures, groups = rep(c("A", "B"), each = 3L))
+#'
 #' @references musicatk (Bioconductor) exposure-differentiation
 #'   workflow; BH correction semantics per ms_test_presence.
 #'
@@ -299,6 +321,18 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
 #' @param embedding The data.frame returned by [ms_embed()].
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   em <- ms_embed(E, method = "kmeans", clusters = 2L)
+#'   plot_embedding(em)
+#' }
 #' @export
 plot_embedding <- function(embedding) {
   .ms_viz_require_ggplot()

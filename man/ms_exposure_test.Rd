@@ -29,6 +29,17 @@ Benjamini-Hochberg correction across the signature family (the same
 rejected -- pairwise splits are the caller's design decision, not an
 implicit default.
 }
+\examples{
+exposures <- matrix(
+  c(
+    0.7, 0.2, 0.1, 0.6, 0.3, 0.1, 0.2, 0.7, 0.1, 0.1, 0.8, 0.1,
+    0.1, 0.2, 0.7, 0.1, 0.1, 0.8
+  ),
+  nrow = 3L,
+  dimnames = list(c("SIG1", "SIG2", "SIG3"), paste0("S", 1:6))
+)
+ms_exposure_test(exposures, groups = rep(c("A", "B"), each = 3L))
+}
 \references{
 musicatk (Bioconductor) exposure-differentiation
 workflow; BH correction semantics per ms_test_presence.

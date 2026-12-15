@@ -31,3 +31,6 @@ An \link{MsComparison} object.
 Builds and validates an \link{MsComparison}. The usual constructor is
 \code{\link[=ms_compare]{ms_compare()}}.
 }
+\examples{
+ms_comparison(list(cosine = diag(3)))
+}

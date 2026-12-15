@@ -23,3 +23,11 @@ The metadata carries \code{version}, \code{class} (e.g. \code{"SBS"}), \code{bui
 \code{availability}. A \code{build} of NA is only legal together with
 \code{build_independent = TRUE} (A13). Violations raise \code{msuiter_error_refdb}.
 }
+\examples{
+mat <- matrix(c(0.5, 0.5, 0.25, 0.75), 2, 2,
+  dimnames = list(c("A[C>A]A", "C[C>A]A"), c("SBS1", "SBS5")))
+metadata <- list(version = "v3.6", class = "SBS", build = "GRCh38",
+  schema_version = "1", sha256 = strrep("a", 64), license = "CC0",
+  build_independent = FALSE, availability = "bundled")
+MsRefDb(matrices = list(SBS = mat), metadata = metadata)
+}

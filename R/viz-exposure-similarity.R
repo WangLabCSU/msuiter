@@ -18,6 +18,17 @@
 #'   (default: dictionary order).
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   plot_exposure_stacked(E)
+#' }
 #' @export
 plot_exposure_stacked <- function(
   exposures,
@@ -48,6 +59,17 @@ plot_exposure_stacked <- function(
 #' @inheritParams plot_exposure_stacked
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   plot_exposure_heatmap(E)
+#' }
 #' @export
 plot_exposure_heatmap <- function(
   exposures,
@@ -84,6 +106,12 @@ plot_exposure_heatmap <- function(
 #' @param high Colour at similarity 1.
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   plot_similarity_heatmap(attr(ms_cluster_signatures(S), "cosines"))
+#' }
 #' @export
 plot_similarity_heatmap <- function(similarity, high = "#B2182B") {
   .ms_viz_require_ggplot()
@@ -145,6 +173,17 @@ plot_similarity_heatmap <- function(similarity, high = "#B2182B") {
 #'   (default 1000).
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   plot_cosmic_scatter(
+#'     S[, 1, drop = FALSE],
+#'     S[, 1, drop = FALSE],
+#'     label = "SBS1",
+#'     null_n_draws = 200L
+#'   )
+#' }
 #' @export
 plot_cosmic_scatter <- function(
   estimated,
@@ -267,6 +306,19 @@ plot_cosmic_scatter <- function(
 #' @inheritParams plot_exposure_stacked
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   if (requireNamespace("ggalluvial", quietly = TRUE)) {
+#'     plot_exposure_riverplot(E)
+#'   }
+#' }
 #' @export
 plot_exposure_riverplot <- function(
   exposures,

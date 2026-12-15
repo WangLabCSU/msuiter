@@ -31,6 +31,18 @@
 #' @return An object of class `MsSignature` (an S7 object) whose validated
 #'   properties are `signatures`, `exposures`, `catalog_summary`, `engine`,
 #'   `seed`, `stability` and `k_evidence`.
+#' @examples
+#' labels <- paste0("CH", 1:4)
+#' counts <- matrix(1:8, 4, 2, dimnames = list(labels, c("S1", "S2")))
+#' cat1 <- ms_catalog(counts, list(name = "SYN4", labels = labels),
+#'   c("S1", "S2"), provenance = list(genome = "GRCh38"))
+#' sigs <- matrix(1:8, 4, 2, dimnames = list(labels, c("SIG1", "SIG2")))
+#' exp1 <- matrix(1:4, 2, 2, dimnames = list(c("SIG1", "SIG2"), c("S1", "S2")))
+#' summary1 <- list(n_channels = 4L, n_samples = 2L,
+#'   channel_name = cat1@channels$name, channel_hash = cat1@channels$hash,
+#'   build = "GRCh38")
+#' MsSignature(signatures = sigs, exposures = exp1, catalog_summary = summary1,
+#'   engine = "synthetic", seed = 1)
 #'
 #' @export
 MsSignature <- S7::new_class(

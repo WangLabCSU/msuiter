@@ -29,6 +29,12 @@
 #'
 #' @return An object of class `MsVariants` (an S7 object) whose validated
 #'   properties are `table`, `genome` and `provenance`.
+#' @examples
+#' variants <- data.frame(
+#'   chrom = "chr1", start = 1L, end = 1L, ref = "A", alt = "C"
+#' )
+#' MsVariants(table = variants, genome = "GRCh38",
+#'   provenance = list(caller = "synthetic", matched_normal = "none"))
 #'
 #' @export
 MsVariants <- S7::new_class(

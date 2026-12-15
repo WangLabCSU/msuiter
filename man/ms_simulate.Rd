@@ -38,3 +38,14 @@ profile. The multinomial arm conserves the target burden exactly per
 sample; the poisson/nb arms draw per channel (the NB arm introduces
 Jiang-style overdispersion, Var = mu + mu^2/kappa).
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+S <- ref[, c("SBS1", "SBS5", "SBS13")]
+E <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(S), paste0("S", 1:24))
+)
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+dim(sim@counts)
+}

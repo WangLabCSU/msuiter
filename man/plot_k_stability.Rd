@@ -19,3 +19,17 @@ The layer-2 arbitration evidence: the average per-cluster stability
 and the minimum cluster stability per rank, with the upstream veto
 thresholds (avg >= 0.8, min >= 0.2) as reference lines.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ev <- data.frame(
+    k = 2:4,
+    cv_test_deviance = c(0.9, 0.5, 0.6),
+    avg_stability = c(0.7, 0.9, 0.95),
+    min_cluster_stability = c(0.5, 0.85, 0.9),
+    passes_veto = c(FALSE, TRUE, TRUE),
+    is_argmin = c(FALSE, TRUE, FALSE),
+    selected = c(FALSE, TRUE, FALSE)
+  )
+  plot_k_stability(ev)
+}
+}

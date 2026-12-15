@@ -26,3 +26,8 @@ signatures with pairwise cosine >= \code{threshold} share a cluster. Each
 cluster reports its size and its medoid (the member with the highest
 mean within-cluster cosine). Deterministic.
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+ms_cluster_signatures(sigs)
+}

@@ -39,6 +39,9 @@ A grid is a named list of scenarios. Create specs with
 \code{\link[=ms_benchmark]{ms_benchmark()}} -- the trio stays three separate functions by the
 U-M7-04 ergonomics ruling (no generic merge).
 }
+\examples{
+ms_benchmark_grid("s", n_samples = 6L, burden = 1000L, k_active = 2L)
+}
 \seealso{
 Other benchmark:
 \code{\link[=ms_benchmark]{ms_benchmark()}},

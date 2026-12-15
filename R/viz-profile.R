@@ -27,6 +27,18 @@
 #'   mutations on the y axis).
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   plot_catalog_profile(sim@counts, column = 1L)
+#' }
 #'
 #' @export
 plot_catalog_profile <- function(
@@ -95,6 +107,12 @@ plot_catalog_profile <- function(
 #' @param mode "share" or "count" (see [plot_catalog_profile()]).
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   plot_signature_catalog(S)
+#' }
 #' @export
 plot_signature_catalog <- function(
   matrix,
@@ -157,6 +175,22 @@ plot_signature_catalog <- function(
 #' @param mode "share" or "count".
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   ext <- ms_extract(sim, k = 3)
+#'   plot_reference_comparison(
+#'     ext@signatures %*% ext@exposures[, 1],
+#'     S %*% E[, 1]
+#'   )
+#' }
 #' @export
 plot_reference_comparison <- function(
   estimated,
@@ -245,6 +279,22 @@ plot_reference_comparison <- function(
 #' @param mode "share" or "count".
 #'
 #' @return A ggplot object.
+#' @examples
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#'   E <- matrix(
+#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     3, 24,
+#'     dimnames = list(colnames(S), paste0("S", 1:24))
+#'   )
+#'   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#'   plot_reconstruction_panel(
+#'     sim@counts[, 1, drop = FALSE],
+#'     S,
+#'     E[, 1, drop = FALSE]
+#'   )
+#' }
 #' @export
 plot_reconstruction_panel <- function(
   counts,

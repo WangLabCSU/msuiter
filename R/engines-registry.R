@@ -357,6 +357,9 @@ register_ms_engine <- function(
 #'   string naming a registered engine.
 #'
 #' @return an [MsEngine] spec built from the registered engine class defaults.
+#' @examples
+#' match_ms_engine("nmf")
+#' match_ms_engine(ms_ard())
 #'
 #' @export
 match_ms_engine <- function(name_or_engine) {
@@ -444,6 +447,8 @@ match_ms_engine <- function(name_or_engine) {
 #'
 #' @return a data.frame with columns `name`, `mode`, `engine_version`,
 #'   `contract_version` and `certified`, sorted by `name`.
+#' @examples
+#' ms_engines()
 #'
 #' @export
 ms_engines <- function() {
@@ -505,6 +510,14 @@ msuiter_registry_reset <- function() {
 #' @param ... passed through to the registered engine implementation.
 #'
 #' @return whatever the registered engine implementation returns.
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' exposures <- matrix(rep(c(0.5, 0.3, 0.2), each = 24), 3, 24)
+#' colnames(exposures) <- paste0("S", 1:24)
+#' cat1 <- ms_simulate(sigs, exposures = exposures, burden = 4000, seed = 7)
+#' fit <- fit_engine(ms_nmf(max_iter = 200L), catalog = cat1, k = 3)
+#' names(fit)
 #'
 #' @export
 fit_engine <- S7::new_generic("fit_engine", "engine")
@@ -545,6 +558,9 @@ S7::`method<-`(fit_engine, MsEngine, function(engine, ...) {
 #' @param engine an [MsEngine] spec.
 #'
 #' @return a character vector of package names (possibly empty).
+#' @examples
+#' required_pkgs(ms_ard())
+#' required_pkgs(ms_nmf())
 #'
 #' @export
 required_pkgs <- S7::new_generic(

@@ -38,3 +38,14 @@ embedding with the cluster assignment. With the compositional share
 transform (default) the geometry lives on the simplex embedding the
 signatures induce.
 }
+\examples{
+exposures <- matrix(
+  c(
+    0.7, 0.2, 0.1, 0.6, 0.3, 0.1, 0.2, 0.7, 0.1, 0.1, 0.8, 0.1,
+    0.1, 0.2, 0.7, 0.1, 0.1, 0.8
+  ),
+  nrow = 3L,
+  dimnames = list(c("SIG1", "SIG2", "SIG3"), paste0("S", 1:6))
+)
+ms_embed(exposures, method = "kmeans", clusters = 2L)
+}

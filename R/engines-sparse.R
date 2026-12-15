@@ -46,6 +46,9 @@
 #'
 #' @return An [MsSparse] object (an [MsEngine] subclass; an S7 object) whose
 #'   validated properties are the spec fields plus the sparse hyper-parameters.
+#' @examples
+#' MsSparse()
+#' ms_sparse(variant = "l1", lambda = 0.1, mu = 0.1)
 #'
 #' @export
 MsSparse <- S7::new_class(
@@ -170,6 +173,8 @@ msuiter_validate_sparse <- function(self) {
 #' @param seed initializer seed (in-house PCG64 stream).
 #'
 #' @return an [MsSparse] spec object.
+#' @examples
+#' ms_sparse(variant = "l1", lambda = 0.1, mu = 0.1)
 #' @export
 ms_sparse <- function(
   variant = "volume",

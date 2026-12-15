@@ -25,3 +25,14 @@ law as the real-data sanity harness. Samples already at or below
 \code{depth} are kept verbatim (never upsampled); zero-total samples stay
 zero. Deterministic for a given catalog and seed.
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
+exposures <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(sigs), paste0("S", 1:24))
+)
+cat1 <- ms_simulate(sigs, exposures = exposures, burden = 4000, seed = 7)
+ms_downsample(cat1, depth = 500L, seed = 1L)
+}

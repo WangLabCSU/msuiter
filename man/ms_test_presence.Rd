@@ -59,6 +59,17 @@ The BH arithmetic is bit-identical between the Rust kernel and the
 pure-R twin used on the MsFit face (same operation order, stable
 tie-breaking; pinned by tests).
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+S <- ref[, c("SBS1", "SBS5", "SBS13")]
+E <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(S), paste0("S", 1:24))
+)
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+ms_test_presence(sim, S)
+}
 \seealso{
 \code{\link[=ms_fit]{ms_fit()}} for the evidence machinery, \code{\link[=ms_fit_bootstrap]{ms_fit_bootstrap()}}
 for the interval axis.

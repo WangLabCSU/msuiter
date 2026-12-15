@@ -58,3 +58,7 @@ first-class \code{method} citizen of \code{\link[=ms_extract]{ms_extract()}}. Th
 seeded fit (canonical zero stream): results are deterministic and
 thread-invariant. Violations raise \code{msuiter_error_engine}.
 }
+\examples{
+MsNmf()
+MsNmf(variant = "eu", max_iter = 200L)
+}

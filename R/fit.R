@@ -726,6 +726,17 @@ S7::`method<-`(
 #'
 #' @return An [MsFit] object with bootstrap CI attributes.
 #'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L)
+#'
 #' @seealso [ms_fit()] for the point fit, [ms_test_presence()] for the
 #'   hypothesis-test axis, [MsFit] for the container.
 #' @export
@@ -1575,6 +1586,17 @@ S7::`method<-`(
 #' tie-breaking; pinned by tests).
 #'
 #' @return A data.frame with k rows.
+#'
+#' @examples
+#' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+#' S <- ref[, c("SBS1", "SBS5", "SBS13")]
+#' E <- matrix(
+#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   3, 24,
+#'   dimnames = list(colnames(S), paste0("S", 1:24))
+#' )
+#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' ms_test_presence(sim, S)
 #'
 #' @seealso [ms_fit()] for the evidence machinery, [ms_fit_bootstrap()]
 #'   for the interval axis.

@@ -32,3 +32,18 @@ Reads a \code{cosmic}-format TSV ("Type" first header column) and returns an
 (kind = "signatures"). The channel table is inferred by exact label-set
 match against the registry, or pinned via \code{channel_table}.
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+S <- ref[, c("SBS1", "SBS5", "SBS13")]
+E <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(S), paste0("S", 1:24))
+)
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+tmp <- tempfile(fileext = ".tsv")
+ms_export(sim, file = tmp)
+imp <- ms_import(tmp, kind = "catalog")
+length(imp@samples)
+unlink(tmp)
+}

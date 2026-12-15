@@ -16,6 +16,11 @@
 #'
 #' @return An object of class `MsBenchmark` (an S7 object) whose validated
 #'   properties are `results` and `settings`.
+#' @examples
+#' results <- data.frame(
+#'   .engine = "nmf", .scenario = "s", .metric = "precision", .estimate = 0.9
+#' )
+#' MsBenchmark(results = results)
 #'
 #' @export
 MsBenchmark <- S7::new_class(

@@ -36,3 +36,6 @@ an \link{MsSparse} spec object.
 \description{
 Build an \link{MsSparse} spec for \code{\link[=ms_extract]{ms_extract()}} with method \code{"sparse"}.
 }
+\examples{
+ms_sparse(variant = "l1", lambda = 0.1, mu = 0.1)
+}

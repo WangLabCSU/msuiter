@@ -22,6 +22,13 @@
 #' @return An object of class `MsFit` (an S7 object) whose validated
 #'   properties are `exposures`, `engine`, `reference_summary`, `support` and
 #'   `tests`.
+#' @examples
+#' exposures <- matrix(c(0.6, 0.4, 0.7, 0.3), 2, 2,
+#'   dimnames = list(c("SIG1", "SIG2"), c("S1", "S2")))
+#' summary1 <- list(version = "v3.6", class = "SBS", build = "GRCh38",
+#'   schema_version = "1", sha256 = strrep("a", 64), n_signatures = 2L)
+#' MsFit(exposures = exposures, reference_summary = summary1,
+#'   engine = "synthetic")
 #'
 #' @export
 MsFit <- S7::new_class(

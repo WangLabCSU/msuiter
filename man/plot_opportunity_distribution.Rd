@@ -26,3 +26,8 @@ parsed from the channel label, with one tick every 12 channels.
 Explicit \code{opps} vectors must carry the SBS96 labels in canonical
 order -- the viz never reorders silently.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_opportunity_distribution()
+}
+}

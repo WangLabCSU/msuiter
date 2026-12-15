@@ -19,3 +19,17 @@ The layer-1 arbitration evidence at a glance: CV test deviance per
 rank with the argmin rank (the first minimum) highlighted. Ranks that
 failed the layer-2 stability veto are marked.
 }
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ev <- data.frame(
+    k = 2:4,
+    cv_test_deviance = c(0.9, 0.5, 0.6),
+    avg_stability = c(0.7, 0.9, 0.95),
+    min_cluster_stability = c(0.5, 0.85, 0.9),
+    passes_veto = c(FALSE, TRUE, TRUE),
+    is_argmin = c(FALSE, TRUE, FALSE),
+    selected = c(FALSE, TRUE, FALSE)
+  )
+  plot_k_cv_curve(ev)
+}
+}

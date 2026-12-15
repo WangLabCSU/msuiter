@@ -45,6 +45,9 @@
 #'
 #' @return An [MsArd] object (an [MsEngine] subclass; an S7 object) whose
 #'   validated properties are the spec fields plus the ARD hyper-parameters.
+#' @examples
+#' MsArd()
+#' ms_ard(a0 = 5L, b0 = 2L, seed = 7L)
 #'
 #' @export
 MsArd <- S7::new_class(
@@ -155,6 +158,9 @@ msuiter_validate_ard <- function(self) {
 #' @param seed initializer seed (in-house PCG64 stream).
 #'
 #' @return an [MsArd] spec object.
+#' @examples
+#' eng <- ms_ard(a0 = 5L, b0 = 2L, seed = 7L)
+#' eng
 #' @export
 ms_ard <- function(a0 = 10L, b0 = 5L, tol = 1e-5, max_iter = 2000L, seed = 1L) {
   MsArd(a0 = a0, b0 = b0, tol = tol, max_iter = max_iter, seed = seed)

@@ -33,6 +33,17 @@ declared initial-version constants. The returned table carries the
 P4 provenance checklist as the \code{ms_qc_provenance} attribute (see
 \code{\link[=ms_qc_provenance]{ms_qc_provenance()}}).
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+S <- ref[, c("SBS1", "SBS5", "SBS13")]
+E <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(S), paste0("S", 1:24))
+)
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+ms_qc_report(sim, S, E)
+}
 \references{
 COSMIC artifact roster: cancer.sanger.ac.uk/cosmic/signatures/SBS
 (SBS27, SBS43, SBS45–60, SBS95). oxoG sentinel: Costello et al., NAR

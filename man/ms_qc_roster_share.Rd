@@ -37,6 +37,17 @@ share is NA). The computation delegates to the same certified block
 are the only legal matching key, never position; missing, empty, NA or
 duplicated labels fail closed).
 }
+\examples{
+ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
+S <- ref[, c("SBS1", "SBS5", "SBS13")]
+E <- matrix(
+  rep(c(0.5, 0.3, 0.2), each = 24),
+  3, 24,
+  dimnames = list(colnames(S), paste0("S", 1:24))
+)
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+ms_qc_roster_share(sim, S, E)
+}
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 1
 (roster) and section 3 (share formula and the declared flag);

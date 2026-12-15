@@ -51,3 +51,11 @@ non-hypermutant sample lists and counts, the cutoff diagnostics, and the
 pipeline policy this decision feeds. Violations raise
 \code{msuiter_error_stratify}.
 }
+\examples{
+labels <- paste0("CH", 1:3)
+counts <- matrix(1:12, 3, 4, dimnames = list(labels, paste0("S", 1:4)))
+counts[1, 4] <- 9500 # a hypermutated sample
+cat1 <- ms_catalog(counts, list(name = "SYN3", labels = labels),
+  colnames(counts), provenance = list(genome = "GRCh38"))
+ms_stratify_hypermutants(cat1, seed = 1)
+}

@@ -62,3 +62,6 @@ several estimated signatures and this ratio \strong{can exceed 1} when
 bounded by 1}.}
 }
 }
+\examples{
+MsComparison(metrics = list(cosine = diag(3)))
+}
