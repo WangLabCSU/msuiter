@@ -11,7 +11,13 @@
       manifest <- ms_refdb_manifest()
       files <- manifest$files
       if (!is.list(files) || length(files) == 0L) {
-        stop("the manifest carries no file entries")
+        msuiter_abort(
+          "refdb",
+          "the reference manifest carries no file entries",
+          i = "each entry pins one shipped matrix (sha256, labels, build)",
+          j = "ms_refdb_manifest()$files",
+          c = "reinstall msuiter so the bundled manifest matches the package"
+        )
       }
       classes <- unique(c(
         manifest$classes,
