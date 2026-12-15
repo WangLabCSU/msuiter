@@ -69,6 +69,7 @@
   "ms|viz|.ms_viz_theme",
   "refdb|catalog|.ms_cc_sha256_raw",
   "refdb|fit|.ms_fit_sha256",
+  "sitrep|refdb|ms_refdb_manifest",
   "treatment|fit|.ms_fit_sha256",
   "treatment|refdb|ms_refdb_bundled",
   "viz|ms|.ms_null_emp_pvalue",
