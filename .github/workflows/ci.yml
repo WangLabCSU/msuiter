@@ -44,8 +44,10 @@
 #                 shard testthat wave was the PR gate's second full-roster
 #                 pass and retired with issue #76; the suite rides the
 #                 fan-out (tier T0) and the nightly lanes (tier T1).
-#   msrv        : cargo +1.71.0 build/test --workspace on Linux AND Windows
-#                 (formal closure of the ADR 0002 section 5 residual
+#   msrv        : cargo +1.71.0 test --workspace on Linux AND Windows
+#                 (test compiles every target; the Windows arm proves the
+#                 pure-Rust crates) — formal closure of the ADR 0002
+#                 section 5 residual
 #                 "three-platform build proofs"; macos arm64 already proven
 #                 locally in ADR 0002 §4).
 #   style       : the formatter/linter gate (issue #172): `air format .
@@ -896,8 +898,10 @@ jobs:
 
       # The extendr test binary links libR.so: the dynamic loader needs
       # $R_HOME/lib at RUNTIME (CI round-2 audit: exit 127 without it).
-      # `cargo test` builds every workspace target first, so a separate
-      # `cargo build --workspace` step ahead of it only doubled the MSRV leg.
+      # `cargo test` compiles every workspace target (as its test harness;
+      # the normal `document` bin is also built at 1.71 by the R CMD
+      # INSTALL lanes), so a separate `cargo build --workspace` step ahead
+      # of it only doubled the MSRV leg.
       - name: cargo +1.71.0 test --workspace
         if: runner.os != 'Windows'
         working-directory: src/rust
