@@ -119,11 +119,11 @@ for (s in 1:2) {
   col[((s - 1L) * 12L + 1L):(s * 12L)] <- 0.5 + stats::runif(12L)
   w[, s] <- col / sum(col)
 }
-dimnames(w) <- list(sprintf("CH%02d", 1:m), c("SIGa", "SIGb"))
+dimnames(w) <- list(sprintf("CH\%02d", 1:m), c("SIGa", "SIGb"))
 cat0 <- ms_catalog(
   counts = round(w \%*\% rbind(c(600, 700, 800, 900), c(0, 0, 0, 0))),
   channels = list(name = "SYN24", labels = rownames(w)),
-  samples = sprintf("F%02d", 1:4), provenance = list(genome = "SYN-true")
+  samples = sprintf("F\%02d", 1:4), provenance = list(genome = "SYN-true")
 )
 ms_calibration_sanity(cat0, w, n_boot = 20L, dilution_sizes = c(50, 200),
   n_dilutions = 3L, seed = 11L, n_threads = 1L)$pass
