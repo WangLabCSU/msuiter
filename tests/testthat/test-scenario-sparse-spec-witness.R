@@ -571,7 +571,7 @@ test_that("the precedence witness proves loop-before-law both directions", {
   }
 })
 
-test_that("the degenerates witness pins the headline quirk and the purity rails", {
+test_that("the degenerates witness pins the default-construction law and the purity rails", {
   if (is.na(.ms_root)) {
     skip("repository checkout not locatable (R CMD check context)")
   }

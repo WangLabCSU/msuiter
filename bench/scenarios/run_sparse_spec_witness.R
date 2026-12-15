@@ -333,9 +333,11 @@ msg_of <- function(e) gsub("\n", " ", paste(conditionMessage(e)))
 dir.create(OUT, showWarnings = FALSE)
 
 # ---------------------------------------------------------------------------
-# 1. the headline quirk, the certified face, and the purity rails
+# 1. the default-construction law, the certified face, and the purity rails
 # ---------------------------------------------------------------------------
-cat("== cs12 sparse-spec-witness: headline quirk and purity rails ==\n")
+cat(
+  "== cs12 sparse-spec-witness: default-construction law and purity rails ==\n"
+)
 rng_before <- exists(".Random.seed", inherits = TRUE)
 .check("RNG untouched before the plant (no seed to pin)", !rng_before)
 
