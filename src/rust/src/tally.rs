@@ -668,7 +668,12 @@ pub fn tally(
         .into_iter()
         .map(|o| o.expect("every record receives exactly one outcome"))
         .collect();
-    let n_skipped = resolved.iter().filter(|o| o.is_skip()).count() as u32;
+    // Saturating conversion: `n_skipped` is a `u32` wire field (`lib.rs`
+    // clamps it to R's `i32` range anyway). A corpus of more than
+    // `u32::MAX` records would saturate instead of wrapping to a small
+    // misleading count; realistic inputs are far below that bound.
+    let n_skipped =
+        u32::try_from(resolved.iter().filter(|o| o.is_skip()).count()).unwrap_or(u32::MAX);
     let mut ledger_tsv = String::with_capacity(resolved.len() * 16);
     for (k, o) in resolved.iter().enumerate() {
         // Exact mnv::SkipLedger rendering: `1-based-index TAB code\n`.

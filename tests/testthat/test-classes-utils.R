@@ -7,6 +7,11 @@ test_that("label hash is a stable hex digest", {
   expect_type(h, "character")
   expect_length(h, 1)
   expect_match(h, "^[0-9a-f]{32}$") # md5 hex digest
+  # Independent golden: md5 of the canonical payload
+  # "3\nA[C>A]A\nA[C>A]C\nT[T>G]T\n" (UTF-8 bytes), computed outside R
+  # (printf ... | md5). Pins the algorithm and payload framing so a change
+  # to either cannot pass by merely agreeing with itself.
+  expect_identical(h, "560318c5aeedf1c7b0438922d8a3867d")
   expect_identical(
     h,
     msuiter_hash_labels(c("A[C>A]A", "A[C>A]C", "T[T>G]T"))

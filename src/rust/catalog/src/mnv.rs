@@ -373,6 +373,33 @@ fn duplicate_of_previous(prev: Option<&VarRecord<'_>>, rec: &VarRecord<'_>) -> b
     }
 }
 
+/// Concatenated REF length of a reconnection pair, or `None` if the pair
+/// is not a split-VCF reconnection candidate.
+///
+/// Criteria: both records are non-simple-indels, the second is contiguous
+/// with the first (`next.pos == rec.pos + ref_len`), and the concatenated
+/// REF and ALT alleles have the same length. All position and allele-length
+/// arithmetic is checked: an overflowing coordinate or length cannot
+/// describe a real reconnection, so the pair simply does not reconnect
+/// (matching the router's infallible contract — per-record failures are
+/// ledger entries, never panics or wrapped coordinates).
+fn reconnect_len(rec: &VarRecord<'_>, next: &VarRecord<'_>) -> Option<usize> {
+    if is_simple_indel(rec) || is_simple_indel(next) {
+        return None;
+    }
+    let ref_len = u64::try_from(rec.ref_.len()).ok()?;
+    let expected_next = rec.pos.checked_add(ref_len)?;
+    if next.pos != expected_next {
+        return None;
+    }
+    let ref_len = rec.ref_.len().checked_add(next.ref_.len())?;
+    let alt_len = rec.alt.len().checked_add(next.alt.len())?;
+    if ref_len != alt_len {
+        return None;
+    }
+    Some(ref_len)
+}
+
 /// Is this record a simple (one-side-single-base) indel?
 fn is_simple_indel(rec: &VarRecord<'_>) -> bool {
     let (r, a) = (rec.ref_.len(), rec.alt.len());
@@ -448,18 +475,13 @@ pub fn route_variants<'a>(records: &[VarRecord<'a>]) -> Routing<'a> {
                 entries.push(LedgerEntry::Dbs);
                 entries.push(LedgerEntry::Dbs);
                 consumed_two = true;
-            } else if !is_simple_indel(rec)
-                && !is_simple_indel(next)
-                && next.pos == rec.pos + rec.ref_.len() as u64
-                && rec.ref_.len() + next.ref_.len() == rec.alt.len() + next.alt.len()
-            {
+            } else if let Some(len) = reconnect_len(rec, next) {
                 // Split-VCF reconnection: contiguous + equal-length
                 // concatenation -> one block substitution. Indels are
                 // NEVER merged (SPMG pairs SNV records only, memo §4):
                 // an equal-length del+ins concatenation would manufacture
                 // a block substitution SPMG does not create, so any
                 // simple-indel participant stands alone.
-                let len = rec.ref_.len() + next.ref_.len();
                 let event = if len <= 5 {
                     RoutedEvent::Mnv { record: i, merged: 2, pos: rec.pos, len }
                 } else {

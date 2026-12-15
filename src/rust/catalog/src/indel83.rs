@@ -235,8 +235,13 @@ where
         return Ok(Indel83Outcome::AnchorMismatch);
     }
     // SPMG's `start` is the 1-based POS; everything below uses its
-    // 0-based-flavoured cursor arithmetic verbatim.
-    let start = pos0 + 1;
+    // 0-based-flavoured cursor arithmetic verbatim. Checked: an anchor at
+    // the top of the addressable range has no 1-based successor.
+    let start = pos0.checked_add(1).ok_or_else(|| {
+        MsError::new("bounds", "anchor position overflows the addressable range")
+            .with_i(i64::MAX)
+            .with_j(chrom_len as i64)
+    })?;
 
     let (del_len, ins_len) = indel_shape(ref_, alt);
     debug_assert!(del_len >= 1 || ins_len >= 1, "validated above");
@@ -291,10 +296,21 @@ where
     // Right walk: window starts after the affected segment (Del,
     // :1471-1473) / at the insertion point right after the anchor (Ins,
     // :1560-1562, `pos = start`); unguarded initial read; guard + EXACT
-    // compare (:1474-1477/:1563-1566); step L.
-    let mut pos = if is_del { start + l } else { start };
+    // compare (:1474-1477/:1563-1566); step L. The deleted-segment end
+    // `start + L` is computed once, checked (an overflowing end cannot lie
+    // on the chromosome).
+    let del_end = if is_del {
+        Some(start.checked_add(l).ok_or_else(|| {
+            MsError::new("bounds", "affected-segment end overflows the addressable range")
+                .with_i(start as i64)
+                .with_j(i64::MAX)
+        })?)
+    } else {
+        None
+    };
+    let mut pos = del_end.unwrap_or(start);
     let mut new_seq = fetch(pos, l)?;
-    while pos + l < chrom_len && new_seq == unit {
+    while pos.checked_add(l).is_some_and(|end| end < chrom_len) && new_seq == unit {
         sequence.extend_from_slice(&new_seq);
         pos += l;
         new_seq = fetch(pos, l)?;
@@ -317,7 +333,7 @@ where
         // affected segment for Del (pos = start + L) / at the insertion
         // point for Ins (pos = start). No bounds guard upstream: a window
         // past the chromosome end errors (structured here).
-        let pos_f = if is_del { start + l } else { start };
+        let pos_f = del_end.unwrap_or(start);
         for i in (1..=l - 1).rev() {
             let win = fetch(pos_f, i)?;
             if win.as_slice() == &fwd[..i] {

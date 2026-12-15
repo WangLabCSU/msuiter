@@ -332,12 +332,26 @@ pub fn fit(
 /// nothing to conserve and stays all-zero; a zero total zeroes the column
 /// (factor 0). Zeros introduced by an earlier zeroing decision are never
 /// resurrected: the rescale multiplies, it does not redistribute.
+///
+/// `n == 0` (a fit over zero samples) is rejected as a structured
+/// `"argument"` error rather than silently returning `exposures`
+/// unchanged: no caller can reach it (`validate_matrices` rejects empty
+/// dimensions before any fit), and a zero-sample rescale has no defined
+/// conservation semantics.
 pub fn rescale_to_totals(
     exposures: &[f64],
     sample_totals: &[f64],
     n: usize,
 ) -> Result<Vec<f64>, MsError> {
-    let k = exposures.len().checked_div(n).unwrap_or(0);
+    if n == 0 {
+        return Err(MsError::new(
+            "argument",
+            "rescale needs at least one sample (n must be positive)",
+        )
+        .with_i(exposures.len() as i64)
+        .with_j(0));
+    }
+    let k = exposures.len() / n;
     if exposures.len() != k * n || sample_totals.len() != n {
         return Err(MsError::new(
             "argument",
@@ -2608,6 +2622,14 @@ mod tests {
             rescale_to_totals(&grid, &[1.0, 2.0], 3).unwrap_err().topic,
             "argument"
         );
+        // n == 0 is a structured argument error, not a silent no-op.
+        let err = rescale_to_totals(&[], &[], 0).unwrap_err();
+        assert_eq!(err.topic, "argument");
+        assert_eq!(err.i, Some(0));
+        assert_eq!(err.j, Some(0));
+        let err2 = rescale_to_totals(&grid, &[], 0).unwrap_err();
+        assert_eq!(err2.topic, "argument");
+        assert_eq!(err2.i, Some(grid.len() as i64));
     }
 
     #[test]

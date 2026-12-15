@@ -216,7 +216,9 @@ pub fn adjacent_snv_pair(
     ref2b: u8,
     alt2b: u8,
 ) -> Option<([u8; 2], [u8; 2])> {
-    if pos2 != pos1 + 1 {
+    // `pos1 + 1` in checked arithmetic: a position at `u64::MAX` cannot
+    // have an adjacent successor (overflow means "not adjacent").
+    if Some(pos2) != pos1.checked_add(1) {
         return None;
     }
     for &b in [&ref1, &alt1, &ref2b, &alt2b] {
