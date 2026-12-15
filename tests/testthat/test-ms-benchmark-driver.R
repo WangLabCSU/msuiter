@@ -48,6 +48,29 @@ test_that("scenario constructor validation errors are structured", {
   expect_ms_error(ms_benchmark_grid(arm = "nb", size = 0), "input")
 })
 
+test_that("scenario constructor returns the documented grid spec", {
+  sc <- ms_benchmark_grid(
+    name = "x",
+    n_samples = 6,
+    burden = 3000,
+    k_active = 2
+  )
+  expect_identical(
+    sc,
+    list(
+      name = "x",
+      n_samples = 6L,
+      burden = 3000,
+      k_active = 2L,
+      arm = "multinomial",
+      size = 8L
+    )
+  )
+  sc2 <- ms_benchmark_grid(arm = "nb", size = 12)
+  expect_identical(sc2$arm, "nb")
+  expect_equal(sc2$size, 12)
+})
+
 test_that("the driver runs a tiny cell with the full metric schema", {
   skip_if_not_installed("ggplot2") # registry assembly pulls the viz deps
   bm <- ms_run_benchmark(
@@ -75,6 +98,38 @@ test_that("the driver runs a tiny cell with the full metric schema", {
   # The provisional echo rides in settings.
   expect_match(bm@settings$defaults, "CONFIRMED", fixed = TRUE)
   expect_match(bm@settings$defaults, "D1 stage 1 + D2", fixed = TRUE)
+})
+
+test_that("the NMF cell's deterministic scores are pinned", {
+  skip_if_not_installed("ggplot2") # registry assembly pulls the viz deps
+  bm <- ms_run_benchmark(
+    .ms_bd_grid(),
+    engines = list(nmf = ms_nmf()),
+    seed = 1
+  )
+  expect_is_ms(bm, "MsBenchmark")
+  res <- bm@results
+  expect_identical(dim(res), c(6L, 4L))
+  expect_identical(
+    names(res),
+    c(".engine", ".scenario", ".metric", ".estimate")
+  )
+  expect_identical(unique(res$.engine), "nmf")
+  expect_identical(unique(res$.scenario), "easy")
+  est <- stats::setNames(res$.estimate, res$.metric)
+  expect_equal(est[["precision"]], 1)
+  expect_equal(est[["recall"]], 1)
+  expect_equal(est[["f1"]], 1)
+  expect_equal(est[["paired_l1_abs"]], 0.288203292521015)
+  expect_equal(est[["paired_l1_comp"]], 0.288145372314923)
+  expect_true(est[["runtime_s"]] >= 0)
+  expect_identical(bm@settings$seed, 1)
+  expect_identical(bm@settings$scenarios, "easy")
+  expect_identical(bm@settings$engines, "nmf")
+  expect_identical(
+    bm@settings$memo,
+    "paper/devlog-2026-10-05-benchmark-design-memo.qmd"
+  )
 })
 
 test_that("seed determinism: identical seeds give identical tables", {

@@ -348,6 +348,60 @@ test_that("the Hungarian table equals the raw match_solutions face", {
   )
 })
 
+test_that("ms_comparison values: a 2x2 cosine/Hungarian fixture is exact", {
+  P <- diag(2)
+  Q <- matrix(c(0.6, 0.8, 0.8, 0.6), 2, 2)
+  colnames(P) <- c("est1", "est2")
+  colnames(Q) <- c("ref1", "ref2")
+  comp <- ms_compare(
+    P,
+    Q,
+    metric = c("cosine", "hellinger"),
+    protocol = "hungarian",
+    thresholds = c(0.5, 0.9),
+    null_n = 2000L,
+    seed = 1L,
+    null_n_draws = 500L
+  )
+  expect_is_ms(comp, "MsComparison")
+  expect_equal(
+    unname(comp@metrics$cosine),
+    matrix(c(0.6, 0.8, 0.8, 0.6), 2, 2)
+  )
+  expect_identical(dimnames(comp@metrics$cosine)[[1]], c("est1", "est2"))
+  expect_identical(dimnames(comp@metrics$cosine)[[2]], c("ref1", "ref2"))
+  tab <- comp@hungarian
+  expect_identical(tab$tau, c(0.5, 0.9))
+  expect_identical(tab$tp, c(2L, 0L))
+  expect_identical(tab$fp, c(0L, 2L))
+  expect_identical(tab$fn, c(0L, 2L))
+  expect_equal(tab$precision, c(1, 0))
+  expect_equal(tab$recall, c(1, 0))
+  expect_equal(tab$f1, c(1, NA))
+  classes <- attr(tab, "classes")
+  expect_identical(
+    classes$estimated_class,
+    c("matched", "matched", "novel", "novel")
+  )
+  expect_identical(classes$reference_index, c(2L, 1L, 0L, 0L))
+  expect_identical(comp@meta$k_est, 2L)
+  expect_identical(comp@meta$k_ref, 2L)
+  expect_identical(comp@meta$m, 2L)
+  # The exported constructor assembles the same container fields.
+  direct <- ms_comparison(
+    metrics = list(cosine = comp@metrics$cosine),
+    hungarian = tab,
+    meta = list(seed = 1L)
+  )
+  expect_is_ms(direct, "MsComparison")
+  expect_identical(direct@metrics$cosine, comp@metrics$cosine)
+  expect_identical(direct@hungarian, tab)
+  expect_null(direct@islam)
+  expect_null(direct@jiang)
+  expect_null(direct@null)
+  expect_identical(direct@meta$seed, 1L)
+})
+
 test_that("ms_compare end-to-end: MsComparison assembly and metadata", {
   fx <- .ms_cmp_islam_fixture()
   comp <- ms_compare(

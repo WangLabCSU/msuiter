@@ -275,7 +275,13 @@ test_that("the riverplot face renders with the ggalluvial layers", {
   )
   p <- plot_exposure_riverplot(expo)
   expect_s3_class(p, "ggplot")
-  # ggalluvial registers GeomStratum/GeomFlow (stat alluvium drives them).
+  # Pin the two ggalluvial layers the implementation builds: a flow
+  # alluvium over a stratum column.
+  expect_length(p$layers, 2L)
+  expect_true(inherits(p$layers[[1]]$geom, "GeomFlow"))
+  expect_true(inherits(p$layers[[1]]$stat, "StatAlluvium"))
+  expect_true(inherits(p$layers[[2]]$geom, "GeomStratum"))
+  expect_true(inherits(p$layers[[2]]$stat, "StatStratum"))
   built <- ggplot2::ggplot_build(p)
   expect_true(nrow(built$data[[1]]) > 0)
   # Bad input still structured.
