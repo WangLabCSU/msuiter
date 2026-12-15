@@ -24,8 +24,26 @@ PKG <- .pkg_root()
 # (check and site-build contexts) loads through pkgload; a bare installed
 # package (reader-side) loads through library().
 if (!is.na(PKG) && requireNamespace("pkgload", quietly = TRUE)) {
-  suppressWarnings(suppressMessages(pkgload::load_all(PKG, quiet = TRUE,
-                                                      export_all = TRUE)))
+  msu_loaded <- tryCatch(
+    {
+      suppressWarnings(suppressMessages(pkgload::load_all(PKG, quiet = TRUE,
+                                                          export_all = TRUE)))
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  if (!msu_loaded) {
+    # A failed load_all (e.g. pkgload load_dll on R-devel,
+    # r-lib/pkgload#348) leaves a partially built msuiter namespace
+    # without exports in this shared R process. Unload it before
+    # library() attaches the installed package (R CMD build installs
+    # the package before building vignettes).
+    message("pkgload::load_all failed; falling back to installed msuiter")
+    if ("msuiter" %in% loadedNamespaces()) {
+      invisible(suppressWarnings(try(pkgload::unload("msuiter"), silent = TRUE)))
+    }
+    library(msuiter)
+  }
 } else {
   library(msuiter)
 }
