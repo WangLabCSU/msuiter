@@ -291,15 +291,11 @@ fn beta_cut(c: f64, b0: f64) -> f64 {
     (c / b0) / 1.25
 }
 
-/// Type-II hyperparameter update
-/// `β_k ← C / (Σ_i w_ik + ½ Σ_j h_kj² + b0)` (`bayesianNMF.R:65`; sum order
-/// mirrors the upstream expression: W column sum, then the half H
-/// square-sum, then `b0`).
-/// A recorded ARD β or objective leaving the finite domain is a structured
-/// `"na"` failure (same class as [`crate::sparse`]'s `finite_objective`): a
-/// fit verdict must never be rendered over terms that cannot speak. Finite
-/// huge counts can overflow `Σw + ½Σh²` to `+∞`, collapsing `β` to `0` and
-/// the evidence to NaN/−∞.
+/// A recorded ARD objective leaving the finite domain is a structured `"na"`
+/// failure (same class as [`crate::sparse`]'s `finite_objective`): a fit
+/// verdict must never be rendered over terms that cannot speak. Finite huge
+/// counts can overflow `Σw + ½Σh²` to `+∞`, collapsing `β` to `0` and the
+/// evidence to NaN/−∞.
 fn finite_objective(o: f64, t: usize) -> Result<f64, MsError> {
     if o.is_finite() {
         Ok(o)
@@ -314,6 +310,14 @@ fn finite_objective(o: f64, t: usize) -> Result<f64, MsError> {
     }
 }
 
+/// Type-II hyperparameter update
+/// `β_k ← C / (Σ_i w_ik + ½ Σ_j h_kj² + b0)` (`bayesianNMF.R:65`; sum order
+/// mirrors the upstream expression: W column sum, then the half H
+/// square-sum, then `b0`).
+///
+/// A resulting β leaving the finite domain (denominator `+∞` or non-finite,
+/// or β itself non-finite) is a structured `"na"` failure with the 1-based
+/// component index in `i`; the fit is never reported over uncertifiable terms.
 fn ard_beta(
     w: &[f64],
     h: &[f64],
@@ -341,7 +345,8 @@ fn ard_beta(
             return Err(MsError::new(
                 "na",
                 format!(
-                    "ARD beta left the finite domain at component {s}; the regime overflows the certifiable range"
+                    "ARD beta left the finite domain at component {}; the regime overflows the certifiable range",
+                    s + 1
                 ),
             )
             .with_i(s as i64 + 1));
@@ -1055,10 +1060,13 @@ mod tests {
         let err = fit_ard_with_init(&v, 2, 2, 1, &w0, &h0, 4, 1e-5, 10.0, 5.0).unwrap_err();
         assert_eq!(err.topic(), "na");
         assert_eq!(err.i, Some(1));
-        // Seeded entry path on finite counts near f64::MAX: the initializer
-        // scale overflows and is rejected structurally rather than fitted.
-        let huge = [1.7e308; 4];
+        // Seeded entry path: finite counts whose sum stays finite (so the
+        // initializer is finite and `ard_beta` itself succeeds), but whose KL
+        // term `v·log(v)` overflows the evidence objective at t=0. The guard
+        // must reject the objective structurally with the iteration index.
+        let huge = [1e308, 0.0, 0.0, 0.0];
         let err = fit_ard(&huge, 2, 2, 1, 4, 1e-5, 10.0, 5.0, 7).unwrap_err();
         assert_eq!(err.topic(), "na");
+        assert_eq!(err.i, Some(0));
     }
 }

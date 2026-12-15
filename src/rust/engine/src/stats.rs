@@ -210,6 +210,10 @@ pub fn fit_gmm1d(
 /// [`fit_gmm1d`] with a caller-owned generator: lets a longer protocol (the
 /// [`normalization_cutoff`] prune loop, or future replicate streams in M2)
 /// keep one deterministic stream across successive fits.
+///
+/// Errors ([`MsError`] topic `"argument"`): empty input, non-finite values,
+/// or fewer than two points (a two-component fit is undefined). Topic `"na"`
+/// when population moments overflow the finite domain.
 pub fn fit_gmm1d_with_rng(
     x: &[f64],
     rng: &mut MsRng,
@@ -763,6 +767,10 @@ mod tests {
         let err = normalization_cutoff(&[1e308], 0, 1).unwrap_err();
         assert_eq!(err.topic(), "na");
         let err = fit_gmm1d(&[1e308, 1e308, 1e308], 1, GMM_MAX_ITER, GMM_TOL).unwrap_err();
+        assert_eq!(err.topic(), "na");
+        // Sum and mean stay finite here; the deviation square overflows the
+        // variance/sd guard instead.
+        let err = normalization_cutoff(&[0.0, 1e200], 0, 1).unwrap_err();
         assert_eq!(err.topic(), "na");
     }
 
