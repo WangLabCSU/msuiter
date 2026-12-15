@@ -20,23 +20,40 @@ vignette: >
 }
 PKG <- .pkg_root()
 if (!is.na(PKG) && requireNamespace("pkgload", quietly = TRUE)) {
+  msu_load_error <- NULL
   msu_loaded <- tryCatch(
     {
       suppressWarnings(suppressMessages(pkgload::load_all(PKG, quiet = TRUE,
                                                           export_all = TRUE)))
       TRUE
     },
-    error = function(e) FALSE
+    error = function(e) {
+      msu_load_error <<- conditionMessage(e)
+      FALSE
+    }
   )
   if (!msu_loaded) {
-    # A failed load_all (e.g. pkgload load_dll on R-devel,
+    # A failed load_all (e.g. pkgload::load_dll on R-devel,
     # r-lib/pkgload#348) leaves a partially built msuiter namespace
     # without exports in this shared R process. Unload it before
     # library() attaches the installed package (R CMD build installs
     # the package before building vignettes).
-    message("pkgload::load_all failed; falling back to installed msuiter")
+    message("pkgload::load_all failed: ", msu_load_error,
+            "; falling back to installed msuiter")
     if ("msuiter" %in% loadedNamespaces()) {
-      invisible(suppressWarnings(try(pkgload::unload("msuiter"), silent = TRUE)))
+      msu_unloaded <- tryCatch(
+        {
+          suppressWarnings(pkgload::unload("msuiter"))
+          !"msuiter" %in% loadedNamespaces()
+        },
+        error = function(e) {
+          message("pkgload::unload failed: ", conditionMessage(e))
+          FALSE
+        }
+      )
+      if (!msu_unloaded) {
+        stop("failed to unload partial msuiter namespace before fallback")
+      }
     }
     library(msuiter)
   }
