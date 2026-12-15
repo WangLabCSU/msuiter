@@ -28,7 +28,7 @@ contracts it is supposed to implement:
     (sanctioned build-output roots are excepted by EXACT token only, and a
     built-in firing control proves a genuinely dangling path still reddens).
 
-Runs in CI (guards job) and locally:  python3 tools/ci-selfcheck.py
+Runs in CI (guard-prep job) and locally:  python3 tools/ci-selfcheck.py
 Exit 0 = all checks pass; exit 1 = at least one FAIL printed.
 """
 import re
@@ -731,9 +731,9 @@ def main():
               for d in ci["jobs"]["rust"]["steps"] for u in uses_list(d)))
 
     # ---- guard-prep / guards / guards-shards (U-M0-01/02/05/06 handoff) --
-    # The static guard scripts, the single vendor generation point, and the
-    # shard-manifest byte-gate live in guard-prep; the suite executes as K
-    # attested parallel shard processes in guards-shards; `guards` keeps the
+    # The static guard scripts and the shard-manifest byte-gate live in
+    # guard-prep, the single vendor generation point in vendor-prep; the suite
+    # executes as K attested parallel shard processes in guards-shards; `guards` keeps the
     # name and now IS the attestation census gate -- a vanished or
     # zero-executed shard cannot pass it (the instruments self-test that,
     # and test-ci-shard-map.R demands the controls fire).

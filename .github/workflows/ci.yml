@@ -40,8 +40,8 @@
 #                 repo-root guard scripts it names run in guard-prep
 #                 (U-M0-01/02/05/06 handoff, see
 #                 vignettes/articles/implementation-plan.qmd §3.1 U-M0-07), and its
-#                 Cargo.lock pin assertion (ADR 0002 §4.4) stays as the
-#                 belt-and-braces check beside dependabot.
+#                 Cargo.lock pin assertion (ADR 0002 §4.4) runs in
+#                 vendor-prep as the belt-and-braces check beside dependabot.
 #   guards-shards : the shared R CMD INSTALL of the tree under test plus the
 #                 fail-closed package/namespace declaration census. Its K-
 #                 shard testthat wave was the PR gate's second full-roster
