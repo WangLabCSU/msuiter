@@ -371,8 +371,15 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
 
           # Primary metric: Hungarian P/R/F1 at 0.90 on share-normalized
           # signatures (ms_compare's protocol semantics, direct face).
+          # A zero column (e.g. a dead component) normalizes to NaN; the
+          # same zero-fill as .ms_compare_hungarian sends it to the FFI
+          # as the all-zero vector, similarity 0 against everything, so it
+          # never clears a threshold in (0, 1) ("zero columns never
+          # match") instead of failing the cell on a structured "na" error.
           est_shares <- sweep(est_sigs, 2L, colSums(est_sigs), "/")
           truth_shares <- sweep(dict, 2L, colSums(dict), "/")
+          est_shares[!is.finite(est_shares)] <- 0
+          truth_shares[!is.finite(truth_shares)] <- 0
           sweep_res <- .msffi_check(ms_match_solutions_rust(
             estimated = as.numeric(t(est_shares)),
             reference = as.numeric(t(truth_shares)),

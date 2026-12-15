@@ -198,6 +198,42 @@ test_that("zero-TP cells score 0 with no NA and no L1 rows (P1 regression)", {
   expect_identical(bm@results$.estimate[bm@results$.metric == "f1"], 0)
 })
 
+test_that("an all-zero estimated signature column scores without cell_error", {
+  grid <- .ms_bd_grid()
+  testthat::local_mocked_bindings(
+    ms_extract = function(catalog, k, method = NULL, ...) {
+      counts <- catalog@counts
+      est <- matrix(1, nrow(counts), k)
+      est <- sweep(est, 2L, colSums(est), "/")
+      est[, 1L] <- 0 # dead component: all-zero column survives the
+      # signature validator (finite, non-negative) and normalizes to NaN
+      # in the driver's share normalization.
+      dimnames(est) <- list(rownames(counts), sprintf("Sig%d", seq_len(k)))
+      ex <- matrix(1, k, ncol(counts))
+      dimnames(ex) <- list(colnames(est), colnames(counts))
+      ms_signature(
+        signatures = est,
+        exposures = ex,
+        catalog_summary = msuiter:::msuiter_catalog_summary(catalog),
+        engine = "synthetic",
+        seed = 1
+      )
+    },
+    .package = "msuiter"
+  )
+  bm <- ms_run_benchmark(grid, engines = list(nmf = ms_nmf()), seed = 1)
+  metrics <- bm@results$.metric
+  # The dead column enters the FFI as the all-zero vector (zero-filled,
+  # never a structured "na" cell error) and scores the cell.
+  expect_false("cell_error" %in% metrics)
+  expect_true(all(c("precision", "recall", "f1") %in% metrics))
+  expect_false(anyNA(bm@results$.estimate))
+  est <- stats::setNames(bm@results$.estimate, bm@results$.metric)
+  expect_true(est[["precision"]] >= 0 && est[["precision"]] <= 1)
+  expect_true(est[["recall"]] >= 0 && est[["recall"]] <= 1)
+  expect_true(est[["f1"]] >= 0 && est[["f1"]] <= 1)
+})
+
 test_that("scenario-level generation failure isolates per engine", {
   grid <- list(
     good = ms_benchmark_grid(
