@@ -28,7 +28,7 @@ properties below, mirroring the atomic property defaults of
 \link{MsEngine}).}
 
 \item{deterministic}{always TRUE: the kernel is seeded and
-thread-invariant (A7).}
+thread-invariant (A7); the concrete validator rejects FALSE.}
 
 \item{packages}{character vector of required R packages; the msuiter
 kernel needs none.}

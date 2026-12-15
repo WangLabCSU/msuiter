@@ -1353,7 +1353,7 @@ fn ms_pipeline_rust(
 
 // ---------------------------------------------------------------------------
 // U-M2-04/05 engine faces: ARD-NMF (SignatureAnalyzer semantics, engine/ard.rs)
-// and penalized sparse NMF (Leplat-Gillis volume / SparseSignatures L1L1,
+// and penalized sparse NMF (Leplat-Gillis volume / Hoyer-Cichocki KL-L1L1 MU,
 // engine/sparse.rs). Both share the ms_extract_rust layout contract: R passes
 // `t(counts)` -- the n_samples x m_channels column-major flat buffer IS the
 // kernel's row-major m x n V (module docs of `extract.rs`, the transposition
@@ -1361,6 +1361,49 @@ fn ms_pipeline_rust(
 // structure -- same decision as ms_extract_rust); n_threads validated only
 // (A7: sequential kernels are trivially thread-invariant).
 // ---------------------------------------------------------------------------
+
+fn validate_ard_ffi_args(
+    k0: i32,
+    max_iter: i32,
+    tol: f64,
+    a0: f64,
+    b0: f64,
+    seed: i32,
+    n_threads: i32,
+) -> Result<(), MsError> {
+    if k0 < 1 {
+        return Err(MsError::new("argument", format!("k0 must be >= 1, got {k0}"))
+            .with_i(k0 as i64));
+    }
+    if max_iter < 1 {
+        return Err(MsError::new(
+            "argument",
+            format!("max_iter must be >= 1, got {max_iter}"),
+        ));
+    }
+    if seed < 0 {
+        return Err(MsError::new("argument", format!("seed must be >= 0, got {seed}")));
+    }
+    if !tol.is_finite() || tol <= 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("tol must be finite and > 0, got {tol}"),
+        ));
+    }
+    if !a0.is_finite() || a0 <= 0.0 || !b0.is_finite() || b0 <= 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("a0/b0 must be finite and > 0, got a0={a0}, b0={b0}"),
+        ));
+    }
+    if n_threads < 0 {
+        return Err(MsError::new(
+            "argument",
+            format!("n_threads must be >= 0 (0 = rayon default), got {n_threads}"),
+        ));
+    }
+    Ok(())
+}
 
 #[extendr]
 #[allow(clippy::too_many_arguments)] // FFI face: hyper-parameters are part of the frozen signature
@@ -1375,37 +1418,7 @@ fn ms_ard_rust(
     n_threads: i32,
 ) -> Robj {
     condition::kernel_result_to_robj((|| -> Result<Robj, MsError> {
-        if k0 < 1 {
-            return Err(MsError::new("argument", format!("k0 must be >= 1, got {k0}"))
-                .with_i(k0 as i64));
-        }
-        if max_iter < 0 {
-            return Err(MsError::new(
-                "argument",
-                format!("max_iter must be >= 0, got {max_iter}"),
-            ));
-        }
-        if seed < 0 {
-            return Err(MsError::new("argument", format!("seed must be >= 0, got {seed}")));
-        }
-        if !tol.is_finite() || tol < 0.0 {
-            return Err(MsError::new(
-                "argument",
-                format!("tol must be finite and >= 0, got {tol}"),
-            ));
-        }
-        if !a0.is_finite() || a0 <= 0.0 || !b0.is_finite() || b0 <= 0.0 {
-            return Err(MsError::new(
-                "argument",
-                format!("a0/b0 must be finite and > 0, got a0={a0}, b0={b0}"),
-            ));
-        }
-        if n_threads < 0 {
-            return Err(MsError::new(
-                "argument",
-                format!("n_threads must be >= 0 (0 = rayon default), got {n_threads}"),
-            ));
-        }
+        validate_ard_ffi_args(k0, max_iter, tol, a0, b0, seed, n_threads)?;
         let (n, m, v) =
             with_matrix_f64(&counts, |nrow, ncol, data| Ok((nrow, ncol, data.to_vec())))?;
         let fit = msuiter_engine::ard::fit_ard(
@@ -1444,6 +1457,69 @@ fn ms_ard_rust(
     })())
 }
 
+#[allow(clippy::too_many_arguments)]
+fn validate_sparse_ffi_args(
+    k: i32,
+    max_iter: i32,
+    variant: &str,
+    lambda: f64,
+    mu: f64,
+    delta: f64,
+    tol: f64,
+    seed: i32,
+    n_threads: i32,
+) -> Result<(), MsError> {
+    if k < 1 {
+        return Err(MsError::new("argument", format!("k must be >= 1, got {k}")).with_i(k as i64));
+    }
+    if max_iter < 1 {
+        return Err(MsError::new(
+            "argument",
+            format!("max_iter must be >= 1, got {max_iter}"),
+        ));
+    }
+    if seed < 0 {
+        return Err(MsError::new("argument", format!("seed must be >= 0, got {seed}")));
+    }
+    if !matches!(variant, "volume" | "l1") {
+        return Err(MsError::new(
+            "argument",
+            format!("variant must be \"volume\" or \"l1\", got {variant:?}"),
+        ));
+    }
+    if !lambda.is_finite() || lambda < 0.0 || !mu.is_finite() || mu < 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("lambda/mu must be finite and >= 0, got lambda={lambda}, mu={mu}"),
+        ));
+    }
+    if variant == "l1" && mu <= 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("the l1 variant requires mu > 0, got mu={mu}"),
+        ));
+    }
+    if !delta.is_finite() || delta < 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("delta must be finite and >= 0, got {delta}"),
+        ));
+    }
+    if !tol.is_finite() || tol < 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("tol must be finite and >= 0, got {tol}"),
+        ));
+    }
+    if n_threads < 0 {
+        return Err(MsError::new(
+            "argument",
+            format!("n_threads must be >= 0 (0 = rayon default), got {n_threads}"),
+        ));
+    }
+    Ok(())
+}
+
 #[extendr]
 #[allow(clippy::too_many_arguments)] // FFI face: hyper-parameters are part of the frozen signature
 fn ms_sparse_rust(
@@ -1459,43 +1535,9 @@ fn ms_sparse_rust(
     n_threads: i32,
 ) -> Robj {
     condition::kernel_result_to_robj((|| -> Result<Robj, MsError> {
-        if k < 1 {
-            return Err(MsError::new("argument", format!("k must be >= 1, got {k}"))
-                .with_i(k as i64));
-        }
-        if max_iter < 0 {
-            return Err(MsError::new(
-                "argument",
-                format!("max_iter must be >= 0, got {max_iter}"),
-            ));
-        }
-        if seed < 0 {
-            return Err(MsError::new("argument", format!("seed must be >= 0, got {seed}")));
-        }
-        if !matches!(variant.as_str(), "volume" | "l1") {
-            return Err(MsError::new(
-                "argument",
-                format!("variant must be \"volume\" or \"l1\", got {variant:?}"),
-            ));
-        }
-        if !lambda.is_finite() || lambda < 0.0 || !mu.is_finite() || mu < 0.0 {
-            return Err(MsError::new(
-                "argument",
-                format!("lambda/mu must be finite and >= 0, got lambda={lambda}, mu={mu}"),
-            ));
-        }
-        if !tol.is_finite() || tol < 0.0 {
-            return Err(MsError::new(
-                "argument",
-                format!("tol must be finite and >= 0, got {tol}"),
-            ));
-        }
-        if n_threads < 0 {
-            return Err(MsError::new(
-                "argument",
-                format!("n_threads must be >= 0 (0 = rayon default), got {n_threads}"),
-            ));
-        }
+        validate_sparse_ffi_args(
+            k, max_iter, &variant, lambda, mu, delta, tol, seed, n_threads,
+        )?;
         let (n, m, v) =
             with_matrix_f64(&counts, |nrow, ncol, data| Ok((nrow, ncol, data.to_vec())))?;
         let fit = match variant.as_str() {
@@ -1806,5 +1848,60 @@ mod tests {
             .map(|(_, v)| v.clone())
             .unwrap();
         assert_eq!(version, env!("CARGO_PKG_VERSION"));
+    }
+
+    /// F5: FFI validation matches the R validators (ARD tol > 0,
+    /// max_iter >= 1).
+    #[test]
+    fn ard_ffi_validation_matches_r() {
+        assert!(super::validate_ard_ffi_args(10, 1, 1e-5, 10.0, 5.0, 1, 0).is_ok());
+        assert_eq!(
+            super::validate_ard_ffi_args(10, 1, 0.0, 10.0, 5.0, 1, 0)
+                .unwrap_err()
+                .topic,
+            "argument"
+        );
+        assert!(super::validate_ard_ffi_args(10, 0, 1e-5, 10.0, 5.0, 1, 0).is_err());
+        assert!(super::validate_ard_ffi_args(10, -1, 1e-5, 10.0, 5.0, 1, 0).is_err());
+        assert!(super::validate_ard_ffi_args(10, 1, f64::NAN, 10.0, 5.0, 1, 0).is_err());
+        assert!(super::validate_ard_ffi_args(10, 1, 1e-5, 10.0, 5.0, 1, -1).is_err());
+    }
+
+    /// F5: sparse FFI validation matches R (max_iter >= 1, l1 mu > 0,
+    /// non-negative finite penalties and delta).
+    #[test]
+    fn sparse_ffi_validation_matches_r() {
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "volume", 0.0, 0.0, 0.0, 1e-7, 1, 0)
+                .is_ok()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "l1", 0.1, 0.2, 0.0, 1e-7, 1, 0)
+                .is_ok()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 0, "volume", 0.0, 0.0, 0.0, 1e-7, 1, 0)
+                .is_err()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "volume", 0.0, 0.0, 0.0, 1e-7, 1, -1)
+                .is_err()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "l1", 0.1, 0.0, 0.0, 1e-7, 1, 0)
+                .is_err()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "l1", 0.1, -1.0, 0.0, 1e-7, 1, 0)
+                .is_err()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "volume", 0.0, 0.0, -1.0, 1e-7, 1, 0)
+                .is_err()
+        );
+        assert!(
+            super::validate_sparse_ffi_args(5, 1, "volume", 0.0, 0.0, 0.0, -1e-7, 1, 0)
+                .is_err()
+        );
     }
 }

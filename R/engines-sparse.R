@@ -31,7 +31,7 @@
 #' @param params named list of hyper-parameters (empty: the sparse
 #'   hyper-parameters live in the dedicated properties below).
 #' @param deterministic always TRUE: the kernel is seeded and
-#'   deterministic.
+#'   deterministic; the concrete validator rejects FALSE.
 #' @param packages character vector of required R packages; none.
 #' @param label human-readable engine label.
 #' @param variant `"volume"` or `"l1"`.
@@ -62,7 +62,7 @@ MsSparse <- S7::new_class(
       S7::class_character,
       default = "penalized sparse NMF"
     ),
-    variant = S7::new_property(S7::class_character, default = "l1"),
+    variant = S7::new_property(S7::class_character, default = "volume"),
     lambda = S7::new_property(S7::class_numeric, default = 0L),
     mu = S7::new_property(S7::class_numeric, default = 0L),
     delta = S7::new_property(S7::class_numeric, default = 0L),
@@ -75,6 +75,15 @@ MsSparse <- S7::new_class(
 
 msuiter_validate_sparse <- function(self) {
   msuiter_validate_engine(self)
+  if (!isTRUE(self@deterministic)) {
+    msuiter_abort(
+      "engine",
+      "shipped engine specs require deterministic = TRUE",
+      i = "the kernel is seeded and deterministic (thread invariant)",
+      j = paste0("received: ", msuiter_quote_trunc(self@deterministic)),
+      c = "use the default deterministic = TRUE"
+    )
+  }
   if (!self@variant %in% c("volume", "l1")) {
     msuiter_abort(
       "engine",
@@ -151,8 +160,8 @@ msuiter_validate_sparse <- function(self) {
 #'
 #' Build an [MsSparse] spec for [ms_extract()] with method `"sparse"`.
 #'
-#' @param variant `"l1"` (KL + L1 penalties on both factors; default) or
-#'   `"volume"` (KL + log-det volume regularizer on W).
+#' @param variant `"volume"` (KL + log-det volume regularizer on W;
+#'   default) or `"l1"` (KL + L1 penalties on both factors).
 #' @param lambda signatures penalty (volume strength / H-row L1).
 #' @param mu W-column L1 penalty (l1 variant; must be > 0).
 #' @param delta volume ridge (volume variant; 0 = kernel default 1).
@@ -163,7 +172,7 @@ msuiter_validate_sparse <- function(self) {
 #' @return an [MsSparse] spec object.
 #' @export
 ms_sparse <- function(
-  variant = "l1",
+  variant = "volume",
   lambda = 0L,
   mu = 0L,
   delta = 0L,

@@ -4,9 +4,9 @@
 # Mandate: plant scalar engine-spec arguments (the D3 law: hand-picked
 # rationals only -- zero COSMIC numeric matrices, zero real-data bytes, zero
 # downloads, zero data objects) and adjudicate the EXPORTED factory
-# ms_sparse() under six arms: the degenerate-default headline (the
-# documented default variant fails its own validator while the certified
-# variant accepts), the variant enum and the validator's loop-before-law
+# ms_sparse() under six arms: the default-contract headline (no-argument
+# construction succeeds as the certified "volume" variant and echoes its
+# defaults), the variant enum and the validator's loop-before-law
 # precedence, the symmetric penalty ladder, the integer ladders at max_iter
 # and the seed window, the volume-carries-mu / delta-sentinel argument-face
 # gaps, and the typed property gates. Every arm is driven through the
@@ -78,6 +78,10 @@ GATE_PREFIX <- "object properties are invalid"
 ge0 <- function(nm) paste0("`", nm, "` must be a single finite ", "number >= 0")
 
 SPECS <- list(
+  `default-noargs` = list(
+    args = list(),
+    echo = c("volume", "0", "0", "0", "1e-07", "2000", "1")
+  ),
   `volume-certified` = list(
     args = list(variant = "volume"),
     echo = c("volume", "0", "0", "0", "1e-07", "2000", "1")
@@ -122,7 +126,6 @@ SPECS <- list(
 
 law <- function(args, cls, clause) list(args = args, cls = cls, clause = clause)
 LAWS <- list(
-  `default-noargs` = law(list(), CLASS_ENGINE, CLAUSE_L1),
   `l1-default-mu0` = law(list(variant = "l1"), CLASS_ENGINE, CLAUSE_L1),
   `l1-mu-zero` = law(list(variant = "l1", mu = 0), CLASS_ENGINE, CLAUSE_L1),
   `variant-elastic` = law(
@@ -337,12 +340,12 @@ rng_before <- exists(".Random.seed", inherits = TRUE)
 .check("RNG untouched before the plant (no seed to pin)", !rng_before)
 
 e_default <- ask(list())
-default_abort <- inherits(e_default, "error") &&
-  identical(paste0(class(e_default)[1L]), CLASS_ENGINE) &&
-  grepl(CLAUSE_L1, msg_of(e_default), fixed = TRUE)
+default_ok <- !inherits(e_default, "error") &&
+  identical(paste0(class(e_default)[1L]), CLASS_OBJ) &&
+  identical(echo_of(e_default), SPECS[["default-noargs"]]$echo)
 .check(
-  "headline: the documented default aborts on the l1 clause",
-  default_abort
+  "headline: no-argument construction accepts as the certified volume variant",
+  default_ok
 )
 
 o_cert <- ask(SPECS[["volume-certified"]]$args)
@@ -367,7 +370,7 @@ sent_ok <- !inherits(sent, "error") && identical(format(sent@delta), "0")
 )
 
 # ---------------------------------------------------------------------------
-# 2. the ten accepted arms: live echoes byte-match the frozen table
+# 2. the eleven accepted arms: live echoes byte-match the frozen table
 # ---------------------------------------------------------------------------
 cat("== cs12 sparse-spec-witness: accepted arms ==\n")
 spec_rows <- lapply(names(SPECS), function(nm) {
@@ -397,7 +400,7 @@ specs_dat <- data.frame(
 )
 
 # ---------------------------------------------------------------------------
-# 3. the twenty-seven rejected arms: observed classes and fired clauses
+# 3. the twenty-six rejected arms: observed classes and fired clauses
 # ---------------------------------------------------------------------------
 cat("== cs12 sparse-spec-witness: rejected arms ==\n")
 law_rows <- lapply(names(LAWS), function(nm) {
@@ -419,8 +422,8 @@ laws_dat <- data.frame(
 n_engine <- sum(laws_dat$cls == CLASS_ENGINE)
 n_gate <- sum(laws_dat$cls == CLASS_GATE)
 .check(
-  "class split as measured: 24 validator rejects + 3 typed-gate rejects",
-  n_engine == 24L && n_gate == 3L
+  "class split as measured: 23 validator rejects + 3 typed-gate rejects",
+  n_engine == 23L && n_gate == 3L
 )
 .check("laws payload census", .census(laws_dat, "\t"))
 
@@ -467,9 +470,9 @@ rng_after <- exists(".Random.seed", inherits = TRUE)
 )
 deg <- data.frame(
   name = c(
-    "default_noargs_abort",
+    "default_noargs_ok",
     "default_noargs_class",
-    "default_noargs_clause",
+    "default_noargs_echo",
     "volume_certified_ok",
     "certified_class",
     "volume_mu_gap_ok",
@@ -487,8 +490,8 @@ deg <- data.frame(
   ),
   value = c(
     "1",
-    CLASS_ENGINE,
-    CLAUSE_L1,
+    CLASS_OBJ,
+    "volume",
     "1",
     CLASS_OBJ,
     "1",
@@ -555,16 +558,16 @@ scal <- data.frame(
   value = c(
     "cs12-sparse-spec-witness",
     "ms_sparse",
-    "l1",
+    "volume",
     "volume",
     "1e-07",
     "2000",
     "1",
     "2147483647",
     "2147483648",
-    "10",
-    "27",
-    "24",
+    "11",
+    "26",
+    "23",
     "3",
     "3",
     h_canonical

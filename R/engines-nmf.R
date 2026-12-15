@@ -36,7 +36,7 @@
 #'   properties below, mirroring the atomic property defaults of
 #'   [MsEngine]).
 #' @param deterministic always TRUE: the kernel is seeded and
-#'   thread-invariant (A7).
+#'   thread-invariant (A7); the concrete validator rejects FALSE.
 #' @param packages character vector of required R packages; the msuiter
 #'   kernel needs none.
 #' @param label human-readable engine label.
@@ -82,6 +82,16 @@ msuiter_validate_nmf <- function(self) {
   # The abstract-engine contract first (name/mode/params-shape/
   # deterministic/packages/label); S7 does not run parent validators.
   msuiter_validate_engine(self)
+
+  if (!isTRUE(self@deterministic)) {
+    msuiter_abort(
+      "engine",
+      "shipped engine specs require deterministic = TRUE",
+      i = "the kernel is seeded and deterministic (thread invariant)",
+      j = paste0("received: ", msuiter_quote_trunc(self@deterministic)),
+      c = "use the default deterministic = TRUE"
+    )
+  }
 
   variant <- self@variant
   if (

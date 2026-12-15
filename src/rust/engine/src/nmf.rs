@@ -109,16 +109,21 @@
 //!
 //! # Determinism
 //!
-//! Fixed loop order everywhere, sequential reductions, no parallelism, no
-//! hashing: equal inputs produce bit-identical output regardless of thread
-//! count (ARCH §2.6 thread-invariance contract).
+//! Fixed loop order everywhere, sequential reductions, no hashing: equal
+//! inputs produce bit-identical output regardless of thread count (ARCH §2.6
+//! thread-invariance contract). The L6 opt-in in-fit lane parallelizes
+//! disjoint column/row blocks inside [`KlScratch`] (`infit_threads`, default
+//! 1 = sequential), redistributing work without changing per-cell
+//! accumulation order.
 //!
 //! # Contract notes
 //!
 //! Pure engine kernel: no FFI face, no `unsafe`, no dependencies; every
-//! entry point returns `Result<_, MsError>` (FFI contract 5). HALS / ARD /
-//! volume regularization / consensus / NNDSVD are later units and are
-//! deliberately absent.
+//! entry point returns `Result<_, MsError>` (FFI contract 5). The FFI shell
+//! (`src/lib.rs`) wraps this kernel along with the sibling modules
+//! [`crate::ard`] (ARD-NMF), [`crate::sparse`] (volume / KL-L1L1 sparse NMF),
+//! [`crate::extract`] (single-method extraction), consensus, and NNDSVD
+//! initialization where applicable.
 
 use crate::detmath::{det_ln};
 use crate::error::MsError;

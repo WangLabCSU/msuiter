@@ -90,10 +90,11 @@
 //! denominator scales (`Wᵀ1` for λ, `1ᵀHᵀ` for μ). A λ far above the W
 //! column sums with a fixed μ re-introduces the uniform rescaling (the whole
 //! factor pair shrinks; relative shares lose meaning), so the weights must be
-//! calibrated to the catalog — exactly what SparseSignatures' 
-//! bi-cross-validation does and what the R factory layer (later unit) owns.
-//! SparseSignatures itself penalizes both factors; at λ = μ = 0 the mode is
-//! exactly the audited [`crate::nmf::fit_kl`] — bit-for-bit, including the
+//! calibrated to the catalog. Attribution erratum (audited): this KL-L1L1
+//! multiplicative update is the Hoyer/Cichocki KL-L1 form, NOT upstream
+//! SparseSignatures (Lal et al. 2021), which is least-squares + LASSO (see
+//! module docs). At λ = μ = 0 the mode is exactly the audited
+//! [`crate::nmf::fit_kl`] — bit-for-bit, including the
 //! objective trace (regression anchor, tested; `0.0·Σ` terms and `+ 0.0`
 //! denominators are IEEE identities and the loop/order/ε policy is the
 //! audited one).
@@ -286,7 +287,8 @@ pub fn fit_volume_with_init(
     Ok(SparseFit { w, h, objective, iterations, converged })
 }
 
-/// L1L1-penalized KL-NMF (SparseSignatures) with the seeded deterministic
+/// L1L1-penalized KL-NMF (Hoyer/Cichocki KL-L1L1 MU; NOT SparseSignatures,
+/// which is least-squares + LASSO) with the seeded deterministic
 /// initializer. `lambda` weights the exposure L1 (the sparsity knob);
 /// `mu` weights the signature L1 and pins the factor scale (module docs —
 /// with `mu = 0` the exposure penalty degenerates to a rescaling).

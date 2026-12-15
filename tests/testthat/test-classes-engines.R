@@ -110,3 +110,51 @@ test_that("MsArd and MsSparse format/print show frozen hyper-parameters", {
   expect_match(sp_fmt, "max_iter: 2000, seed: 1", fixed = TRUE)
   expect_output(print(sp), "<MsSparse> sparse", fixed = TRUE)
 })
+
+test_that("ms_sparse() and MsSparse() default constructors are valid", {
+  sp <- ms_sparse()
+  expect_is_ms(sp, "MsSparse")
+  expect_identical(sp@variant, "volume")
+  expect_identical(sp@mu, 0L)
+  expect_identical(sp@lambda, 0L)
+
+  bare <- MsSparse()
+  expect_is_ms(bare, "MsSparse")
+  expect_identical(bare@variant, "volume")
+  expect_identical(bare@mu, 0L)
+})
+
+test_that("match_ms_engine('sparse') string sugar returns a valid MsSparse", {
+  sp <- match_ms_engine("sparse")
+  expect_true(S7::S7_inherits(sp, MsSparse))
+  expect_identical(sp@name, "sparse")
+  expect_identical(sp@variant, "volume")
+  expect_identical(sp@mu, 0L)
+  expect_silent(ms_sparse())
+})
+
+test_that("shipped engine validators reject deterministic = FALSE", {
+  expect_ms_error(
+    MsNmf(name = "nmf_kl", mode = "extract", deterministic = FALSE),
+    "engine",
+    regexp = "deterministic"
+  )
+  expect_ms_error(
+    MsArd(name = "ard", mode = "fit", deterministic = FALSE),
+    "engine",
+    regexp = "deterministic"
+  )
+  expect_ms_error(
+    MsSparse(name = "sparse", mode = "fit", deterministic = FALSE),
+    "engine",
+    regexp = "deterministic"
+  )
+  # The abstract MsEngine contract still accepts logical FALSE for
+  # third-party engines.
+  third_party <- .KnownEngine(
+    name = "third_party",
+    mode = "extract",
+    deterministic = FALSE
+  )
+  expect_true(S7::S7_inherits(third_party, MsEngine))
+})

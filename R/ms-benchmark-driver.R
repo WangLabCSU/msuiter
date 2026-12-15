@@ -237,8 +237,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
     )
   }
   if (is.null(engines)) {
-    # The sparse factory's l1 default (mu = 0) fails its own validator;
-    # the volume variant is the penalty-free certified default.
+    # The sparse factory defaults to the certified volume variant.
     engines <- list(
       nmf = ms_nmf(),
       ard = ms_ard(),

@@ -1,10 +1,9 @@
 # test-scenario-sparse-spec-witness.R -- the CS-12 sparse-spec-witness law
 # units (pillar 3). The scenario plants scalar engine-spec arguments and
 # adjudicates the EXPORTED factory ms_sparse() under six arms: the
-# degenerate-default headline (the documented l1 default fails its own
-# validator while the volume variant is the certified default -- the
-# in-house benchmark driver's own concession), the variant enum and the
-# validator's loop-before-law precedence, the symmetric penalty ladder, the
+# default-contract headline (no-argument construction succeeds as the
+# certified "volume" variant and echoes its frozen defaults), the variant
+# enum and the validator's loop-before-law precedence, the symmetric penalty ladder, the
 # integer ladders at max_iter and the [0, 2^31 - 1] seed window, the
 # volume-carries-mu / delta-sentinel argument-face gaps, and the S7 typed
 # gates. The witness bytes under bench/scenarios/out/ (cs12_specs.csv,
@@ -80,9 +79,13 @@
   paste0("`", nm, "` must be a single finite ", "number >= 0")
 }
 
-# The ten accepted arms: the explicit call arguments and the MEASURED echo
+# The eleven accepted arms: the explicit call arguments and the MEASURED echo
 # bytes of all seven properties (format() rendering as printed by the probe).
 .CS12_SPECS <- list(
+  `default-noargs` = list(
+    args = list(),
+    echo = c("volume", "0", "0", "0", "1e-07", "2000", "1")
+  ),
   `volume-certified` = list(
     args = list(variant = "volume"),
     echo = c("volume", "0", "0", "0", "1e-07", "2000", "1")
@@ -125,15 +128,14 @@
   )
 )
 
-# The twenty-seven rejected arms: the call, the OBSERVED first class token
+# The twenty-six rejected arms: the call, the OBSERVED first class token
 # and the committed key clause (verbatim; the cli bullet glyph is condition
-# rendering, not part of the committed bytes). Twenty-four validator rejects
+# rendering, not part of the committed bytes). Twenty-three validator rejects
 # and the three S7 typed-gate rejects (measured classes: simpleError).
 .cs12_law <- function(args, cls, clause) {
   list(args = args, cls = cls, clause = clause)
 }
 .CS12_LAWS <- list(
-  `default-noargs` = .cs12_law(list(), .CS12_CLASS_ENGINE, .CS12_CLAUSE_L1),
   `l1-default-mu0` = .cs12_law(
     list(variant = "l1"),
     .CS12_CLASS_ENGINE,
@@ -292,7 +294,7 @@
 .CS12_SEED_HI <- 2147483647
 .CS12_SEED_REJECT <- 2147483648
 
-# The plant checksum text: the ten accepted arms as frozen echo rows, joined.
+# The plant checksum text: the eleven accepted arms as frozen echo rows, joined.
 .cs12_plant <- function() {
   paste0(
     vapply(
@@ -347,8 +349,8 @@ test_that("the CS-12 runner speaks the committed scenario shape", {
 })
 
 test_that("the plant tables are self-consistent before the face is asked", {
-  expect_length(.CS12_SPECS, 10L)
-  expect_length(.CS12_LAWS, 27L)
+  expect_length(.CS12_SPECS, 11L)
+  expect_length(.CS12_LAWS, 26L)
   expect_length(.CS12_PREC, 3L)
   for (nm in names(.CS12_SPECS)) {
     spec <- .CS12_SPECS[[nm]]
@@ -357,7 +359,7 @@ test_that("the plant tables are self-consistent before the face is asked", {
     expect_true(is.list(spec$args) && all(nzchar(names(spec$args))))
   }
   cls <- vapply(.CS12_LAWS, function(l) l$cls, character(1L))
-  expect_equal(sum(cls == .CS12_CLASS_ENGINE), 24L)
+  expect_equal(sum(cls == .CS12_CLASS_ENGINE), 23L)
   expect_equal(sum(cls == .CS12_CLASS_GATE), 3L)
   expect_true(all(vapply(
     .CS12_LAWS,
@@ -406,7 +408,7 @@ test_that("the five committed witnesses exist with live rows", {
     )
   }
   s <- .rs_csv12("cs12_specs.csv")
-  expect_equal(nrow(s), 10L)
+  expect_equal(nrow(s), 11L)
   expect_true(all(
     c(
       "arm",
@@ -422,7 +424,7 @@ test_that("the five committed witnesses exist with live rows", {
       names(s)
   ))
   l <- .rs_tsv12("cs12_laws.tsv")
-  expect_equal(nrow(l), 27L)
+  expect_equal(nrow(l), 26L)
   expect_true(all(c("arm", "cls", "clause") %in% names(l)))
   p <- .rs_csv12("cs12_precedence.csv")
   expect_equal(nrow(p), 3L)
@@ -575,11 +577,11 @@ test_that("the degenerates witness pins the headline quirk and the purity rails"
   }
   d <- .rs_tsv12("cs12_degenerates.tsv")
   dv <- setNames(as.character(d$value), as.character(d$name))
-  # The headline: the documented default aborts on the l1 clause; the
-  # certified variant accepts and echoes.
-  expect_equal(dv[["default_noargs_abort"]], "1")
-  expect_equal(dv[["default_noargs_class"]], .CS12_CLASS_ENGINE)
-  expect_equal(dv[["default_noargs_clause"]], .CS12_CLAUSE_L1)
+  # The headline: no-argument construction accepts as the certified volume
+  # variant and echoes its frozen defaults; the certified variant matches.
+  expect_equal(dv[["default_noargs_ok"]], "1")
+  expect_equal(dv[["default_noargs_class"]], .CS12_CLASS_OBJ)
+  expect_equal(dv[["default_noargs_echo"]], "volume")
   expect_equal(dv[["volume_certified_ok"]], "1")
   expect_equal(dv[["certified_class"]], .CS12_CLASS_OBJ)
   # The argument-face gaps ride accepted.
@@ -608,16 +610,16 @@ test_that("the scalars witness pins the frozen constants and the plant checksum"
   kv <- setNames(as.character(k$value), as.character(k$key))
   expect_equal(kv[["scenario_shape"]], "cs12-sparse-spec-witness")
   expect_equal(kv[["face"]], "ms_sparse")
-  expect_equal(kv[["default_variant"]], "l1") # observed: noargs aborts on l1 clause
+  expect_equal(kv[["default_variant"]], "volume")
   expect_equal(kv[["certified_variant"]], "volume")
   expect_equal(kv[["default_tol"]], "1e-07")
   expect_equal(kv[["default_max_iter"]], "2000")
   expect_equal(kv[["default_seed"]], "1")
   expect_equal(kv[["seed_hi"]], "2147483647")
   expect_equal(kv[["seed_reject"]], "2147483648")
-  expect_equal(kv[["accept_count"]], "10")
-  expect_equal(kv[["reject_count"]], "27")
-  expect_equal(kv[["engine_count"]], "24")
+  expect_equal(kv[["accept_count"]], "11")
+  expect_equal(kv[["reject_count"]], "26")
+  expect_equal(kv[["engine_count"]], "23")
   expect_equal(kv[["gate_count"]], "3")
   expect_equal(kv[["precedence_rows"]], "3")
   # The plant checksum rides over the frozen echo rows -- dual-kernel proof

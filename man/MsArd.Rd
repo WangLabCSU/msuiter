@@ -27,7 +27,7 @@ MsArd(
 hyper-parameters live in the dedicated properties below).}
 
 \item{deterministic}{always TRUE: the kernel is seeded and
-deterministic.}
+deterministic; the concrete validator rejects FALSE.}
 
 \item{packages}{character vector of required R packages; none.}
 

@@ -32,7 +32,7 @@
 #' @param params named list of hyper-parameters (empty: the ARD
 #'   hyper-parameters live in the dedicated properties below).
 #' @param deterministic always TRUE: the kernel is seeded and
-#'   deterministic.
+#'   deterministic; the concrete validator rejects FALSE.
 #' @param packages character vector of required R packages; none.
 #' @param label human-readable engine label.
 #' @param a0 ARD prior shape (upstream default 10).
@@ -72,6 +72,15 @@ MsArd <- S7::new_class(
 
 msuiter_validate_ard <- function(self) {
   msuiter_validate_engine(self)
+  if (!isTRUE(self@deterministic)) {
+    msuiter_abort(
+      "engine",
+      "shipped engine specs require deterministic = TRUE",
+      i = "the kernel is seeded and deterministic (thread invariant)",
+      j = paste0("received: ", msuiter_quote_trunc(self@deterministic)),
+      c = "use the default deterministic = TRUE"
+    )
+  }
   for (nm in c("a0", "b0")) {
     v <- switch(nm, a0 = self@a0, b0 = self@b0)
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0L) {

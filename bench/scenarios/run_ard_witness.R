@@ -241,11 +241,11 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
             "00;seed=1;fmt=<MsArd> ard [a0: 10, b0: 5, tol",
             ": 1e-05] | mode: extract | deterministic | ma",
             "x_iter: 2000, seed: 1")
-.CS16_SPEC_DETAILS[["sp-override-all"]] <- paste0("name=ard_x;mode=fit;np=1;pnames=k;det=FALSE;n",
+.CS16_SPEC_DETAILS[["sp-override-all"]] <- paste0("name=ard_x;mode=fit;np=1;pnames=k;det=TRUE;n",
             "pkg=1;pkgs=rlang;label=Custom ARD;a0=2;b0=3;t",
             "ol=1e-08;mi=10;seed=0;fmt=<MsArd> ard_x [a0: ",
-            "2, b0: 3, tol: 1e-08] | mode: fit | stochasti",
-            "c | max_iter: 10, seed: 0")
+            "2, b0: 3, tol: 1e-08] | mode: fit | determinis",
+            "tic | max_iter: 10, seed: 0")
 .CS16_SPEC_DETAILS[["sp-replay-identity"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
@@ -390,7 +390,7 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 "sp-params-unnamed-passes" = "MsArd(params = list(1, 2))",
 "sp-label-empty" = "MsArd(label = \"\")",
 "sp-override-all" = paste0("MsArd(name = \"ard_x\", mode = \"fit\", params = ",
-            "list(k = 1), deterministic = FALSE, packages ",
+            "list(k = 1), deterministic = TRUE, packages ",
             "= c(\"rlang\"), label = \"Custom ARD\", a0 = 2, b",
             "0 = 3, tol = 1e-08, max_iter = 10, seed = 0)"),
 "sp-replay-identity" = paste0("paste0(.cs16_shape(ms_ard()), \"==\", .cs16_sha",

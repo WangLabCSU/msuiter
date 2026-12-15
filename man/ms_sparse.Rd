@@ -5,7 +5,7 @@
 \title{ms_sparse(): penalized sparse NMF engine factory}
 \usage{
 ms_sparse(
-  variant = "l1",
+  variant = "volume",
   lambda = 0L,
   mu = 0L,
   delta = 0L,
@@ -15,8 +15,8 @@ ms_sparse(
 )
 }
 \arguments{
-\item{variant}{\code{"l1"} (KL + L1 penalties on both factors; default) or
-\code{"volume"} (KL + log-det volume regularizer on W).}
+\item{variant}{\code{"volume"} (KL + log-det volume regularizer on W;
+default) or \code{"l1"} (KL + L1 penalties on both factors).}
 
 \item{lambda}{signatures penalty (volume strength / H-row L1).}
 

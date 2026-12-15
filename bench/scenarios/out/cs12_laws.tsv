@@ -1,5 +1,4 @@
 arm	cls	clause
-default-noargs	msuiter_error_engine	the l1 variant requires mu > 0 (mu = 0 degenerates the exposure scale)
 l1-default-mu0	msuiter_error_engine	the l1 variant requires mu > 0 (mu = 0 degenerates the exposure scale)
 l1-mu-zero	msuiter_error_engine	the l1 variant requires mu > 0 (mu = 0 degenerates the exposure scale)
 variant-elastic	msuiter_error_engine	`variant` must be "volume" or "l1"

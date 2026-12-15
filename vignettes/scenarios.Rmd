@@ -729,16 +729,18 @@ The twelfth leg drives the shipped engine-spec factory --
 `ms_sparse()` with its S7 property gates, its variant enum, its
 finite-nonnegative penalty loop, its l1-positive-mu law and its whole-number
 `max_iter` and seed windows -- over planted scalar arguments. The headline
-is a shipped quirk read from the live face: the documented default variant
-ABORTS on its own l1 law while the certified variant accepts; when both the
-generic nonnegative bullet and the l1 law are triggered the GENERIC bullet
-fires first (loop-before-law, witnessed from both sides); and the two NA
-tolerances split across the two gates -- the logical one refused by the
-property gate, the real one one level down by the validator. Every echo,
-class token and clause is the OBSERVED byte; the accepted property values
-ride as their fixed `format()` renderings. The plant is closed-form scalar
-rationals: no RNG (measured at both ends), no network, no data objects; the
-R-bound benchmark runner and the FFI shim are never invoked.
+is the shipped default contract read from the live face: no-argument
+construction ACCEPTS as the certified `"volume"` variant and echoes its
+frozen defaults (the documented default is no longer a self-aborting l1
+degenerate); when both the generic nonnegative bullet and the l1 law are
+triggered the GENERIC bullet fires first (loop-before-law, witnessed from
+both sides); and the two NA tolerances split across the two gates -- the
+logical one refused by the property gate, the real one one level down by
+the validator. Every echo, class token and clause is the OBSERVED byte; the
+accepted property values ride as their fixed `format()` renderings. The
+plant is closed-form scalar rationals: no RNG (measured at both ends), no
+network, no data objects; the R-bound benchmark runner and the FFI shim are
+never invoked.
 
 ```{r sparse-spec-witness, message = FALSE}
 out <- file.path(PKG, "bench", "scenarios", "out")
@@ -750,14 +752,15 @@ if (dir.exists(out)) {
   dq <- read.csv(file.path(out, "cs12_degenerates.tsv"), sep = "\t",
                  header = TRUE, stringsAsFactors = FALSE, quote = "")
   dv <- setNames(as.character(dq$value), as.character(dq$name))
-  headline_ok <- identical(dv[["default_noargs_abort"]], "1") &&
+  headline_ok <- identical(dv[["default_noargs_ok"]], "1") &&
+    identical(dv[["default_noargs_echo"]], "volume") &&
     identical(dv[["volume_certified_ok"]], "1")
   prec_ok <- identical(as.character(pr$fired),
                        c("generic-ge0", "generic-ge0", "l1-mu-law"))
   echo_ok <- identical(as.character(sp$tol[sp$arm == "seed-max-ok"]),
                        "1e-07") &&
     identical(as.character(sp$seed[sp$arm == "seed-max-ok"]), "2147483647")
-  cat("the documented default aborts while the certified variant accepts:",
+  cat("the documented default accepts as the certified volume variant:",
       headline_ok, "| the generic bullet outranks the l1 law:", prec_ok,
       "| the accepted echoes carry the measured bytes:", echo_ok, "\n")
 }

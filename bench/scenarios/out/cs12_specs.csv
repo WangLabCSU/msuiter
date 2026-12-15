@@ -1,4 +1,5 @@
 arm,variant,lambda,mu,delta,tol,max_iter,seed,cls
+default-noargs,volume,0,0,0,1e-07,2000,1,msuiter::MsSparse
 volume-certified,volume,0,0,0,1e-07,2000,1,msuiter::MsSparse
 l1-with-mu,l1,0,0.5,0,1e-07,2000,1,msuiter::MsSparse
 volume-mu-gap,volume,0,0.5,0,1e-07,2000,1,msuiter::MsSparse

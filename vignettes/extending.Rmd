@@ -67,7 +67,9 @@ Contract notes on the properties:
   algorithm is fully deterministic.
 * `deterministic = TRUE` is a promise: same inputs, same output, independent
   of thread count. The engine below owns its RNG draws (seeded) and is pure R,
-  so the promise is easy to keep.
+  so the promise is easy to keep. The abstract contract accepts either
+  `TRUE` or `FALSE` for third-party engines; the shipped engines (`MsNmf`,
+  `MsArd`, `MsSparse`) require `TRUE`.
 * Hyper-parameters (`max_iter`, `seed` here) are *frozen on the spec object*
   at construction time — the object, not a config file, is the unit of
   reproducibility.

@@ -11,7 +11,7 @@ MsSparse(
   deterministic = TRUE,
   packages = character(0),
   label = "penalized sparse NMF",
-  variant = "l1",
+  variant = "volume",
   lambda = 0L,
   mu = 0L,
   delta = 0L,
@@ -29,7 +29,7 @@ MsSparse(
 hyper-parameters live in the dedicated properties below).}
 
 \item{deterministic}{always TRUE: the kernel is seeded and
-deterministic.}
+deterministic; the concrete validator rejects FALSE.}
 
 \item{packages}{character vector of required R packages; none.}
 

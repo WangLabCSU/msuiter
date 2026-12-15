@@ -22,6 +22,8 @@
 #'   (reference-based fitting).
 #' @param params named list of hyper-parameters.
 #' @param deterministic single TRUE or FALSE: seeded and thread invariant.
+#'   The abstract contract accepts either for third-party engines; the
+#'   shipped engines (`MsNmf`, `MsArd`, `MsSparse`) require TRUE.
 #' @param packages character vector of required R packages (may be empty).
 #' @param label optional human-readable engine label; printing falls back to
 #'   `name` when empty.

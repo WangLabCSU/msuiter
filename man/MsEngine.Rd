@@ -21,7 +21,9 @@ MsEngine(
 
 \item{params}{named list of hyper-parameters.}
 
-\item{deterministic}{single TRUE or FALSE: seeded and thread invariant.}
+\item{deterministic}{single TRUE or FALSE: seeded and thread invariant.
+The abstract contract accepts either for third-party engines; the
+shipped engines (\code{MsNmf}, \code{MsArd}, \code{MsSparse}) require TRUE.}
 
 \item{packages}{character vector of required R packages (may be empty).}
 

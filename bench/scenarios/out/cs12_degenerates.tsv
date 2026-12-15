@@ -1,7 +1,7 @@
 name	value
-default_noargs_abort	1
-default_noargs_class	msuiter_error_engine
-default_noargs_clause	the l1 variant requires mu > 0 (mu = 0 degenerates the exposure scale)
+default_noargs_ok	1
+default_noargs_class	msuiter::MsSparse
+default_noargs_echo	volume
 volume_certified_ok	1
 certified_class	msuiter::MsSparse
 volume_mu_gap_ok	1
