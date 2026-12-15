@@ -224,14 +224,17 @@ test_that("an all-zero estimated signature column scores without cell_error", {
   bm <- ms_run_benchmark(grid, engines = list(nmf = ms_nmf()), seed = 1)
   metrics <- bm@results$.metric
   # The dead column enters the FFI as the all-zero vector (zero-filled,
-  # never a structured "na" cell error) and scores the cell.
+  # never a structured "na" cell error) and never matches; the surviving
+  # uniform column misses every real dictionary signature at 0.90, so
+  # zero TP scores precision/recall/f1 at exactly 0 and no 0.90 pair
+  # reaches the L1 rows (the sibling zero-TP contract).
   expect_false("cell_error" %in% metrics)
   expect_true(all(c("precision", "recall", "f1") %in% metrics))
   expect_false(anyNA(bm@results$.estimate))
-  est <- stats::setNames(bm@results$.estimate, bm@results$.metric)
-  expect_true(est[["precision"]] >= 0 && est[["precision"]] <= 1)
-  expect_true(est[["recall"]] >= 0 && est[["recall"]] <= 1)
-  expect_true(est[["f1"]] >= 0 && est[["f1"]] <= 1)
+  expect_false(any(metrics %in% c("paired_l1_abs", "paired_l1_comp")))
+  expect_identical(bm@results$.estimate[metrics == "precision"], 0)
+  expect_identical(bm@results$.estimate[metrics == "recall"], 0)
+  expect_identical(bm@results$.estimate[metrics == "f1"], 0)
 })
 
 test_that("scenario-level generation failure isolates per engine", {
