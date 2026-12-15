@@ -20,7 +20,40 @@
   "first coverage-measured intervals"
 )
 
-.cg_GATE_SENTINELS <- c("G0 primary run", "GATED")
+# The gate sentence has two legitimate lifecycle states (G0 primary run
+# adjudicated 2026-12-06, verdict A; commit 0c880a1, paper/devlog-2026-12-06-
+# g0-primary-close.qmd §7): the pre-run state declares the gate ("GATED: the
+# G0 primary run has not landed") and the resolved state carries the
+# adjudication ("ADJUDICATED by the operator-gated G0 primary run ... verdict
+# A"). Both name the run subject; at least one state marker must sit on the
+# same page as the headline.
+.cg_GATE_SUBJECT <- "G0 primary run"
+
+.cg_GATE_STATES <- c("GATED", "ADJUDICATED")
+
+# Returns one human-readable token per missing gate clause: the run subject
+# always, plus the state marker set if neither lifecycle state is present.
+.cg_gate_missing <- function(text) {
+  out <- character(0)
+  if (!grepl(.cg_GATE_SUBJECT, text, fixed = TRUE)) {
+    out <- c(out, paste0("'", .cg_GATE_SUBJECT, "'"))
+  }
+  hit <- FALSE
+  for (st in .cg_GATE_STATES) {
+    if (grepl(st, text, fixed = TRUE)) hit <- TRUE
+  }
+  if (!hit) {
+    out <- c(
+      out,
+      paste0(
+        "'",
+        paste(.cg_GATE_STATES, collapse = "' or '"),
+        "'"
+      )
+    )
+  }
+  out
+}
 
 .cg_SUPERLATIVE_ABSOLUTE <- c("first-ever", "world-first", "world first")
 
@@ -176,18 +209,16 @@
     low <- tolower(text)
     for (hl in .cg_HEADLINES) {
       if (grepl(hl, text, fixed = TRUE)) {
-        for (sent in .cg_GATE_SENTINELS) {
-          if (!grepl(sent, text, fixed = TRUE)) {
-            v <- c(
-              v,
-              paste0(
-                "ungated G0 headline on page (missing sentinel '",
-                sent,
-                "'): ",
-                basename(h)
-              )
+        for (miss in .cg_gate_missing(text)) {
+          v <- c(
+            v,
+            paste0(
+              "ungated G0 headline on page (missing sentinel ",
+              miss,
+              "): ",
+              basename(h)
             )
-          }
+          )
         }
       }
     }
@@ -294,13 +325,11 @@ test_that("US-5 the shipped vignette faces carry no ungated headline and no supe
     text <- paste0(readLines(f, warn = FALSE), collapse = "\n")
     for (hl in .cg_HEADLINES) {
       if (grepl(hl, text, fixed = TRUE)) {
-        for (sent in .cg_GATE_SENTINELS) {
-          if (!grepl(sent, text, fixed = TRUE)) {
-            v <- c(
-              v,
-              paste0("ungated G0 headline in source face: ", basename(f))
-            )
-          }
+        if (length(.cg_gate_missing(text))) {
+          v <- c(
+            v,
+            paste0("ungated G0 headline in source face: ", basename(f))
+          )
         }
       }
     }
@@ -350,10 +379,16 @@ test_that("US-5 a planted ungated G0 headline reddens the census (firing control
     fixed = TRUE
   )))
   expect_true(any(grepl("bad.html", r$violations, fixed = TRUE)))
+  expect_true(any(grepl(
+    "missing sentinel 'GATED' or 'ADJUDICATED'",
+    r$violations,
+    fixed = TRUE
+  )))
+  # pre-run gate sentence stays green
   writeLines(
     c(
       "<html><body><p>The claim (pre-registered headline, GATED: the",
-      .cg_GATE_SENTINELS[1L],
+      .cg_GATE_SUBJECT,
       " has not landed): ",
       .cg_HEADLINES[1L],
       ".</p></body></html>"
@@ -367,6 +402,46 @@ test_that("US-5 a planted ungated G0 headline reddens the census (firing control
     info = paste0(r2$violations, collapse = "\n")
   )
   expect_gte(r2$pages, 2L)
+  # resolved (adjudicated) gate sentence stays green
+  writeLines(
+    c(
+      "<html><body><p>The claim (pre-registered headline, ADJUDICATED by",
+      " the operator-gated ",
+      .cg_GATE_SUBJECT,
+      ", verdict A): ",
+      .cg_HEADLINES[1L],
+      ".</p></body></html>"
+    ),
+    file.path(site, "bad.html")
+  )
+  r3 <- .cg_scan(site, .ms_root)
+  expect_identical(
+    r3$violations,
+    character(0),
+    info = paste0(r3$violations, collapse = "\n")
+  )
+  # run subject alone, with neither lifecycle state marker, still fires
+  writeLines(
+    c(
+      "<html><body><p>The claim mentions the ",
+      .cg_GATE_SUBJECT,
+      " and then states the headline: ",
+      .cg_HEADLINES[1L],
+      ".</p></body></html>"
+    ),
+    file.path(site, "bad.html")
+  )
+  r4 <- .cg_scan(site, .ms_root)
+  expect_true(any(grepl(
+    "missing sentinel 'GATED' or 'ADJUDICATED'",
+    r4$violations,
+    fixed = TRUE
+  )))
+  expect_false(any(grepl(
+    "missing sentinel 'G0 primary run'",
+    r4$violations,
+    fixed = TRUE
+  )))
 })
 
 test_that("US-5 a planted ghost DOI reddens the census; a source-backed DOI passes", {
