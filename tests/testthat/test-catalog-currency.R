@@ -903,3 +903,19 @@ test_that("the cache dir resolves option > env > user cache dir (F3)", {
     )
   })
 })
+
+test_that(".ms_cc_download_page does not advance the global RNG (R5-F2)", {
+  testthat::local_mocked_bindings(
+    download.file = function(url, dest, ...) {
+      writeLines("<html>ok</html>", dest)
+      invisible(0L)
+    },
+    .package = "msuiter"
+  )
+  set.seed(20261215L)
+  before <- get(".Random.seed", envir = globalenv())
+  html <- msuiter:::.ms_cc_download_page("https://example.invalid/page")
+  after <- get(".Random.seed", envir = globalenv())
+  expect_match(html, "<html>ok</html>", fixed = TRUE)
+  expect_identical(after, before)
+})
