@@ -441,13 +441,18 @@ test_that("unnamed and duplicated geometry arguments are rejected", {
     "input"
   )
   expect_ms_error(
-    msuiter::ms_hrd_report(
-      .ms_hrd_ok_segments(),
-      genome = "GRCh37",
-      caller = "ascat",
-      assay = "wgs",
-      chr_size = 1000,
-      chr_size = 2000
+    do.call(
+      msuiter::ms_hrd_report,
+      c(
+        list(
+          .ms_hrd_ok_segments(),
+          genome = "GRCh37",
+          caller = "ascat",
+          assay = "wgs"
+        ),
+        list(chr_size = 1000),
+        list(chr_size = 2000)
+      )
     ),
     "input"
   )

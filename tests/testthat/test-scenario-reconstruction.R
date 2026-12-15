@@ -378,7 +378,7 @@ test_that("the corruption ladder is monotone and its last-pass rung is committed
   last_pass <- if (any(lad$is_pass == 1L)) {
     max(as.numeric(lad$rung[lad$is_pass == 1L]))
   } else {
-    NA_real_()
+    NA_real_
   }
   scal <- .rs_csv("cs7_scalars.csv")
   committed <- scal$last_pass_rung

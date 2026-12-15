@@ -294,7 +294,7 @@ for (w in RUNGS) {
 last_pass_rung <- if (any(lad$is_pass == 1L)) {
   max(lad$rung[lad$is_pass == 1L])
 } else {
-  NA_real_()
+  NA_real_
 }
 cat(sprintf(
   "  committed last-pass rung: %s (observed, never asserted)\n",

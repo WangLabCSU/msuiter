@@ -10,15 +10,6 @@
 # entry here instead.
 [lint]
 ignore = [
-  # Jarl 0.7.1 exits 255 ("Failed to get checks for file", no diagnostic)
-  # when the duplicated_arguments rule scans the scenario harness files
-  # (tests/testthat/test-scenario-{downsample,reconstruction}.R,
-  # vignettes/scenarios.Rmd, bench/scenarios/run_{downsample,reconstruction}.R).
-  # Reproduced on jarl 0.7.1 by bisecting the ignore list: activating this
-  # rule alone crashes the run; ignoring it alone yields exit 1. Kept
-  # ignored repo-wide (this also covers the single intentional duplicate-call
-  # test at test-ms-benchmark-driver.R:99) until the upstream crash is fixed.
-  "duplicated_arguments",
   # Deliberate harness idioms, not defects: `:::` reaches msuiter's own
   # unexported symbols from tests/tools/vignettes (the sanctioned way to
   # test internals), and `<<-` superassignment is used on purpose in the

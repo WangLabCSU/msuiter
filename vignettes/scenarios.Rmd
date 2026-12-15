@@ -454,7 +454,7 @@ if (dir.exists(out)) {
   shares <- as.numeric(lad$share_pass)
   last_pass <- if (any(lad$is_pass == 1L)) {
     max(as.numeric(lad$rung[lad$is_pass == 1L]))
-  } else NA_real_()
+  } else NA_real_
   committed <- as.numeric(scal$last_pass_rung)
   ladder_ok <- all(diff(shares) <= 0) && identical(last_pass, committed)
   cat("the corruption ladder is monotone and its last-pass rung is the committed byte:",
@@ -541,7 +541,7 @@ if (dir.exists(out)) {
   shares <- as.numeric(lad$share_pass)
   last_pass <- if (any(lad$is_pass == 1L)) {
     max(as.numeric(lad$rung[lad$is_pass == 1L]))
-  } else NA_real_()
+  } else NA_real_
   ladder_ok <- all(diff(shares) <= 0) &&
     identical(last_pass, as.numeric(scal$last_full_pass_rung))
   cat("the corruption ladder is monotone and its last full-pass rung is the committed byte:",

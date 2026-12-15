@@ -96,9 +96,12 @@ test_that("engines = NULL runs all three certified defaults (P0 regression)", {
 test_that("duplicate scenario names are refused (P1 regression)", {
   expect_ms_error(
     ms_run_benchmark(
-      list(
-        a = ms_benchmark_grid(name = "a"),
-        a = ms_benchmark_grid(name = "a")
+      structure(
+        list(
+          ms_benchmark_grid(name = "a"),
+          ms_benchmark_grid(name = "a")
+        ),
+        names = c("a", "a")
       ),
       seed = 1
     ),

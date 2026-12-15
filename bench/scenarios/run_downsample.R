@@ -209,7 +209,7 @@ bord_bits <- ladder$pass_bh[ladder$signature == BORD]
 bord_last <- if (any(bord_bits == 1L)) {
   max(DEPTHS[bord_bits == 1L])
 } else {
-  NA_real_()
+  NA_real_
 }
 cat(sprintf(
   "  obs  borderline %s last passing depth: %s\n",

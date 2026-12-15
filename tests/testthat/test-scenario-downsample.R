@@ -209,7 +209,7 @@ test_that("the borderline bit is monotone and its flip depth is committed", {
   lad <- .ds_csv("cs6_ladder.csv")
   bits <- as.integer(lad$pass_bh[lad$signature == .DS_BORD])
   expect_true(all(diff(bits) >= 0)) # non-decreasing in depth
-  last_pass <- if (any(bits == 1L)) max(.DS_DEPTHS[bits == 1L]) else NA_real_()
+  last_pass <- if (any(bits == 1L)) max(.DS_DEPTHS[bits == 1L]) else NA_real_
   scal <- .ds_csv("cs6_scalars.csv")
   expect_identical(nrow(scal), 1L)
   committed <- scal$sbs2_last_pass_depth
