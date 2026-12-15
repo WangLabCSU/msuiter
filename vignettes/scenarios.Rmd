@@ -1016,7 +1016,7 @@ if (dir.exists(out)) {
   canon <- sp$msg[sp$arm == "sp-canonical"]
   rep1 <- sp$msg[sp$arm == "sp-replay-identity"]
   spec_ok <- nrow(sp) == 9L && length(canon) == 1L && length(rep1) == 1L &&
-    grepl("<MsEngine> ARD-NMF", canon, fixed = TRUE) &&
+    grepl("<MsArd> ard [a0: 10", canon, fixed = TRUE) &&
     grepl("==", rep1, fixed = TRUE)
   rng_ok <- identical(sv[["rng-before"]], "FALSE") &&
     identical(sv[["rng-after"]], "FALSE")

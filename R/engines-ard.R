@@ -22,7 +22,9 @@
 #' [MsArd] is the concrete [MsEngine] spec for automatic-relevance-
 #' determination NMF extraction (U-M2-04; SignatureAnalyzer semantics:
 #' KL likelihood with an ARD prior on component precisions, automatic
-#' rank pruning). Build one with [ms_ard()]. Violations raise
+#' rank pruning). Build one with [ms_ard()]. [format()] and [print()] show the
+#' frozen hyper-parameters in one line (mirroring `MsNmf`); like every engine
+#' spec, `MsArd` has no `summary()` method. Violations raise
 #' `msuiter_error_engine`.
 #'
 #' @param name registry key; fixed to `"ard"`.
@@ -148,6 +150,24 @@ msuiter_validate_ard <- function(self) {
 ms_ard <- function(a0 = 10L, b0 = 5L, tol = 1e-5, max_iter = 2000L, seed = 1L) {
   MsArd(a0 = a0, b0 = b0, tol = tol, max_iter = max_iter, seed = seed)
 }
+
+# One-line print/format refinement over the MsEngine fallback: show the
+# frozen hyper-parameters (print() is inherited from MsEngine and renders
+# whatever format() returns).
+S7::`method<-`(format, MsArd, function(x, ...) {
+  det <- if (isTRUE(x@deterministic)) "deterministic" else "stochastic"
+  sprintf(
+    "<MsArd> %s [a0: %s, b0: %s, tol: %s] | mode: %s | %s | max_iter: %s, seed: %s",
+    x@name,
+    format(x@a0),
+    format(x@b0),
+    format(x@tol),
+    x@mode,
+    det,
+    format(x@max_iter),
+    format(x@seed)
+  )
+})
 
 #' ARD extraction kernel wrapper (internal, U-M2-04 batch C).
 #'

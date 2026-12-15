@@ -22,7 +22,9 @@
 #' least-squares + LASSO — attribution erratum in engine/sparse.rs).
 #' The `"l1"` variant needs both penalties: with `mu = 0` the exposure scale
 #' is absorbed into W and the sparsity degenerates. Build one with
-#' [ms_sparse()]. Violations raise `msuiter_error_engine`.
+#' [ms_sparse()]. [format()] and [print()] show the frozen hyper-parameters in
+#' one line (mirroring `MsNmf`); like every engine spec, `MsSparse` has no
+#' `summary()` method. Violations raise `msuiter_error_engine`.
 #'
 #' @param name registry key; fixed to `"sparse"`.
 #' @param mode spec mode; fixed to `"extract"`.
@@ -182,6 +184,26 @@ ms_sparse <- function(
     seed = seed
   )
 }
+
+# One-line print/format refinement over the MsEngine fallback: show the
+# frozen hyper-parameters (print() is inherited from MsEngine and renders
+# whatever format() returns).
+S7::`method<-`(format, MsSparse, function(x, ...) {
+  det <- if (isTRUE(x@deterministic)) "deterministic" else "stochastic"
+  sprintf(
+    "<MsSparse> %s [%s, lambda: %s, mu: %s, delta: %s, tol: %s] | mode: %s | %s | max_iter: %s, seed: %s",
+    x@name,
+    x@variant,
+    format(x@lambda),
+    format(x@mu),
+    format(x@delta),
+    format(x@tol),
+    x@mode,
+    det,
+    format(x@max_iter),
+    format(x@seed)
+  )
+})
 
 #' Sparse extraction kernel wrapper (internal, U-M2-05 batch C).
 #'

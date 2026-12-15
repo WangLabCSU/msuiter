@@ -203,56 +203,60 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_SPEC_DETAILS[["sp-canonical"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "1;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer s",
-            "emantics) (ard) | mode: extract | determinist",
-            "ic")
+            "1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05]",
+            " | mode: extract | deterministic | max_iter: ",
+            "2000, seed: 1")
 .CS16_SPEC_DETAILS[["sp-ctor-identity"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "1;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer s",
-            "emantics) (ard) | mode: extract | determinist",
-            "ic")
+            "1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05]",
+            " | mode: extract | deterministic | max_iter: ",
+            "2000, seed: 1")
 .CS16_SPEC_DETAILS[["sp-integer-hyper"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1;mi=2000;seed=0;fm",
-            "t=<MsEngine> ARD-NMF (SignatureAnalyzer seman",
-            "tics) (ard) | mode: extract | deterministic")
+            "t=<MsArd> ard [a0: 10, b0: 5, tol: 1] | mode:",
+            " extract | deterministic | max_iter: 2000, se",
+            "ed: 0")
 .CS16_SPEC_DETAILS[["sp-mode-fit-legal"]] <- paste0("name=ard;mode=fit;np=0;pnames=;det=TRUE;npkg=",
             "0;pkgs=;label=ARD-NMF (SignatureAnalyzer sema",
             "ntics);a0=10;b0=5;tol=1e-05;mi=2000;seed=1;fm",
-            "t=<MsEngine> ARD-NMF (SignatureAnalyzer seman",
-            "tics) (ard) | mode: fit | deterministic")
+            "t=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05] | m",
+            "ode: fit | deterministic | max_iter: 2000, se",
+            "ed: 1")
 .CS16_SPEC_DETAILS[["sp-params-named"]] <- paste0("name=ard;mode=extract;np=1;pnames=algo;det=TR",
             "UE;npkg=0;pkgs=;label=ARD-NMF (SignatureAnaly",
             "zer semantics);a0=10;b0=5;tol=1e-05;mi=2000;s",
-            "eed=1;fmt=<MsEngine> ARD-NMF (SignatureAnalyz",
-            "er semantics) (ard) | mode: extract | determi",
-            "nistic")
+            "eed=1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e",
+            "-05] | mode: extract | deterministic | max_it",
+            "er: 2000, seed: 1")
 .CS16_SPEC_DETAILS[["sp-params-unnamed-passes"]] <- paste0("name=ard;mode=extract;np=2;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "1;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer s",
-            "emantics) (ard) | mode: extract | determinist",
-            "ic")
+            "1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05]",
+            " | mode: extract | deterministic | max_iter: ",
+            "2000, seed: 1")
 .CS16_SPEC_DETAILS[["sp-label-empty"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=;a0=10;b0=5;tol=1e-05;mi=20",
-            "00;seed=1;fmt=<MsEngine> ard (ard) | mode: ex",
-            "tract | deterministic")
+            "00;seed=1;fmt=<MsArd> ard [a0: 10, b0: 5, tol",
+            ": 1e-05] | mode: extract | deterministic | ma",
+            "x_iter: 2000, seed: 1")
 .CS16_SPEC_DETAILS[["sp-override-all"]] <- paste0("name=ard_x;mode=fit;np=1;pnames=k;det=FALSE;n",
             "pkg=1;pkgs=rlang;label=Custom ARD;a0=2;b0=3;t",
-            "ol=1e-08;mi=10;seed=0;fmt=<MsEngine> Custom A",
-            "RD (ard_x) | mode: fit | stochastic")
+            "ol=1e-08;mi=10;seed=0;fmt=<MsArd> ard_x [a0: ",
+            "2, b0: 3, tol: 1e-08] | mode: fit | stochasti",
+            "c | max_iter: 10, seed: 0")
 .CS16_SPEC_DETAILS[["sp-replay-identity"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "1;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer s",
-            "emantics) (ard) | mode: extract | determinist",
-            "ic==name=ard;mode=extract;np=0;pnames=;det=TR",
-            "UE;npkg=0;pkgs=;label=ARD-NMF (SignatureAnaly",
-            "zer semantics);a0=10;b0=5;tol=1e-05;mi=2000;s",
-            "eed=1;fmt=<MsEngine> ARD-NMF (SignatureAnalyz",
-            "er semantics) (ard) | mode: extract | determi",
-            "nistic")
+            "1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05]",
+            " | mode: extract | deterministic | max_iter: ",
+            "2000, seed: 1==name=ard;mode=extract;np=0;pna",
+            "mes=;det=TRUE;npkg=0;pkgs=;label=ARD-NMF (Sig",
+            "natureAnalyzer semantics);a0=10;b0=5;tol=1e-0",
+            "5;mi=2000;seed=1;fmt=<MsArd> ard [a0: 10, b0:",
+            " 5, tol: 1e-05] | mode: extract | determinist",
+            "ic | max_iter: 2000, seed: 1")
 .CS16_PREC_ARMS <- c("prec-name-over-mode", "prec-mode-over-params", "prec-det-over-pkgs", "prec-pkgs-over-label", "prec-shared-over-ard", "prec-a0-over-b0", "prec-tol-over-mi", "prec-mi-over-seed")
 .CS16_PREC_CLS <- c("msuiter_error_engine", "msuiter_error_engine", "msuiter_error_engine", "msuiter_error_engine", "msuiter_error_engine", "msuiter_error_engine", "msuiter_error_engine", "msuiter_error_engine")
 .CS16_PREC_FIRES <- c(paste0("engine name must be a single lower-case snake",
@@ -270,8 +274,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_DEGEN_MSG[["maxiter-floor-hi"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=1;seed=1;f",
-            "mt=<MsEngine> ARD-NMF (SignatureAnalyzer sema",
-            "ntics) (ard) | mode: extract | deterministic")
+            "mt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05] | ",
+            "mode: extract | deterministic | max_iter: 1, ",
+            "seed: 1")
 .CS16_DEGEN_MSG[["maxiter-floor-lo"]] <- paste0("`max_iter` must be a single positive whole nu",
             "mber | got: 0 | the ARD iteration-cap propert",
             "y `max_iter` | construct with a positive whol",
@@ -279,9 +284,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_DEGEN_MSG[["seed-floor-hi"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "0;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer s",
-            "emantics) (ard) | mode: extract | determinist",
-            "ic")
+            "0;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05]",
+            " | mode: extract | deterministic | max_iter: ",
+            "2000, seed: 0")
 .CS16_DEGEN_MSG[["seed-floor-lo"]] <- paste0("`seed` must be a single whole number in [0, 2",
             "^31 - 1] | got: -1 | the ARD initializer-seed",
             " property `seed` | construct with a whole-num",
@@ -289,9 +294,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_DEGEN_MSG[["seed-ceiling-hi"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "2147483647;fmt=<MsEngine> ARD-NMF (SignatureA",
-            "nalyzer semantics) (ard) | mode: extract | de",
-            "terministic")
+            "2147483647;fmt=<MsArd> ard [a0: 10, b0: 5, to",
+            "l: 1e-05] | mode: extract | deterministic | m",
+            "ax_iter: 2000, seed: 2147483647")
 .CS16_DEGEN_MSG[["seed-ceiling-lo"]] <- paste0("`seed` must be a single whole number in [0, 2",
             "^31 - 1] | got: 2147483648 | the ARD initiali",
             "zer-seed property `seed` | construct with a w",
@@ -299,17 +304,18 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_DEGEN_MSG[["tol-floor-hi"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-300;mi=2000;seed",
-            "=1;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer ",
-            "semantics) (ard) | mode: extract | determinis",
-            "tic")
+            "=1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-30",
+            "0] | mode: extract | deterministic | max_iter",
+            ": 2000, seed: 1")
 .CS16_DEGEN_MSG[["tol-floor-lo"]] <- paste0("`tol` must be a single finite number > 0 | go",
             "t: 0 | the ARD convergence-tolerance property",
             " `tol` | construct with a finite positive tol",
             "erance")
 .CS16_DEGEN_MSG[["label-empty-hi"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=;a0=10;b0=5;tol=1e-05;mi=20",
-            "00;seed=1;fmt=<MsEngine> ard (ard) | mode: ex",
-            "tract | deterministic")
+            "00;seed=1;fmt=<MsArd> ard [a0: 10, b0: 5, tol",
+            ": 1e-05] | mode: extract | deterministic | ma",
+            "x_iter: 2000, seed: 1")
 .CS16_DEGEN_MSG[["label-empty-lo"]] <- paste0("label must be a single string (empty allowed)",
             " | the label is an optional human-readable en",
             "gine name | received: 'NA' | pass a short lab",
@@ -317,8 +323,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_DEGEN_MSG[["mode-domain-hi"]] <- paste0("name=ard;mode=fit;np=0;pnames=;det=TRUE;npkg=",
             "0;pkgs=;label=ARD-NMF (SignatureAnalyzer sema",
             "ntics);a0=10;b0=5;tol=1e-05;mi=2000;seed=1;fm",
-            "t=<MsEngine> ARD-NMF (SignatureAnalyzer seman",
-            "tics) (ard) | mode: fit | deterministic")
+            "t=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05] | m",
+            "ode: fit | deterministic | max_iter: 2000, se",
+            "ed: 1")
 .CS16_DEGEN_MSG[["mode-domain-lo"]] <- paste0("engine mode must be one of the known modes | ",
             "known modes: extract, fit | received: 'transf",
             "orm' | declare whether the engine extracts si",
@@ -326,9 +333,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_DEGEN_MSG[["a0-finite-ceil-hi"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=1e+308;b0=5;tol=1e-05;mi=2000;s",
-            "eed=1;fmt=<MsEngine> ARD-NMF (SignatureAnalyz",
-            "er semantics) (ard) | mode: extract | determi",
-            "nistic")
+            "eed=1;fmt=<MsArd> ard [a0: 1e+308, b0: 5, tol",
+            ": 1e-05] | mode: extract | deterministic | ma",
+            "x_iter: 2000, seed: 1")
 .CS16_DEGEN_MSG[["a0-finite-ceil-lo"]] <- paste0("`a0` must be a single finite number > 0 | got",
             ": Inf | the ARD prior property `a0` | constru",
             "ct with ms_ard(a0 = , b0 = ) using positive v",
@@ -359,9 +366,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS16_SCAL_VALS[["canonical-shape"]] <- paste0("name=ard;mode=extract;np=0;pnames=;det=TRUE;n",
             "pkg=0;pkgs=;label=ARD-NMF (SignatureAnalyzer ",
             "semantics);a0=10;b0=5;tol=1e-05;mi=2000;seed=",
-            "1;fmt=<MsEngine> ARD-NMF (SignatureAnalyzer s",
-            "emantics) (ard) | mode: extract | determinist",
-            "ic")
+            "1;fmt=<MsArd> ard [a0: 10, b0: 5, tol: 1e-05]",
+            " | mode: extract | deterministic | max_iter: ",
+            "2000, seed: 1")
 .CS16_SCAL_VALS[["rng-before"]] <- "FALSE"
 .CS16_SCAL_VALS[["rng-after"]] <- "FALSE"
 .CS16_SCAL_REFIRE <- list(

@@ -39,6 +39,7 @@ instantiated directly; engines create concrete subclasses via
 \code{S7::new_class(parent = MsEngine)}. The spec fields are \code{name}, \code{mode}
 (\code{"extract"} or \code{"fit"}), \code{params} (named list), \code{deterministic},
 \code{packages} (required R packages) and \code{label} (optional human-readable
-name; printing falls back to \code{name}). Violations raise
-\code{msuiter_error_engine}.
+name; printing falls back to \code{name}). Engine specs have no \code{summary()}
+method by design; \code{\link[=format]{format()}} and \code{\link[=print]{print()}} render a one-line descriptor.
+Violations raise \code{msuiter_error_engine}.
 }

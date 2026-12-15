@@ -13,8 +13,9 @@
 #' `S7::new_class(parent = MsEngine)`. The spec fields are `name`, `mode`
 #' (`"extract"` or `"fit"`), `params` (named list), `deterministic`,
 #' `packages` (required R packages) and `label` (optional human-readable
-#' name; printing falls back to `name`). Violations raise
-#' `msuiter_error_engine`.
+#' name; printing falls back to `name`). Engine specs have no `summary()`
+#' method by design; [format()] and [print()] render a one-line descriptor.
+#' Violations raise `msuiter_error_engine`.
 #'
 #' @param name single lower-case snake_case engine name (the registry key).
 #' @param mode one of `"extract"` (signature discovery) or `"fit"`

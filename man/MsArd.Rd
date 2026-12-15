@@ -53,6 +53,8 @@ validated properties are the spec fields plus the ARD hyper-parameters.
 \link{MsArd} is the concrete \link{MsEngine} spec for automatic-relevance-
 determination NMF extraction (U-M2-04; SignatureAnalyzer semantics:
 KL likelihood with an ARD prior on component precisions, automatic
-rank pruning). Build one with \code{\link[=ms_ard]{ms_ard()}}. Violations raise
-\code{msuiter_error_engine}.
+rank pruning). Build one with \code{\link[=ms_ard]{ms_ard()}}. \code{\link[=format]{format()}} and
+\code{\link[=print]{print()}} show the frozen hyper-parameters in one line (mirroring
+\code{MsNmf}); like every engine spec, \code{MsArd} has no \code{summary()}
+method. Violations raise \code{msuiter_error_engine}.
 }
