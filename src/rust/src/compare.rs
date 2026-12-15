@@ -174,10 +174,11 @@ fn null_burden_reject(burden: f64, n_draws: usize) -> Option<&'static str> {
 }
 
 /// Run one null evaluation (memo §5 contract): `m ≥ 2` channels,
-/// `n_draws ≥ 200`, finite `burden ≥ 1` for the catalog families, finite
-/// quantiles in (0, 1), any `seed ≥ 0`. Every violation is a structured
-/// error with 1-based offender coordinates (contract 5), raised before any
-/// draw burns work.
+/// `n_draws ≥ 200`, a finite whole `burden ≥ 1` for the catalog families
+/// (the one integer-burden rule: every arm draws and divides by the same
+/// whole N), finite quantiles in (0, 1), any `seed ≥ 0`. Every violation
+/// is a structured error with 1-based offender coordinates (contract 5),
+/// raised before any draw burns work.
 pub fn compare_null(
     family: NullFamily,
     m: usize,
@@ -201,10 +202,10 @@ pub fn compare_null(
         .with_i(n_draws as i64));
     }
     if let NullFamily::Catalog(_) = family {
-        if !burden.is_finite() || burden < 1.0 {
+        if !burden.is_finite() || burden < 1.0 || burden != burden.floor() {
             return Err(MsError::new(
                 "argument",
-                format!("catalog nulls need a finite burden >= 1, got {burden}"),
+                format!("catalog nulls need a finite whole burden >= 1, got {burden}"),
             ));
         }
         if let Some(reason) = null_burden_reject(burden, n_draws) {
@@ -254,15 +255,11 @@ pub fn compare_null(
             }
             NullFamily::Catalog(crate::calibrate::GenerativeArm::Multinomial) => {
                 let mu = truth.as_ref().unwrap();
-                let n = burden as u64; // burden >= 1 validated; the freeze
-                // floors fractional burdens at the FFI layer (integer
-                // mutation counts only — a catalog has a whole number of
-                // mutations).
+                // One integer-burden rule: the whole burden N is validated at
+                // the face, and every arm draws and divides by that same N.
+                let n = burden as u64;
                 let counts = multinomial(&mut rng, mu, n);
-                let total = n as f64; // burden >= 1 validated; the freeze
-                // accepts fractional burdens only at whole counts (a
-                // catalog has a whole number of mutations — the floor is
-                // taken here, honestly documented at the FFI row).
+                let total = n as f64;
                 // ‖p̂‖ = ‖counts‖/total: the reconstruction is counts/total,
                 // so the norm must live on the same share scale as the dot
                 // (audited fix — the first sketch fed ‖counts‖, scaling the
@@ -292,7 +289,8 @@ pub fn compare_null(
                 // its N draws — audited fix: the first sketch fed the raw
                 // shares and expected a total of 1, making all-zero
                 // catalogs likely at every burden).
-                let mean_c: Vec<f64> = mu.iter().map(|&u| u * burden).collect();
+                let n = burden as u64;
+                let mean_c: Vec<f64> = mu.iter().map(|&u| u * n as f64).collect();
                 let flat = nb_sample(&mut rng, &mean_c, size, 1);
                 let total: f64 = flat.iter().map(|&c| c as f64).sum();
                 if total == 0.0 {
@@ -370,7 +368,9 @@ pub fn compare_null(
 /// given a reference profile u (share vector, length m) and a mutation
 /// burden N, each draw is `x ~ Multinomial(N, u)/N` and the statistic
 /// is `cos(x, u)` -- "could this deviation from the reference arise
-/// from sampling noise alone at this shape and burden?" The entropy
+/// from sampling noise alone at this shape and burden?" The burden rides
+/// the one integer-burden rule: N is a finite whole number >= 1, and the
+/// draw and its divisor are that same N. The entropy
 /// semantics enter naturally (the shape through u, the noise scale
 /// through alpha_total = N, the continuous limit of the multinomial),
 /// so no alpha bisection is needed; flat references produce their own
@@ -397,6 +397,26 @@ pub fn shape_null(
         )
         .with_i(m as i64));
     }
+    // Validate every component BEFORE summing/normalizing: a negative
+    // component would reach multinomial() and trip its weights >= 0
+    // assertion as a panic across the FFI; NaN/Inf components would poison
+    // the normalization silently. Both are structured errors at this face.
+    for (i, &v) in profile.iter().enumerate() {
+        if !v.is_finite() {
+            return Err(MsError::new(
+                "na",
+                format!("profile component must be finite, got {v}"),
+            )
+            .with_i(i as i64 + 1));
+        }
+        if v < 0.0 {
+            return Err(MsError::new(
+                "argument",
+                format!("profile components must be non-negative, got {v}"),
+            )
+            .with_i(i as i64 + 1));
+        }
+    }
     let total: f64 = profile.iter().sum();
     if !total.is_finite() || total <= 0.0 {
         return Err(MsError::new(
@@ -412,10 +432,10 @@ pub fn shape_null(
         )
         .with_i(n_draws as i64));
     }
-    if !burden.is_finite() || burden < 1.0 {
+    if !burden.is_finite() || burden < 1.0 || burden != burden.floor() {
         return Err(MsError::new(
             "argument",
-            format!("the shape null needs a finite burden >= 1, got {burden}"),
+            format!("the shape null needs a finite whole burden >= 1, got {burden}"),
         ));
     }
     if let Some(reason) = null_burden_reject(burden, n_draws) {
@@ -444,9 +464,10 @@ pub fn shape_null(
     let mut draws = Vec::with_capacity(n_draws);
     let mut shares = vec![0.0f64; m];
     for _ in 0..n_draws {
-        let counts = multinomial(&mut rng, &u, burden as u64);
+        let n = burden as u64;
+        let counts = multinomial(&mut rng, &u, n);
         for (i, &c) in counts.iter().enumerate() {
-            shares[i] = c as f64 / burden;
+            shares[i] = c as f64 / n as f64;
         }
         // u is a share vector with strictly positive entries and the
         // multinomial conserves the burden, so both norms are > 0.
@@ -665,6 +686,27 @@ mod tests {
     }
 
     #[test]
+    fn fractional_burden_is_refused_on_every_catalog_arm() {
+        // Audit F3: one integer-burden rule -- a fractional N is refused
+        // with a structured argument error on every catalog family, never
+        // silently truncated or rounded.
+        let q = [0.95];
+        for fam in [
+            NullFamily::Catalog(crate::calibrate::GenerativeArm::Multinomial),
+            NullFamily::Catalog(crate::calibrate::GenerativeArm::parse("nb:8").unwrap()),
+            NullFamily::Catalog(crate::calibrate::GenerativeArm::parse("poisson").unwrap()),
+        ] {
+            let e = compare_null(fam, 96, 2.5, 200, &q, 3).unwrap_err();
+            assert_eq!(e.topic, "argument");
+            assert!(e.message.contains("whole burden"), "{}", e.message);
+        }
+        let u = vec![1.0f64; 96];
+        let e = shape_null(&u, 2.5, 200, &q, 3).unwrap_err();
+        assert_eq!(e.topic, "argument");
+        assert!(e.message.contains("whole burden"), "{}", e.message);
+    }
+
+    #[test]
     fn nb_stress_arm_runs_and_lowers_the_null() {
         // Overdispersion widens the reconstruction noise: at the same
         // burden the NB null mean sits below the multinomial one.
@@ -706,8 +748,27 @@ mod tests {
         assert_eq!(shape_null(&u, 0.5, 2_000, &q, 1).unwrap_err().topic, "argument");
         assert_eq!(shape_null(&u, 100.0, 100, &q, 1).unwrap_err().topic, "argument");
         assert_eq!(shape_null(&u, 100.0, 2_000, &[], 1).unwrap_err().topic, "argument");
-        assert_eq!(shape_null(&[0.0; 96], 100.0, 2_000, &q, 1).unwrap_err().topic, "na");
+        let all_zero = shape_null(&[0.0; 96], 100.0, 2_000, &q, 1).unwrap_err();
+        assert_eq!(all_zero.topic, "na");
         assert_eq!(shape_null(&[1.0], 100.0, 2_000, &q, 1).unwrap_err().topic, "argument");
+        // F2: negative and non-finite profile components are rejected
+        // BEFORE normalization so multinomial() never panics on a negative
+        // weight and NaN/Inf never poison the draw silently.
+        let mut neg = u.clone();
+        neg[3] = -0.25;
+        let e = shape_null(&neg, 1000.0, 2_000, &q, 1).unwrap_err();
+        assert_eq!(e.topic, "argument");
+        assert_eq!(e.i, Some(4));
+        let mut nan = u.clone();
+        nan[5] = f64::NAN;
+        let e = shape_null(&nan, 1000.0, 2_000, &q, 1).unwrap_err();
+        assert_eq!(e.topic, "na");
+        assert_eq!(e.i, Some(6));
+        let mut inf = u.clone();
+        inf[7] = f64::INFINITY;
+        let e = shape_null(&inf, 1000.0, 2_000, &q, 1).unwrap_err();
+        assert_eq!(e.topic, "na");
+        assert_eq!(e.i, Some(8));
         // Determinism.
         let a = shape_null(&u, 1000.0, 2_000, &q, 5).unwrap();
         let b = shape_null(&u, 1000.0, 2_000, &q, 5).unwrap();

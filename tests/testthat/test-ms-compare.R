@@ -679,6 +679,329 @@ test_that("the scatter switches null families by argument", {
   expect_false(any(grepl("shape-null", ann2)))
 })
 
+test_that("F1: zero signature columns never match in Hungarian and Islam", {
+  fx <- .ms_cmp_islam_fixture()
+  fx_cmp <- ms_compare(
+    fx$est,
+    fx$ref,
+    protocol = c("hungarian", "islam"),
+    thresholds = c(0.80, 0.90),
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 1L
+  )
+  # Estimated side carries a zero column beside the exact copies.
+  E0 <- cbind(fx$est, zero = 0)
+  comp <- ms_compare(
+    E0,
+    fx$ref,
+    protocol = c("hungarian", "islam"),
+    thresholds = c(0.80, 0.90),
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 1L
+  )
+  # Metrics still propagate NaN for the zero column (unmeasurable share).
+  expect_true(all(is.na(comp@metrics$cosine["zero", ])))
+  # Islam: the zero estimated column never reaches tau; the other estimated
+  # signatures still match exactly as on the baseline fixture.
+  expect_identical(comp@islam$tp, fx_cmp@islam$tp)
+  expect_identical(comp@islam$fn, fx_cmp@islam$fn)
+  expect_identical(comp@islam$fp, fx_cmp@islam$fp + 1L)
+  # Hungarian: the zero column is never matched (novel at every threshold).
+  cls <- attr(comp@hungarian, "classes")
+  zero_cls <- cls[cls$estimate_index == 7L, ]
+  expect_true(all(zero_cls$estimated_class == "novel"))
+  # Reference-side zero column: never claimed, counted FN in Islam.
+  R0 <- cbind(fx$ref, zero = 0)
+  comp_r <- ms_compare(
+    fx$est,
+    R0,
+    protocol = c("hungarian", "islam"),
+    thresholds = c(0.80, 0.90),
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 1L
+  )
+  expect_true(all(is.na(comp_r@metrics$cosine[, "zero"])))
+  expect_identical(comp_r@islam$fn, fx_cmp@islam$fn + 1L)
+  # Hungarian reference column: no estimated signature is matched to it.
+  cls_r <- attr(comp_r@hungarian, "classes")
+  expect_false(any(cls_r$reference_index == 4L & cls_r$tau %in% c(0.80, 0.90)))
+  # Both sides zero columns simultaneously: still no error, matches intact.
+  E0b <- cbind(fx$est, zeroE = 0)
+  R0b <- cbind(fx$ref, zeroR = 0)
+  comp_b <- ms_compare(
+    E0b,
+    R0b,
+    protocol = c("hungarian", "islam"),
+    thresholds = 0.90,
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 1L
+  )
+  expect_identical(comp_b@islam$tp, fx_cmp@islam$tp[2])
+})
+
+test_that("F2: the shape null rejects negative and non-finite profiles structurally", {
+  u <- rep(1 / 96, 96)
+  neg <- u
+  neg[3] <- -0.01
+  nan <- u
+  nan[5] <- NA_real_
+  inf <- u
+  inf[7] <- Inf
+  # Wrapped R face re-signals the Rust condition object (tryCatch, since
+  # Rust conditions carry no `msuiter_error` payload).
+  catch_rust <- function(profile) {
+    tryCatch(
+      {
+        msuiter:::.ms_compare_shape_null(
+          profile,
+          burden = 1000,
+          n_draws = 2000L,
+          quantiles = 0.95,
+          seed = 1L
+        )
+        NULL
+      },
+      msuiter_error_rust = function(e) e
+    )
+  }
+  e_neg <- catch_rust(neg)
+  expect_s3_class(e_neg, "msuiter_error_rust")
+  expect_identical(e_neg$topic, "argument")
+  expect_match(conditionMessage(e_neg), "non-negative")
+  expect_identical(e_neg$i, 3L)
+  e_nan <- catch_rust(nan)
+  expect_s3_class(e_nan, "msuiter_error_rust")
+  expect_identical(e_nan$topic, "na")
+  expect_match(conditionMessage(e_nan), "finite")
+  expect_identical(e_nan$i, 5L)
+  e_inf <- catch_rust(inf)
+  expect_s3_class(e_inf, "msuiter_error_rust")
+  expect_identical(e_inf$topic, "na")
+  expect_match(conditionMessage(e_inf), "finite")
+  expect_identical(e_inf$i, 7L)
+  # The raw FFI wire returns the condition object, never a panic/abort.
+  raw <- tryCatch(
+    msuiter:::ms_compare_shape_null_rust(
+      profile = neg,
+      burden = 1000,
+      n_draws = 2000L,
+      quantiles = 0.95,
+      seed = 1L
+    ),
+    error = function(e) e
+  )
+  expect_s3_class(raw, "msuiter_error_rust")
+  expect_identical(raw$topic, "argument")
+})
+
+test_that("F3: one integer-burden rule across every null face", {
+  fx <- .ms_cmp_islam_fixture()
+  # A fractional explicit burden is refused with "argument" on the catalog
+  # null, the shape null, the conditional R twin, and the public face.
+  expect_ms_error(
+    msuiter:::.ms_compare_null(
+      "catalog_multinomial",
+      m = 96,
+      burden = 99.5,
+      n_draws = 2000L,
+      quantiles = 0.95,
+      seed = 1L
+    ),
+    "argument",
+    regexp = "whole burden"
+  )
+  expect_ms_error(
+    msuiter:::.ms_compare_shape_null(
+      rep(1 / 96, 96),
+      burden = 2500.25,
+      n_draws = 2000L,
+      quantiles = 0.95,
+      seed = 1L
+    ),
+    "argument",
+    regexp = "whole burden"
+  )
+  expect_ms_error(
+    msuiter:::.ms_null_emp_pvalue_conditional(
+      0.5,
+      profile = rep(1 / 96, 96),
+      burden = 999.9,
+      n_draws = 200L,
+      seed = 1L
+    ),
+    "argument",
+    regexp = "whole burden"
+  )
+  expect_ms_error(
+    ms_compare(
+      fx$est,
+      fx$ref,
+      protocol = "islam",
+      burden = 50.5,
+      null_n = 2000L
+    ),
+    "argument",
+    regexp = "whole burden"
+  )
+  # Whole-valued floats (50.0) are accepted and drawn at N = 50.
+  ok <- msuiter:::.ms_compare_null(
+    "catalog_multinomial",
+    m = 96,
+    burden = 50,
+    n_draws = 2000L,
+    quantiles = 0.95,
+    seed = 1L
+  )
+  expect_equal(ok$burden, 50)
+  # Default burden: fractional mean truth total -> one whole N reported in
+  # meta$burden and used by the catalog null (half-up rounding, min 1).
+  # m = 96; truth columns sum 60, 68, 60 -> mean 188/3 = 62.6667 -> N = 63.
+  truth <- matrix(
+    0,
+    96,
+    3,
+    dimnames = list(paste0("c", 1:96), c("s1", "s2", "s3"))
+  )
+  truth[1:60, 1] <- 1
+  truth[1:68, 2] <- 1
+  truth[1:60, 3] <- 1
+  comp <- ms_compare(
+    fx$est,
+    fx$ref,
+    protocol = "islam",
+    catalogs = truth,
+    null_n = 2000L,
+    seed = 3L
+  )
+  expect_equal(comp@meta$burden, 63)
+  expect_equal(comp@null$catalog$burden, 63)
+  # The same explicit integer burden reproduces the default catalog null.
+  comp_explicit <- ms_compare(
+    fx$est,
+    fx$ref,
+    protocol = "islam",
+    burden = 63,
+    null_n = 2000L,
+    seed = 3L
+  )
+  expect_identical(comp@null$catalog, comp_explicit@null$catalog)
+  # Conditional R twin uses the same whole N: at N = 1 the draw is always a
+  # one-hot unit vector, so cos(N(1,u)/1, u) = u_k / ||u|| <= 1.
+  u <- c(0.5, 0.3, 0.2)
+  p_lo <- msuiter:::.ms_null_emp_pvalue_conditional(
+    observed = 0,
+    profile = u,
+    burden = 1,
+    n_draws = 500,
+    seed = 1L
+  )
+  expect_identical(p_lo, 1)
+  p_hi <- msuiter:::.ms_null_emp_pvalue_conditional(
+    observed = 1,
+    profile = u,
+    burden = 1,
+    n_draws = 500,
+    seed = 1L
+  )
+  expect_identical(p_hi, 1 / 501)
+})
+
+test_that("F4: the Jiang protocol validates values and refuses all-NA reconstruction", {
+  set.seed(4)
+  truth <- matrix(rexp(3 * 4), 3, 4)
+  est <- truth
+  # Negative, NA, NaN, Inf in each validated input -> structured "argument".
+  for (case in list(
+    list(arg = "exposures_est", val = -1),
+    list(arg = "exposures_est", val = NA_real_),
+    list(arg = "exposures_est", val = Inf),
+    list(arg = "exposures_ref", val = -2),
+    list(arg = "exposures_ref", val = NaN),
+    list(arg = "catalogs", val = -0.5),
+    list(arg = "catalogs", val = NA_real_),
+    list(arg = "signatures_est", val = -1),
+    list(arg = "signatures_est", val = Inf)
+  )) {
+    ex_est <- est
+    ex_ref <- truth
+    cats <- NULL
+    sig_est <- NULL
+    if (case$arg == "exposures_est") {
+      ex_est[1, 1] <- case$val
+    }
+    if (case$arg == "exposures_ref") {
+      ex_ref[1, 1] <- case$val
+    }
+    if (case$arg == "catalogs") {
+      cats <- matrix(1, 3, 4)
+      cats[1, 1] <- case$val
+      sig_est <- diag(3)
+    }
+    if (case$arg == "signatures_est") {
+      cats <- matrix(1, 3, 4)
+      sig_est <- diag(3)
+      sig_est[1, 1] <- case$val
+    }
+    expect_ms_error(
+      msuiter:::.ms_compare_jiang(
+        ex_est,
+        ex_ref,
+        catalogs = cats,
+        signatures_est = sig_est
+      ),
+      "argument",
+      regexp = case$arg
+    )
+  }
+  # Non-numeric matrix input is also an "argument" refusal.
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(
+      matrix("1", 3, 4),
+      truth,
+      catalogs = NULL,
+      signatures_est = NULL
+    ),
+    "argument"
+  )
+  # All-NA reconstruction path: zero catalogs yield zero-norm catalog columns
+  # -> no finite per-sample cosine -> structured "na", never NaN silently.
+  cats_zero <- matrix(0, 3, 2)
+  even <- matrix(0, 3, 2)
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(
+      even,
+      even,
+      catalogs = cats_zero,
+      signatures_est = diag(3)
+    ),
+    "na",
+    regexp = "reconstruction"
+  )
+  # Same through the public face: dimensions must align (signatures_est is
+  # m x k_est = 4 x 2).
+  est_z <- matrix(1, 4, 2, dimnames = list(paste0("c", 1:4), c("e1", "e2")))
+  ref_z <- matrix(1, 4, 2, dimnames = list(paste0("c", 1:4), c("r1", "r2")))
+  ex2 <- matrix(0, 2, 2)
+  expect_ms_error(
+    ms_compare(
+      est_z,
+      ref_z,
+      protocol = "jiang",
+      exposures_est = ex2,
+      exposures_ref = ex2,
+      catalogs = matrix(0, 4, 2),
+      signatures_est = matrix(1, 4, 2),
+      null_n = 2000L
+    ),
+    "na",
+    regexp = "reconstruction"
+  )
+})
+
 test_that("the mc_se tolerance aborts through the direct null face", {
   # m = 2 makes the null wide enough that 200 draws breach the frozen
   # 0.01 batch-means tolerance (the D13 failure condition, end to end).

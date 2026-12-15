@@ -335,6 +335,46 @@ test_that("bca = TRUE adds BCa attributes with percentile-bit-identical fallback
   expect_identical(stab, attr(ref@exposures, "support_stability"))
 })
 
+test_that("return_draws = TRUE with bca = TRUE shares one run and carries BCa members", {
+  fx <- .ms_boot_fixture()
+  both <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 20,
+    seed = 5,
+    bca = TRUE,
+    return_draws = TRUE
+  )
+  plain <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "nnls",
+    n_boot = 20,
+    seed = 5,
+    bca = TRUE
+  )
+  ex <- both@exposures
+  draws <- attr(ex, "boot_draws")
+  expect_identical(
+    dim(draws),
+    c(nrow(ex), ncol(ex), 20L)
+  )
+  expect_identical(attr(ex, "ci_method"), "bca")
+  expect_identical(attr(ex, "bca_lower"), attr(plain@exposures, "bca_lower"))
+  expect_identical(attr(ex, "bca_upper"), attr(plain@exposures, "bca_upper"))
+  expect_identical(
+    attr(ex, "bca_fallback"),
+    attr(plain@exposures, "bca_fallback")
+  )
+  expect_identical(attr(ex, "ci_lower"), attr(plain@exposures, "ci_lower"))
+  expect_identical(attr(ex, "ci_upper"), attr(plain@exposures, "ci_upper"))
+  expect_identical(
+    as.logical(as.vector(attr(ex, "bca_fallback"))),
+    both@support$bca_fallback
+  )
+})
+
 test_that("bca = FALSE stays on the legacy wire format", {
   fx <- .ms_boot_fixture()
   boot <- ms_fit_bootstrap(

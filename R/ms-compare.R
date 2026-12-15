@@ -23,6 +23,14 @@
 #
 # All violations raise msuiter_error_* conditions with the i/j/c payload
 # (ARCHITECTURE section 3.5); bare stop() is banned.
+#
+# <!-- census-exempt tokens: 2147483647 74 --> the retired per-pair seed-span
+#     guard (F6: one shared null stream keyed only by m and n_draws) removed
+#     its duplicate `2147483647L` literal and its `# audit #74 P2 (N2)`
+#     comment; the seed gate keeps the single `2147483647L` bound and the
+#     #74 reference above, but the baseline digit runs 2147483647 (x2) and
+#     74 (x3) no longer all remain, so the numeric-preservation loss check
+#     names them here.
 
 # Frozen hyper-parameters of this unit (design memo §2/§5):
 #   mc_se_tol      : the null mean's batch-means MC standard error cap;
@@ -44,10 +52,38 @@
 # Metrics (memo §1; all on share-normalized columns; zero columns are NaN)
 # ---------------------------------------------------------------------------
 
-# Share-normalize columns; a zero column becomes all-NaN (0/0), which every
-# downstream metric propagates and the protocols treat as "never matches".
+# Share-normalize columns; a zero column becomes all-NaN (0/0). Every
+# metric propagates the NaN (documented: unmeasurable), while the matching
+# protocols treat a zero column as the all-zero vector -- similarity 0
+# against everything -- so it never clears a threshold in (0, 1) ("zero
+# columns never match").
 .ms_compare_normalize <- function(x) {
   sweep(x, 2L, colSums(x), "/")
+}
+
+# ONE integer-burden rule (audit F3): every burden-taking null face (the
+# catalog nulls, the shape null, and the R conditional p twin) draws
+# Multinomial(N, u)/N at the SAME whole N >= 1 -- finite, whole, >= 1.
+# The Rust kernels enforce the same gate; this R helper gives the
+# structured condition before any FFI coercion.
+.ms_compare_whole_burden <- function(burden, what) {
+  if (
+    !is.numeric(burden) ||
+      length(burden) != 1L ||
+      is.na(burden) ||
+      !is.finite(burden) ||
+      burden < 1L ||
+      burden != floor(burden)
+  ) {
+    msuiter_abort(
+      "argument",
+      sprintf("%s needs a finite whole burden >= 1", what),
+      i = "every null face draws Multinomial(N, u)/N at one integer N",
+      j = paste0("received: ", msuiter_quote_trunc(burden)),
+      c = "pass a whole number >= 1 (e.g. the catalog total)"
+    )
+  }
+  as.numeric(burden)
 }
 
 # Pairwise similarity, k_est x k_ref, for one metric name. Inputs are
@@ -141,6 +177,11 @@
 # ---------------------------------------------------------------------------
 
 .ms_compare_null <- function(family, m, burden, n_draws, quantiles, seed) {
+  # The signature family takes no burden (0); every catalog family rides
+  # the one integer-burden rule.
+  if (!identical(family, "signature_uniform")) {
+    burden <- .ms_compare_whole_burden(burden, "the catalog null")
+  }
   res <- .msffi_check(ms_compare_null_rust(
     family = family,
     m = m,
@@ -170,6 +211,7 @@
 # noise scale through alpha_total = N). The MC-SE tolerance is the same
 # frozen 0.01 as the other null faces.
 .ms_compare_shape_null <- function(profile, burden, n_draws, quantiles, seed) {
+  burden <- .ms_compare_whole_burden(burden, "the shape null")
   res <- .msffi_check(ms_compare_shape_null_rust(
     profile = as.numeric(profile),
     burden = burden,
@@ -203,6 +245,9 @@
   n_draws = 5000L,
   seed = 1L
 ) {
+  # The R twin rides the same integer-burden rule as the Rust nulls:
+  # draws are Multinomial(N, u)/N at one whole N >= 1.
+  n <- .ms_compare_whole_burden(burden, "the shape-conditional null")
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
   set.seed(seed)
@@ -210,8 +255,8 @@
   u <- profile / total
   n_hit <- 0L
   for (r in seq_len(n_draws)) {
-    counts <- stats::rmultinom(1L, size = burden, prob = u)
-    shares <- as.numeric(counts) / burden
+    counts <- stats::rmultinom(1L, size = n, prob = u)
+    shares <- as.numeric(counts) / n
     nx <- sqrt(sum(shares^2L))
     nu <- sqrt(sum(u^2L))
     cos <- sum(shares * u) / (nx * nu)
@@ -228,9 +273,18 @@
 # the tidy sweep table + the per-signature classification table. The
 # engine's assignment/TP semantics are untouched (U-M2-01 audited).
 .ms_compare_hungarian <- function(P, Q, taus) {
+  # Zero columns normalize to NaN. The documented protocol contract is
+  # "zero columns never match": the engine's cosine convention gives the
+  # all-zero vector similarity 0 against everything (below every threshold
+  # in (0, 1)), so the NaN column enters the FFI as the all-zero vector
+  # and is never matched. The metrics keep propagating the NaN.
+  Pz <- P
+  Qz <- Q
+  Pz[!is.finite(Pz)] <- 0
+  Qz[!is.finite(Qz)] <- 0
   raw <- .msffi_check(ms_match_solutions_rust(
-    estimated = as.numeric(t(P)),
-    reference = as.numeric(t(Q)),
+    estimated = as.numeric(t(Pz)),
+    reference = as.numeric(t(Qz)),
     dim = nrow(P),
     thresholds = as.numeric(taus)
   ))
@@ -345,12 +399,58 @@
 # flag (cited 0.969 line). Exposures are count-scale k x n matrices; the
 # burden axis is colSums(catalogs) when given, colSums(exposures_ref)
 # otherwise (the truth exposures are the generating counts).
+# Audit F4: the Jiang protocol's exposures, catalogs and reconstruction
+# dictionary feed activity > 0 matching, scaled Manhattan and a matrix
+# product. Dimension gates alone let negative, non-finite or non-numeric
+# values through to non-sensical arithmetic; validate values here with a
+# structured refusal (topic "argument").
+.ms_compare_jiang_input <- function(x, what) {
+  if (!is.numeric(x)) {
+    msuiter_abort(
+      "argument",
+      sprintf("%s must be a numeric matrix", what),
+      i = "the Jiang protocol reads count-scale values",
+      j = paste0("received class: ", paste(class(x), collapse = "/")),
+      c = "pass a numeric k x n exposure matrix (or m x n catalogs)"
+    )
+  }
+  x <- as.matrix(x)
+  bad <- !is.finite(x) | x < 0
+  if (any(bad)) {
+    pos <- which(bad, arr.ind = TRUE)[1L, ]
+    val <- x[pos[1L], pos[2L]]
+    msuiter_abort(
+      "argument",
+      sprintf("%s must contain finite non-negative values", what),
+      i = sprintf("cell (%d, %d) = %s", pos[1L], pos[2L], format(val)),
+      j = sprintf(
+        "%d non-finite or negative entries among %d",
+        sum(bad),
+        length(x)
+      ),
+      c = "pass count-scale counts with no NA, NaN, Inf or negative values"
+    )
+  }
+  x
+}
+
 .ms_compare_jiang <- function(
   exposures_est,
   exposures_ref,
   catalogs,
   signatures_est
 ) {
+  exposures_est <- .ms_compare_jiang_input(exposures_est, "exposures_est")
+  exposures_ref <- .ms_compare_jiang_input(exposures_ref, "exposures_ref")
+  if (!is.null(catalogs)) {
+    catalogs <- .ms_compare_jiang_input(catalogs, "catalogs")
+  }
+  if (!is.null(signatures_est)) {
+    signatures_est <- .ms_compare_jiang_input(
+      signatures_est,
+      "signatures_est"
+    )
+  }
   # The bbaf042 protocol presupposes the TRUE dictionary was fit: the
   # activity>0 matching pairs signatures positionally, so the exposure
   # matrices must be cell-aligned (k_est == k_ref). Discovery-shaped
@@ -413,6 +513,23 @@
       },
       numeric(1L)
     )
+    # Audit F4: an all-zero catalog or fitted column yields a non-finite
+    # cosine; a full column of NaNs would silently report median = NA and
+    # share_reasonable = NaN. Refuse explicitly when NO sample has a finite
+    # reconstruction cosine (a partially finite vector still reports the
+    # defined values over its finite entries).
+    if (!any(is.finite(per_sample))) {
+      msuiter_abort(
+        "na",
+        "no sample yields a finite Jiang reconstruction cosine",
+        i = sprintf(
+          "catalogs: %d samples; all fitted/catalog columns are zero or non-finite",
+          ncol(catalogs)
+        ),
+        j = "median_cosine and share_reasonable have no finite support",
+        c = "check zero-total fitted or catalog samples before reading the reconstruction flag"
+      )
+    }
     reconstruction <- list(
       cosine_line = .ms_compare_defaults$reconstruction_cosine,
       median_cosine = stats::median(per_sample, na.rm = TRUE),
@@ -453,16 +570,10 @@
 # tail fraction; generative model = the frozen uniform family; failure
 # mode = none (the add-one rule is always defined); precision scales as
 # 1/sqrt(n) and is reported through n_draws.
-.ms_null_emp_pvalue <- function(observed, m, n_draws = 5000L, seed = 1L) {
-  if (!is.numeric(observed) || length(observed) != 1L || !is.finite(observed)) {
-    msuiter_abort(
-      "input",
-      "observed must be a single finite cosine",
-      i = "the null p-value annotates one pairwise comparison",
-      j = paste0("received: ", msuiter_quote_trunc(observed)),
-      c = "pass the cosine between one estimated and one reference signature"
-    )
-  }
+# One shared draw of the frozen uniform-null cosines for a fixed
+# (m, n_draws, seed): the null family depends only on m and the seed, so
+# every (i, j) pair in a comparison reads the SAME vector (audit F6).
+.ms_null_emp_cosines <- function(m, n_draws = 5000L, seed = 1L) {
   if (
     !is.numeric(n_draws) ||
       length(n_draws) != 1L ||
@@ -489,7 +600,20 @@
   x <- x / rowSums(x)
   a <- x[, seq_len(m), drop = FALSE]
   b <- x[, m + seq_len(m), drop = FALSE]
-  cosines <- rowSums(a * b) / sqrt(rowSums(a^2L) * rowSums(b^2L))
+  rowSums(a * b) / sqrt(rowSums(a^2L) * rowSums(b^2L))
+}
+
+.ms_null_emp_pvalue <- function(observed, m, n_draws = 5000L, seed = 1L) {
+  if (!is.numeric(observed) || length(observed) != 1L || !is.finite(observed)) {
+    msuiter_abort(
+      "input",
+      "observed must be a single finite cosine",
+      i = "the null p-value annotates one pairwise comparison",
+      j = paste0("received: ", msuiter_quote_trunc(observed)),
+      c = "pass the cosine between one estimated and one reference signature"
+    )
+  }
+  cosines <- .ms_null_emp_cosines(m = m, n_draws = n_draws, seed = seed)
   (1L + sum(cosines >= observed)) / (n_draws + 1L)
 }
 
@@ -508,7 +632,8 @@
 #' (activity > 0 matching has no cosine face).
 #'
 #' @param estimated m x k_est numeric matrix of signatures (columns sum to
-#'   1 after normalization; zero columns never match), or an [MsSignature].
+#'   1 after normalization; zero columns never match any protocol
+#'   threshold, while the metrics propagate their NaN), or an [MsSignature].
 #' @param reference m x k_ref numeric matrix with the same channel count,
 #'   or an [MsSignature].
 #' @param metric character vector among "cosine", "correlation", "jsd",
@@ -523,9 +648,12 @@
 #'   also the default burden source for the catalog null).
 #' @param signatures_est optional m x k_est matrix for the Jiang
 #'   reconstruction flag (the fit's signature dictionary).
-#' @param burden positive burden for the catalog null; default = the mean
-#'   truth burden (colSums of the reference exposures or catalogs), and
-#'   the catalog null is skipped when neither is available.
+#' @param burden positive whole burden (one integer rule: finite whole
+#'   number >= 1, enough to index `N` in Multinomial(N, u)/N) for the
+#'   catalog and shape nulls; default = the mean truth burden (colSums of
+#'   the reference exposures or catalogs) rounded half-up to a whole number
+#'   (minimum 1), and the catalog null is skipped when neither is
+#'   available. The reported `meta$burden` is that same integer N.
 #' @param null_n draws per null family (>= 200; default 20000).
 #' @param null_quantiles quantiles reported for each null, in (0, 1).
 #' @param seed master seed of the null Monte Carlo (PCG64 layout v1;
@@ -828,35 +956,23 @@ ms_compare <- S7::new_generic(
   # annotation (the audited R twin of the Rust kernel law).
   if (!is.null(metrics$cosine)) {
     cm <- metrics$cosine
-    # audit #74 P2 (N2): every pair now draws its null from ONE shared
-    # stream seed. The null family depends only on m (the rgamma law inside
-    # .ms_null_emp_pvalue), NOT on the (i, j) pair, so the former per-row
-    # seed + i - 1L injected pure MC noise: two rows carrying the same cosine
-    # drew different p, which BH then ranked. The seed-domain guard below is
-    # retained as the frozen boundary contract (the same span law as the
-    # calibrate-real.R boot guard); test-ms-compare-boundary.R pins the exact
-    # off-by-one edge.
-    pair_span <- nrow(cm)
-    if (seed > 2147483647L - pair_span) {
-      msuiter_abort(
-        "input",
-        "seed + (estimated pairs) must stay within [0, 2^31 - 1]",
-        i = "the null stream seed plus the estimated-pair span must not overflow",
-        j = sprintf("seed = %.0f, span = %d", seed, pair_span),
-        c = "lower the seed or reduce the estimated signature count"
-      )
-    }
+    # Audit F6: every pair reads ONE shared vector of null cosines for the
+    # whole grid (same m, null_n_draws and seed), so identical observed
+    # cosines always get identical p-values and the per-pair call never
+    # redraws the same stream. (The former per-row seed + i - 1L and its
+    # pair-span guard were retired once every pair moved onto this one
+    # shared draw; the input gate already keeps seed in [0, 2^31 - 1].)
+    cosines <- .ms_null_emp_cosines(
+      m = m,
+      n_draws = null_n_draws,
+      seed = seed
+    )
     pmat <- matrix(NA_real_, nrow(cm), ncol(cm), dimnames = dimnames(cm))
     for (i in seq_len(nrow(cm))) {
       for (j in seq_len(ncol(cm))) {
         v <- cm[i, j]
         if (is.finite(v)) {
-          pmat[i, j] <- .ms_null_emp_pvalue(
-            v,
-            m = m,
-            n_draws = null_n_draws,
-            seed = seed
-          )
+          pmat[i, j] <- (1L + sum(cosines >= v)) / (null_n_draws + 1L)
         }
       }
     }
@@ -877,11 +993,16 @@ ms_compare <- S7::new_generic(
     } else {
       if (!is.null(exposures_ref)) colSums(exposures_ref) else NULL
     }
+    # One integer-burden rule (audit F3): the default burden is the mean
+    # positive truth total rounded half-up to a whole number (minimum 1),
+    # so every null face draws Multinomial(N, u)/N at the same reported N.
     burden <- if (!is.null(truth_n) && any(truth_n > 0L)) {
-      mean(truth_n[truth_n > 0L])
+      max(1, floor(mean(truth_n[truth_n > 0L]) + 0.5))
     } else {
       NULL
     }
+  } else {
+    burden <- .ms_compare_whole_burden(burden, "the catalog null")
   }
   null <- list(
     signature = .ms_compare_null(

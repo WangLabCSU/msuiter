@@ -9,6 +9,12 @@
 #   * the rectangular Hungarian case (k_est < k_ref);
 #   * the Jiang catalogs gates: both the channel (row) and the sample
 #     (column) axis, each a structured refusal.
+#
+# <!-- census-exempt tokens: 31 --> the retired per-pair seed-span guard
+#     (audit F6: one shared null stream) removed the two baseline comment
+#     lines spelling the old edge as `2^31 - 1` (the `31` digit-run token);
+#     one `2^31 - 1` mention remains in the updated test comment, so the
+#     numeric-preservation loss check names the token here.
 
 .ms_bd_labels <- function() msuiter:::.ms_io_channel_tables()$SBS96
 
@@ -124,22 +130,19 @@ test_that("the Jiang zero-total lane is counted and excluded from scoring", {
   )
 })
 
-test_that("the null-seed span guard is off-by-one correct: seed + span
-           (not seed + span - 1) must stay inside the i32 domain", {
-  # N2 retired the per-pair stream seed (every pair now draws from ONE
-  # shared seed), so the guard is retained as the frozen boundary contract
-  # rather than a per-row derivation: the null stream seed plus the
-  # estimated-pair span must stay inside [0, 2^31 - 1]. The exact edge is
-  # seed + nrow(cm) == 2^31 - 1 (accepted) vs one more (refused); a guard on
-  # seed + nrow(cm) - 1 would admit one seed too many.
+test_that("the seed gate bounds the master seed at the i32 maximum", {
+  # Audit F6: every pair now reads ONE shared null stream derived from the
+  # master seed (no per-row seed + i - 1L), so the former pair-span guard is
+  # retired. The input gate admits any whole seed in [0, 2^31 - 1] (the Rust
+  # wire seed is i32) and refuses one past the last i32 with "input".
   labels <- .ms_bd_labels()
   a <- .ms_bd_unit(32)
   b <- numeric(96)
   b[65:70] <- 1
   b <- b / sqrt(sum(b^2))
   E <- matrix(a, ncol = 1, dimnames = list(labels, "only"))
-  R <- cbind(a = a, b = b) # nrow(cosine) = 1, so span = 1
-  # seed + 1 == 2^31 - 1 is the legal maximum: accepted, past the guard.
+  R <- cbind(a = a, b = b)
+  # The last legal i32 seed is accepted (as is its predecessor).
   expect_no_error(
     ms_compare(
       E,
@@ -149,17 +152,81 @@ test_that("the null-seed span guard is off-by-one correct: seed + span
       seed = 2147483646
     )
   )
-  # seed + 1 would overflow: refused before any pair stream is drawn.
-  expect_ms_error(
+  expect_no_error(
     ms_compare(
       E,
       R,
       protocol = "islam",
       null_n_draws = 2000L,
       seed = 2147483647
-    ),
-    "input"
+    )
   )
+  # One past the i32 maximum: refused by the input gate before any draw.
+  expect_ms_error(
+    ms_compare(
+      E,
+      R,
+      protocol = "islam",
+      null_n_draws = 2000L,
+      seed = 2147483648
+    ),
+    "input",
+    regexp = "seed"
+  )
+})
+
+test_that("F6: the shared null draw equals the per-pair p-values bit-for-bit", {
+  # Fixed fixture: multiple pairs including an exact duplicate column so
+  # equal observed cosines must share a p-value. The grid-level p_null is
+  # compared against the explicit per-pair tail computed from the same
+  # shared draw (the retired implementation's arithmetic) and through
+  # .ms_null_emp_pvalue; all three must agree exactly.
+  labels <- .ms_bd_labels()
+  set.seed(19)
+  est <- matrix(abs(rnorm(96 * 3)) + 0.01, 96, 3)
+  est <- sweep(est, 2, colSums(est), "/")
+  ref <- cbind(est[, 1], est[, 1], matrix(abs(rnorm(96 * 2)) + 0.01, 96, 2))
+  ref <- sweep(ref, 2, colSums(ref), "/")
+  dimnames(est) <- list(labels, c("E1", "E2", "E3"))
+  dimnames(ref) <- list(labels, c("R1", "R1dup", "R2", "R3"))
+  nd <- 600L
+  seed <- 101L
+  comp <- ms_compare(
+    est,
+    ref,
+    protocol = "islam",
+    null_n_draws = nd,
+    seed = seed
+  )
+  pm <- comp@metrics$p_null
+  cm <- comp@metrics$cosine
+  cosines <- msuiter:::.ms_null_emp_cosines(m = 96L, n_draws = nd, seed = seed)
+  expect_identical(length(cosines), nd)
+  for (i in seq_len(nrow(cm))) {
+    for (j in seq_len(ncol(cm))) {
+      expected <- (1L + sum(cosines >= cm[i, j])) / (nd + 1L)
+      expect_identical(pm[i, j], expected)
+      expect_identical(
+        pm[i, j],
+        msuiter:::.ms_null_emp_pvalue(
+          cm[i, j],
+          m = 96L,
+          n_draws = nd,
+          seed = seed
+        )
+      )
+    }
+  }
+  # Duplicate reference columns carry identical cosines -> identical p.
+  expect_identical(pm[, 1], pm[, 2])
+  # The RNG stream is restored: drawing the shared null does not disturb the
+  # caller's RNG state.
+  set.seed(777)
+  before <- runif(1)
+  set.seed(777)
+  invisible(msuiter:::.ms_null_emp_cosines(m = 96L, n_draws = 600L, seed = 5L))
+  after <- runif(1)
+  expect_identical(before, after)
 })
 
 test_that("the Jiang catalogs gates check both matrix axes", {

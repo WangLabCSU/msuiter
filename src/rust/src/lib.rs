@@ -947,7 +947,10 @@ fn ms_bootstrap_draws_rust(
         let nn = n;
         let col_major_f64 =
             |grid: &[f64]| extendr_api::wrapper::RMatrix::new_matrix(kk, nn, |r, c| grid[r * nn + c]);
-        let pairs = vec![
+        let col_major_i32 = |grid: &[i32]| {
+            extendr_api::wrapper::RMatrix::new_matrix(kk, nn, |r, c| grid[r * nn + c])
+        };
+        let mut pairs = vec![
             ("draws", Robj::from(draws_mat)),
             ("ci_lower", Robj::from(col_major_f64(&out.ci_lower))),
             ("ci_upper", Robj::from(col_major_f64(&out.ci_upper))),
@@ -959,6 +962,17 @@ fn ms_bootstrap_draws_rust(
             ("n", Robj::from(n as i32)),
             ("seed", Robj::from(seed)),
         ];
+        // The BCa members ride along exactly as on ms_fit_bootstrap_rust so
+        // the R face can assemble bca_lower/bca_upper/bca_fallback when
+        // return_draws = TRUE and bca = TRUE share one bootstrap run.
+        if let Some(bca_out) = &out.bca {
+            let bca_lower = col_major_f64(&bca_out.lower);
+            let bca_upper = col_major_f64(&bca_out.upper);
+            let bca_fallback = col_major_i32(&bca_out.fallback);
+            pairs.push(("bca_lower", Robj::from(bca_lower)));
+            pairs.push(("bca_upper", Robj::from(bca_upper)));
+            pairs.push(("bca_fallback", Robj::from(bca_fallback)));
+        }
         Ok(Robj::from(List::from_pairs(pairs)))
     })())
 }
