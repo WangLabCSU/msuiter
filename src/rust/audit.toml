@@ -7,7 +7,7 @@
 # IDs (immutable identities -- never version-pinned, so a future CVE in the
 # same crate still fires). cargo-ci-selfcheck tripwire asserts this roster
 # is exactly the set adjudicated here; adding an ID without adjudication
-# text reddens guard-prep.
+# text reddens vendor-prep.
 [advisories]
 ignore = [
   # RUSTSEC-2024-0436 "paste - no longer maintained": the paste 1.0.15

@@ -634,6 +634,7 @@ test_that("job budgets cover the measured tails -- no arm dies on its own timer"
       trimws(sub("timeout-minutes:", "", t[1L], fixed = TRUE))
     ))
   }
+  expect_identical(budget_line("vendor-prep"), "30") # vendor tarball + matrix emit; hot path ~11 s, the 30 arm-cap class
   expect_identical(budget_line("guard-prep"), "45") # hot path 1 min; stall class needs slack (strike-3 witness)
   expect_identical(budget_line("guards"), "15") # aggregator-only, measured 0 min
   expect_identical(budget_line("guards-shards"), "45") # issue #76: the K-shard testthat wave left the lane -- the PR gate's second full-roster pass retired -- and INSTALL + the declaration census budget like the guard-prep class. The 120 this replaces carried the wave: green witness 57m27s (run 40822738417 attempt-2) against two co-tenancy kill witnesses (PR #60 attempt-1, 61-min wall; push-run 40844971894 job 123350746358 severed at 60:13) -- zero hang signatures

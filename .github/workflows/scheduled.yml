@@ -23,7 +23,7 @@
 #               no longer masquerade as a green/red build).
 #   site      : pkgdown::build_site render of the reference site + artifact.
 #   vendor-prep : the vendored offline tarball, generated once per run at
-#               the ADR 0002 §2 budget (mirror of ci.yml's guard-prep point;
+#               the ADR 0002 §2 budget (mirror of ci.yml's vendor-prep point;
 #               a run is its own single generation point).
 #   version-fanout : the six scheduled check arms -- the five version
 #               arms plus the ubuntu/release T1 witness -- running the
@@ -343,7 +343,7 @@ jobs:
             tools/ci/scheduled-fanout-configs.tsv)
           echo "matrix={\"config\":[${rows}]}" >> "$GITHUB_OUTPUT"
 
-      # Same generation recipe as ci.yml's guard-prep (ADR 0002 §3.3): the
+      # Same generation recipe as ci.yml's vendor-prep (ADR 0002 §3.3): the
       # tarball is built here once and the monolith never touches the
       # network during its --as-cran build.
       - name: Vendor budget check (ADR 0002 §2 drift guard)

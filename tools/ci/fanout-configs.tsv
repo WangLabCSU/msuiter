@@ -7,7 +7,7 @@
 # single-process monolithic check -- full test phase, CRAN gates -- no
 # longer vetoes PRs on an 81-minute serial leg; it rides the scheduled gate
 # (.github/workflows/scheduled.yml, cran-shape-check).
-# Consumed by the guard-prep matrix emission, the fan-out attestation
+# Consumed by the vendor-prep matrix emission, the fan-out attestation
 # census (--fanout-configs/--expect-config) and gated by
 # tests/testthat/test-ci-shard-map.R + tools/ci-selfcheck.py.
 # One 'os<TAB>config' row per arm; order is part of the committed witness

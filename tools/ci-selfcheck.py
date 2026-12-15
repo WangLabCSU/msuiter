@@ -350,7 +350,7 @@ def main():
     # schedule, not the coverage: EVERY arm now runs the fan-out body --
     # --no-tests check plus the K-way attested shard fan-out against one
     # shared INSTALL (roster: tools/ci/fanout-configs.tsv, emitted by
-    # guard-prep as a fromJSON matrix). The single-process CRAN-shape
+    # vendor-prep as a fromJSON matrix). The single-process CRAN-shape
     # monolith with the full test phase -- whose windows/release arm
     # measured 4881 s in run 39691982548, the whole run's critical path --
     # left the PR gate for the scheduled.yml cran-shape-check job. The
@@ -398,9 +398,9 @@ def main():
               ("ubuntu-latest", "release"), ("ubuntu-latest", "oldrel-1"),
               ("ubuntu-latest", "4.3"), ("ubuntu-latest", "devel"),
           })
-    check("fan-out arms are data-driven (committed TSV via guard-prep fromJSON)",
-          "fromJSON(needs.guard-prep.outputs.fanout-matrix)" in str(fanout_job)
-          and "tools/ci/fanout-configs.tsv" in job_script(ci, "guard-prep"))
+    check("fan-out arms are data-driven (committed TSV via vendor-prep fromJSON)",
+          "fromJSON(needs.vendor-prep.outputs.fanout-matrix)" in str(fanout_job)
+          and "tools/ci/fanout-configs.tsv" in job_script(ci, "vendor-prep"))
     check("fan-out arm display names pinned (check-run census convention)",
           fanout_job.get("name") ==
           "R-CMD-check-fanout (${{ matrix.config.os }} / R ${{ matrix.config.r }})")
@@ -620,11 +620,11 @@ def main():
     # ---- check-run census ([ci-checkrun-level-green] convention) ------------
     # Run-level green can hide a dead arm, so the expected PR-gate check-run
     # count is pinned: 3 fan-out arms (the TSV is the source; issue #76
-    # slimming) + guard-prep + guards-shards + guards + rust + msrv x2 +
-    # style = 10 (issue #76 moved the coverage leg to the nightly gate; the
-    # nightly job census below counts it there; issue #172 added the single
-    # style arm). A family vanishing from ci.yml reddens here before CI could
-    # ever miss it.
+    # slimming) + vendor-prep + guard-prep + guards-shards + guards + rust +
+    # msrv x2 + style = 11 (issue #76 moved the coverage leg to the nightly
+    # gate; the nightly job census below counts it there; issue #172 added the
+    # single style arm; the guard-prep split added the vendor-prep arm). A
+    # family vanishing from ci.yml reddens here before CI could ever miss it.
     def arms(jobname):
         if jobname == "R-CMD-check-fanout":
             return len(fan_pairs)
@@ -635,10 +635,10 @@ def main():
                 n *= len(axis)
         return n
     census = {j: arms(j) for j in ci["jobs"]}
-    check("PR-gate check-run census = 10 arms",
-          sum(census.values()) == 10, str(census))
+    check("PR-gate check-run census = 11 arms",
+          sum(census.values()) == 11, str(census))
     check("check-run census firing control: an amputated family drops the count",
-          sum(c for j, c in census.items() if j != "rust") == 9)
+          sum(c for j, c in census.items() if j != "rust") == 10)
     check("check-run census C3 control: the coverage leg rides the nightly "
           "file, not this one (a re-smuggled covr veto would double-count)",
           "coverage" not in ci["jobs"] and "coverage" in sched["jobs"])
@@ -737,10 +737,12 @@ def main():
     # name and now IS the attestation census gate -- a vanished or
     # zero-executed shard cannot pass it (the instruments self-test that,
     # and test-ci-shard-map.R demands the controls fire).
+    vp = job_script(ci, "vendor-prep")
     gp = job_script(ci, "guard-prep")
+    check("vendor-prep runs tools/vendor.sh --check",
+          "sh tools/vendor.sh --check" in vp)
     for name, needle in [
         ("tools/check-dep-direction.sh", "sh tools/check-dep-direction.sh"),
-        ("tools/vendor.sh --check", "sh tools/vendor.sh --check"),
         ("tools/rng-kat.py", "python3 tools/rng-kat.py"),
         ("tools/docs-sync.R", "Rscript tools/docs-sync.R"),
         ("tools/ci-selfcheck.py", "python3 tools/ci-selfcheck.py"),
@@ -762,12 +764,12 @@ def main():
           precedes(setup_idx, gate_idx), f"setup-r@{setup_idx} gate@{gate_idx}")
     check("precedence-detector firing control: missing steps cannot pass",
           not precedes(setup_idx, None) and not precedes(None, gate_idx))
-    check("guard-prep asserts Cargo.lock pins (matrixmultiply 0.3.9)",
-          'version = "0.3.9"' in gp)
-    check("guard-prep asserts lock v3", "version = 3" in gp)
-    check("guard-prep is the single vendor-tarball generation point",
-          "upload-artifact@" in str(ci["jobs"]["guard-prep"])
-          and all("download-artifact@" in str(j) or j is ci["jobs"]["guard-prep"]
+    check("vendor-prep asserts Cargo.lock pins (matrixmultiply 0.3.9)",
+          'version = "0.3.9"' in vp)
+    check("vendor-prep asserts lock v3", "version = 3" in vp)
+    check("vendor-prep is the single vendor-tarball generation point",
+          "upload-artifact@" in str(ci["jobs"]["vendor-prep"])
+          and all("download-artifact@" in str(j) or j is ci["jobs"]["vendor-prep"]
                    for j in ci["jobs"].values()
                    if "vendor-tarball" in str(j)))
     g = job_script(ci, "guards")

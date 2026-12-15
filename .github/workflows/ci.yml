@@ -1,11 +1,14 @@
 # msuiter CI (U-M0-07) -- vignettes/articles/architecture.qmd §9 CI contract.
 #
 # Jobs:
-#   guard-prep  : fast static guards + the single vendor-tarball generation
-#                 point + the shard-manifest byte-gate; emits the check-arm
-#                 matrix from tools/ci/fanout-configs.tsv.
+#   vendor-prep : the single vendor-tarball generation point (ADR 0002
+#                 §3.3) + the check-arm matrix emitted from
+#                 tools/ci/fanout-configs.tsv; needs no R, so the fan-out
+#                 arms and guards-shards start without waiting behind the
+#                 R-heavy guard-prep.
+#   guard-prep  : fast static guards + the shard-manifest byte-gate.
 #   R-CMD-check-fanout : the THREE PR-gate release arms (roster:
-#                 tools/ci/fanout-configs.tsv, emitted by guard-prep) run
+#                 tools/ci/fanout-configs.tsv, emitted by vendor-prep) run
 #                 the fan-out body: rcmdcheck --as-cran --no-manual
 #                 --no-tests plus the sharded repo-layout testthat
 #                 fan-out of the PR-gate tier T0 against one shared R CMD
@@ -97,14 +100,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  vendor-prep:
+    # The vendor-tarball generation point, split out of guard-prep so that the
+    # fan-out arms and guards-shards no longer wait behind guard-prep's R
+    # toolchain and R gates: this job's hot path is checkout + rustup +
+    # vendor.sh --check (measured ~11 s), and it emits the fan-out matrix.
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    outputs:
+      fanout-matrix: ${{ steps.fanout-matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # ADR 0002 §4.4 double-check beside dependabot: the lockfile must keep
+      # the MSRV pins (matrixmultiply 0.3.9, rayon 1.10.x) and stay lock v3.
+      - name: Assert ADR 0002 pinned versions in Cargo.lock
+        run: |
+          awk '/^version = /{print; exit}' src/rust/Cargo.lock | grep -qx 'version = 3'
+          grep -A1 '^name = "matrixmultiply"$' src/rust/Cargo.lock | grep -qx 'version = "0.3.9"'
+          grep -A1 '^name = "rayon"$' src/rust/Cargo.lock | grep -qE '^version = "1\.10\.[0-9]+"$'
+          echo "Cargo.lock: v3, matrixmultiply 0.3.9, rayon 1.10.x -- ADR 0002 §4.4 holds"
+
+      # vendor.sh regenerates the tarball into /tmp and asserts the exact
+      # byte budget frozen in ADR 0002 §2 (needs cargo + xz; both on runner).
+      # Single generation point: every consumer downloads this artifact.
+      - name: Vendor budget check (ADR 0002 §2 drift guard)
+        run: |
+          rustup toolchain install 1.71.0 --profile minimal
+          rustup default 1.71.0
+          sh tools/vendor.sh --check
+          # vendor.sh keeps the tarball in /tmp; stage it for the R jobs
+          # (single generation point; works on every runner OS).
+          cp /tmp/msuiter-vendor.tar.xz vendor.tar.xz
+
+      - name: Upload vendor tarball (consumed by every R job)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vendor-tarball
+          path: vendor.tar.xz
+          retention-days: 1
+          if-no-files-found: error
+
+      # The whole check-arm roster is data, not YAML: one source of truth
+      # (tools/ci/fanout-configs.tsv) feeds the matrix below, and
+      # test-ci-shard-map.R + ci-selfcheck pin the eight-arm census.
+      - name: Emit fan-out matrix
+        id: fanout-matrix
+        shell: bash
+        run: |
+          rows=$(awk '!/^#/ && NF { printf "%s{\"os\":\"%s\",\"r\":\"%s\"}", sep, $1, $2; sep="," }' \
+            tools/ci/fanout-configs.tsv)
+          echo "matrix={\"config\":[${rows}]}" >> "$GITHUB_OUTPUT"
+
   guard-prep:
     # Hot path measures 1 min; the stall class stalls the runner 28+ min before
     # the first work step and the 30-min timer severed it (run 39815352743,
     # 2026-10-22). The budget must survive runner slowness, not starve it.
     timeout-minutes: 45
     runs-on: ubuntu-latest
-    outputs:
-      fanout-matrix: ${{ steps.fanout-matrix.outputs.matrix }}
     steps:
       # fetch-depth: 0 -- audit #74 P1 hash-resolvability. The docs-sync
       # checkbox-truth half resolves each completion claim's evidence citation
@@ -115,15 +168,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-
-      # ADR 0002 §4.4 double-check beside dependabot: the lockfile must keep
-      # the MSRV pins (matrixmultiply 0.3.9, rayon 1.10.x) and stay lock v3.
-      - name: Assert ADR 0002 pinned versions in Cargo.lock
-        run: |
-          awk '/^version = /{print; exit}' src/rust/Cargo.lock | grep -qx 'version = 3'
-          grep -A1 '^name = "matrixmultiply"$' src/rust/Cargo.lock | grep -qx 'version = "0.3.9"'
-          grep -A1 '^name = "rayon"$' src/rust/Cargo.lock | grep -qE '^version = "1\.10\.[0-9]+"$'
-          echo "Cargo.lock: v3, matrixmultiply 0.3.9, rayon 1.10.x -- ADR 0002 §4.4 holds"
 
       - name: Dependency-direction guard (ffi->catalog->engine)
         run: sh tools/check-dep-direction.sh
@@ -151,6 +195,13 @@ jobs:
 
       - name: CI selfcheck (workflow YAML + referenced paths + pins)
         run: python3 tools/ci-selfcheck.py
+
+      # MSRV toolchain, per the every-R-job convention (ci-selfcheck law:
+      # every job with setup-r installs the DESCRIPTION MSRV toolchain).
+      - name: "Install Rust toolchain at MSRV (DESCRIPTION: rustc >= 1.71)"
+        run: |
+          rustup toolchain install 1.71.0 --profile minimal
+          rustup default 1.71.0
 
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
@@ -254,40 +305,6 @@ jobs:
           Rscript tools/check-capability-matrix.R --self-test
           Rscript tools/check-capability-matrix.R
 
-      # vendor.sh regenerates the tarball into /tmp and asserts the exact
-      # byte budget frozen in ADR 0002 §2 (needs cargo + xz; both on runner).
-      # Single generation point: every consumer downloads this artifact.
-      - name: Vendor budget check (ADR 0002 §2 drift guard)
-        run: |
-          rustup toolchain install 1.71.0 --profile minimal
-          rustup default 1.71.0
-          sh tools/vendor.sh --check
-          # vendor.sh keeps the tarball in /tmp; stage it for the R jobs
-          # (single generation point; works on every runner OS).
-          cp /tmp/msuiter-vendor.tar.xz vendor.tar.xz
-
-      - name: Provision the GNU target for R Makevars.win
-        if: runner.os == 'Windows'
-        run: rustup target add x86_64-pc-windows-gnu
-      - name: Upload vendor tarball (consumed by every R job)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vendor-tarball
-          path: vendor.tar.xz
-          retention-days: 1
-          if-no-files-found: error
-
-      # The whole check-arm roster is data, not YAML: one source of truth
-      # (tools/ci/fanout-configs.tsv) feeds the matrix below, and
-      # test-ci-shard-map.R + ci-selfcheck pin the eight-arm census.
-      - name: Emit fan-out matrix
-        id: fanout-matrix
-        shell: bash
-        run: |
-          rows=$(awk '!/^#/ && NF { printf "%s{\"os\":\"%s\",\"r\":\"%s\"}", sep, $1, $2; sep="," }' \
-            tools/ci/fanout-configs.tsv)
-          echo "matrix={\"config\":[${rows}]}" >> "$GITHUB_OUTPUT"
-
   # Style gate (issue #172): the repository default formatter is air and the
   # linter is Jarl -- their configs live at the repo root (air.toml, jarl.toml)
   # and are enforced here. This is a HARD gate: a formatting or lint violation
@@ -389,12 +406,12 @@ jobs:
     # (run 40822738417 attempt-2). An INSTALL-plus-census lane budgets like
     # the other short lanes: 45, the guard-prep class.
     timeout-minutes: 45
-    needs: guard-prep
+    needs: vendor-prep
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Fetch vendored offline tarball (built by guard-prep)
+      - name: Fetch vendored offline tarball (built by vendor-prep)
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: vendor-tarball
@@ -449,7 +466,7 @@ jobs:
         run: Rscript tools/ci/check-dep-declaration.R
 
   # The PR-gate release arms fan out (roster: tools/ci/fanout-configs.tsv,
-  # emitted by guard-prep); the five version arms plus the ubuntu/release
+  # emitted by vendor-prep); the five version arms plus the ubuntu/release
   # T1 witness ride the nightly R-CMD-check-version-fanout job in
   # scheduled.yml (issue #76). The CRAN-shape build+check keeps vignettes, Rd and CRAN
   # gates but drops only the serial test phase; the suite then runs on the
@@ -494,13 +511,13 @@ jobs:
     # ratcheted to 180; the deep-check legs' own <=120 bounds are unrelated.
     # 180 = witnessed >=120m straggler floor + one runner-slowness class.
     timeout-minutes: 180
-    needs: [guard-prep]
+    needs: [vendor-prep]
     runs-on: ${{ matrix.config.os }}
     name: R-CMD-check-fanout (${{ matrix.config.os }} / R ${{ matrix.config.r }})
     strategy:
       fail-fast: false
       matrix:
-        config: ${{ fromJSON(needs.guard-prep.outputs.fanout-matrix).config }}
+        config: ${{ fromJSON(needs.vendor-prep.outputs.fanout-matrix).config }}
 
     steps:
       # fetch-depth: 0 -- audit #74 P1-6. This arm is the PR gate's only test
@@ -514,10 +531,10 @@ jobs:
           fetch-depth: 0
 
       # CRAN-mode offline build: the vendored tarball generated once by the
-      # guard-prep job is dropped where Makevars expects it, so R CMD INSTALL
+      # vendor-prep job is dropped where Makevars expects it, so R CMD INSTALL
       # never touches the network (a --as-cran WARNING otherwise, and no
       # vendor.tar.xz is ever committed -- ADR 0002 §3.3).
-      - name: Fetch vendored offline tarball (built by guard-prep)
+      - name: Fetch vendored offline tarball (built by vendor-prep)
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: vendor-tarball
