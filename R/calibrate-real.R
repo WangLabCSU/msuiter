@@ -271,8 +271,10 @@
 #'   w[, s] <- col / sum(col)
 #' }
 #' dimnames(w) <- list(sprintf("CH%02d", 1:m), c("SIGa", "SIGb"))
+#' counts <- round(w %*% rbind(c(600, 700, 800, 900), c(0, 0, 0, 0)))
+#' colnames(counts) <- sprintf("F%02d", 1:4)
 #' cat0 <- ms_catalog(
-#'   counts = round(w %*% rbind(c(600, 700, 800, 900), c(0, 0, 0, 0))),
+#'   counts = counts,
 #'   channels = list(name = "SYN24", labels = rownames(w)),
 #'   samples = sprintf("F%02d", 1:4), provenance = list(genome = "SYN-true")
 #' )

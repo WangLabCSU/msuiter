@@ -42,7 +42,7 @@
 #'   channel_name = cat1@channels$name, channel_hash = cat1@channels$hash,
 #'   build = "GRCh38")
 #' MsSignature(signatures = sigs, exposures = exp1, catalog_summary = summary1,
-#'   engine = "synthetic", seed = 1)
+#'   engine = "synthetic", seed = 1, k_evidence = data.frame())
 #'
 #' @export
 MsSignature <- S7::new_class(
