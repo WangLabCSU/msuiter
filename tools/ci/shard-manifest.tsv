@@ -71,6 +71,7 @@ shard	file	seconds	tier
 6	test-compat-matrix.R	1	T0
 6	test-dispatch-guard.R	0	T0
 6	test-docs-bridge.R	0	T0
+6	test-docs-mutation-catalogs.R	0	T0
 6	test-engines-registry.R	0	T0
 6	test-extend-contract.R	0	T0
 6	test-extract.R	4	T0
