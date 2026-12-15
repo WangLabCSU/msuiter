@@ -31,6 +31,26 @@
 
 .cg_GATE_STATES <- c("GATED", "ADJUDICATED")
 
+# A state marker counts only as a standalone word: an occurrence embedded in a
+# larger word ("UNADJUDICATED", "DELEGATED") is not the state. An edge counts
+# as a word boundary unless it is an ASCII letter or digit.
+.cg_has_state <- function(text, state) {
+  ch <- strsplit(text, "")[[1L]]
+  n <- length(ch)
+  word_char <- function(c0) {
+    grepl("^[A-Za-z0-9]$", c0)
+  }
+  for (o in .cg_find_all(text, state)) {
+    before <- if (o > 1L) word_char(ch[[o - 1L]]) else FALSE
+    e <- o + nchar(state)
+    after <- if (e <= n) word_char(ch[[e]]) else FALSE
+    if (!before && !after) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
 # Returns one human-readable token per missing gate clause: the run subject
 # always, plus the state marker set if neither lifecycle state is present.
 .cg_gate_missing <- function(text) {
@@ -40,7 +60,7 @@
   }
   hit <- FALSE
   for (st in .cg_GATE_STATES) {
-    if (grepl(st, text, fixed = TRUE)) hit <- TRUE
+    if (.cg_has_state(text, st)) hit <- TRUE
   }
   if (!hit) {
     out <- c(
@@ -440,6 +460,43 @@ test_that("US-5 a planted ungated G0 headline reddens the census (firing control
   expect_false(any(grepl(
     "missing sentinel 'G0 primary run'",
     r4$violations,
+    fixed = TRUE
+  )))
+  # an inverted state word ("UNADJUDICATED") is not a state marker
+  writeLines(
+    c(
+      "<html><body><p>The ",
+      .cg_GATE_SUBJECT,
+      " is still UNADJUDICATED and the headline stands: ",
+      .cg_HEADLINES[1L],
+      ".</p></body></html>"
+    ),
+    file.path(site, "bad.html")
+  )
+  r5 <- .cg_scan(site, .ms_root)
+  expect_true(any(grepl(
+    "missing sentinel 'GATED' or 'ADJUDICATED'",
+    r5$violations,
+    fixed = TRUE
+  )))
+  # a state marker without the run subject still fires the subject clause
+  writeLines(
+    c(
+      "<html><body><p>ADJUDICATED, verdict A. The claim: ",
+      .cg_HEADLINES[1L],
+      ".</p></body></html>"
+    ),
+    file.path(site, "bad.html")
+  )
+  r6 <- .cg_scan(site, .ms_root)
+  expect_true(any(grepl(
+    "missing sentinel 'G0 primary run'",
+    r6$violations,
+    fixed = TRUE
+  )))
+  expect_false(any(grepl(
+    "missing sentinel 'GATED' or 'ADJUDICATED'",
+    r6$violations,
     fixed = TRUE
   )))
 })
