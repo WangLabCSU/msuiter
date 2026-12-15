@@ -15,7 +15,8 @@ A named list (invisibly) with the collected sections:
 Prints and (invisibly) returns the state of the installation: R and
 package versions, the compiled Rust compute core (toolchain reported
 through the \code{msffi_build_info} FFI probe), the per-call thread-pool
-configuration, the bundled reference-database status and the
+configuration, the bundled reference-database status (derived from
+\code{\link[=ms_refdb_manifest]{ms_refdb_manifest()}}) and the
 msuiter-related options. Items that do not exist in this release are
 reported as \code{"not yet available"} rather than guessed.
 }

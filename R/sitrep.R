@@ -3,14 +3,124 @@
 # point). Reports what exists today and says "not yet available" for the
 # data that ships in later milestones (M1s+).
 
+# Derived refdb summary for ms_sitrep(): fail-closed, built from the
+# governance manifest so the report can never carry a stale version.
+.ms_sitrep_refdb <- function() {
+  tryCatch(
+    {
+      manifest <- ms_refdb_manifest()
+      files <- manifest$files
+      if (!is.list(files) || length(files) == 0L) {
+        stop("the manifest carries no file entries")
+      }
+      classes <- unique(c(
+        manifest$classes,
+        vapply(files, function(e) e$class, character(1L))
+      ))
+      items <- list()
+      for (cls in classes) {
+        entries <- Filter(function(e) identical(e$class, cls), files)
+        if (length(entries) == 0L) {
+          next
+        }
+        channels <- unique(vapply(
+          entries,
+          function(e) as.character(e$n_channels),
+          character(1L)
+        ))
+        label <- if (length(channels) == 1L) paste0(cls, channels) else cls
+        independent <- all(vapply(
+          entries,
+          function(e) isTRUE(e$build_independent),
+          logical(1L)
+        ))
+        if (independent) {
+          avail <- unlist(lapply(entries, function(e) e$availability))
+          avail <- unique(as.character(avail[!is.na(avail) & nzchar(avail)]))
+          build_text <- if (length(avail) > 0L) {
+            paste(avail, collapse = "+")
+          } else {
+            "build-independent"
+          }
+          items[[length(items) + 1L]] <- list(
+            labels = label,
+            build = build_text,
+            independent = TRUE
+          )
+        } else {
+          builds <- vapply(
+            entries,
+            function(e) {
+              if (isTRUE(e$build_independent)) {
+                NA_character_
+              } else {
+                as.character(e$build)[[1L]]
+              }
+            },
+            character(1L)
+          )
+          builds <- unique(builds[!is.na(builds) & nzchar(builds)])
+          build_text <- if (length(builds) > 0L) {
+            paste(builds, collapse = "+")
+          } else {
+            "build-independent"
+          }
+          hit <- NULL
+          for (i in seq_along(items)) {
+            if (
+              !items[[i]]$independent && identical(items[[i]]$build, build_text)
+            ) {
+              hit <- i
+              break
+            }
+          }
+          if (is.null(hit)) {
+            items[[length(items) + 1L]] <- list(
+              labels = label,
+              build = build_text,
+              independent = FALSE
+            )
+          } else {
+            items[[hit]]$labels <- c(items[[hit]]$labels, label)
+          }
+        }
+      }
+      heading <- paste(
+        vapply(
+          items,
+          function(it) {
+            sprintf("%s %s", paste(it$labels, collapse = "/"), it$build)
+          },
+          character(1L)
+        ),
+        collapse = ", "
+      )
+      sprintf(
+        "%s %s bundled (%s;\n    schema_version %s; see ms_refdb_bundled())",
+        manifest$name,
+        manifest$version,
+        heading,
+        manifest$schema_version
+      )
+    },
+    error = function(e) {
+      sprintf(
+        "not available (reference manifest failed: %s)",
+        conditionMessage(e)
+      )
+    }
+  )
+}
+
 #' Situation report for the msuiter installation
 #'
 #' Prints and (invisibly) returns the state of the installation: R and
 #' package versions, the compiled Rust compute core (toolchain reported
 #' through the `msffi_build_info` FFI probe), the per-call thread-pool
-#' configuration, the bundled reference-database status and the
-#' msuiter-related options. Items that do not exist in this release are
-#' reported as `"not yet available"` rather than guessed.
+#' configuration, the bundled reference-database status (derived from
+#' [ms_refdb_manifest()]) and the msuiter-related options. Items that do
+#' not exist in this release are reported as `"not yet available"` rather
+#' than guessed.
 #'
 #' @return A named list (invisibly) with the collected sections:
 #'   `r_version`, `package_version`, `rust_core`, `threads`, `refdb`,
@@ -47,8 +157,9 @@ ms_sitrep <- function() {
     }
   )
 
-  # refdb v1 shipped in U-M3a-06: report the bundled version honestly.
-  refdb <- "COSMIC v3.6 bundled (SBS96/DBS78 GRCh37+GRCh38, ID83 GRCh37;\n    schema_version 1; see ms_refdb_bundled())"
+  # refdb v1 shipped in U-M3a-06: derive the bundled status from the
+  # governance manifest (fail-closed; never a hardcoded version).
+  refdb <- .ms_sitrep_refdb()
 
   not_yet_available <- c(
     "COSMIC on-demand update (tools::R_user_dir cache; planned for M4)",
