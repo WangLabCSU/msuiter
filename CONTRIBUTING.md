@@ -40,7 +40,8 @@ R CMD build .                          # the artifact *.tar.gz
 R CMD check <tar.gz> --no-manual       # no degradation: the 0 error / 0 warning baseline
 Rscript tools/docs-sync.R              # the ARCH/ROADMAP ms_* API ↔ CAPABILITY-MATRIX L-H table sync
 Rscript tools/test-heavy.R             # the tier-T2 heavy battery: the two check-layout-sim
-                                     # provisioning simulations (~41 min together), one command
+                                     # provisioning simulations (~4.5 min together; the
+                                     # retired 41-minute seal did not reproduce), one command
 ```
 
 The formatter/linter law (issue #172): the repository default formatter is

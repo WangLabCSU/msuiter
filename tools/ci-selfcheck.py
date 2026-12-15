@@ -838,8 +838,13 @@ def main():
     # 140991861448): the sentry simulate measured 67m41s against its 1250 s
     # sealed weight (the CS-10..21 rows joined the manifest at 1 s
     # placeholders) and the stale simulate was killed at ~49m in -- the
-    # serial T2 floor is >= 117m. The pin travels with the ratchet so the
-    # budget cannot drift silently either way.
+    # serial T2 floor is >= 117m. SUPERSEDED (2026-12-15, run 49395257192,
+    # job 152030285328): the 2026-11-29 re-seal's T2 rows (3745/3741 s) did
+    # not reproduce and were retracted (cause unknown) -- fresh transcripts
+    # measure 133.478 s (stale) + 135.502 s (sentry) = 269 s, the job in
+    # 9m07s (install 43 s, battery 4m30s). 180 = floor + headroom, kept
+    # pending a numeric slowness class. The pin travels with the ratchet so
+    # the budget cannot drift silently either way.
     check("nightly test-heavy job exists -- the tier-T2 class runs in CI on the "
           "nightly gate, not nowhere (issue #76 kept the heavy witnesses, it did "
           "not drop them)",

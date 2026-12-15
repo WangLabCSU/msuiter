@@ -3,8 +3,10 @@
 # battery (issue #76, 2026-11-05;
 # paper/devlog-2026-11-05-ci-pr-gate-tiering-ruling.qmd).
 #
-# The two check-layout-sim provisioning simulations weigh ~41 minutes
-# measured (1250 s + 1231 s in tools/ci/shard-weights.tsv) and belong to
+# The two check-layout-sim provisioning simulations weigh ~4.5 minutes
+# measured together (133 s + 136 s in tools/ci/shard-weights.tsv, heavy
+# job 152030285328; the earlier 1250 s + 1231 s rows -- a ~41-minute
+# total -- did not reproduce) and belong to
 # neither the per-PR gate nor the covr lane: the manifest's tier column
 # marks them T2 and binds them to tests/heavy (the generator's location
 # law). This script is their face: it reads the committed partition, runs

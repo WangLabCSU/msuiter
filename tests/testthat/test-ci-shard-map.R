@@ -652,7 +652,14 @@ test_that("job budgets cover the measured tails -- no arm dies on its own timer"
   # first monolith green since 2026-11-14) while ubuntu died AT the 120
   # ceiling with the check step 1h58m06s (job 140991861429, test phase
   # >= 99m55s at kill); 90->120 witness runs 45835575507/46012520485.
-  expect_identical(budget_line("cran-shape-check", sc), "180") # >= 118m ubuntu check floor + one runner-slowness class; re-priced by the weights re-seal
+  # RE-SEALED (2026-12-15, run 49395257192): the 2026-11-29 seal's T0
+  # 6614 s / monolith 101m55s + 88m30s readings were retracted (cause
+  # unknown); the fresh transcripts re-mint the manifest on
+  # T0 755 s (ceiling 982), and the monolith green ran ubuntu in 24m25s
+  # (job 152030285423) and windows in 23m11s (job 152030285463) -- check
+  # face 21m33s / 19m52s. 180 = floor + headroom, kept pending a numeric
+  # slowness class.
+  expect_identical(budget_line("cran-shape-check", sc), "180") # >= 118m ubuntu check floor + one runner-slowness class; kept at 180 by the weights re-seal (2026-12-15 re-seal: T0 755 s, check face 21m33s, pending a numeric slowness class)
   # audit #74 P2 hardening (commit 3e48d7f) added caps exactly where the audit
   # found them missing -- release.yml all, ci.yml rust+msrv, scheduled.yml
   # site -- sized at 15/30 on the assumption that the cargo and render legs
@@ -688,7 +695,9 @@ test_that("the tier-T2 heavy class keeps a committed nightly face (issue #76)", 
   # The move-to-nightly contract: T2 left the per-push path but did not
   # leave CI -- the scheduled gate is its home, and it runs the very face
   # the local one-command contract speaks. A missing leg here would mean
-  # 41 minutes of committed provisioning physics silently running nowhere.
+  # 41 minutes of committed provisioning physics silently running nowhere
+  # (the 2026-12-15 re-seal: that was the retracted seal's phantom total;
+  # the fresh transcripts measure 269 s, and the face still must run nightly).
   .ci_require_checkout()
   sc <- readLines(.ci_workflow("scheduled.yml"), warn = FALSE)
   h <- which(sc == "  test-heavy:")
@@ -726,12 +735,19 @@ test_that("the tier-T2 heavy class keeps a committed nightly face (issue #76)", 
   # 1250 s sealed weight -- the CS-10..21 rows joined the weights table at
   # 1 s each unmeasured, so the sealed 2481 s T2 sum aged 3.2x and the
   # stale simulate was killed at ~49m in at the 120 ceiling. 180 = the
-  # witnessed >= 117m serial floor + one runner-slowness class; the line
-  # is re-priced when the FILETIME-based weights re-seal lands.
+  # witnessed >= 117m serial floor + one runner-slowness class.
+  # SUPERSEDED (2026-12-15, run 49395257192, heavy job 152030285328): the
+  # 2026-11-29 re-seal's T2 rows (3745 s + 3741 s) were retracted (they did
+  # not reproduce, cause unknown); the fresh transcripts measure the serial
+  # T2 battery at 133.478 s (stale) + 135.502 s (sentry) = 269 s, the whole
+  # job in 9m07s (install 43 s, battery 4m30s). 180 = floor + headroom,
+  # kept pending a numeric slowness class. The retired info string read:
+  # T2 rides the witnessed >= 117m serial floor (sentry 67m41s + stale
+  # >= 49m, 2026-11-28 nightly) + one slowness class.
   expect_identical(
     trimws(sub("timeout-minutes:", "", t[1L], fixed = TRUE)),
     "180",
-    info = "T2 rides the witnessed >= 117m serial floor (sentry 67m41s + stale >= 49m, 2026-11-28 nightly) + one slowness class"
+    info = "T2 rides the re-measured floor (stale 133.478 s + sentry 135.502 s = 269 s, run 49395257192); the 2026-11-29 rows (3745/3741 s) were retracted; 180 = measured floor + headroom, kept pending a numeric slowness class"
   )
   # Firing control: the presence needle must target real bytes -- amputate
   # the leg header and the roster census must go blind.

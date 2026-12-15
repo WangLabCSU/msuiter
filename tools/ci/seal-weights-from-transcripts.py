@@ -6,7 +6,9 @@ The shard weights table (tools/ci/shard-weights.tsv) prices the roster the
 CI partitioner balances against; the CS-10..21 scenario rows joined at 1 s
 placeholders and the manifest could not see the suite's real serial weight
 (the 2026-11-28 nightly: sentry simulate 67m41s vs its 1250 s row; T0+T1
-wave 58m43s vs the ~25 min sharded pricing). The census reporter now emits
+wave 58m43s vs the ~25 min sharded pricing -- both superseded by the
+2026-12-15 re-seal: the 2026-11-29 seal did not reproduce and was
+retracted, T2 3745/3741 -> 133/136 s, cause unknown). The census reporter now emits
 one `FILETIME[lane#shard] <file> elapsed=<s>` line per completed file in
 every fan-out arm's transcript, and the arms upload shard-logs/ on green
 (same date) — so the table re-seals from ordinary green runs.

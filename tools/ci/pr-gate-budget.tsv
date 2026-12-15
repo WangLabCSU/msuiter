@@ -7,15 +7,16 @@
 # deliberate re-seal, and refuses outright above the ceiling. The fan-out
 # arms enforce the ceiling again at census time (ci-shard-aggregate.py
 # --t0-budget), so a hand-edited manifest cannot outrun the law.
-# Witness: measured from tools/ci/shard-weights.tsv @ the issue #76 lane;
-# today's per-arm testthat wave made that T0 sum (committed-partition LPT
-# makespan 283 s, shard 6 long pole -- independently re-measured; the 172 s
-# repack figure is the largest single T0 file, not the wave)
+# Witness: measured from tools/ci/shard-weights.tsv @ the 2026-12-15
+# FILETIME re-seal (run 49395257192); today's per-arm testthat wave made
+# that T0 sum (committed-partition LPT makespan 304 s, shard 1 long pole
+# test-kernel-batch-bridge.R -- independently re-measured; the 304 s row is
+# the largest single T0 file, not the wave)
 # against the retired 93-min full-roster fan-out (run 41788928195 basis).
 # Ceiling = measured + one drift class (~30 %): no single unplanned T0
-# addition (the largest committed T0 file weighs 172 s, the keep-as-is
-# kernel batch bridge) crosses it silently, and any real growth forces a
-# re-measure with a witness before the PR gate pays for it.
+# addition (the largest committed T0 file weighs 304 s, the kernel batch
+# bridge) crosses it silently, and any real growth forces a re-measure
+# with a witness before the PR gate pays for it.
 # 2026-11-18 deliberate re-seal 612 -> 613: the CS-4 scenario row
 # (test-scenario-qc-artifacts.R, 1 s integer weight, 53 expects) joined the
 # T0 roster; witness: local run nb=53 failed=0, measured manifest sum 613.
@@ -127,6 +128,20 @@
 # T0 roster; witness: local run nb=33 failed=0 error=0 skipped=0 warning=0,
 # elapsed <1 s, so the measured manifest sum stays 6615 (a zero-weight row
 # moves no seal).
+# 2026-12-15 deliberate RE-SEAL 6615 -> 755 (t0-measured), ceiling 8600 -> 982:
+# the FILETIME census re-measured from the 2026-12-14 nightly run 49395257192
+# (ubuntu-release + ubuntu-oldrel-1 fanout arms, median per file across the two
+# arms; T1 10 s, T2 269 s) plus the heavy face (job 152030285328: stale 133.478 s,
+# sentry 135.502 s) and the PR-gate ubuntu shard-6 transcript of
+# test-docs-mutation-catalogs.R (run 49468985147, 0.238 s; same-day roster row).
+# The 2026-11-29 seal's rows did not reproduce (cause unknown): fresh T0 755 s
+# vs 6615 s (8.8x), T1 10 s vs 1038 s (104x), T2 269 s vs 7486 s (27.8x); e.g.
+# test-treatment-report.R 2173 -> 2 s, test-scenario-reconstruction.R 1292 -> 1 s,
+# test-refdb.R 436 -> 0 s, test-ms-benchmark-driver.R 255 -> 2 s, T2 stale/sentry
+# 3745/3741 -> 133/136 s. The 2026-12-15 PR-gate run 49468985147 corroborates the
+# fresh numbers across ubuntu, macos and windows. Ceiling = measured + one ~30%
+# drift class; the largest committed T0 file is the kernel batch bridge (304 s,
+# ~455 s on the PR-gate ubuntu arm).
 key	value	note
-t0-measured	6615	re-sealed 2026-12-08 (roster addition, A17 compat-matrix guard); prior seal 6614 from the FILETIME census (run 46274424321, ubuntu-release + ubuntu-oldrel-1 arms, median per file; supersedes the 630 s 2026-11-26 seal whose CS-10..21 rows were 1 s placeholders — the measured wave was 33.0 min, push-run 46213157518 job 141191472078)
-t0-ceiling	8600	t0-measured + one drift class (~30%); re-seal deliberately with a witness
+t0-measured	755	re-sealed 2026-12-15 from the FILETIME census (run 49395257192, ubuntu-release + ubuntu-oldrel-1 arms, median per file; T1 10 s, T2 269 s; heavy job 152030285328 stale 133.478 s / sentry 135.502 s; post-nightly roster row test-docs-mutation-catalogs.R measured 0.238 s in PR-gate run 49468985147); supersedes the 6615 s 2026-11-29 seal (run 46274424321), which did not reproduce (cause unknown). T0 sum 755 s, ceiling 982 s = measured + one ~30% drift class
+t0-ceiling	982	t0-measured + one drift class (~30%); re-seal deliberately with a witness

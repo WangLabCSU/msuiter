@@ -1,7 +1,8 @@
 # Tier T2 (issue #76, 2026-11-05): this unit and its stale sibling moved
 # from tests/testthat to tests/heavy -- the PR-gate battery is tier T0, the
-# scheduled deep battery T1, and a ~20-minute provisioning simulation is
-# neither. Their face is tools/test-heavy.R (local + nightly scheduled),
+# scheduled deep battery T1, and a provisioning simulation is neither
+# (~2 min measured; the 2026-11-29 seal's ~20-minute row was retracted).
+# Their face is tools/test-heavy.R (local + nightly scheduled),
 # never the per-push CI shard fleet; the manifest's tier column is the
 # location law the generator enforces. Comments only: the test_that body is
 # byte-unchanged by this move.
@@ -12,7 +13,8 @@
 # of the GO-04D instrument: build the real check layout from the real
 # tarball (real .Rbuildignore semantics), execute the REAL test files from
 # inside it, and require SIM-VERDICT: PASS with zero unauthorized skips.
-# Its own ~20-minute cost is why it stands as a shard of its own: one file,
+# Its own ~2-minute measured cost (the old ~20-minute seal row retracted)
+# is why it stands as a shard of its own: one file,
 # one test_that, one schedulable arm.
 #
 # Pre-fix demonstration: at 21d63d8's tree this unit is RED (errored

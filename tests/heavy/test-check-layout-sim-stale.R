@@ -1,7 +1,8 @@
 # Tier T2 (issue #76, 2026-11-05): this unit and its sentry sibling moved
 # from tests/testthat to tests/heavy -- the PR-gate battery is tier T0, the
-# scheduled deep battery T1, and a ~20-minute provisioning simulation is
-# neither. Their face is tools/test-heavy.R (local + nightly scheduled),
+# scheduled deep battery T1, and a provisioning simulation is neither
+# (~2 min measured; the 2026-11-29 seal's ~20-minute row was retracted).
+# Their face is tools/test-heavy.R (local + nightly scheduled),
 # never the per-push CI shard fleet; the manifest's tier column is the
 # location law the generator enforces. Comments only: the test_that body is
 # byte-unchanged by this move.

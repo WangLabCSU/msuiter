@@ -2,6 +2,13 @@
 title: "The FILETIME re-seal — the pricing model now prices the runtime: every weight row re-measured from the nightly's own transcripts"
 ---
 
+> **Retracted 2026-12-15.** The readings in this devlog (run
+> `46274424321`) did not reproduce. Every weight row was re-measured from
+> a fresh post-tiering nightly: see
+> `paper/devlog-2026-12-15-weights-reseal-filetime.qmd` (run
+> `49395257192`: T0 755 s, T1 10 s, T2 269 s). This page is kept as the
+> historical record, not as a live pricing basis.
+
 Date: 2026-11-30. Tasks: review-06 §9 T-4's re-seal half (the 2026-11-29
 devlog `paper/devlog-2026-11-29-t4-pricing-blindspot-ratchet.qmd` §4
 promised it "after one nightly"); §4b's blind spot is now closed

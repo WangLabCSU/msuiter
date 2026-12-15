@@ -1,0 +1,93 @@
+---
+title: "The FILETIME re-seal, corrected — the 2026-11-29 seal did not reproduce; every weight row re-measured from a post-tiering nightly"
+---
+
+Date: 2026-12-15. Tasks: the T-4 re-seal, second pass — the 2026-11-30
+re-seal (`paper/devlog-2026-11-30-weights-reseal-filetime.qmd`) was built
+on a nightly whose transcripts read 8.8x–104x above what the same workflow
+measures on post-tiering main, so its weight rows and its timer witnesses
+did not hold. This re-seal re-measures every weight from the 2026-12-14
+nightly run `49395257192` (post-#193/#201/#202 main) and retracts the old
+readings. The cause of the 2026-11-29 readings is unknown; every number
+below is a fresh measurement, not an explanation. Method: the FILETIME
+census (`helper-ci-shard-census.R`) over the ubuntu fanout arms and the
+heavy job, then the committed sequence: weights → generator re-mint →
+budget → the law comments and timer pins. Every number below names its
+transcript.
+
+## 1. The nightly that carried the instrument (run 49395257192)
+
+| face | verdict | witness |
+|------|---------|---------|
+| cran-shape-check ubuntu | ✓ GREEN **24m25s** | job 152030285423; check face 21m33s; the 180 timer held with >2h headroom |
+| cran-shape-check windows | ✓ GREEN **23m11s** | job 152030285463; check face 19m52s |
+| test-heavy | ✓ GREEN **9m07s** | job 152030285328: install 43 s, battery 4m30s; stale `FILETIME` **133.478 s**, sentry **135.502 s** |
+| coverage | ✓ GREEN **8m42s** | |
+| valgrind | ✓ GREEN **15m49s** | |
+| site, devel | ✗ failed on pre-#201/#202 state | both fixed on main by #201 and #202 |
+
+The monolith and the heavy face both completed green in under half an hour —
+the 2026-11-30 records of 101m55s / 88m30s and 127m27s do not reproduce
+from the same workflow on post-tiering main.
+
+## 2. What the census found
+
+- **T0: 755 s measured against the 6615 s 2026-11-29 seal (8.8x).** The
+  giant rows the placeholder era had promoted were phantoms:
+  `test-treatment-report.R` 2173 → 2 s, `test-scenario-reconstruction.R`
+  1292 → 1 s, `test-refdb.R` 436 → 0 s, `test-ms-benchmark-driver.R`
+  255 → 2 s. The PR-gate push-run `49468985147` corroborates the fresh
+  numbers across ubuntu, macos and windows (e.g.
+  `test-docs-mutation-catalogs.R` 0.238 s on ubuntu shard-6).
+- **T1: 10 s measured against the 1038 s 2026-11-29 seal (104x).** The
+  scheduled deep battery's T1 rows sit at single-digit seconds each in the
+  fresh transcripts (`test-ms-benchmark-driver.R` 2 s,
+  `test-ms-qc-sentries.R` 0 s, `test-refdb.R` 0 s,
+  `test-xval-m2-extract.R` 8 s).
+- **T2: 269 s against the 7486 s 2026-11-29 seal (27.8x).** stale 133.478 s
+  + sentry 135.502 s; the 3745 s + 3741 s rows did not reproduce (cause
+  unknown) and were retracted, not a workload.
+
+## 3. The committed sequence, in order
+
+1. **Weights re-sealed**: `tools/ci/shard-weights.tsv` carries the 2026-12-15
+   FILETIME re-seal header (T0 755 s, T1 10 s, T2 269 s, total 1034 s) with
+   the 2026-11-29 reading and the retracted example rows named in the header.
+2. **Manifest re-minted**: `gen-shard-manifest.R` over the re-sealed weights
+   → `k=6 files=125 t0-weight=755s (ceiling 982) makespan=304s`. The 125
+   files include the post-nightly roster row
+   `test-docs-mutation-catalogs.R` (priced 0 s from the 0.238 s PR-gate
+   witness).
+3. **Budget re-sealed**: `tools/ci/pr-gate-budget.tsv` t0-measured 6615 →
+   755, t0-ceiling 8600 → 982 (measured + one ~30% drift class).
+4. **Timer lines re-priced, ratchets kept at 180**: test-heavy 180 and
+   cran-shape 180 both kept — each now reads as the measured floor
+   (9m07s / 24m25s) + headroom, pending a numeric slowness class before any
+   downward re-price. The pins in `test-ci-shard-map.R` and
+   `tools/ci-selfcheck.py` stay at 180 and travel with this note.
+
+## 4. The structural sentinel
+
+The FILETIME census remains the sentinel: every fan-out arm and heavy run
+re-measures the weight table as a side effect of ordinary green runs, and
+the census reporter emits a per-file `FILETIME` line on every green lane.
+This re-seal also shows the sentinel's blind spot: the 2026-11-29 rows sat
+in the table for two weeks because nothing compares the committed weights
+against the fresh transcripts automatically — these numbers were read out
+of the 2026-12-14 transcripts by hand. The pricing model is auditable
+against the committed transcripts, but the drift check between the two is
+still a manual step, and an unreviewed seal can persist unnoticed until
+someone runs the census. Automating that comparison is the open follow-up.
+
+## 5. Provenance attestation
+
+| figure | source |
+|--------|--------|
+| sentry 135.502 s / stale 133.478 s | `FILETIME[heavy#1/2]` lines, run 49395257192 job 152030285328 |
+| heavy job wall 9m07s (install 43 s, battery 4m30s) | job 152030285328 timing |
+| cran-shape ubuntu 24m25s / windows 23m11s | jobs 152030285423 / 152030285463 |
+| per-file T0/T1 medians | `shard-logs-version-fanout-{ubuntu-latest-release,ubuntu-latest-oldrel-1}` artifacts (run 49395257192) |
+| docs-mutation 0.238 s | PR-gate run 49468985147, ubuntu shard-6 transcript |
+| re-sealed sums (T0 755, T1 10, T2 269) | row sums of the committed `tools/ci/shard-weights.tsv` (119 T0 + 4 T1 + 2 T2 rows) |
+| re-mint | `gen-shard-manifest.R` output line: k=6 files=125 t0-weight=755s (ceiling 982) makespan=304s |
+| nightly verdicts | run 49395257192 job table (site + devel pre-#201/#202 failures, fixed on main) |
