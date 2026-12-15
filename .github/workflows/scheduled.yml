@@ -493,8 +493,8 @@ jobs:
       #
       # The S7 and ggplot2 pins ride one pak transaction (2026-12-15
       # wall-clock audit): one solver pass over the shared dependency
-      # graph and one library lock instead of two serial passes, with
-      # both fail-closed assertions kept after the install.
+      # graph and one install transaction instead of two serial passes,
+      # with both fail-closed assertions kept after the install.
       # ggplot2-float hardening (2026-12-06, forensics of PR run 47627249409
       # and scheduled run 145691373504): the RSPM-latest feed floated
       # ggplot2 4.0.4 -> 4.0.5 on 2026-12-03. The green push CI of
@@ -717,8 +717,8 @@ jobs:
       # dependency steps, so every Suggests-consuming job must pin). The
       # un-pinned coverage leg of scheduled run 45023770204 resolved S7
       # 1.0.0 and died <S7_generic_sentinel> on all ten covr vignette
-      # rebuilds. Fail-closed: the pin cannot silently drop.
-
+      # rebuilds.
+      #
       # Same attest-good ggplot2 4.0.4 pin as the fan-out twin (ci.yml):
       # the S7 0.2.2 pin alone no longer holds once the 2026-12-03 feed
       # floated ggplot2 4.0.5 (a hotfix aimed at S7 >= 1.0.0). Fail-closed.
@@ -930,8 +930,7 @@ jobs:
       # un-pinned heavy battery of scheduled run 45023770204 rode the S7
       # 1.0.0 float and ERRORed the class-registration unit of
       # test-engines-registry.R (fail=0 err=1, outside every expect).
-      # Fail-closed: the pin cannot silently drop.
-
+      #
       # Same attest-good ggplot2 4.0.4 pin as the fan-out twin (ci.yml):
       # the S7 0.2.2 pin alone no longer holds once the 2026-12-03 feed
       # floated ggplot2 4.0.5 (a hotfix aimed at S7 >= 1.0.0). Fail-closed.
@@ -1044,7 +1043,7 @@ jobs:
 
       # S7 1.0.0 float hardening, same law and same run as the fan-out arm's
       # twin step above (witnessed cran-shape red on 44743033811).
-
+      #
       # Same attest-good ggplot2 4.0.4 pin as the fan-out twin (ci.yml):
       # the S7 0.2.2 pin alone no longer holds once the 2026-12-03 feed
       # floated ggplot2 4.0.5 (a hotfix aimed at S7 >= 1.0.0). Fail-closed.

@@ -574,8 +574,8 @@ jobs:
       #
       # The S7 and ggplot2 pins ride one pak transaction (2026-12-15
       # wall-clock audit): one solver pass over the shared dependency
-      # graph and one library lock instead of two serial passes, with
-      # both fail-closed assertions kept after the install.
+      # graph and one install transaction instead of two serial passes,
+      # with both fail-closed assertions kept after the install.
       # ggplot2-float hardening (2026-12-06, forensics of PR run 47627249409
       # and scheduled run 145691373504): the RSPM-latest feed floated
       # ggplot2 4.0.4 -> 4.0.5 on 2026-12-03. The green push CI of
