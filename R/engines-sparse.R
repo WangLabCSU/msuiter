@@ -137,7 +137,7 @@ msuiter_validate_sparse <- function(self) {
       "`max_iter` must be a single positive whole number",
       i = paste0("got: ", format(v)),
       j = "the sparse iteration-cap property `max_iter`",
-      c = "construct with a positive whole-number max_iter <= 2147483647"
+      c = "construct with a positive whole-number max_iter"
     )
   }
   v <- self@seed
