@@ -1585,6 +1585,16 @@ S7::`method<-`(
 #' pure-R twin used on the MsFit face (same operation order, stable
 #' tie-breaking; pinned by tests).
 #'
+#' **Indeterminate statistics fail closed.** Both faces reject a
+#' non-finite pooled statistic or p-value with an `msuiter_error_*`
+#' condition instead of propagating `NA` into `p_raw`, `p_bh`, or
+#' `pass_bh`: the kernel's BH step on the catalog face, and
+#' `.ms_bh_adjust` on the MsFit face (so a poisoned `NA` `lrt_stat` in a
+#' fit's evidence grid aborts with class `msuiter_error_input`). Invalid
+#' `nb_size` values are likewise rejected on both sides: the R gate on
+#' the public face and the kernel core (`presence_test`) on a direct FFI
+#' call.
+#'
 #' @return A data.frame with k rows.
 #'
 #' @examples

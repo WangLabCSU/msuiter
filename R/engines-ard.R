@@ -214,7 +214,22 @@ S7::`method<-`(format, MsArd, function(x, ...) {
       c = "pass a whole number k0 >= 1"
     )
   }
-  ms_ard_rust(
+  bound <- min(nrow(counts), ncol(counts))
+  if (k0 > bound) {
+    msuiter_abort(
+      "input",
+      sprintf("k0 must not exceed min(channels, samples) = %d", bound),
+      i = "a rank-k0 ARD factorization needs k0 <= min(nrow(counts), ncol(counts))",
+      j = sprintf(
+        "k0 = %d, catalog has %d channels x %d samples",
+        as.integer(k0),
+        nrow(counts),
+        ncol(counts)
+      ),
+      c = "choose a smaller k0, or extract from a wider catalog"
+    )
+  }
+  .msffi_check(ms_ard_rust(
     # Layout contract (extract.rs docs): the FFI consumes t(counts) --
     # n_samples x m_channels, whose column-major flat buffer is the kernel's
     # row-major m x n V. Signatures return at m x k_est.
@@ -226,7 +241,7 @@ S7::`method<-`(format, MsArd, function(x, ...) {
     b0 = as.double(b0),
     seed = as.integer(seed),
     n_threads = 0L
-  )
+  ))
 }
 
 .ms_ard_fit_fn <- function(engine, catalog, k, ...) {

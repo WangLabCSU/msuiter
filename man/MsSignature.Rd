@@ -11,7 +11,8 @@ MsSignature(
   k_evidence = NULL,
   engine = character(0),
   seed = integer(0),
-  catalog_summary = list()
+  catalog_summary = list(),
+  engine_meta = list()
 )
 }
 \arguments{
@@ -33,11 +34,17 @@ when non-empty (default empty).}
 \item{catalog_summary}{snapshot summary as built by
 \code{msuiter_catalog_summary()}: list with fields \code{n_channels}, \code{n_samples},
 \code{channel_name}, \code{channel_hash}, \code{build}.}
+
+\item{engine_meta}{named list of engine-specific fit diagnostics
+(default empty), e.g. ARD's \code{k_est} / \code{active} / \code{beta} / \code{beta_cut} /
+\code{objective} / \code{iterations} / \code{converged}, or the sparse kernel's
+\code{objective} / \code{iterations} / \code{converged} and the NMF kernel's
+\code{objective} / \code{iterations}.}
 }
 \value{
 An object of class \code{MsSignature} (an S7 object) whose validated
 properties are \code{signatures}, \code{exposures}, \code{catalog_summary}, \code{engine},
-\code{seed}, \code{stability} and \code{k_evidence}.
+\code{seed}, \code{stability}, \code{k_evidence} and \code{engine_meta}.
 }
 \description{
 An \link{MsSignature} holds de-novo extracted signatures and their exposures

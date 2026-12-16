@@ -150,11 +150,16 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
   # Cluster label assignment: descending size, ties by smallest member
   # index (both computed on the roots, so the mapping is deterministic).
   root_ids <- sort(unique(roots))
-  sizes <- as.integer(table(roots))[as.character(root_ids)]
+  # `table()` is named by the root values; keep those names so the
+  # character lookup below resolves real counts instead of NAs.
+  sizes <- table(roots)[as.character(root_ids)]
+  sizes <- as.integer(sizes)
   names(sizes) <- as.character(root_ids)
   order_idx <- order(sizes, decreasing = TRUE)
+  # Labels are C1, C2, ... in descending-size order; the name vector is
+  # reordered to match order_idx so the largest root receives C1.
   label_of_root <- setNames(
-    sprintf("C%d", seq_along(sizes))[order_idx],
+    sprintf("C%d", seq_along(sizes)),
     names(sizes)[order_idx]
   )
   cluster_names <- unname(label_of_root[as.character(roots)])

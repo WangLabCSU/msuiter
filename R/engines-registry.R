@@ -546,7 +546,9 @@ S7::`method<-`(fit_engine, MsEngine, function(engine, ...) {
       )
     )
   }
-  entry$fit_fn(engine, ...)
+  # Re-signal MsError conditions surfaced by the kernel so engine faults
+  # cannot leak a condition list to callers expecting a fit.
+  .msffi_check(entry$fit_fn(engine, ...))
 })
 
 #' Report the packages required by an engine

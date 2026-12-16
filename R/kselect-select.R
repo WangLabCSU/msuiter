@@ -18,8 +18,12 @@
 #   layer 3 -- Wilcoxon: DIAGNOSTIC ONLY (deliberate divergence, PI
 #              ruling: upstream SigProfiler lets ranksums p < 0.05 steer
 #              the search; we do not). The evidence columns
-#              wilcoxon_p_vs_prev / wilcoxon_l2_median_delta are honest
-#              NA placeholders in this unit.
+#              wilcoxon_p_vs_prev / wilcoxon_l2_median_delta are computed
+#              diagnostics: paired signed-rank p of the per-sample L2 refit
+#              residuals against the previous grid rank (NA at the first
+#              rank, or when all paired differences are zero) and the
+#              median residual at each rank. They annotate the table and
+#              never steer the selection.
 #
 # Undecidable grids: explicit ms_select_k() calls ERROR
 # (msuiter_error_kselect, full evidence table attached); the default
@@ -313,8 +317,8 @@
 #' the consensus stability veto (layer 2, upstream default thresholds
 #' `avg >= 0.8`, `min_cluster >= 0.2`, sum `>= 1.0`) and a diagnostic-only
 #' Wilcoxon layer (layer 3; deliberate divergence from the upstream
-#' ranksums-steered search, PI ruling 2026-09-30 -- the diagnostic columns
-#' are placeholders in this unit).
+#' ranksums-steered search, PI ruling 2026-09-30 -- its two evidence columns
+#' are computed diagnostics and never steer the choice).
 #'
 #' @param catalog An [MsCatalog] object, as returned by [ms_tally()] or
 #'   [ms_catalog()].
@@ -347,8 +351,10 @@
 #'     deviance), `n_seeds_converged` (placeholder NA: the CV kernel does
 #'     not yet surface per-seed convergence), `avg_stability`,
 #'     `min_cluster_stability`, `per_signature_stability` (list column),
-#'     `wilcoxon_p_vs_prev` / `wilcoxon_l2_median_delta` (placeholders,
-#'     diagnostic layer not implemented), `passes_veto`, `is_argmin`,
+#'     `wilcoxon_p_vs_prev` / `wilcoxon_l2_median_delta` (diagnostic-only:
+#'     paired signed-rank p of the per-sample L2 refit residuals against the
+#'     previous grid rank, and the median residual at each rank; they never
+#'     arbitrate), `passes_veto`, `is_argmin`,
 #'     `selected`, `veto_reason`.
 #'
 #'   An undecidable grid (no rank passes the veto) raises

@@ -83,6 +83,29 @@ test_that("the clustering is deterministic and permutation-stable in labels", {
   )
 })
 
+test_that("cluster labels follow descending size with non-adjacent roots", {
+  mk <- function(idx) {
+    v <- numeric(96)
+    v[idx] <- 1
+    v / sqrt(sum(v^2))
+  }
+  a <- mk(1:32)
+  b <- mk(33:64)
+  c1 <- mk(65:96)
+  # Interleaved members, and the root (smallest index) order sees sizes
+  # 1, 4, 2 -- NOT descending in root order, so the mapping must reorder.
+  sigs <- cbind(c1, a, b, a, a, b, a)
+  rownames(sigs) <- .ms_cl_labels()
+  colnames(sigs) <- paste0("S", 1:7)
+  r <- ms_cluster_signatures(sigs, threshold = 0.90)
+  cl <- setNames(r$cluster, r$signature)
+  expect_identical(
+    unname(cl[paste0("S", 1:7)]),
+    c("C3", "C1", "C2", "C1", "C1", "C2", "C1")
+  )
+  expect_identical(r$cluster_size, c(1L, 4L, 2L, 4L, 4L, 2L, 4L))
+})
+
 test_that("error paths are structured", {
   sigs <- .ms_cl_fixture()
   expect_ms_error(ms_cluster_signatures("junk"), "input")

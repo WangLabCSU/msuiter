@@ -107,14 +107,15 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   m
 }
 
-.make_signature <- function() {
+.make_signature <- function(...) {
   catalog <- .make_catalog()
   ms_signature(
     signatures = .make_signatures(),
     exposures = .make_exposures(),
     catalog_summary = msuiter_catalog_summary(catalog),
     engine = "synthetic-engine",
-    seed = 1234
+    seed = 1234,
+    ...
   )
 }
 

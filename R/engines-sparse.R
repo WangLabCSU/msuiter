@@ -255,10 +255,25 @@ S7::`method<-`(format, MsSparse, function(x, ...) {
       c = "pass a whole number k >= 1"
     )
   }
-  ms_sparse_rust(
+  bound <- min(nrow(counts), ncol(counts))
+  if (k > bound) {
+    msuiter_abort(
+      "input",
+      sprintf("k must not exceed min(channels, samples) = %d", bound),
+      i = "a rank-k sparse factorization needs k <= min(nrow(counts), ncol(counts))",
+      j = sprintf(
+        "k = %d, catalog has %d channels x %d samples",
+        as.integer(k),
+        nrow(counts),
+        ncol(counts)
+      ),
+      c = "choose a smaller k, or extract from a wider catalog"
+    )
+  }
+  .msffi_check(ms_sparse_rust(
     # Layout contract (extract.rs docs): the FFI consumes t(counts) --
     # n_samples x m_channels, whose column-major flat buffer is the kernel's
-    # row-major m x n V. Signatures return at m x k_est.
+    # row-major m x n V. Signatures return at m x k.
     counts = t(counts),
     k = as.integer(k),
     max_iter = as.integer(max_iter),
@@ -269,7 +284,7 @@ S7::`method<-`(format, MsSparse, function(x, ...) {
     tol = as.double(tol),
     seed = as.integer(seed),
     n_threads = 0L
-  )
+  ))
 }
 
 .ms_sparse_fit_fn <- function(engine, catalog, k, ...) {

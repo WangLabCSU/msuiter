@@ -251,6 +251,15 @@ S7::`method<-`(ms_extract, MsCatalog, function(catalog, k, method = NULL, ...) {
   dimnames(signatures) <- list(rownames(counts), sig_labels)
   dimnames(exposures) <- list(sig_labels, catalog@samples)
 
+  # --- engine fit diagnostics: everything the kernel returned beyond the
+  #     two matrices (ARD's k_est / active / beta / beta_cut / converged,
+  #     the sparse and NMF kernels' objective / iterations / converged).
+  #     Carried on the MsSignature so callers do not have to re-run
+  #     fit_engine() to see them.
+  engine_meta <- raw[setdiff(names(raw), c("signatures", "exposures"))]
+  if (!is.list(engine_meta)) {
+    engine_meta <- list()
+  }
   ms_signature(
     signatures = signatures,
     exposures = exposures,
@@ -264,7 +273,8 @@ S7::`method<-`(ms_extract, MsCatalog, function(catalog, k, method = NULL, ...) {
         class = "msuiter_warning_registry"
       )
       1L
-    })
+    }),
+    engine_meta = engine_meta
   )
 })
 

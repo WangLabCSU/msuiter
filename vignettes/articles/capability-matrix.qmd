@@ -72,7 +72,7 @@ not think of" = L-A/L-B/L-E/L-H + the ⚡ items annotated per layer.
 | `ms_nmf(engine="eu")` | Lee-EU MM-MU | Rust | ✅ M1s | optional |
 | `ms_nmf(engine="hals")` | HALS (the RcppML idea) | Rust | ⏳ v1.x | the kernel attests "deliberately absent" (src/rust/engine/src/nmf.rs) |
 | `ms_nmf(engine="nsnmf"/"offset"/"lsnmf")` | the full R NMF family | Rust | ⏳ on demand | — |
-| `ms_ard()` | SignatureAnalyzer ARD (Tan–Févotte; the Broad formula) | Rust | ✅ M2 | diagnostic mode |
+| `ms_ard()` | SignatureAnalyzer ARD (Tan–Févotte; the Broad formula) | Rust | ✅ M2 | diagnostic mode; `MsSignature@engine_meta` carries `k_est` / `active` / `beta` / `beta_cut` / `objective` / `iterations` / `converged` |
 | `ms_sparse()` | the volume-regularized mvNMF (Leplat–Gillis) + KL-L1L1 MU (Hoyer/Cichocki; *not* SparseSignatures, which is least-squares + LASSO) | Rust | ✅ M2 | optional |
 | `ms_correlated()` | correlation-aware (the Cornet/Paisley lineage, self-developed optimization) | Rust | ⏳ v1.x | optional (kept or dropped by outcome once pre-registered falsifiable claims qualify, reviews/00 A4) |
 | `ms_tensor()` | NTF+NB tensor (the modern re-implementation of TensorSignatures) | Rust | 🔭 v1.x | — |

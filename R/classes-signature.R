@@ -2,7 +2,10 @@
 #
 # signatures: channels x signatures matrix; exposures: signatures x samples
 # matrix; stability / k_evidence: method evidence slots; engine + seed:
-# method identity; catalog_summary: the A5 snapshot summary of the source
+# method identity; engine_meta: engine-specific fit diagnostics (ARD's
+# k_est/active/beta/beta_cut/objective/iterations/converged, sparse's
+# objective/iterations/converged, NMF's objective/iterations);
+# catalog_summary: the A5 snapshot summary of the source
 # catalog (dimensions + channel-table hash + build) -- deliberately NOT an
 # embedded MsCatalog, to avoid memory doubling and waldo noise. There is no
 # .state property anywhere (D12: stateless FFI).
@@ -27,10 +30,15 @@
 #' @param stability named list of stability evidence (default empty).
 #' @param k_evidence data.frame of K-selection evidence with a `k` column
 #'   when non-empty (default empty).
+#' @param engine_meta named list of engine-specific fit diagnostics
+#'   (default empty), e.g. ARD's `k_est` / `active` / `beta` / `beta_cut` /
+#'   `objective` / `iterations` / `converged`, or the sparse kernel's
+#'   `objective` / `iterations` / `converged` and the NMF kernel's
+#'   `objective` / `iterations`.
 #'
 #' @return An object of class `MsSignature` (an S7 object) whose validated
 #'   properties are `signatures`, `exposures`, `catalog_summary`, `engine`,
-#'   `seed`, `stability` and `k_evidence`.
+#'   `seed`, `stability`, `k_evidence` and `engine_meta`.
 #' @examples
 #' labels <- paste0("CH", 1:4)
 #' counts <- matrix(1:8, 4, 2, dimnames = list(labels, c("S1", "S2")))
@@ -55,7 +63,8 @@ MsSignature <- S7::new_class(
     k_evidence = S7::new_property(S7::class_any),
     engine = S7::new_property(S7::class_character),
     seed = S7::new_property(S7::class_numeric),
-    catalog_summary = S7::new_property(S7::class_list)
+    catalog_summary = S7::new_property(S7::class_list),
+    engine_meta = S7::new_property(S7::class_any, default = list())
   ),
   validator = function(self) msuiter_validate_signature(self)
 )
@@ -158,6 +167,15 @@ msuiter_validate_signature <- function(self) {
       i = "stability evidence is a named list of statistics",
       j = paste0("received: ", class(self@stability)[1L]),
       c = "pass stability statistics as a named list"
+    )
+  }
+  if (!is.list(self@engine_meta)) {
+    msuiter_abort(
+      "signature",
+      "engine_meta must be a list",
+      i = "engine_meta carries the engine's raw fit diagnostics",
+      j = paste0("received: ", class(self@engine_meta)[1L]),
+      c = "pass fit diagnostics as a named list"
     )
   }
   NULL
@@ -344,7 +362,8 @@ ms_signature <- function(
   engine,
   seed,
   stability = list(),
-  k_evidence = data.frame()
+  k_evidence = data.frame(),
+  engine_meta = list()
 ) {
   out <- MsSignature(
     signatures = signatures,
@@ -353,7 +372,8 @@ ms_signature <- function(
     engine = engine,
     seed = seed,
     stability = stability,
-    k_evidence = k_evidence
+    k_evidence = k_evidence,
+    engine_meta = engine_meta
   )
   out
 }

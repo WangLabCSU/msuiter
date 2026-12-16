@@ -104,10 +104,11 @@ test_that("committed CITATION year is the release year or the current year", {
 
 # The triangle's two legs have different contexts by nature. Splitting them
 # keeps each honest: DESCRIPTION <-> CITATION executes wherever both are
-# locatable (installed tree included -- the pair ships together), while the
-# _pkgdown.yml leg is repository-only and skips with an explicit reason
-# rather than silently disappearing.
-test_that("URL triangle: DESCRIPTION <-> CITATION", {
+# locatable (installed tree included -- DESCRIPTION and the installed root
+# CITATION ship together), while the _pkgdown.yml leg is repository-only and
+# skips with an explicit reason rather than silently disappearing. The titles
+# name the leg so a skip in R CMD check is attributable at a glance.
+test_that("URL triangle: DESCRIPTION <-> CITATION (shipped leg)", {
   dfile <- .ms_src("DESCRIPTION")
   if (is.na(dfile)) {
     skip("DESCRIPTION not locatable (R CMD check context)")

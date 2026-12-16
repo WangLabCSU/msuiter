@@ -187,11 +187,36 @@ test_that("engine and seed are validated", {
   )
 })
 
-test_that("RDS round trip preserves dispatch, snapshot and validity", {
+test_that("engine_meta defaults empty and must be a list", {
   sig <- .make_signature()
+  expect_identical(sig@engine_meta, list())
+  expect_ms_error(
+    ms_signature(
+      .make_signatures(),
+      .make_exposures(),
+      msuiter_catalog_summary(.make_catalog()),
+      "synthetic-engine",
+      1,
+      engine_meta = "x"
+    ),
+    "signature",
+    regexp = "engine_meta"
+  )
+})
+
+test_that("RDS round trip preserves dispatch, snapshot and validity", {
+  sig <- .make_signature(
+    engine_meta = list(
+      objective = c(1.5, 1.2, 1.1),
+      iterations = 2L,
+      converged = TRUE
+    )
+  )
+  expect_identical(sig@engine_meta$iterations, 2L)
   sig2 <- .roundtrip(sig)
   expect_identical(format(sig2), format(sig))
   expect_identical(sig2@catalog_summary, sig@catalog_summary)
+  expect_identical(sig2@engine_meta, sig@engine_meta)
   expect_no_error(S7::validate(sig2))
   expect_is_ms(sig2, "MsSignature")
 })

@@ -583,3 +583,28 @@ test_that("presence error paths are structured msuiter_error_* conditions", {
     "fit"
   )
 })
+
+test_that("presence FFI and MsFit faces reject invalid nb_size and NA stats", {
+  fx <- .ms_boot_fixture()
+  # Direct FFI call bypassing the R gate: the kernel core validates
+  # nb_size and returns a structured condition (no panic).
+  for (bad in c(-1, 0, NaN, Inf)) {
+    res <- tryCatch(
+      msuiter:::ms_test_presence_rust(
+        t(fx$catalog@counts),
+        t(fx$sigs),
+        as.numeric(bad),
+        0L
+      ),
+      error = function(e) e
+    )
+    expect_s3_class(res, "msuiter_error_rust")
+    expect_true(res$topic %in% c("argument", "na"))
+  }
+  # MsFit face: an indeterminate pooled statistic must fail closed, not
+  # leak NA into p_raw/p_bh/pass_bh.
+  fit <- ms_fit(fx$catalog, fx$sigs, method = "lrt")
+  fit_na <- fit
+  fit_na@tests$lrt_stat[1] <- NA_real_
+  expect_ms_error(ms_test_presence(fit_na), "input")
+})

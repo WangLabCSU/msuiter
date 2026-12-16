@@ -60,8 +60,10 @@ rank) with the memo schema: \code{k}, \code{cv_test_deviance}, \code{cv_test_mse
 deviance), \code{n_seeds_converged} (placeholder NA: the CV kernel does
 not yet surface per-seed convergence), \code{avg_stability},
 \code{min_cluster_stability}, \code{per_signature_stability} (list column),
-\code{wilcoxon_p_vs_prev} / \code{wilcoxon_l2_median_delta} (placeholders,
-diagnostic layer not implemented), \code{passes_veto}, \code{is_argmin},
+\code{wilcoxon_p_vs_prev} / \code{wilcoxon_l2_median_delta} (diagnostic-only:
+paired signed-rank p of the per-sample L2 refit residuals against the
+previous grid rank, and the median residual at each rank; they never
+arbitrate), \code{passes_veto}, \code{is_argmin},
 \code{selected}, \code{veto_reason}.
 }
 
@@ -76,8 +78,8 @@ arbitration (ARCHITECTURE section 5): the SUITOR CV argmin (layer 1),
 the consensus stability veto (layer 2, upstream default thresholds
 \code{avg >= 0.8}, \code{min_cluster >= 0.2}, sum \verb{>= 1.0}) and a diagnostic-only
 Wilcoxon layer (layer 3; deliberate divergence from the upstream
-ranksums-steered search, PI ruling 2026-09-30 -- the diagnostic columns
-are placeholders in this unit).
+ranksums-steered search, PI ruling 2026-09-30 -- its two evidence columns
+are computed diagnostics and never steer the choice).
 }
 \examples{
 set.seed(11)

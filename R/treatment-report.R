@@ -486,6 +486,7 @@ ms_treatment_report <- function(
   build = "GRCh37",
   method = "nnls"
 ) {
+  .ms_fit_gate_boot(n_boot, seed)
   map <- .ms_trt_resolve_map(exposure_map)
   .ms_trt_check_catalog(catalog)
   samples <- catalog@samples

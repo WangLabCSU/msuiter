@@ -159,6 +159,14 @@ ext@stability$per_signature_stability
 ext@stability$converged
 ```
 
+The `engine_meta` slot carries the selected engine's own fit diagnostics
+(the kernel's objective and iteration count for the NMF and sparse
+engines; ARD additionally reports the pruned rank `k_est`, the survival
+mask `active`, the precision vector `beta` / cut `beta_cut`, and
+`converged`), so engine-specific evidence stays attached to the result
+without a second `fit_engine()` call. It is an empty list for the
+consensus pipeline and for imported signatures.
+
 The reconstruction quality of the extraction can be eyeballed against the
 input catalog with `plot_catalog_profile()`
 ([the visualization gallery](visualization-gallery.html) shows it).
@@ -175,6 +183,7 @@ ext_nmf <- ms_extract(sim, k = 3, method = ms_nmf(engine = "kl",
                                                   max_iter = 80,
                                                   seed = 1))
 dim(ext_nmf@signatures)
+names(ext_nmf@engine_meta)
 ```
 
 The registry also carries the ARD and sparse engines (`ms_ard()`,
@@ -184,7 +193,10 @@ contract and the onboarding checklist live in the extending guide
 same `MsSignature` output contract, comparing engines is a one-line swap,
 and the results can be compared against each other or against a reference
 with `ms_compare()`
-([Comparing signatures](comparing-signatures.html)).
+([Comparing signatures](comparing-signatures.html)). Engine-specific fit
+diagnostics ride along in `@engine_meta` (for example ARD's `k_est`,
+`active`, `beta`, `beta_cut`, `objective`, `iterations`, `converged`; the
+sparse kernel's `objective`, `iterations`, `converged`).
 
 One protocol note for that comparison call: of the three matching
 protocols, `hungarian` and `islam` match on the signature matrices alone,

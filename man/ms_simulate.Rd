@@ -10,24 +10,36 @@ ms_simulate(
   arm = "multinomial",
   size = 8L,
   burden = 1000L,
-  seed = 1L
+  seed = 1L,
+  exposure_scale = "auto"
 )
 }
 \arguments{
 \item{signatures}{An m x k numeric matrix in a supported canonical
-channel order (SBS96 or DBS78), or an \link{MsSignature}.}
+channel order (SBS96 or DBS78), or an \link{MsSignature}. Entries must
+be finite and non-negative, and every column must have a positive
+sum.}
 
-\item{exposures}{A k x n matrix; columns summing to 1 (or near it)
-are read as shares and scaled to \code{burden}, larger columns as
-count-scale activities (the target is then the column sums).}
+\item{exposures}{A k x n matrix of finite non-negative values with
+positive column totals; see \code{exposure_scale} for how column sums
+are read as shares (scaled to \code{burden}) or count-scale activities
+(the target is then the column sums).}
 
 \item{arm}{"multinomial" (exactly N per sample), "poisson", or "nb".}
 
-\item{size}{The NB size kappa (arm = "nb" only).}
+\item{size}{The NB size kappa (validated always, used and recorded
+only for arm = "nb").}
 
-\item{burden}{Target per-sample mutation total for share exposures.}
+\item{burden}{Target per-sample mutation total for share exposures
+(validated always and recorded in provenance).}
 
-\item{seed}{Single non-negative finite seed.}
+\item{seed}{Single whole number in \eqn{[0, 2^31 - 1]}.}
+
+\item{exposure_scale}{How exposure columns are interpreted: "auto"
+(default) reads a column as a share when its total is 1 within
+tolerance; "share" treats each column as a composition normalized
+to 1 and scaled to \code{burden}; "count" uses the column total as-is.
+A genuine count-scale column whose total is 1 must pass "count".}
 }
 \value{
 An \link{MsCatalog} with the draw recorded in provenance.

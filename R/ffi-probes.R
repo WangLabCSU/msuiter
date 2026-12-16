@@ -53,10 +53,10 @@
   ) {
     msuiter_abort(
       "option",
-      "`msuiter.threads` must be NULL or a single non-negative integer.",
-      i = "msuiter.threads sets the per-call thread-pool size (0 = rayon default)",
+      "`msuiter.threads` must be NULL or a single non-negative integer no greater than the 32-bit ceiling 2147483647.",
+      i = "msuiter.threads sets the per-call thread-pool size (0 = rayon default); the value must fit a 32-bit signed integer",
       j = paste0("received object of class: ", class(value)[1L]),
-      c = "set the option or the threads argument to NULL or a single non-negative integer",
+      c = "set the option or the threads argument to NULL or a single non-negative integer at most 2147483647",
       data = list(context = "per-call thread-pool resolution (msuiter.threads)")
     )
   }
@@ -152,10 +152,17 @@
   ) {
     msuiter_abort(
       "input",
-      sprintf("`%s` must be a single non-negative integer.", arg),
-      i = "FFI integer arguments must be scalar, finite, non-negative integers",
+      sprintf(
+        "`%s` must be a single non-negative integer no greater than the 32-bit ceiling 2147483647.",
+        arg
+      ),
+      i = "FFI integer arguments must be scalar, finite, non-negative integers that fit a 32-bit signed integer",
       j = paste0("`", arg, "` received: ", msuiter_quote_trunc(x)),
-      c = paste0("pass a single non-negative integer in `", arg, "`"),
+      c = paste0(
+        "pass a single non-negative integer at most 2147483647 in `",
+        arg,
+        "`"
+      ),
       data = list(
         context = "FFI argument validation (non-negative integer scalar)"
       )
