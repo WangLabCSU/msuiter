@@ -2,7 +2,7 @@
 title: "Peer evidence: sealed witness-only comparisons"
 output: rmarkdown::html_document
 vignette: >
-  %\VignetteIndexEntry{"Peer evidence: sealed witness-only comparisons"}
+  %\VignetteIndexEntry{Peer evidence: sealed witness-only comparisons}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

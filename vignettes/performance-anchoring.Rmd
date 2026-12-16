@@ -2,7 +2,7 @@
 title: "Performance anchoring: frozen floors, witnesses and reproduction"
 output: rmarkdown::html_document
 vignette: >
-  %\VignetteIndexEntry{"Performance anchoring: frozen floors, witnesses and reproduction"}
+  %\VignetteIndexEntry{Performance anchoring: frozen floors, witnesses and reproduction}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

@@ -2,7 +2,7 @@
 title: "Application scenarios: atlas, HRD, treatment forensics, artifact forensics, stratification and downsample frontier"
 output: rmarkdown::html_document
 vignette: >
-  %\VignetteIndexEntry{"Application scenarios: atlas, HRD, treatment forensics, artifact forensics, stratification and downsample frontier"}
+  %\VignetteIndexEntry{Application scenarios: atlas, HRD, treatment forensics, artifact forensics, stratification and downsample frontier}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

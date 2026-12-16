@@ -129,7 +129,8 @@ msuiter_validate_sparse <- function(self) {
       length(v) != 1L ||
       !is.finite(v) ||
       v < 1L ||
-      v != floor(v)
+      v != floor(v) ||
+      v > 2L^31L - 1L
   ) {
     msuiter_abort(
       "engine",

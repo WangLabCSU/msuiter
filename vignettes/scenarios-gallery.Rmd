@@ -2,7 +2,7 @@
 title: "Scenario gallery: committed witness census, provenance-stamped"
 output: rmarkdown::html_document
 vignette: >
-  %\VignetteIndexEntry{"Scenario gallery: committed witness census, provenance-stamped"}
+  %\VignetteIndexEntry{Scenario gallery: committed witness census, provenance-stamped}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

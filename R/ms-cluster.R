@@ -28,8 +28,9 @@
 #' mean within-cluster cosine). Deterministic.
 #'
 #' @param signatures An m x k numeric matrix (columns sum to 1 after
-#'   normalization; canonical rownames enforced as everywhere), or an
-#'   [MsSignature].
+#'   normalization; rownames must equal one of the registry channel
+#'   tables -- SBS96, SBS192, SBS384, SBS1536, DBS78 -- in canonical
+#'   order), or an [MsSignature].
 #' @param threshold Single number in (0, 1]: the cosine join threshold
 #'   (default 0.90, the Islam TP line).
 #'
@@ -56,6 +57,37 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
       i = "ms_cluster_signatures() groups a signature set by cosine",
       j = paste0("received: ", class(signatures)[1L]),
       c = "pass m x k with canonical registry rownames"
+    )
+  }
+  # The channel space is keyed by row labels: rows must equal one of the
+  # registry channel tables in canonical order (the interop contract used
+  # by ms_import/ms_export and the viz/tally faces). Read the registry
+  # tables from the namespace to avoid a cross-section io dependency.
+  row_names <- rownames(signatures)
+  tables <- get("channel_tables", envir = asNamespace("msuiter"))
+  matches <- vapply(
+    tables,
+    function(tb) identical(as.character(row_names), as.character(tb$labels)),
+    logical(1L)
+  )
+  if (!any(matches)) {
+    msuiter_abort(
+      "input",
+      "signature rownames must equal a supported channel table in canonical order",
+      i = paste0("supported: ", paste(names(tables), collapse = ", ")),
+      j = if (is.null(row_names)) {
+        "rownames missing"
+      } else {
+        sprintf(
+          "rows: %d; first label: %s",
+          nrow(signatures),
+          if (length(row_names) >= 1L) row_names[1L] else "(none)"
+        )
+      },
+      c = paste0(
+        "order the matrix by one of: ",
+        paste(names(tables), collapse = ", ")
+      )
     )
   }
   # The signature identities are the COLUMN names (the row space is the

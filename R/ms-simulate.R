@@ -257,6 +257,31 @@ ms_simulate <- function(
     }
     as.numeric(signatures %*% w)
   })
+  if (arm == "multinomial") {
+    # rmultinom(size = 0L) is a silent all-zero sample: a count-scale
+    # exposure column whose expected total rounds below 1 cannot draw a
+    # multinomial replicate. Reject it before any RNG state is touched.
+    totals_round <- vapply(
+      mu_list,
+      function(m) round(sum(m)),
+      numeric(1L)
+    )
+    if (any(totals_round < 1L)) {
+      bad <- which(totals_round < 1L)
+      msuiter_abort(
+        "input",
+        "multinomial arm needs a positive rounded expected total per sample",
+        i = "rmultinom(size = 0) would return an all-zero sample silently",
+        j = sprintf(
+          "samples with rounded total < 1: %d (first: %d, total: %s)",
+          length(bad),
+          bad[1L],
+          format(sum(mu_list[[bad[1L]]]))
+        ),
+        c = "use exposure_scale = 'share' (scaled to burden), larger count totals, or arm = 'poisson'"
+      )
+    }
+  }
 
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)

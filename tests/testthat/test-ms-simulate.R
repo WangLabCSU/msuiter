@@ -186,6 +186,34 @@ test_that("exposure_scale auto, share, and count steer the target total", {
   expect_equal(as.numeric(colSums(cat_mix@counts)), c(500, 250))
 })
 
+test_that("multinomial arm rejects a rounded expected total below one", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  # Count-scale total 0.3 rounds to size 0: rmultinom would silently emit
+  # an all-zero sample, so the arm rejects it structurally.
+  expo <- matrix(0.3, 1, 1, dimnames = list("F", "T1"))
+  expect_ms_error(
+    ms_simulate(sig, expo, arm = "multinomial", seed = 4),
+    "input",
+    regexp = "multinomial"
+  )
+  # The same exposure on the poisson arm is legal (no fixed total).
+  cat_p <- ms_simulate(sig, expo, arm = "poisson", seed = 4)
+  expect_identical(ncol(cat_p@counts), 1L)
+  # A mixed batch with one sub-unit count column is rejected as well.
+  expo_bad <- matrix(
+    c(1, 0.4),
+    1,
+    2,
+    dimnames = list("F", c("A", "B"))
+  )
+  expect_ms_error(
+    ms_simulate(sig, expo_bad, arm = "multinomial", burden = 500, seed = 4),
+    "input",
+    regexp = "multinomial"
+  )
+})
+
 test_that("size is validated on every arm, not only nb", {
   labels <- .ms_sim_labels()
   sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))

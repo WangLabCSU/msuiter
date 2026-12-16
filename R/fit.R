@@ -476,7 +476,9 @@
 #' (signature, sample) with the exposure, its compositional share and the
 #' zeroing decision; `tests`, one tidy row per (signature, sample) with the
 #' presence LRT statistic, raw p-value and interior-support Fisher standard
-#' error (NA at the boundary); an adhoc `reference_summary` snapshot
+#' error under the negative-binomial expected information
+#' (`Var(mu) = mu * (1 + mu / nb_size)`; NA at the boundary and for a
+#' singular interior support); an adhoc `reference_summary` snapshot
 #' derived from the signature labels hash (sha256, FIPS 180-4); and
 #' `engine` = the method string.
 #'
