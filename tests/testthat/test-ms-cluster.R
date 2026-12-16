@@ -106,6 +106,38 @@ test_that("cluster labels follow descending size with non-adjacent roots", {
   expect_identical(r$cluster_size, c(1L, 4L, 2L, 4L, 4L, 2L, 4L))
 })
 
+test_that("equal-size clusters tie-break by smallest member index", {
+  mk <- function(idx) {
+    v <- numeric(96)
+    v[idx] <- 1
+    v / sqrt(sum(v^2))
+  }
+  # S1 (ch 1:16), S5 (ch 17:32), S7 (ch 1:32 = S1 + S5 normalized):
+  # cos(S7, S1) = cos(S7, S5) = 1/sqrt(2) ~ 0.707 >= 0.65, so S7 bridges
+  # {S1, S5} into one 3-member cluster. S2, S3, S4 share ch 33:64 and form
+  # a second 3-member cluster; S6 (ch 65:80) is an orthogonal singleton.
+  # The union-find root of {S1, S5, S7} is S5 (edges are visited in
+  # (i, j) order: (1, 7) sets parent[7] <- 1, then (5, 7) sets
+  # parent[1] <- 5), while the other cluster's root is S2.
+  s1 <- mk(1:16)
+  s5 <- mk(17:32)
+  s7 <- mk(1:32)
+  s2 <- mk(33:64)
+  sigs <- cbind(s1, s2, s2, s2, s5, mk(65:80), s7)
+  rownames(sigs) <- .ms_cl_labels()
+  colnames(sigs) <- paste0("S", 1:7)
+  r <- ms_cluster_signatures(sigs, threshold = 0.65)
+  cl <- setNames(r$cluster, r$signature)
+  # Both clusters have size 3; {S1, S5, S7} has smallest member index 1,
+  # so it takes C1 despite its root being index 5, and {S2, S3, S4} (root
+  # index 2) takes C2. S6 is the size-1 singleton C3.
+  expect_identical(
+    unname(cl[paste0("S", 1:7)]),
+    c("C1", "C2", "C2", "C2", "C1", "C3", "C1")
+  )
+  expect_identical(r$cluster_size, c(3L, 3L, 3L, 3L, 3L, 1L, 3L))
+})
+
 test_that("error paths are structured", {
   sigs <- .ms_cl_fixture()
   expect_ms_error(ms_cluster_signatures("junk"), "input")

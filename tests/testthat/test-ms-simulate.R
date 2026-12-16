@@ -167,4 +167,35 @@ test_that("exposure_scale auto, share, and count steer the target total", {
     ms_simulate(sig, expo, exposure_scale = "junk"),
     "option"
   )
+  # Mixed share/count columns under auto record provenance "mixed" and
+  # scale only the share column.
+  expo_mix <- matrix(
+    c(1, 250),
+    1,
+    2,
+    dimnames = list("F", c("A", "B"))
+  )
+  cat_mix <- ms_simulate(
+    sig,
+    expo_mix,
+    arm = "multinomial",
+    burden = 500,
+    seed = 4
+  )
+  expect_identical(cat_mix@provenance$exposure_scale, "mixed")
+  expect_equal(as.numeric(colSums(cat_mix@counts)), c(500, 250))
+})
+
+test_that("size is validated on every arm, not only nb", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  expo <- matrix(1, 1, 1, dimnames = list("F", "T1"))
+  for (arm in c("multinomial", "poisson", "nb")) {
+    for (bad in list(0, -1, NA_real_, Inf, c(1, 2))) {
+      expect_ms_error(
+        ms_simulate(sig, expo, arm = arm, size = bad),
+        "input"
+      )
+    }
+  }
 })

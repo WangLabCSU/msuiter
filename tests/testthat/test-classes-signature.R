@@ -204,6 +204,46 @@ test_that("engine_meta defaults empty and must be a list", {
   )
 })
 
+test_that("stability and engine_meta require unique non-empty names", {
+  base_args <- list(
+    .make_signatures(),
+    .make_exposures(),
+    msuiter_catalog_summary(.make_catalog()),
+    "synthetic-engine",
+    1
+  )
+  bad_lists <- list(
+    list(1, 2),
+    list(a = 1, 2),
+    stats::setNames(list(1, 2), c("a", "")),
+    stats::setNames(list(1, 2), c("a", NA_character_)),
+    stats::setNames(list(1, 2), c("a", "a"))
+  )
+  for (bad in bad_lists) {
+    expect_ms_error(
+      do.call(ms_signature, c(base_args, list(engine_meta = bad))),
+      "signature",
+      regexp = "unique non-empty names"
+    )
+    expect_ms_error(
+      do.call(ms_signature, c(base_args, list(stability = bad))),
+      "signature",
+      regexp = "unique non-empty names"
+    )
+  }
+  ok <- ms_signature(
+    .make_signatures(),
+    .make_exposures(),
+    msuiter_catalog_summary(.make_catalog()),
+    "synthetic-engine",
+    1,
+    stability = list(avg_stability = 0.9),
+    engine_meta = list(converged = TRUE)
+  )
+  expect_identical(ok@stability$avg_stability, 0.9)
+  expect_true(ok@engine_meta$converged)
+})
+
 test_that("RDS round trip preserves dispatch, snapshot and validity", {
   sig <- .make_signature(
     engine_meta = list(

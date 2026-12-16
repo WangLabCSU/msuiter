@@ -170,14 +170,14 @@ test_that("engine fit diagnostics ride on MsSignature@engine_meta", {
   )
 })
 
-test_that("ARD and sparse FFI wrappers re-signal invalid counts as msuiter_error_rust", {
+test_that("ARD and sparse FFI wrappers signal invalid counts as msuiter_error_rust", {
   msuiter_register_ard_engine()
   msuiter_register_sparse_engine()
   cat1 <- .ms_extract_fixture()
   bad <- unclass(cat1@counts)
   bad[4L, 7L] <- -1
 
-  cnd_ard <- tryCatch(
+  expect_rust_error(
     msuiter:::.ms_ard_rust(
       bad,
       k0 = 2L,
@@ -187,12 +187,10 @@ test_that("ARD and sparse FFI wrappers re-signal invalid counts as msuiter_error
       b0 = 5L,
       seed = 1L
     ),
-    error = function(e) e
+    "argument"
   )
-  expect_s3_class(cnd_ard, "msuiter_error_rust")
-  expect_identical(cnd_ard$topic, "argument")
 
-  cnd_sp <- tryCatch(
+  expect_rust_error(
     msuiter:::.ms_sparse_rust(
       bad,
       k = 2L,
@@ -204,10 +202,8 @@ test_that("ARD and sparse FFI wrappers re-signal invalid counts as msuiter_error
       tol = 1e-7,
       seed = 1L
     ),
-    error = function(e) e
+    "argument"
   )
-  expect_s3_class(cnd_sp, "msuiter_error_rust")
-  expect_identical(cnd_sp$topic, "argument")
 
   # fit_engine() re-signals the condition returned by a fit_fn too.
   msuiter_registry_reset()
@@ -247,11 +243,10 @@ test_that("ARD and sparse FFI wrappers re-signal invalid counts as msuiter_error
     contract_version = "1",
     certified = "certified"
   ))
-  cnd_fe <- tryCatch(
+  expect_rust_error(
     fit_engine(match_ms_engine("errsynth"), catalog = cat1, k = 2),
-    error = function(e) e
+    "argument"
   )
-  expect_s3_class(cnd_fe, "msuiter_error_rust")
   msuiter_registry_reset()
   msuiter_register_ard_engine()
   msuiter_register_sparse_engine()
@@ -282,4 +277,16 @@ test_that("ARD and sparse reject k above min(channels, samples)", {
     "input",
     regexp = "k must not exceed"
   )
+
+  # Boundary: k == min(channels, samples) == 12 is accepted.
+  fit_ard12 <- ms_extract(cat1, k = 12, method = ms_ard(max_iter = 5))
+  expect_true(S7::S7_inherits(fit_ard12, MsSignature))
+  expect_true(ncol(fit_ard12@signatures) <= 12L)
+  fit_sp12 <- ms_extract(
+    cat1,
+    k = 12,
+    method = ms_sparse(max_iter = 5)
+  )
+  expect_true(S7::S7_inherits(fit_sp12, MsSignature))
+  expect_true(ncol(fit_sp12@signatures) <= 12L)
 })

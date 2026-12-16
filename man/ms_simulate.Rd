@@ -39,7 +39,10 @@ only for arm = "nb").}
 (default) reads a column as a share when its total is 1 within
 tolerance; "share" treats each column as a composition normalized
 to 1 and scaled to \code{burden}; "count" uses the column total as-is.
-A genuine count-scale column whose total is 1 must pass "count".}
+A genuine count-scale column whose total is 1 must pass "count".
+The provenance field \code{exposure_scale} records the resolution per
+call: "share" when every column was scaled, "count" when none was,
+and "mixed" when both occur (only possible under "auto").}
 }
 \value{
 An \link{MsCatalog} with the draw recorded in provenance.

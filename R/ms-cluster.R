@@ -34,7 +34,8 @@
 #'   (default 0.90, the Islam TP line).
 #'
 #' @return A data.frame with one row per signature: `signature`,
-#'   `cluster` (label `C1`, `C2`, ... by descending size),
+#'   `cluster` (label `C1`, `C2`, ... by descending size; ties break by
+#'   the smallest member index of the cluster),
 #'   `is_medoid`, `cluster_size`; the pairwise cosine matrix rides as
 #'   attribute `cosines`.
 #'
@@ -149,18 +150,26 @@ ms_cluster_signatures <- function(signatures, threshold = 0.90) {
 
   # Cluster label assignment: descending size, ties by smallest member
   # index (both computed on the roots, so the mapping is deterministic).
+  # The union-find root is not guaranteed to be the smallest member (path
+  # order depends on edge visit order), so compute the first appearance of
+  # each root explicitly.
   root_ids <- sort(unique(roots))
   # `table()` is named by the root values; keep those names so the
   # character lookup below resolves real counts instead of NAs.
   sizes <- table(roots)[as.character(root_ids)]
   sizes <- as.integer(sizes)
   names(sizes) <- as.character(root_ids)
-  order_idx <- order(sizes, decreasing = TRUE)
-  # Labels are C1, C2, ... in descending-size order; the name vector is
-  # reordered to match order_idx so the largest root receives C1.
+  first_idx <- vapply(
+    root_ids,
+    function(r) min(which(roots == r)),
+    integer(1L)
+  )
+  ordered_roots <- root_ids[order(-sizes, first_idx)]
+  # Labels are C1, C2, ... in descending-size order; ties break by the
+  # smallest member index of the cluster.
   label_of_root <- setNames(
-    sprintf("C%d", seq_along(sizes)),
-    names(sizes)[order_idx]
+    sprintf("C%d", seq_along(ordered_roots)),
+    as.character(ordered_roots)
   )
   cluster_names <- unname(label_of_root[as.character(roots)])
 

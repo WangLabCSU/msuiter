@@ -1585,15 +1585,18 @@ S7::`method<-`(
 #' pure-R twin used on the MsFit face (same operation order, stable
 #' tie-breaking; pinned by tests).
 #'
-#' **Indeterminate statistics fail closed.** Both faces reject a
-#' non-finite pooled statistic or p-value with an `msuiter_error_*`
-#' condition instead of propagating `NA` into `p_raw`, `p_bh`, or
-#' `pass_bh`: the kernel's BH step on the catalog face, and
-#' `.ms_bh_adjust` on the MsFit face (so a poisoned `NA` `lrt_stat` in a
-#' fit's evidence grid aborts with class `msuiter_error_input`). Invalid
-#' `nb_size` values are likewise rejected on both sides: the R gate on
-#' the public face and the kernel core (`presence_test`) on a direct FFI
-#' call.
+#' **Indeterminate statistics fail closed.** A non-finite pooled
+#' *statistic* never propagates into `p_raw`, `p_bh`, or `pass_bh`:
+#' `NaN`/`NA` yields a `NaN` p-value in the kernel and an `NA` in the R
+#' twin, which the BH step then rejects -- the Rust `bh_adjust` returns a
+#' kernel condition (topic `"na"`, signalled as `msuiter_error_rust`), and
+#' `.ms_bh_adjust` on the MsFit face aborts with class
+#' `msuiter_error_input`. Infinite statistics are well-defined boundary
+#' cases and are *not* rejected: `-Inf` (like any negative statistic)
+#' yields `p = 1` and `+Inf` yields `p = 0`. Invalid `nb_size` values are
+#' rejected on both sides: the R gate (`.ms_fit_gate_nb_size`) on the
+#' public wrappers and the kernel core (`presence_test`; topic `"na"` for
+#' non-finite, `"argument"` for `<= 0`) on a direct FFI call.
 #'
 #' @return A data.frame with k rows.
 #'

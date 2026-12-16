@@ -42,6 +42,9 @@
 #'   tolerance; "share" treats each column as a composition normalized
 #'   to 1 and scaled to `burden`; "count" uses the column total as-is.
 #'   A genuine count-scale column whose total is 1 must pass "count".
+#'   The provenance field `exposure_scale` records the resolution per
+#'   call: "share" when every column was scaled, "count" when none was,
+#'   and "mixed" when both occur (only possible under "auto").
 #'
 #' @return An [MsCatalog] with the draw recorded in provenance.
 #' @examples
@@ -172,11 +175,10 @@ ms_simulate <- function(
     )
   }
   if (
-    arm == "nb" &&
-      (!is.numeric(size) ||
-        length(size) != 1L ||
-        !is.finite(size) ||
-        size <= 0L)
+    !is.numeric(size) ||
+      length(size) != 1L ||
+      !is.finite(size) ||
+      size <= 0L
   ) {
     msuiter_abort(
       "input",
@@ -297,7 +299,13 @@ ms_simulate <- function(
       size = if (arm == "nb") size else NULL,
       seed = seed,
       burden = burden,
-      exposure_scale = if (any(is_share)) "share" else "count"
+      exposure_scale = if (all(is_share)) {
+        "share"
+      } else if (!any(is_share)) {
+        "count"
+      } else {
+        "mixed"
+      }
     )
   )
 }

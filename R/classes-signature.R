@@ -27,11 +27,13 @@
 #'   `channel_name`, `channel_hash`, `build`.
 #' @param engine single non-empty string naming the engine used.
 #' @param seed single finite number: the seed behind the result.
-#' @param stability named list of stability evidence (default empty).
+#' @param stability named list of stability evidence (default empty; a
+#'   non-empty list must have unique non-empty names).
 #' @param k_evidence data.frame of K-selection evidence with a `k` column
 #'   when non-empty (default empty).
 #' @param engine_meta named list of engine-specific fit diagnostics
-#'   (default empty), e.g. ARD's `k_est` / `active` / `beta` / `beta_cut` /
+#'   (default empty; a non-empty list must have unique non-empty names),
+#'   e.g. ARD's `k_est` / `active` / `beta` / `beta_cut` /
 #'   `objective` / `iterations` / `converged`, or the sparse kernel's
 #'   `objective` / `iterations` / `converged` and the NMF kernel's
 #'   `objective` / `iterations`.
@@ -160,25 +162,55 @@ msuiter_validate_signature <- function(self) {
       c = "add the k column to the evidence table"
     )
   }
-  if (!is.list(self@stability)) {
-    msuiter_abort(
-      "signature",
-      "stability must be a list",
-      i = "stability evidence is a named list of statistics",
-      j = paste0("received: ", class(self@stability)[1L]),
-      c = "pass stability statistics as a named list"
-    )
-  }
-  if (!is.list(self@engine_meta)) {
-    msuiter_abort(
-      "signature",
-      "engine_meta must be a list",
-      i = "engine_meta carries the engine's raw fit diagnostics",
-      j = paste0("received: ", class(self@engine_meta)[1L]),
-      c = "pass fit diagnostics as a named list"
-    )
-  }
+  .ms_validate_named_list(
+    self@stability,
+    "stability",
+    "stability evidence is a named list of statistics"
+  )
+  .ms_validate_named_list(
+    self@engine_meta,
+    "engine_meta",
+    "engine_meta carries the engine's raw fit diagnostics"
+  )
   NULL
+}
+
+# A typed "list of named records" field: an empty list is the legal empty
+# face; a non-empty list must carry unique non-empty names (a "named list"
+# in the documented sense -- an unnamed or partially named list would let
+# `$` lookups and evidence joins silently miss).
+.ms_validate_named_list <- function(x, field, purpose) {
+  if (!is.list(x)) {
+    msuiter_abort(
+      "signature",
+      sprintf("%s must be a list", field),
+      i = purpose,
+      j = paste0("received: ", class(x)[1L]),
+      c = sprintf("pass %s as a named list", field)
+    )
+  }
+  if (length(x) == 0L) {
+    return(invisible(NULL))
+  }
+  nms <- names(x)
+  if (
+    is.null(nms) ||
+      anyNA(nms) ||
+      !all(nzchar(nms)) ||
+      anyDuplicated(nms) > 0L
+  ) {
+    msuiter_abort(
+      "signature",
+      sprintf("%s must be a named list with unique non-empty names", field),
+      i = purpose,
+      j = sprintf(
+        "names: %s",
+        if (is.null(nms)) "(none)" else msuiter_quote_trunc(nms)
+      ),
+      c = sprintf("give every %s element a unique non-empty name", field)
+    )
+  }
+  invisible(NULL)
 }
 
 # Shared matrix checks for signatures/exposures (and fit exposures).
