@@ -55,6 +55,7 @@
   "extract|kselect|.ms_k_arbitrate",
   "extract|kselect|.ms_k_evidence_frame",
   "io|fit|.ms_fit_sha256",
+  "kselect|extract|.ms_pipeline_check_scalar",
   "kselect|extract|.ms_pipeline_rust",
   "ms|engines|match_ms_engine",
   "ms|engines|ms_ard",

@@ -152,6 +152,7 @@ kp_exec <- function(bin, args) {
   }
   out.f <- tempfile("kp-exec-out-")
   err.f <- tempfile("kp-exec-err-")
+  on.exit(unlink(c(out.f, err.f), force = TRUE), add = TRUE)
   res <- suppressWarnings(system2(bin, args, stdout = out.f, stderr = err.f))
   out <- if (file.exists(out.f)) {
     readLines(out.f, warn = FALSE)

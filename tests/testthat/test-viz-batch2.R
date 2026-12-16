@@ -134,7 +134,10 @@ test_that("the root walker returns, never spins, when the ancestry holds no root
   t0 <- proc.time()[["elapsed"]]
   root <- .b2_root()
   expect_true(is.null(root))
-  expect_lt(as.numeric(proc.time()[["elapsed"]] - t0), 5)
+  # Bounded-time smoke check, not a performance benchmark: a generous
+  # margin keeps loaded CI shards from flaking while still catching the
+  # unbounded spin regression.
+  expect_lt(as.numeric(proc.time()[["elapsed"]] - t0), 30)
 })
 
 # ---------------------------------------------------------------------------

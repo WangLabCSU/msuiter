@@ -407,7 +407,8 @@ S7::`method<-`(
       is.na(x) ||
       !is.finite(x) ||
       x != trunc(x) ||
-      x < minimum
+      x < minimum ||
+      x > .Machine$integer.max
   ) {
     msuiter_abort(
       "input",

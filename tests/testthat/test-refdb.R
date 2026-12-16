@@ -13,7 +13,7 @@
   src <- system.file("reference", "refdb", package = "msuiter")
   tmp <- file.path(
     tempdir(),
-    paste0("refdb-fixture-", as.integer(Sys.time()) + sample.int(1e6, 1))
+    basename(tempfile("refdb-fixture-"))
   )
   dir.create(tmp, recursive = TRUE, showWarnings = FALSE)
   file.copy(list.files(src, full.names = TRUE), tmp, recursive = TRUE)

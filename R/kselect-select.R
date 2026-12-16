@@ -501,6 +501,7 @@ S7::`method<-`(
       )
     }
     grid <- .ms_select_k_check_grid(k_grid, counts)
+    k_folds <- .ms_pipeline_check_scalar(k_folds, "k_folds", 2L)
     # SUITOR precondition: every fold must hold out at least one row per
     # column, so k_folds must not exceed the channel count (kernel-side
     # structured error otherwise; the gate here is the user-facing message).

@@ -811,6 +811,10 @@ test_that("grid error paths are structured msuiter_error_* conditions", {
   bad <- sigs
   bad[1, 1] <- -1
   expect_ms_error(ms_calibration_grid(bad, 100, 0.5, m = 2), "input")
+  # A truth column with zero total mass is not normalizable.
+  zero_col <- sigs
+  zero_col[, 1] <- 0
+  expect_ms_error(ms_calibration_grid(zero_col, 100, 0.5, m = 2), "input")
   expect_ms_error(
     ms_calibration_grid(sigs, n_grid = 0, shares = 0.5, m = 2),
     "input"

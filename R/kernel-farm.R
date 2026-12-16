@@ -66,6 +66,7 @@
 # tty-less processes; every observation here must see the detached class).
 .kp_farm.census <- function() {
   tf <- tempfile("kp-farm-census-")
+  on.exit(unlink(tf, force = TRUE), add = TRUE)
   # The format spec rides ONE -o token (split columns silently garble the
   # census on this build); -ax is mandatory -- bare ps hides tty-less
   # processes here.
