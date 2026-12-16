@@ -8,7 +8,9 @@ ms_cluster_signatures(signatures, threshold = 0.9)
 }
 \arguments{
 \item{signatures}{An m x k numeric matrix (columns sum to 1 after
-normalization; canonical rownames enforced as everywhere), or an
+normalization; rownames must equal one of the registry channel
+tables -- SBS96, SBS192, SBS384, SBS1536, DBS78 -- in canonical
+order), or an
 \link{MsSignature}.}
 
 \item{threshold}{Single number in (0, 1]: the cosine join threshold

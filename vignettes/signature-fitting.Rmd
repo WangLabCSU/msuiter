@@ -133,8 +133,10 @@ Two tidy evidence tables ride along. `support` holds one row per signature-sampl
 pair with the exposure, its compositional share and the zeroing decision:
 exposures whose share falls below `zero_threshold` are set to exactly zero and
 reported `active = FALSE`. `tests` holds the entry-wise presence LRT statistic and
-raw p-value per pair, plus a Fisher standard error that exists only on the interior
-support -- boundary parameters get tests, not intervals, so boundary rows carry `NA`.
+raw p-value per pair, plus an NB-aware Fisher standard error
+(`Var(mu) = mu * (1 + mu / nb_size)`) that exists only on the interior
+support -- boundary parameters get tests, not intervals, so boundary rows
+(and a singularly supported interior) carry `NA`.
 
 Two further arguments shape the whole fit. `rescale = TRUE` (default) multiplies each
 sample's kept exposures back onto the sample's original mutation total, the MuSiCal

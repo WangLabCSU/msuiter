@@ -158,3 +158,11 @@ test_that("shipped engine validators reject deterministic = FALSE", {
   )
   expect_true(S7::S7_inherits(third_party, MsEngine))
 })
+
+test_that("shipped engine validators reject max_iter beyond the int32 FFI range", {
+  expect_ms_error(MsSparse(max_iter = 2^31), "engine", regexp = "max_iter")
+  expect_ms_error(MsArd(max_iter = 2^31), "engine", regexp = "max_iter")
+  # The largest int32 value stays legal.
+  expect_silent(MsSparse(max_iter = 2^31 - 1))
+  expect_silent(MsArd(max_iter = 2^31 - 1))
+})

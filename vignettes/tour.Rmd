@@ -2,7 +2,7 @@
 title: "Tour: from variants to a reference comparison"
 output: rmarkdown::html_document
 vignette: >
-  %\VignetteIndexEntry{"Tour: from variants to a reference comparison"}
+  %\VignetteIndexEntry{Tour: from variants to a reference comparison}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

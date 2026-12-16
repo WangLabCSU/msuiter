@@ -61,9 +61,11 @@
 //! `support = 0` — the [`msuiter_engine::likelihood::zeroing_mask_share`]
 //! predicate semantics, applied as the decision rule (zeroing). Fisher
 //! standard errors ([`msuiter_engine::likelihood::fisher_se`]) are computed
-//! on the post-zeroing exposures: interior (kept) components only, `NaN`
+//! on the post-zeroing exposures under the NB-aware expected information
+//! (`Var(μ) = μ(1 + μ/nb_size)`): interior (kept) components only, `NaN`
 //! at the boundary — "boundary parameters get tests, not intervals"
-//! (ARCHITECTURE §5).
+//! (ARCHITECTURE §5). A singular interior information matrix leaves that
+//! sample's SE entries `NaN` instead of aborting the fit.
 //!
 //! # Layout contract (the transposition trap)
 //!
@@ -581,7 +583,10 @@ pub fn fit_with(
             h_without[a] = 0.0;
             let mut free = vec![true; k];
             free[a] = false;
-            let (h_red, _) = nb_mle(sigs, m, k, &v, nb_size, &h_without, &free, max_iter)?;
+            let (h_red, red_converged) = nb_mle(sigs, m, k, &v, nb_size, &h_without, &free, max_iter)?;
+            if !red_converged {
+                out.converged = false;
+            }
             let ll_without = nb_ll(&v, &recon(sigs, m, k, &h_red), nb_size)?;
             out.lrt_stat[a * n + j] = lrt_stat(ll_without, ll_full);
             out.lrt_p[a * n + j] = p_chisq1_lrt(ll_without, ll_full);
@@ -622,12 +627,34 @@ pub fn fit_with(
 
         // --- Fisher SE on the post-zeroing (interior) support ----------
         let h_zeroed: Vec<f64> = (0..k).map(|a| out.exposures[a * n + j]).collect();
-        let se_fit = fisher_se(sigs, m, &h_zeroed)?;
-        for (pos, &a) in se_fit.interior.iter().enumerate() {
-            out.se[a * n + j] = se_fit.se[pos];
-        }
+        fill_fisher_se(sigs, m, n, j, &h_zeroed, nb_size, &mut out.se)?;
     }
     Ok(out)
+}
+
+/// Attach NB-aware Fisher standard errors for one sample along column `j`.
+/// A structurally singular interior support is not an error of the fit:
+/// the sample's SE entries stay `NaN` (the same boundary-parameter policy
+/// of tests, not intervals).
+fn fill_fisher_se(
+    sigs: &[f64],
+    m: usize,
+    n: usize,
+    j: usize,
+    h_zeroed: &[f64],
+    nb_size: f64,
+    se: &mut [f64],
+) -> Result<(), MsError> {
+    let outcome = fisher_se(sigs, m, h_zeroed, nb_size);
+    let se_fit = match outcome {
+        Ok(v) => v,
+        Err(e) if e.topic == "singular" => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    for (pos, &a) in se_fit.interior.iter().enumerate() {
+        se[a * n + j] = se_fit.se[pos];
+    }
+    Ok(())
 }
 
 /// Structured input validation of the two matrices (FFI contracts 3/4,
@@ -2277,7 +2304,8 @@ mod tests {
         // S = identity (columns e0, e1; each sums 1); v = (1000, 5):
         // NNLS h = (1000, 5); the share of signature 2 is 5/1005 < 0.01
         // → zeroed. Fisher SE covers the interior only: μ = (1000, 0),
-        // H₀₀ = 1/1000 → SE(θ₁) = √1000; the boundary θ₂ gets NaN.
+        // H₀₀ = 1/(1000·(1 + 1000/size)) → SE(θ₁) = √(1000·(1+1000/size));
+        // the boundary θ₂ gets NaN.
         let sigs = [1.0, 0.0, 0.0, 1.0];
         let out = fit(
             &[1000.0, 5.0],
@@ -2297,7 +2325,7 @@ mod tests {
         // (~1e-9 at h = 1000) — pin within that backward-error scale.
         assert!((out.exposures[0] - 1000.0).abs() <= 1e-8, "h0 = {}", out.exposures[0]);
         assert_eq!(out.exposures[1], 0.0);
-        let reference = kernel_fisher_se(&sigs, 2, &[1000.0, 0.0]).unwrap();
+        let reference = kernel_fisher_se(&sigs, 2, &[1000.0, 0.0], NB_SIZE_SBS96).unwrap();
         assert_eq!(reference.interior, vec![0]);
         assert!(
             (out.se[0] - reference.se[0]).abs() <= 1e-6 * reference.se[0],
@@ -2305,8 +2333,29 @@ mod tests {
             out.se[0],
             reference.se[0]
         );
-        assert!((out.se[0] - 1000.0f64.sqrt()).abs() < 1e-9);
+        assert!((out.se[0] - (1000.0 * (1.0 + 1000.0 / NB_SIZE_SBS96)).sqrt()).abs() < 1e-9);
         assert!(out.se[1].is_nan(), "boundary parameters get tests, not intervals");
+    }
+
+    #[test]
+    fn singular_interior_support_leaves_se_nan_without_aborting() {
+        // Duplicate signature columns on the interior support (both
+        // exposures > 0) make the Fisher information singular. The SE
+        // attachment helper must treat that as "no interval" (all NaN for
+        // the sample), not an error of the fit.
+        let sigs = [0.5, 0.5, 0.5, 0.5];
+        let mut se = vec![f64::NAN; 2];
+        fill_fisher_se(&sigs, 2, 1, 0, &[100.0, 100.0], NB_SIZE_SBS96, &mut se).unwrap();
+        assert!(se.iter().all(|x| x.is_nan()), "se = {:?}", se);
+        // The interior primitive itself still reports the singularity.
+        let err = kernel_fisher_se(&sigs, 2, &[100.0, 100.0], NB_SIZE_SBS96).unwrap_err();
+        assert_eq!(err.topic, "singular");
+        // Non-singular interior fills only the kept component's SE.
+        let diag = [1.0, 0.0, 0.0, 1.0];
+        let mut se2 = vec![f64::NAN; 2];
+        fill_fisher_se(&diag, 2, 1, 0, &[1000.0, 0.0], NB_SIZE_SBS96, &mut se2).unwrap();
+        assert!((se2[0] - (1000.0 * (1.0 + 1000.0 / NB_SIZE_SBS96)).sqrt()).abs() < 1e-9);
+        assert!(se2[1].is_nan());
     }
 
     #[test]

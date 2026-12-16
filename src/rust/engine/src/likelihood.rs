@@ -25,13 +25,15 @@
 //! * **χ²₁ likelihood-ratio test** — see the anchor statement below.
 //! * **Fisher information** — the analytic interior-support information of
 //!   research/02 §2, line 89 ("I = N·Σᵢ(wᵢ)⁻¹∇wᵢ∇wᵢᵀ", the analytic /
-//!   delta-method cell flagged as greenfield there): with reconstruction
-//!   `w = W·θ` this is `H_jk = Σ_i W_ij·W_ik / w_i`. Under the multinomial
-//!   with profiled total (and under the Poisson model) this is the expected
-//!   information; `-N·log(Σθ)` contributes no second derivative, so both
-//!   laws share the same `H`. Only interior (positive-exposure) components
-//!   receive standard errors — "boundary parameters get tests, not
-//!   intervals" (ARCHITECTURE §5, MSU-Fit row).
+//!   delta-method cell flagged as greenfield there), evaluated under the
+//!   same negative-binomial law as the log-likelihood: with reconstruction
+//!   `w = W·θ` and `Var(w_i) = w_i + w_i²/nb_size` (the mSigAct size
+//!   semantics above), the expected information is
+//!   `H_jk = Σ_i W_ij·W_ik / (w_i·(1 + w_i/nb_size))`, which reduces to the
+//!   Poisson/multinomial form `Σ_i W_ij·W_ik / w_i` as `nb_size → ∞`.
+//!   Only interior (positive-exposure) components receive standard errors —
+//!   "boundary parameters get tests, not intervals" (ARCHITECTURE §5,
+//!   MSU-Fit row).
 //! * **Zeroing rules** — the exposure-zeroing conventions audited in
 //!   research/02 §6, line 127 (sigfit CI-lower-bound < 0.01; MuSiCal
 //!   share-threshold iteration, default 0.05; COSMIC-style < 10 mutations).
@@ -509,26 +511,35 @@ pub struct FisherSe {
 }
 
 /// Expected Fisher information and standard errors for exposures `θ` over
-/// signatures `W` — the analytic interior-support primitive of research/02
-/// §2 (line 89): with reconstruction `mᵢ = (Wθ)ᵢ`,
+/// signatures `W` under the negative-binomial count law — the analytic
+/// interior-support primitive of research/02 §2 (line 89). With
+/// reconstruction `mᵢ = (Wθ)ᵢ` and dispersion `nb_size` (the mSigAct size
+/// semantics `Var(mᵢ) = mᵢ + mᵢ²/nb_size`),
 ///
 /// ```text
-/// H_jk = Σᵢ W_ij·W_ik / max(mᵢ, eps)
+/// H_jk = Σᵢ W_ij·W_ik / (mᵢ·(1 + mᵢ/nb_size))
 /// ```
 ///
-/// (Poisson-form expected information; identical for the multinomial with
-/// profiled total, see the module docs). `w` is row-major
-/// `n_channels × n_signatures`. Only interior components (`θ_j > 0`)
-/// enter: the information is factorized and inverted on the interior block
-/// alone (pivoted LDLᵀ from [`crate::linalg`]), and `se` covers the
-/// interior only.
+/// — the diagonal weight `1/Var(mᵢ)` times the mean Jacobian `W` (the
+/// Poisson/multinomial-form information `Σᵢ W_ij·W_ik / mᵢ` is the
+/// `nb_size → ∞` limit, reached exactly at `nb_size = f64::INFINITY`).
+/// `w` is row-major `n_channels × n_signatures`. Only interior components
+/// (`θ_j > 0`) enter: the information is factorized and inverted on the
+/// interior block alone (pivoted LDLᵀ from [`crate::linalg`]), and `se`
+/// covers the interior only.
 ///
 /// Errors: empty signature matrix or zero channels, storage size not
 /// divisible by `n_channels`, signature/exposure count mismatch
 /// (`"argument"`); non-finite (`"na"`) or negative (`"argument"`) entries;
-/// `"singular"` when the interior information is structurally singular
-/// (e.g. duplicate signature columns on the support).
-pub fn fisher_se(w: &[f64], n_channels: usize, exposures: &[f64]) -> Result<FisherSe, MsError> {
+/// `nb_size` NaN (`"na"`) or non-positive (`"argument"`; `+inf` is the
+/// legal exact Poisson arm); `"singular"` when the interior information is
+/// structurally singular (e.g. duplicate signature columns on the support).
+pub fn fisher_se(
+    w: &[f64],
+    n_channels: usize,
+    exposures: &[f64],
+    nb_size: f64,
+) -> Result<FisherSe, MsError> {
     if n_channels == 0 || w.is_empty() || exposures.is_empty() {
         return Err(MsError::new(
             "argument",
@@ -552,6 +563,18 @@ pub fn fisher_se(w: &[f64], n_channels: usize, exposures: &[f64]) -> Result<Fish
     }
     validate_non_negative(w, "signatures")?;
     validate_non_negative(exposures, "exposures")?;
+    if nb_size.is_nan() {
+        return Err(MsError::new(
+            "na",
+            "nb_size must be finite or +inf (no NaN)",
+        ));
+    }
+    if nb_size <= 0.0 {
+        return Err(MsError::new(
+            "argument",
+            "nb_size must be positive (or +inf for the exact Poisson arm)",
+        ));
+    }
 
     // Reconstruction exposures m_i = (Wθ)_i.
     let mut m = vec![0.0_f64; n_channels];
@@ -580,7 +603,8 @@ pub fn fisher_se(w: &[f64], n_channels: usize, exposures: &[f64]) -> Result<Fish
         for (b, &jb) in interior.iter().enumerate().skip(a) {
             let mut acc = 0.0_f64;
             for (i, m_i) in m.iter().enumerate() {
-                acc += w[i * k + ja] * w[i * k + jb] / m_i.max(LL_EPS);
+                let var_i = (m_i * (1.0 + m_i / nb_size)).max(LL_EPS);
+                acc += w[i * k + ja] * w[i * k + jb] / var_i;
             }
             info[a * q + b] = acc;
             info[b * q + a] = acc;
@@ -1248,13 +1272,20 @@ mod tests {
 
     #[test]
     fn fisher_golden_two_by_two_information_and_se() {
-        let fit = fisher_se(&W2, 2, &[25.0, 100.0]).unwrap();
+        let fit = fisher_se(&W2, 2, &[25.0, 100.0], 8.0).unwrap();
         assert_eq!(fit.interior, vec![0, 1]);
-        assert_close(fit.info[0], 0.011_362_889_983_579_639, 1e-10, "H00");
-        assert_close(fit.info[1], 0.007_159_277_504_105_09, 1e-10, "H01");
-        assert_close(fit.info[3], 0.008_210_180_623_973_728, 1e-10, "H11");
-        assert_close(fit.se[0], 13.975_424_859_373_682, 1e-9, "se0");
-        assert_close(fit.se[1], 16.441_183_047_457_38, 1e-9, "se1");
+        assert_close(fit.info[0], 0.001_135_488_926_139_055_7, 1e-10, "H00");
+        assert_close(fit.info[1], 0.000_742_769_111_312_112_5, 1e-10, "H01");
+        assert_close(fit.info[3], 0.000_972_359_156_903_248_5, 1e-10, "H11");
+        assert_close(fit.se[0], 41.955_379_944_054_85, 1e-9, "se0");
+        assert_close(fit.se[1], 45.338_354_692_798_46, 1e-9, "se1");
+        // Poisson limit (nb_size = +inf): Var = m, classical information.
+        let poisson = fisher_se(&W2, 2, &[25.0, 100.0], f64::INFINITY).unwrap();
+        assert_close(poisson.info[0], 0.011_362_889_983_579_639, 1e-10, "H00/P");
+        assert_close(poisson.info[1], 0.007_159_277_504_105_09, 1e-10, "H01/P");
+        assert_close(poisson.info[3], 0.008_210_180_623_973_728, 1e-10, "H11/P");
+        assert_close(poisson.se[0], 13.975_424_859_373_682, 1e-9, "se0/P");
+        assert_close(poisson.se[1], 16.441_183_047_457_38, 1e-9, "se1/P");
     }
 
     #[test]
@@ -1262,10 +1293,12 @@ mod tests {
         // W = [[0.3], [0.7]], θ = 10 → m = (3, 7);
         // H = 0.09/3 + 0.49/7 = 0.1 → SE = √10.
         let w = [0.3, 0.7];
-        let fit = fisher_se(&w, 2, &[10.0]).unwrap();
+        let fit = fisher_se(&w, 2, &[10.0], 8.0).unwrap();
         assert_eq!(fit.interior, vec![0]);
-        assert_close(fit.info[0], 0.1, 1e-12, "H (1-D)");
-        assert_close(fit.se[0], 10.0_f64.sqrt(), 1e-12, "SE (1-D)");
+        assert_close(fit.info[0], 0.059_151_515_151_515_15, 1e-12, "H (1-D, NB8)");
+        let poisson = fisher_se(&w, 2, &[10.0], f64::INFINITY).unwrap();
+        assert_close(poisson.info[0], 0.1, 1e-12, "H (1-D, Poisson)");
+        assert_close(poisson.se[0], 10.0_f64.sqrt(), 1e-12, "SE (1-D, Poisson)");
     }
 
     #[test]
@@ -1274,12 +1307,16 @@ mod tests {
         // With θ = (0, 100) the reconstruction is m = (50, 50) and the
         // support-conditional information is (0.5² + 0.5²)/50 = 0.01,
         // so SE(θ₂) = 10 — different from the both-interior case.
-        let fit = fisher_se(&W2, 2, &[0.0, 100.0]).unwrap();
+        let fit = fisher_se(&W2, 2, &[0.0, 100.0], f64::INFINITY).unwrap();
         assert_eq!(fit.interior, vec![1]);
         assert_eq!(fit.se.len(), 1);
-        assert_close(fit.se[0], 10.0, 1e-9, "se(θ2) support-conditional");
+        assert_close(fit.se[0], 10.0, 1e-9, "se(θ2) (Poisson)");
+        // NB size 8: Var(50) = 50·(1+50/8) = 362.5, H = 0.25/362.5.
+        let nb = fisher_se(&W2, 2, &[0.0, 100.0], 8.0).unwrap();
+        assert_close(nb.info[0], 0.001_379_310_344_827_586, 1e-12, "H (NB8)");
+        assert_close(nb.se[0], 26.925_824_035_672_523, 1e-9, "se(θ2) (NB8)");
         // All-boundary support: empty (and no error — tests, not intervals).
-        let none = fisher_se(&W2, 2, &[0.0, 0.0]).unwrap();
+        let none = fisher_se(&W2, 2, &[0.0, 0.0], 8.0).unwrap();
         assert!(none.interior.is_empty() && none.se.is_empty() && none.info.is_empty());
     }
 
@@ -1314,7 +1351,7 @@ mod tests {
             let var = v.iter().map(|&t| (t - mean) * (t - mean)).sum::<f64>() / (n - 1.0);
             (mean, var.sqrt())
         };
-        let fit = fisher_se(&W2, 2, &[25.0, 100.0]).unwrap();
+        let fit = fisher_se(&W2, 2, &[25.0, 100.0], f64::INFINITY).unwrap();
         // Sample SD within 15% of the analytic SE (4000 reps: ~1% MC noise
         // on the SD, plus the Knuth-generator's small-mu wobble).
         let (mean0, sd0) = mean_sd(&hats0);
@@ -1343,24 +1380,27 @@ mod tests {
         // non-singular (on a single informative row any two signature
         // columns are proportional and the block would be rank-1).
         let w = [0.0, 0.0, 0.3, 0.6, 0.2, 0.1];
-        let fit = fisher_se(&w, 3, &[10.0, 20.0]).unwrap();
+        let fit = fisher_se(&w, 3, &[10.0, 20.0], 8.0).unwrap();
         assert_eq!(fit.interior, vec![0, 1]);
         assert!(fit.info.iter().all(|v| v.is_finite()));
         assert!(fit.se.iter().all(|v| v.is_finite() && *v > 0.0));
         // The information comes entirely from the two live channels:
-        // m = (0, 15, 4).
+        // m = (0, 15, 4). NB size 8: Var(15)=15·(1+15/8), Var(4)=4·(1+4/8).
         assert_close(
             fit.info[0],
-            0.09 / 15.0 + 0.04 / 4.0,
+            0.09 / (15.0 * (1.0 + 15.0 / 8.0)) + 0.04 / (4.0 * (1.0 + 4.0 / 8.0)),
             1e-12,
             "degenerate-row info",
         );
         assert_close(
             fit.info[1],
-            0.18 / 15.0 + 0.02 / 4.0,
+            0.18 / (15.0 * (1.0 + 15.0 / 8.0)) + 0.02 / (4.0 * (1.0 + 4.0 / 8.0)),
             1e-12,
             "off-diagonal info",
         );
+        // Exact Poisson arm agrees with the classical form.
+        let poisson = fisher_se(&w, 3, &[10.0, 20.0], f64::INFINITY).unwrap();
+        assert_close(poisson.info[0], 0.09 / 15.0 + 0.04 / 4.0, 1e-12, "H00/P");
     }
 
     #[test]
@@ -1368,26 +1408,31 @@ mod tests {
         // Duplicate signature columns on an interior support → singular
         // information → the LDLᵀ layer's structured error, not a panic.
         let w = [0.5, 0.5, 0.5, 0.5];
-        let err = fisher_se(&w, 2, &[1.0, 1.0]).unwrap_err();
+        let err = fisher_se(&w, 2, &[1.0, 1.0], 8.0).unwrap_err();
         assert_eq!(err.topic, "singular");
     }
 
     #[test]
     fn fisher_validation_and_determinism() {
-        assert_eq!(fisher_se(&[], 0, &[]).unwrap_err().topic, "argument");
-        assert_eq!(fisher_se(&W2, 3, &[1.0]).unwrap_err().topic, "argument");
+        assert_eq!(fisher_se(&[], 0, &[], 8.0).unwrap_err().topic, "argument");
+        assert_eq!(fisher_se(&W2, 3, &[1.0], 8.0).unwrap_err().topic, "argument");
         assert_eq!(
-            fisher_se(&W2, 2, &[1.0]).unwrap_err().topic,
+            fisher_se(&W2, 2, &[1.0], 8.0).unwrap_err().topic,
             "argument",
             "count mismatch"
         );
-        let err = fisher_se(&W2, 2, &[-1.0, 5.0]).unwrap_err();
+        let err = fisher_se(&W2, 2, &[-1.0, 5.0], 8.0).unwrap_err();
         assert_eq!((err.topic.as_str(), err.i), ("argument", Some(1)));
-        let err = fisher_se(&[f64::NAN, 0.5, 0.1, 0.5], 2, &[1.0, 1.0]).unwrap_err();
+        let err = fisher_se(&[f64::NAN, 0.5, 0.1, 0.5], 2, &[1.0, 1.0], 8.0).unwrap_err();
         assert_eq!((err.topic.as_str(), err.i), ("na", Some(1)));
+        // nb_size: NaN -> "na"; non-positive -> "argument"; +inf -> legal.
+        assert_eq!(fisher_se(&W2, 2, &[1.0, 1.0], f64::NAN).unwrap_err().topic, "na");
+        assert_eq!(fisher_se(&W2, 2, &[1.0, 1.0], 0.0).unwrap_err().topic, "argument");
+        assert_eq!(fisher_se(&W2, 2, &[1.0, 1.0], -1.0).unwrap_err().topic, "argument");
+        assert!(fisher_se(&W2, 2, &[1.0, 1.0], f64::INFINITY).is_ok());
         // Bit-identical repeat (both the values and the support).
-        let a = fisher_se(&W2, 2, &[25.0, 100.0]).unwrap();
-        let b = fisher_se(&W2, 2, &[25.0, 100.0]).unwrap();
+        let a = fisher_se(&W2, 2, &[25.0, 100.0], 8.0).unwrap();
+        let b = fisher_se(&W2, 2, &[25.0, 100.0], 8.0).unwrap();
         assert_eq!(a, b);
     }
 
@@ -1507,7 +1552,7 @@ mod tests {
             let ll_m = multinomial_ll(&counts, &probs).unwrap();
             let ll_nb = nb_ll(&counts, &means, NB_SIZE_SBS96).unwrap();
             let p = p_chisq1_lrt(ll_m, ll_nb);
-            let fit = fisher_se(&W2, 2, &[25.0, 100.0]).unwrap();
+            let fit = fisher_se(&W2, 2, &[25.0, 100.0], NB_SIZE_SBS96).unwrap();
             let mask = zeroing_mask_share(&[25.0, 0.0, 100.0], 0.05).unwrap();
             (ll_m, ll_nb, p, fit.se.clone(), mask)
         };

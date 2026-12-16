@@ -155,3 +155,42 @@ test_that("error paths are structured", {
   nan_sig[1, 1] <- NA
   expect_ms_error(ms_cluster_signatures(nan_sig), "input")
 })
+
+test_that("signature rownames must be a registry channel table in canonical order", {
+  sigs <- .ms_cl_fixture()
+  # Missing rownames: rejected with the canonical-order hint.
+  no_rows <- sigs
+  rownames(no_rows) <- NULL
+  expect_ms_error(ms_cluster_signatures(no_rows), "input", regexp = "rownames")
+  # Reordered rows: rejected (cosine alignment needs the canonical order).
+  reordered <- sigs[rev(seq_len(nrow(sigs))), , drop = FALSE]
+  expect_ms_error(
+    ms_cluster_signatures(reordered),
+    "input",
+    regexp = "canonical order"
+  )
+  # Unknown / non-registry labels: rejected.
+  bogus <- sigs
+  rownames(bogus) <- paste0("X", seq_len(nrow(bogus)))
+  expect_ms_error(ms_cluster_signatures(bogus), "input", regexp = "rownames")
+  # Every registry channel table is accepted in canonical order.
+  tables <- msuiter:::.ms_io_channel_tables()
+  for (tbl in names(tables)) {
+    labs <- tables[[tbl]]
+    m <- length(labs)
+    idx <- split(seq_len(m), cut(seq_len(m), 4, labels = FALSE))
+    generic <- vapply(
+      idx,
+      function(ii) {
+        v <- numeric(m)
+        v[ii] <- 1
+        v / sqrt(sum(v^2))
+      },
+      numeric(m)
+    )
+    rownames(generic) <- labs
+    colnames(generic) <- paste0('G', 1:4)
+    r <- ms_cluster_signatures(generic, threshold = 0.90)
+    expect_identical(nrow(r), 4L)
+  }
+})

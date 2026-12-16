@@ -103,7 +103,9 @@ labelled; zeroed entries exactly 0); \code{support}, one tidy row per
 (signature, sample) with the exposure, its compositional share and the
 zeroing decision; \code{tests}, one tidy row per (signature, sample) with the
 presence LRT statistic, raw p-value and interior-support Fisher standard
-error (NA at the boundary); an adhoc \code{reference_summary} snapshot
+error under the negative-binomial expected information
+(\code{Var(mu) = mu * (1 + mu / nb_size)}; NA at the boundary and for a
+singular interior support); an adhoc \code{reference_summary} snapshot
 derived from the signature labels hash (sha256, FIPS 180-4); and
 \code{engine} = the method string.
 }
