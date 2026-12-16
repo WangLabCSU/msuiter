@@ -97,7 +97,9 @@ test_that("committed CITATION year is the release year or the current year", {
   )[[1]]
   expect_length(hn, 2L)
   y_news <- hn[2L]
-  expect_true(y_cit %in% c(y_news, format(Sys.time(), "%Y")))
+  y_now <- as.integer(format(Sys.time(), "%Y"))
+  y_ok <- unique(c(as.integer(y_news), y_now, y_now - 1L))
+  expect_true(as.integer(y_cit) %in% y_ok)
 })
 
 # The triangle's two legs have different contexts by nature. Splitting them

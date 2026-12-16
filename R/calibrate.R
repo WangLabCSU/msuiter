@@ -371,6 +371,21 @@ ms_calibration_grid <- function(
       c = "pass a non-negative truth dictionary"
     )
   }
+  col_mass <- colSums(sigs)
+  if (any(col_mass <= 0)) {
+    bad_col <- which(col_mass <= 0)[1L]
+    msuiter_abort(
+      "input",
+      "sigs columns must have positive mass",
+      i = "every truth signature must carry positive channel mass for the kernel to normalize it",
+      j = sprintf(
+        "column %d sums to %s",
+        bad_col,
+        format(col_mass[bad_col], digits = 6)
+      ),
+      c = "drop zero-mass columns or pass profiles with positive total mass"
+    )
+  }
   .ms_calibration_gate_n_grid(n_grid)
   .ms_calibration_gate_shares(shares)
   .ms_calibration_gate_m(m)

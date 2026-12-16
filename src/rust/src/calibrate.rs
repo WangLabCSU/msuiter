@@ -500,6 +500,16 @@ fn validate_truth(
             }
         }
     }
+    for a in 0..k {
+        let col_sum: f64 = (0..m).map(|i| sigs[i * k + a]).sum();
+        if !col_sum.is_finite() || col_sum <= 0.0 {
+            return Err(MsError::new(
+                "argument",
+                "each signature column must have positive finite mass",
+            )
+            .with_j(a as i64 + 1));
+        }
+    }
     if h_star.len() != k {
         return Err(MsError::new(
             "argument",

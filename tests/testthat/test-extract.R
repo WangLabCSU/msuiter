@@ -307,3 +307,45 @@ test_that("the FFI wrapper validates scalars before crossing the boundary", {
     class = "msuiter_error_na"
   )
 })
+
+test_that("pipeline scalars refuse values above the i32 ceiling", {
+  # M1: without the upper bound a whole double past 2^31 - 1 would coerce
+  # to NA integer and cross the FFI as garbage.
+  cat1 <- .ms_extract_fixture()
+  counts <- cat1@counts
+  base <- list(
+    counts = counts,
+    k = 2L,
+    replicates = 2L,
+    max_iter = 5L,
+    seed = 1L,
+    k_folds = 2L,
+    n_seeds = 1L
+  )
+  for (nm in c("k", "replicates", "max_iter", "k_folds", "n_seeds")) {
+    args <- base
+    args[[nm]] <- .Machine$integer.max + 1
+    expect_error(
+      do.call(.ms_pipeline_rust, args),
+      class = "msuiter_error_input",
+      info = nm
+    )
+  }
+  expect_identical(
+    .ms_pipeline_check_scalar(.Machine$integer.max, "k", 1L),
+    .Machine$integer.max
+  )
+  expect_error(
+    .ms_pipeline_check_scalar(.Machine$integer.max + 1, "k", 1L),
+    class = "msuiter_error_input"
+  )
+  expect_error(
+    .ms_extract_rust(
+      counts,
+      k = 2L,
+      max_iter = .Machine$integer.max + 1,
+      seed = 1L
+    ),
+    class = "msuiter_error_input"
+  )
+})

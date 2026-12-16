@@ -151,7 +151,7 @@
 .cc_tmp_cache <- function(tag = "cache") {
   dir <- file.path(
     tempdir(),
-    paste0("p5cc-", tag, "-", as.integer(Sys.time()), "-", sample.int(1e6, 1L))
+    basename(tempfile(paste0("p5cc-", tag, "-")))
   )
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   dir
@@ -224,7 +224,7 @@
     reg$official$structure_release <- rec$structure_release
     reg$official$structure <- rec$structure
   }
-  path <- file.path(tempdir(), paste0("registry-", sample.int(1e6, 1L), ".rds"))
+  path <- tempfile("registry-", tmpdir = tempdir(), fileext = ".rds")
   saveRDS(reg, path, version = 2L)
   path
 }

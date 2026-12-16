@@ -395,6 +395,19 @@ test_that("the rank grid is validated with structured input errors", {
     "input",
     regexp = "channel count"
   )
+  # k_folds must be a scalar in the valid range
+  for (bad_kf in list(NA_integer_, c(2L, 3L), NULL, "a", 1L, 2e9)) {
+    expect_ms_error(
+      do.call(
+        ms_select_k,
+        c(
+          list(cat1, 2:3, k_folds = bad_kf),
+          hyper[setdiff(names(hyper), "k_folds")]
+        )
+      ),
+      "input"
+    )
+  }
   # bad cv flag / bad scalars (overrides replace their fixture entry)
   expect_ms_error(
     do.call(ms_select_k, c(list(cat1, 2:3, cv = NA), hyper)),

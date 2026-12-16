@@ -48,7 +48,8 @@
       is.na(value) ||
       !is.finite(value) ||
       value < 0L ||
-      value != floor(value)
+      value != floor(value) ||
+      value > .Machine$integer.max
   ) {
     msuiter_abort(
       "option",
@@ -146,7 +147,8 @@
       is.na(x) ||
       !is.finite(x) ||
       x != floor(x) ||
-      x < 0L
+      x < 0L ||
+      x > .Machine$integer.max
   ) {
     msuiter_abort(
       "input",

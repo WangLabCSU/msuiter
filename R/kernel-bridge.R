@@ -162,12 +162,24 @@ kp_serve_unit <- function(
   }
   m <- nrow(V)
   n <- ncol(V)
-  if (is.null(root)) {
+  own_root <- is.null(root)
+  own_out <- is.null(out.root)
+  if (own_root) {
     root <- tempfile("kp-serve-in-")
   }
-  if (is.null(out.root)) {
+  if (own_out) {
     out.root <- tempfile("kp-serve-out-")
   }
+  ok <- FALSE
+  on.exit(
+    if (!ok) {
+      if (own_root) {
+        unlink(root, recursive = TRUE, force = TRUE)
+      }
+      if (own_out) unlink(out.root, recursive = TRUE, force = TRUE)
+    },
+    add = TRUE
+  )
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   dir.create(out.root, recursive = TRUE, showWarnings = FALSE)
   # The single staged rendering of this unit's grid.
@@ -213,6 +225,7 @@ kp_serve_unit <- function(
     ledger = ledger,
     unit = tag
   )
+  ok <- TRUE
   invisible(list(
     unit = tag,
     nrun = nrun,

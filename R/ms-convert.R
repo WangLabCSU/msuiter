@@ -26,8 +26,37 @@
   path <- system.file("extdata", "opps_trinuc_freqs.tsv", package = "msuiter")
   if (!nzchar(path)) {
     # Source-layout fallback for the dev tree (the file ships in
-    # inst/extdata for the built package).
-    path <- file.path("data-raw", "opps_trinuc_freqs.tsv")
+    # inst/extdata for the built package). Resolve against the package
+    # root, never the user's working directory.
+    ns.path <- tryCatch(
+      getNamespaceInfo("msuiter", "path"),
+      error = function(e) character()
+    )
+    roots <- unique(c(
+      if (length(ns.path) == 1L && nzchar(ns.path)) ns.path,
+      if (length(ns.path) == 1L && nzchar(ns.path)) dirname(ns.path)
+    ))
+    cand <- unlist(lapply(
+      roots,
+      function(root) {
+        c(
+          file.path(root, "inst", "extdata", "opps_trinuc_freqs.tsv"),
+          file.path(root, "extdata", "opps_trinuc_freqs.tsv"),
+          file.path(root, "data-raw", "opps_trinuc_freqs.tsv")
+        )
+      }
+    ))
+    hit <- cand[file.exists(cand)]
+    if (length(hit) == 0L) {
+      msuiter_abort(
+        "input",
+        "bundled opportunity table 'opps_trinuc_freqs.tsv' not found",
+        i = "the opportunity converter reads a bundled table",
+        j = sprintf("searched: %s", paste(cand, collapse = ", ")),
+        c = "reinstall msuiter so inst/extdata ships with the package"
+      )
+    }
+    path <- hit[[1L]]
   }
   tab <- utils::read.delim(
     path,

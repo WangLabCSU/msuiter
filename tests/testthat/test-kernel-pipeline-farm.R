@@ -89,6 +89,7 @@
 
 .kpp.census <- function(ps = .kpp.posix.bins$ps) {
   tf <- tempfile("kpp-census-")
+  on.exit(unlink(tf, force = TRUE), add = TRUE)
   # One -o token for the whole format spec; -ax mandatory on this rig.
   invisible(system2(
     ps,
@@ -150,22 +151,38 @@
 # expect_* bookkeeping lives in the .kpp.spawn.adopt shell. The capability
 # probe below reaches for the raw core -- one mechanism, witnessed by both,
 # and a probe that never votes in the ledger it certifies.
+.kpp.poll <- function(timeout_s, probe, step_s = 0.05) {
+  deadline <- proc.time()[["elapsed"]] + timeout_s
+  repeat {
+    v <- probe()
+    if (!is.null(v)) {
+      return(v)
+    }
+    if (proc.time()[["elapsed"]] >= deadline) {
+      return(NULL)
+    }
+    Sys.sleep(step_s)
+  }
+}
+
 .kpp.spawn.raw <- function(duration, via, bins = .kpp.posix.bins) {
   dur <- as.character(duration)
   if (identical(via, "detached")) {
     b <- .kpp.census()
     invisible(system2(bins$sleep, dur, wait = FALSE))
-    Sys.sleep(0.25) # fork-visibility settle
-    a <- .kpp.census()
-    new <- setdiff(a$pid, b$pid)
-    hits <- new[
-      a$ppid[match(new, a$pid, nomatch = 0L)] == 1L &
-        grepl(paste0("sleep ", dur), a$cmd[match(new, a$pid)])
-    ]
-    if (!identical(length(hits), 1L)) {
+    hits <- .kpp.poll(5, function() {
+      a <- .kpp.census()
+      new <- setdiff(a$pid, b$pid)
+      h <- new[
+        a$ppid[match(new, a$pid, nomatch = 0L)] == 1L &
+          grepl(paste0("sleep ", dur), a$cmd[match(new, a$pid)])
+      ]
+      if (identical(length(h), 1L)) h[[1L]] else NULL
+    })
+    if (is.null(hits)) {
       return(NULL)
     }
-    hits[[1L]]
+    hits
   } else {
     scr <- tempfile("kpp-orphan-")
     writeLines(c("#!/bin/sh", paste0("sleep ", dur, " & echo $!")), con = scr)
@@ -186,7 +203,12 @@
     if (is.na(op)) {
       return(NULL)
     }
-    Sys.sleep(0.25) # reparent-visibility settle
+    # Bounded reparent-visibility poll instead of a fixed sleep.
+    .kpp.poll(5, function() {
+      c <- .kpp.census()
+      hit <- match(op, c$pid)
+      if (!is.na(hit) && identical(c$ppid[[hit]], 1L)) TRUE else NULL
+    })
     op
   }
 }

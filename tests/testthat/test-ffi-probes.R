@@ -161,6 +161,18 @@ test_that("thread resolution rejects malformed options", {
   withr::local_options(msuiter.threads = "lots")
   err <- tryCatch(.ms_resolve_threads(), error = identity)
   expect_s3_class(err, "msuiter_error_option")
+  withr::local_options(msuiter.threads = .Machine$integer.max + 1)
+  err2 <- tryCatch(.ms_resolve_threads(), error = identity)
+  expect_s3_class(err2, "msuiter_error_option")
+  # Explicit argument above the i32 ceiling is refused too.
+  expect_error(
+    .ms_resolve_threads(.Machine$integer.max + 1),
+    class = "msuiter_error_option"
+  )
+  expect_identical(
+    .ms_resolve_threads(.Machine$integer.max),
+    .Machine$integer.max
+  )
 })
 
 test_that("thread probe validates its arguments", {
