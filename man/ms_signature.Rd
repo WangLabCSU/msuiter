@@ -30,13 +30,15 @@ identical to \code{colnames(signatures)} and colnames = sample labels.}
 
 \item{seed}{single finite number: the seed behind the result.}
 
-\item{stability}{named list of stability evidence (default empty).}
+\item{stability}{named list of stability evidence (default empty; a
+non-empty list must have unique non-empty names).}
 
 \item{k_evidence}{data.frame of K-selection evidence with a \code{k} column
 when non-empty (default empty).}
 
 \item{engine_meta}{named list of engine-specific fit diagnostics
-(default empty), e.g. ARD's \code{k_est} / \code{active} / \code{beta} / \code{beta_cut} /
+(default empty; a non-empty list must have unique non-empty names),
+e.g. ARD's \code{k_est} / \code{active} / \code{beta} / \code{beta_cut} /
 \code{objective} / \code{iterations} / \code{converged}, or the sparse kernel's
 \code{objective} / \code{iterations} / \code{converged} and the NMF kernel's
 \code{objective} / \code{iterations}.}

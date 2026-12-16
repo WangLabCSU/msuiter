@@ -930,6 +930,14 @@ fn bidirectional(
     Ok((h, converged))
 }
 
+/// Negative second derivative of the per-channel NB log-likelihood in μ:
+/// `D = x/(eps+μ)² − (x+size)/(size+μ)²`. Kept as a named helper so the
+/// curvature block and its finite-difference check share one formula.
+#[inline]
+fn nb_curvature_d(count: f64, mu: f64, size: f64) -> f64 {
+    count / ((LL_EPS + mu) * (LL_EPS + mu)) - (count + size) / ((size + mu) * (size + mu))
+}
+
 /// NB-MLE of the exposures for one sample: safeguarded modified-Newton
 /// ascent (projected onto the `h >= 0` box, Armijo backtracking,
 /// steepest-ascent fallback direction) on the NB log-likelihood
@@ -958,14 +966,6 @@ fn bidirectional(
 /// slope; the line search then simply cannot find an acceptable step within
 /// its cap and the point is returned unchanged — the honest
 /// "impossible reconstruction" outcome, deterministic, never NaN/Inf.
-/// Negative second derivative of the per-channel NB log-likelihood in μ:
-/// `D = x/(eps+μ)² − (x+size)/(size+μ)²`. Kept as a named helper so the
-/// curvature block and its finite-difference check share one formula.
-#[inline]
-fn nb_curvature_d(count: f64, mu: f64, size: f64) -> f64 {
-    count / ((LL_EPS + mu) * (LL_EPS + mu)) - (count + size) / ((size + mu) * (size + mu))
-}
-
 #[allow(clippy::too_many_arguments)] // internal face mirrors the frozen FFI scalar set
 fn nb_mle(
     sigs: &[f64],
