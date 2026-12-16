@@ -2,7 +2,10 @@
 #
 # signatures: channels x signatures matrix; exposures: signatures x samples
 # matrix; stability / k_evidence: method evidence slots; engine + seed:
-# method identity; catalog_summary: the A5 snapshot summary of the source
+# method identity; engine_meta: engine-specific fit diagnostics (ARD's
+# k_est/active/beta/beta_cut/objective/iterations/converged, sparse's
+# objective/iterations/converged, NMF's objective/iterations);
+# catalog_summary: the A5 snapshot summary of the source
 # catalog (dimensions + channel-table hash + build) -- deliberately NOT an
 # embedded MsCatalog, to avoid memory doubling and waldo noise. There is no
 # .state property anywhere (D12: stateless FFI).
@@ -24,13 +27,20 @@
 #'   `channel_name`, `channel_hash`, `build`.
 #' @param engine single non-empty string naming the engine used.
 #' @param seed single finite number: the seed behind the result.
-#' @param stability named list of stability evidence (default empty).
+#' @param stability named list of stability evidence (default empty; a
+#'   non-empty list must have unique non-empty names).
 #' @param k_evidence data.frame of K-selection evidence with a `k` column
 #'   when non-empty (default empty).
+#' @param engine_meta named list of engine-specific fit diagnostics
+#'   (default empty; a non-empty list must have unique non-empty names),
+#'   e.g. ARD's `k_est` / `active` / `beta` / `beta_cut` /
+#'   `objective` / `iterations` / `converged`, or the sparse kernel's
+#'   `objective` / `iterations` / `converged` and the NMF kernel's
+#'   `objective` / `iterations`.
 #'
 #' @return An object of class `MsSignature` (an S7 object) whose validated
 #'   properties are `signatures`, `exposures`, `catalog_summary`, `engine`,
-#'   `seed`, `stability` and `k_evidence`.
+#'   `seed`, `stability`, `k_evidence` and `engine_meta`.
 #' @examples
 #' labels <- paste0("CH", 1:4)
 #' counts <- matrix(1:8, 4, 2, dimnames = list(labels, c("S1", "S2")))
@@ -55,7 +65,8 @@ MsSignature <- S7::new_class(
     k_evidence = S7::new_property(S7::class_any),
     engine = S7::new_property(S7::class_character),
     seed = S7::new_property(S7::class_numeric),
-    catalog_summary = S7::new_property(S7::class_list)
+    catalog_summary = S7::new_property(S7::class_list),
+    engine_meta = S7::new_property(S7::class_any, default = list())
   ),
   validator = function(self) msuiter_validate_signature(self)
 )
@@ -151,16 +162,55 @@ msuiter_validate_signature <- function(self) {
       c = "add the k column to the evidence table"
     )
   }
-  if (!is.list(self@stability)) {
+  .ms_validate_named_list(
+    self@stability,
+    "stability",
+    "stability evidence is a named list of statistics"
+  )
+  .ms_validate_named_list(
+    self@engine_meta,
+    "engine_meta",
+    "engine_meta carries the engine's raw fit diagnostics"
+  )
+  NULL
+}
+
+# A typed "list of named records" field: an empty list is the legal empty
+# face; a non-empty list must carry unique non-empty names (a "named list"
+# in the documented sense -- an unnamed or partially named list would let
+# `$` lookups and evidence joins silently miss).
+.ms_validate_named_list <- function(x, field, purpose) {
+  if (!is.list(x)) {
     msuiter_abort(
       "signature",
-      "stability must be a list",
-      i = "stability evidence is a named list of statistics",
-      j = paste0("received: ", class(self@stability)[1L]),
-      c = "pass stability statistics as a named list"
+      sprintf("%s must be a list", field),
+      i = purpose,
+      j = paste0("received: ", class(x)[1L]),
+      c = sprintf("pass %s as a named list", field)
     )
   }
-  NULL
+  if (length(x) == 0L) {
+    return(invisible(NULL))
+  }
+  nms <- names(x)
+  if (
+    is.null(nms) ||
+      anyNA(nms) ||
+      !all(nzchar(nms)) ||
+      anyDuplicated(nms) > 0L
+  ) {
+    msuiter_abort(
+      "signature",
+      sprintf("%s must be a named list with unique non-empty names", field),
+      i = purpose,
+      j = sprintf(
+        "names: %s",
+        if (is.null(nms)) "(none)" else msuiter_quote_trunc(nms)
+      ),
+      c = sprintf("give every %s element a unique non-empty name", field)
+    )
+  }
+  invisible(NULL)
 }
 
 # Shared matrix checks for signatures/exposures (and fit exposures).
@@ -344,7 +394,8 @@ ms_signature <- function(
   engine,
   seed,
   stability = list(),
-  k_evidence = data.frame()
+  k_evidence = data.frame(),
+  engine_meta = list()
 ) {
   out <- MsSignature(
     signatures = signatures,
@@ -353,7 +404,8 @@ ms_signature <- function(
     engine = engine,
     seed = seed,
     stability = stability,
-    k_evidence = k_evidence
+    k_evidence = k_evidence,
+    engine_meta = engine_meta
   )
   out
 }

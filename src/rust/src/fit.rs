@@ -930,18 +930,36 @@ fn bidirectional(
     Ok((h, converged))
 }
 
-/// NB-MLE of the exposures for one sample: safeguarded Newton ascent
-/// (projected, Armijo backtracking, steepest-ascent fallback direction) on
-/// the (concave) NB log-likelihood `Σᵢ dnbinom(xᵢ; μᵢ = (Sh)ᵢ, size)`,
-/// warm-started at `h0`. `free[a] = false` pins signature a at its `h0`
-/// value (0 in the reduced presence refits). The curvature block is
-/// `SᵀDS` with `D_ii = xᵢ/(eps+μᵢ)² − (xᵢ+size)/(size+μᵢ)² ≥ 0` — a
-/// strict correction on top of the Poisson curvature (audited precision;
-/// NB concavity in μ holds only for μ ≤ x + √(x² + x·size), the guarded
-/// ascent keeps iterates in that region); a (near-)
-/// singular block degrades the step to steepest ascent. Returns
-/// `(h, converged)`; `converged` is false only when `max_iter` iterations
-/// elapsed without meeting the KKT / relative-improvement stops.
+/// Negative second derivative of the per-channel NB log-likelihood in μ:
+/// `D = x/(eps+μ)² − (x+size)/(size+μ)²`. Kept as a named helper so the
+/// curvature block and its finite-difference check share one formula.
+#[inline]
+fn nb_curvature_d(count: f64, mu: f64, size: f64) -> f64 {
+    count / ((LL_EPS + mu) * (LL_EPS + mu)) - (count + size) / ((size + mu) * (size + mu))
+}
+
+/// NB-MLE of the exposures for one sample: safeguarded modified-Newton
+/// ascent (projected onto the `h >= 0` box, Armijo backtracking,
+/// steepest-ascent fallback direction) on the NB log-likelihood
+/// `Σᵢ dnbinom(xᵢ; μᵢ = (Sh)ᵢ, size)`, warm-started at `h0`. `free[a] = false`
+/// pins signature a at its `h0` value (0 in the reduced presence refits).
+///
+/// The curvature block is `SᵀDS` with the exact second derivative
+/// `D_ii = xᵢ/(eps+μᵢ)² − (xᵢ+size)/(size+μᵢ)²` (see [`nb_curvature_d`]).
+/// NB log-likelihood is NOT globally concave in μ: a zero-count channel
+/// contributes `D_ii = −size/(size+μᵢ)² < 0` (convex), so the block can be
+/// indefinite. The solver therefore works on the projected active set
+/// (coordinates that can move in an ascent direction: `h_a > 0` or
+/// `grad_a > 0`), solves `(H + λI) d = g` with a relative diagonal shift
+/// tried from `1e-12` upward until `d` yields a positive projected slope,
+/// and falls back to projected steepest ascent if no damped Newton
+/// direction does. The reported ascent slope is computed on the direction
+/// projected onto the box (a boundary coordinate pinned at zero with a
+/// negative step contributes nothing), and the relative-improvement stop
+/// uses that projected slope.
+///
+/// Returns `(h, converged)`; `converged` is false only when `max_iter`
+/// iterations elapsed without meeting the KKT / relative-improvement stops.
 ///
 /// Edge behaviour under the zero-pseudo-count policy (ARCHITECTURE §7.4):
 /// a channel with `μᵢ = 0` and `xᵢ > 0` has the finite [`LL_EPS`] sentinel
@@ -1001,17 +1019,18 @@ fn nb_mle(
             return Ok((h, true)); // stationary (free) coordinates
         }
 
-        // Curvature block SᵀDS on the free coordinates (D ≥ 0 under the
-        // eps guards), factorized by the pivoted LDLᵀ with an ε-ridge; a
-        // singular block degrades the step to steepest ascent.
+        // Curvature block SᵀDS on the free coordinates. D can be negative
+        // (zero-count channels), so the block may be indefinite; enumerate
+        // the active coordinates (h_a > 0 or grad_a > 0), solve the damped
+        // (H + λI) d = g system over that subblock and inflate λ until the
+        // projected direction is a finite ascent direction.
         let mut hess = vec![0.0f64; kf * kf];
         for (ai, &a) in free_idx.iter().enumerate() {
             for (bi, &b) in free_idx.iter().enumerate().skip(ai) {
                 let mut acc = 0.0f64;
                 for i in 0..m {
                     let mu = means[i];
-                    let d = counts[i] / ((LL_EPS + mu) * (LL_EPS + mu))
-                        - counts[i] / ((size + mu) * (size + mu));
+                    let d = nb_curvature_d(counts[i], mu, size);
                     acc += sigs[i * k + a] * sigs[i * k + b] * d;
                 }
                 hess[ai * kf + bi] = acc;
@@ -1019,15 +1038,76 @@ fn nb_mle(
             }
         }
         let g_free: Vec<f64> = free_idx.iter().map(|&a| grad[a]).collect();
-        let newton_dir = msuiter_engine::linalg::gram_factor(&hess, kf, Some(1e-12))
-            .and_then(|f| f.solve(&g_free));
+        let act: Vec<usize> = (0..kf)
+            .filter(|&p| h[free_idx[p]] > 0.0 || g_free[p] > 0.0)
+            .collect();
+        let mut newton_dir: Option<Vec<f64>> = None;
+        if !act.is_empty() {
+            let na = act.len();
+            let h_scale = act
+                .iter()
+                .map(|&p| hess[p * kf + p].abs())
+                .fold(0.0f64, f64::max);
+            if h_scale > 0.0 {
+                let mut h_act = vec![0.0f64; na * na];
+                for (ai, &p) in act.iter().enumerate() {
+                    for (bi, &q) in act.iter().enumerate() {
+                        h_act[ai * na + bi] = hess[p * kf + q];
+                    }
+                }
+                let g_act: Vec<f64> = act.iter().map(|&p| g_free[p]).collect();
+                let mut lambda = 1e-12f64 * h_scale;
+                for _ in 0..12 {
+                    let mut shifted = h_act.clone();
+                    for ai in 0..na {
+                        shifted[ai * na + ai] += lambda;
+                    }
+                    let sol = msuiter_engine::linalg::gram_factor(&shifted, na, None)
+                        .and_then(|f| f.solve(&g_act));
+                    if let Ok(sol) = sol {
+                        let mut dir = vec![0.0f64; kf];
+                        for (ai, &p) in act.iter().enumerate() {
+                            dir[p] = sol[ai];
+                        }
+                        for p in 0..kf {
+                            let a = free_idx[p];
+                            if h[a] <= 0.0 && dir[p] < 0.0 {
+                                dir[p] = 0.0;
+                            }
+                        }
+                        let slope: f64 = free_idx
+                            .iter()
+                            .zip(dir.iter())
+                            .map(|(&a, &d)| grad[a] * d)
+                            .sum();
+                        if slope > 0.0 && slope.is_finite() && dir.iter().all(|d| d.is_finite())
+                        {
+                            newton_dir = Some(dir);
+                            break;
+                        }
+                    }
+                    lambda *= 100.0;
+                }
+            }
+        }
 
-        // Armijo backtracking over the Newton direction first, then the
-        // gradient direction; steps are projected onto the free h >= 0 box.
+        // Projected steepest-ascent fallback: zero the step on a boundary
+        // coordinate whose gradient points out of the box.
+        let mut g_proj = g_free.clone();
+        for p in 0..kf {
+            let a = free_idx[p];
+            if h[a] <= 0.0 && g_proj[p] < 0.0 {
+                g_proj[p] = 0.0;
+            }
+        }
+
+        // Armijo backtracking over the damped Newton direction first, then
+        // the projected gradient direction; steps are projected onto the
+        // free h >= 0 box.
         let mut accepted = false;
         let mut step_t = 0.0f64;
         let mut step_slope = 0.0f64;
-        for dir_opt in [newton_dir.ok(), Some(g_free.clone())] {
+        for dir_opt in [newton_dir, Some(g_proj)] {
             let Some(dir) = dir_opt else { continue };
             // Predicted first-order ascent gᵀd (> 0 for an ascent direction).
             let slope: f64 = free_idx.iter().zip(dir.iter()).map(|(&a, &d)| grad[a] * d).sum();
@@ -3799,5 +3879,32 @@ mod tests {
         assert!((0.15..=0.60).contains(&p1), "weak-effect power at n=1: {p1}");
         assert!(p8 > 0.60, "weak-effect power at n=8: {p8}");
         assert!(p8 > p1, "power must grow with cohort size: {p8} vs {p1}");
+    }
+
+    #[test]
+    fn nb_curvature_matches_gradient_finite_difference() {
+        // The NB curvature term D = x/(eps+mu)^2 - (x+size)/(size+mu)^2 is
+        // the negative second derivative of the per-channel log-likelihood
+        // in mu. Check it against a central finite difference of the
+        // analytic gradient g(mu) = x/(eps+mu) - (size+x)/(size+mu), with
+        // zero counts (where the old numerator x dropped the size term and
+        // made D sign-flip) and positive counts, across sizes.
+        let grad = |x: f64, mu: f64, size: f64| {
+            x / (LL_EPS + mu) - (size + x) / (size + mu)
+        };
+        for &size in &[1.0f64, 8.0, 100.0] {
+            for &x in &[0.0f64, 1.0, 37.0, 500.0] {
+                for &mu in &[0.1f64, 2.0, 40.0, 300.0] {
+                    let h = 1e-6 * (size + mu);
+                    let fd = -(grad(x, mu + h, size) - grad(x, mu - h, size)) / (2.0 * h);
+                    let got = nb_curvature_d(x, mu, size);
+                    let scale = fd.abs().max(1e-12);
+                    assert!(
+                        (got - fd).abs() <= 1e-5 * scale + 1e-12,
+                        "D mismatch at x={x} mu={mu} size={size}: got {got}, fd {fd}"
+                    );
+                }
+            }
+        }
     }
 }

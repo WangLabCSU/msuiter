@@ -98,3 +98,104 @@ test_that("DBS78 space works and error paths are structured", {
   expect_ms_error(ms_simulate(sig, expo, burden = 10.5), "input")
   expect_ms_error(ms_simulate(sig, expo, seed = -2), "input")
 })
+
+test_that("input validation rejects uninterpretable signatures and exposures", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  expo <- matrix(1, 1, 1, dimnames = list("F", "T1"))
+  bad_sig <- sig
+  bad_sig[1, 1] <- -0.01
+  expect_ms_error(ms_simulate(bad_sig, expo), "input")
+  bad_sig[1, 1] <- NA_real_
+  expect_ms_error(ms_simulate(bad_sig, expo), "input")
+  bad_sig[1, 1] <- Inf
+  expect_ms_error(ms_simulate(bad_sig, expo), "input")
+  zero_sig <- sig * 0
+  expect_ms_error(ms_simulate(zero_sig, expo), "input")
+
+  bad_expo <- expo
+  bad_expo[1, 1] <- -1
+  expect_ms_error(ms_simulate(sig, bad_expo), "input")
+  bad_expo[1, 1] <- NaN
+  expect_ms_error(ms_simulate(sig, bad_expo), "input")
+  expect_ms_error(ms_simulate(sig, expo * 0), "input")
+
+  # seed validation message matches the whole-number [0, 2^31 - 1] contract
+  expect_ms_error(
+    ms_simulate(sig, expo, seed = 1.5),
+    "input",
+    regexp = "whole number"
+  )
+  expect_ms_error(
+    ms_simulate(sig, expo, seed = 2147483648),
+    "input",
+    regexp = "2147483647"
+  )
+})
+
+test_that("exposure_scale auto, share, and count steer the target total", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  # A count-scale column of total 1.05 is outside the narrow share tolerance.
+  expo <- matrix(1.05, 1, 1, dimnames = list("F", "T1"))
+  cat1 <- ms_simulate(sig, expo, arm = "multinomial", seed = 4)
+  expect_identical(cat1@provenance$exposure_scale, "count")
+  expect_equal(as.numeric(sum(cat1@counts)), 1)
+  # Explicit share forces scaling to burden.
+  cat2 <- ms_simulate(
+    sig,
+    expo,
+    arm = "multinomial",
+    burden = 500,
+    seed = 4,
+    exposure_scale = "share"
+  )
+  expect_identical(cat2@provenance$exposure_scale, "share")
+  expect_equal(as.numeric(sum(cat2@counts)), 500)
+  # A total-1 column read as count stays at 1 count.
+  cat3 <- ms_simulate(
+    sig,
+    matrix(1, 1, 1, dimnames = list("F", "T1")),
+    arm = "multinomial",
+    burden = 500,
+    seed = 4,
+    exposure_scale = "count"
+  )
+  expect_identical(cat3@provenance$exposure_scale, "count")
+  expect_equal(as.numeric(sum(cat3@counts)), 1)
+  expect_ms_error(
+    ms_simulate(sig, expo, exposure_scale = "junk"),
+    "option"
+  )
+  # Mixed share/count columns under auto record provenance "mixed" and
+  # scale only the share column.
+  expo_mix <- matrix(
+    c(1, 250),
+    1,
+    2,
+    dimnames = list("F", c("A", "B"))
+  )
+  cat_mix <- ms_simulate(
+    sig,
+    expo_mix,
+    arm = "multinomial",
+    burden = 500,
+    seed = 4
+  )
+  expect_identical(cat_mix@provenance$exposure_scale, "mixed")
+  expect_equal(as.numeric(colSums(cat_mix@counts)), c(500, 250))
+})
+
+test_that("size is validated on every arm, not only nb", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  expo <- matrix(1, 1, 1, dimnames = list("F", "T1"))
+  for (arm in c("multinomial", "poisson", "nb")) {
+    for (bad in list(0, -1, NA_real_, Inf, c(1, 2))) {
+      expect_ms_error(
+        ms_simulate(sig, expo, arm = arm, size = bad),
+        "input"
+      )
+    }
+  }
+})

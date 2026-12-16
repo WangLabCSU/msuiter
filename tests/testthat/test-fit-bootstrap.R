@@ -583,3 +583,44 @@ test_that("presence error paths are structured msuiter_error_* conditions", {
     "fit"
   )
 })
+
+test_that("presence FFI and MsFit faces reject invalid nb_size and NA stats", {
+  fx <- .ms_boot_fixture()
+  # Direct raw FFI call bypassing the R gate: extendr RETURNS the condition
+  # object (it does not signal), so assert the value contract explicitly.
+  for (bad in c(-1, 0, NaN, Inf)) {
+    signalled <- FALSE
+    res <- tryCatch(
+      msuiter:::ms_test_presence_rust(
+        t(fx$catalog@counts),
+        t(fx$sigs),
+        as.numeric(bad),
+        0L
+      ),
+      error = function(e) {
+        signalled <<- TRUE
+        e
+      }
+    )
+    expect_false(signalled, info = "raw FFI returns the condition, not signals")
+    expect_s3_class(res, "msuiter_error_rust")
+    expect_true(res$topic %in% c("argument", "na"))
+  }
+  # The internal wrapper (R gate) and the public face SIGNAL the error.
+  for (bad in c(-1, 0, NaN, Inf)) {
+    expect_ms_error(
+      msuiter:::.ms_test_presence_rust(fx$catalog@counts, fx$sigs, bad),
+      "input"
+    )
+    expect_ms_error(
+      ms_test_presence(fx$catalog, fx$sigs, nb_size = bad),
+      "input"
+    )
+  }
+  # MsFit face: an indeterminate pooled statistic must fail closed, not
+  # leak NA into p_raw/p_bh/pass_bh.
+  fit <- ms_fit(fx$catalog, fx$sigs, method = "lrt")
+  fit_na <- fit
+  fit_na@tests$lrt_stat[1] <- NA_real_
+  expect_ms_error(ms_test_presence(fit_na), "input")
+})

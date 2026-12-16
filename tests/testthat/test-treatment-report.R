@@ -281,6 +281,19 @@ test_that("error paths speak structured conditions", {
     ms_treatment_report(fx$catalog, fx$treatments, seed = -1),
     "input"
   )
+  # The scalar gates run even when treatments is NULL (degraded report).
+  .ms_trt_expect_err(
+    ms_treatment_report(fx$catalog, treatments = NULL, n_boot = 0),
+    "input"
+  )
+  .ms_trt_expect_err(
+    ms_treatment_report(fx$catalog, treatments = NULL, seed = -1),
+    "input"
+  )
+  .ms_trt_expect_err(
+    ms_treatment_report(fx$catalog, treatments = NULL, n_boot = 2^31),
+    "input"
+  )
 })
 
 test_that("clonality validation is fail-closed", {

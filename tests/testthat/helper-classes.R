@@ -34,6 +34,38 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   invisible(cnd)
 }
 
+# Expect a kernel condition (`msuiter_error_rust`, built by the Rust FFI)
+# that was actually SIGNALLED (stopped) -- a returned-but-unraised condition
+# object must fail the test, so a missing `.msffi_check()` regression goes
+# red. Kernel conditions carry top-level `topic`/`i`/`j`/`c` fields, not the
+# `msuiter_error` list payload of msuiter_abort().
+expect_rust_error <- function(expr, topic, regexp = NULL) {
+  signalled <- FALSE
+  cnd <- tryCatch(
+    {
+      force(expr)
+      NULL
+    },
+    error = function(e) {
+      signalled <<- TRUE
+      e
+    }
+  )
+  expect_true(
+    signalled,
+    info = "kernel error must be signalled (stop), not returned as a value"
+  )
+  if (!signalled) {
+    return(invisible(NULL))
+  }
+  expect_s3_class(cnd, "msuiter_error_rust")
+  expect_identical(cnd$topic, topic)
+  if (!is.null(regexp)) {
+    expect_match(conditionMessage(cnd), regexp, all = FALSE)
+  }
+  invisible(cnd)
+}
+
 .make_variants_table <- function(n = 5L) {
   base <- data.frame(
     chrom = c("chr1", "chr1", "chr2", "chrX", "chrM"),
@@ -107,14 +139,15 @@ expect_ms_error <- function(expr, topic, regexp = NULL) {
   m
 }
 
-.make_signature <- function() {
+.make_signature <- function(...) {
   catalog <- .make_catalog()
   ms_signature(
     signatures = .make_signatures(),
     exposures = .make_exposures(),
     catalog_summary = msuiter_catalog_summary(catalog),
     engine = "synthetic-engine",
-    seed = 1234
+    seed = 1234,
+    ...
   )
 }
 

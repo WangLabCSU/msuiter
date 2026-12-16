@@ -58,6 +58,20 @@ p x m/i with the cumulative-minimum fold-back, capped at 1) and
 The BH arithmetic is bit-identical between the Rust kernel and the
 pure-R twin used on the MsFit face (same operation order, stable
 tie-breaking; pinned by tests).
+
+\strong{Indeterminate statistics fail closed.} A non-finite pooled
+\emph{statistic} never propagates into \code{p_raw}, \code{p_bh}, or
+\code{pass_bh}: \code{NaN}/\code{NA} yields a \code{NaN} p-value in the kernel
+and an \code{NA} in the R twin, which the BH step then rejects -- the Rust
+\code{bh_adjust} returns a kernel condition (topic \code{"na"}, signalled as
+\code{msuiter_error_rust}), and \code{.ms_bh_adjust} on the MsFit face aborts
+with class \code{msuiter_error_input}. Infinite statistics are well-defined
+boundary cases and are \emph{not} rejected: \code{-Inf} (like any negative
+statistic) yields \code{p = 1} and \code{+Inf} yields \code{p = 0}. Invalid
+\code{nb_size} values are rejected on both sides: the R gate
+(\code{.ms_fit_gate_nb_size}) on the public wrappers and the kernel core
+(\code{presence_test}; topic \code{"na"} for non-finite, \code{"argument"} for
+\code{<= 0}) on a direct FFI call.
 }
 \examples{
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

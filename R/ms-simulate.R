@@ -24,14 +24,27 @@
 #' Jiang-style overdispersion, Var = mu + mu^2/kappa).
 #'
 #' @param signatures An m x k numeric matrix in a supported canonical
-#'   channel order (SBS96 or DBS78), or an [MsSignature].
-#' @param exposures A k x n matrix; columns summing to 1 (or near it)
-#'   are read as shares and scaled to `burden`, larger columns as
-#'   count-scale activities (the target is then the column sums).
+#'   channel order (SBS96 or DBS78), or an [MsSignature]. Entries must
+#'   be finite and non-negative, and every column must have a positive
+#'   sum.
+#' @param exposures A k x n matrix of finite non-negative values with
+#'   positive column totals; see `exposure_scale` for how column sums
+#'   are read as shares (scaled to `burden`) or count-scale activities
+#'   (the target is then the column sums).
 #' @param arm "multinomial" (exactly N per sample), "poisson", or "nb".
-#' @param size The NB size kappa (arm = "nb" only).
-#' @param burden Target per-sample mutation total for share exposures.
-#' @param seed Single non-negative finite seed.
+#' @param size The NB size kappa (validated always, used and recorded
+#'   only for arm = "nb").
+#' @param burden Target per-sample mutation total for share exposures
+#'   (validated always and recorded in provenance).
+#' @param seed Single whole number in \eqn{[0, 2^31 - 1]}.
+#' @param exposure_scale How exposure columns are interpreted: "auto"
+#'   (default) reads a column as a share when its total is 1 within
+#'   tolerance; "share" treats each column as a composition normalized
+#'   to 1 and scaled to `burden`; "count" uses the column total as-is.
+#'   A genuine count-scale column whose total is 1 must pass "count".
+#'   The provenance field `exposure_scale` records the resolution per
+#'   call: "share" when every column was scaled, "count" when none was,
+#'   and "mixed" when both occur (only possible under "auto").
 #'
 #' @return An [MsCatalog] with the draw recorded in provenance.
 #' @examples
@@ -52,7 +65,8 @@ ms_simulate <- function(
   arm = "multinomial",
   size = 8L,
   burden = 1000L,
-  seed = 1L
+  seed = 1L,
+  exposure_scale = "auto"
 ) {
   if (S7::S7_inherits(signatures, MsSignature)) {
     signatures <- signatures@signatures
@@ -88,6 +102,30 @@ ms_simulate <- function(
       c = "order the matrix by the registry labels"
     )
   }
+  if (!all(is.finite(signatures)) || any(signatures < 0)) {
+    msuiter_abort(
+      "input",
+      "signatures must be finite and non-negative",
+      i = "signatures are channel share vectors (or profiles) used to build mu",
+      j = sprintf(
+        "offending entries: %d",
+        sum(!is.finite(signatures) | signatures < 0)
+      ),
+      c = "pass a finite non-negative m x k dictionary"
+    )
+  }
+  if (any(colSums(signatures) <= 0)) {
+    msuiter_abort(
+      "input",
+      "every signature column must have a positive sum",
+      i = "an all-zero signature yields a zero expected-count vector",
+      j = sprintf(
+        "zero-sum columns: %d",
+        sum(colSums(signatures) <= 0)
+      ),
+      c = "drop or repair all-zero signature columns"
+    )
+  }
   exposures <- as.matrix(exposures)
   if (!is.numeric(exposures) || nrow(exposures) != ncol(signatures)) {
     msuiter_abort(
@@ -103,6 +141,30 @@ ms_simulate <- function(
       c = "pass share columns (sum 1) or count-scale activities"
     )
   }
+  if (!all(is.finite(exposures)) || any(exposures < 0)) {
+    msuiter_abort(
+      "input",
+      "exposures must be finite and non-negative",
+      i = "exposures are activity weights; negative or NA entries are uninterpretable",
+      j = sprintf(
+        "offending entries: %d",
+        sum(!is.finite(exposures) | exposures < 0)
+      ),
+      c = "pass a finite non-negative k x n matrix"
+    )
+  }
+  if (any(colSums(exposures) <= 0)) {
+    msuiter_abort(
+      "input",
+      "every exposure column must have a positive total",
+      i = "a zero-total sample yields a zero expected-count vector",
+      j = sprintf(
+        "zero-total columns: %d",
+        sum(colSums(exposures) <= 0)
+      ),
+      c = "drop or repair all-zero exposure columns"
+    )
+  }
   if (!arm %in% c("multinomial", "poisson", "nb")) {
     msuiter_abort(
       "option",
@@ -113,11 +175,10 @@ ms_simulate <- function(
     )
   }
   if (
-    arm == "nb" &&
-      (!is.numeric(size) ||
-        length(size) != 1L ||
-        !is.finite(size) ||
-        size <= 0L)
+    !is.numeric(size) ||
+      length(size) != 1L ||
+      !is.finite(size) ||
+      size <= 0L
   ) {
     msuiter_abort(
       "input",
@@ -152,26 +213,49 @@ ms_simulate <- function(
   ) {
     msuiter_abort(
       "input",
-      "seed must be a single non-negative finite number",
+      "seed must be a single whole number in [0, 2147483647]",
       i = "the seed seeds the sequential per-sample draws",
       j = paste0("received: ", msuiter_quote_trunc(seed)),
-      c = "record the integer seed used for the simulation"
+      c = "pass an integer seed in [0, 2147483647]"
+    )
+  }
+  if (
+    !is.character(exposure_scale) ||
+      length(exposure_scale) != 1L ||
+      !exposure_scale %in% c("auto", "share", "count")
+  ) {
+    msuiter_abort(
+      "option",
+      "exposure_scale must be one of auto, share, count",
+      i = "exposure_scale decides whether columns are scaled to `burden`",
+      j = paste0("received: ", msuiter_quote_trunc(exposure_scale)),
+      c = "pick auto, share, or count"
     )
   }
 
   n <- ncol(exposures)
   totals <- colSums(exposures)
-  is_share <- totals > 0.9 & totals < 1.1
+  is_share <- switch(
+    exposure_scale,
+    auto = abs(totals - 1) <= 1e-8,
+    share = rep(TRUE, n),
+    count = rep(FALSE, n)
+  )
   # <!-- census-exempt tokens: 2 --> the dead assignment
   #     `probs <- sweep(signatures, 2L, colSums(signatures), "/")` was removed
   #     (its value was never read: `mu` is built by matrix product below). Its
   #     only digit-run token, 2, leaves with the line; the mu construction
   #     carries no numeric literal that replaces it.
-  # mu per sample: the channel expectation vector. Share columns scale
-  # to `burden`; count columns carry their own total.
+  # mu per sample: the channel expectation vector. Share columns are
+  # treated as a composition (normalized to 1) and scaled to `burden`;
+  # count columns carry their own totals.
   mu_list <- lapply(seq_len(n), function(j) {
-    scale <- if (is_share[j]) burden else 1L
-    as.numeric(signatures %*% (exposures[, j] * scale))
+    w <- if (is_share[j]) {
+      exposures[, j] / totals[j] * burden
+    } else {
+      exposures[, j]
+    }
+    as.numeric(signatures %*% w)
   })
 
   saved <- .ms_rng_snapshot()
@@ -215,7 +299,13 @@ ms_simulate <- function(
       size = if (arm == "nb") size else NULL,
       seed = seed,
       burden = burden,
-      exposure_scale = if (any(is_share)) "share" else "count"
+      exposure_scale = if (all(is_share)) {
+        "share"
+      } else if (!any(is_share)) {
+        "count"
+      } else {
+        "mixed"
+      }
     )
   )
 }

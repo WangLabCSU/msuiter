@@ -86,7 +86,9 @@ test_that("the default ms_extract() path assembles the pipeline evidence", {
     sqrt(ev$cv_test_deviance / (48 * 9)),
     tolerance = 1e-12
   )
-  # diagnostic-layer placeholders (deliberate divergence, PI ruling)
+  # single-row evidence from ms_extract(): no previous grid rank and no
+  # counts passed to the diagnostic layer, so the Wilcoxon columns are NA;
+  # n_seeds_converged is a genuine placeholder (not surfaced by CV kernel)
   expect_true(is.na(ev$wilcoxon_p_vs_prev))
   expect_true(is.na(ev$wilcoxon_l2_median_delta))
   expect_true(is.na(ev$n_seeds_converged))
@@ -396,7 +398,15 @@ test_that("the rank grid is validated with structured input errors", {
     regexp = "channel count"
   )
   # k_folds must be a scalar in the valid range
-  for (bad_kf in list(NA_integer_, c(2L, 3L), NULL, "a", 1L, 2e9)) {
+  for (bad_kf in list(
+    NA_integer_,
+    c(2L, 3L),
+    NULL,
+    "a",
+    1L,
+    2e9,
+    .Machine$integer.max + 1
+  )) {
     expect_ms_error(
       do.call(
         ms_select_k,

@@ -129,3 +129,164 @@ test_that("ard and sparse engines register, parse and extract", {
   # Bad variant rejected by the spec validator (msuiter_error_engine).
   expect_error(ms_sparse(variant = "elastic"), class = "msuiter_error_engine")
 })
+
+test_that("engine fit diagnostics ride on MsSignature@engine_meta", {
+  msuiter_register_ard_engine()
+  msuiter_register_sparse_engine()
+  .ms_ensure_nmf()
+
+  cat1 <- .ms_extract_fixture()
+
+  fit_nmf <- ms_extract(cat1, k = 3, method = ms_nmf(max_iter = 20, seed = 1))
+  expect_identical(
+    sort(names(fit_nmf@engine_meta)),
+    c("iterations", "objective")
+  )
+  expect_identical(fit_nmf@engine_meta$iterations, 20L)
+
+  fit_ard <- ms_extract(cat1, k = 3, method = ms_ard(max_iter = 50, seed = 1))
+  expect_true(all(
+    c(
+      "active",
+      "k_est",
+      "beta",
+      "beta_cut",
+      "objective",
+      "iterations",
+      "converged"
+    ) %in%
+      names(fit_ard@engine_meta)
+  ))
+  expect_identical(length(fit_ard@engine_meta$beta), 3L)
+
+  fit_sp <- ms_extract(
+    cat1,
+    k = 3,
+    method = ms_sparse(variant = "l1", lambda = 0.1, mu = 0.1, max_iter = 20)
+  )
+  expect_identical(
+    sort(names(fit_sp@engine_meta)),
+    c("converged", "iterations", "objective")
+  )
+})
+
+test_that("ARD and sparse FFI wrappers signal invalid counts as msuiter_error_rust", {
+  msuiter_register_ard_engine()
+  msuiter_register_sparse_engine()
+  cat1 <- .ms_extract_fixture()
+  bad <- unclass(cat1@counts)
+  bad[4L, 7L] <- -1
+
+  expect_rust_error(
+    msuiter:::.ms_ard_rust(
+      bad,
+      k0 = 2L,
+      max_iter = 10L,
+      tol = 1e-5,
+      a0 = 10L,
+      b0 = 5L,
+      seed = 1L
+    ),
+    "argument"
+  )
+
+  expect_rust_error(
+    msuiter:::.ms_sparse_rust(
+      bad,
+      k = 2L,
+      max_iter = 10L,
+      variant = "l1",
+      lambda = 0.1,
+      mu = 0.1,
+      delta = 0L,
+      tol = 1e-7,
+      seed = 1L
+    ),
+    "argument"
+  )
+
+  # fit_engine() re-signals the condition returned by a fit_fn too.
+  msuiter_registry_reset()
+  err_cond <- structure(
+    list(
+      message = "synthetic kernel error",
+      call = NULL,
+      topic = "argument",
+      msuiter_error = list(
+        topic = "argument",
+        i = "synthetic",
+        j = "synthetic",
+        c = "synthetic"
+      )
+    ),
+    class = c("msuiter_error_rust", "error", "condition")
+  )
+  err_cls <- S7::new_class(
+    "MsErrSynthEngine",
+    package = "msuiter.test",
+    parent = MsEngine,
+    properties = list(
+      name = S7::new_property(S7::class_character, default = "errsynth"),
+      mode = S7::new_property(S7::class_character, default = "extract"),
+      deterministic = S7::new_property(S7::class_logical, default = TRUE),
+      packages = S7::new_property(S7::class_character, default = character(0))
+    )
+  )
+  suppressWarnings(register_ms_engine(
+    name = "errsynth",
+    mode = "extract",
+    engine_class = err_cls,
+    fit_fn = function(engine, ...) err_cond,
+    packages = character(0),
+    tags = "synthetic",
+    engine_version = "0.1.0",
+    contract_version = "1",
+    certified = "certified"
+  ))
+  expect_rust_error(
+    fit_engine(match_ms_engine("errsynth"), catalog = cat1, k = 2),
+    "argument"
+  )
+  msuiter_registry_reset()
+  msuiter_register_ard_engine()
+  msuiter_register_sparse_engine()
+})
+
+test_that("ARD and sparse reject k above min(channels, samples)", {
+  msuiter_register_ard_engine()
+  msuiter_register_sparse_engine()
+  cat1 <- .ms_extract_fixture() # 96 channels x 12 samples -> bound 12
+
+  expect_ms_error(
+    ms_extract(cat1, k = 13, method = ms_ard()),
+    "input",
+    regexp = "k must not exceed min\\(channels, samples\\) = 12"
+  )
+  expect_ms_error(
+    ms_extract(cat1, k = 13, method = ms_sparse()),
+    "input",
+    regexp = "k must not exceed min\\(channels, samples\\) = 12"
+  )
+  expect_ms_error(
+    fit_engine(ms_ard(), catalog = cat1, k = 13),
+    "input",
+    regexp = "k0 must not exceed"
+  )
+  expect_ms_error(
+    fit_engine(ms_sparse(), catalog = cat1, k = 13),
+    "input",
+    regexp = "k must not exceed"
+  )
+
+  # Boundary: k == min(channels, samples) == 12 is accepted.
+  fit_ard12 <- ms_extract(cat1, k = 12, method = ms_ard(max_iter = 5))
+  expect_true(S7::S7_inherits(fit_ard12, MsSignature))
+  expect_true(ncol(fit_ard12@signatures) <= 12L)
+  fit_sp12 <- ms_extract(
+    cat1,
+    k = 12,
+    method = ms_sparse(max_iter = 5)
+  )
+  expect_true(S7::S7_inherits(fit_sp12, MsSignature))
+  expect_true(ncol(fit_sp12@signatures) <= 12L)
+})

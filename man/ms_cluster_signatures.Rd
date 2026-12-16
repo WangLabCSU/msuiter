@@ -16,7 +16,8 @@ normalization; canonical rownames enforced as everywhere), or an
 }
 \value{
 A data.frame with one row per signature: \code{signature},
-\code{cluster} (label \code{C1}, \code{C2}, ... by descending size),
+\code{cluster} (label \code{C1}, \code{C2}, ... by descending size; ties break by
+the smallest member index of the cluster),
 \code{is_medoid}, \code{cluster_size}; the pairwise cosine matrix rides as
 attribute \code{cosines}.
 }
