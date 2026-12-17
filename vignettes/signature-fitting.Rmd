@@ -138,14 +138,19 @@ raw p-value per pair, plus an NB-aware Fisher standard error
 support -- boundary parameters get tests, not intervals, so boundary rows
 (and a singularly supported interior) carry `NA`.
 
-Two further arguments shape the whole fit. `rescale = TRUE` (default) multiplies each
-sample's kept exposures back onto the sample's original mutation total, the MuSiCal
-TMB-rescale semantics: the multiplication leaves zeroed entries at zero, and the
-shares (hence the zeroing decision) and the presence evidence are invariant.
+Two further arguments shape the whole fit. `rescale = TRUE` (default) scales
+each sample's exposure column onto the sample's original mutation total before
+the zeroing step, the MuSiCal TMB-rescale semantics (the divisor is the
+exposure column sum, so the shares -- hence the zeroing decision -- and the
+presence evidence are invariant); zeroed entries are then set to exactly zero,
+so the kept exposures sum to the sample total minus the zeroed mass -- the full
+total when nothing is zeroed.
 `connected = NULL` by default; passing distinct dictionary column indices selects a
 connected-signature group -- for example the clock-like background pair -- which is
-fixed at its initial full-NNLS solution after the method refit (`FixAndRefit`) while
-the remaining signatures are re-optimized against the residual. This is a documented
+pinned at its initial full-NNLS solution through the method refit (`FixAndRefit`)
+while the remaining signatures are re-optimized against the residual (the TMB
+rescale then scales the whole column, fixed block included, leaving shares
+unchanged). This is a documented
 approximation of the upstream joint-refit strategy, which is declared future work and
 never silently substituted.
 
@@ -155,7 +160,10 @@ All three methods run through the same kernel, and the `tests` evidence is
 method-independent by construction: the LRT columns are always computed at the
 negative-binomial MLE exposures, so the tables compare fairly across methods. The
 `nb_size` argument is the negative-binomial size of every likelihood-based column;
-larger values sit closer to the Poisson limit.
+larger values sit closer to the Poisson limit. Left at its default (`NULL`), it
+resolves the modality anchor from the catalog's channel table: 8 for the SBS
+tables (the mSigAct SBS96 anchor), 50 for DBS78 and 100 for ID83; pass an explicit
+number to override.
 
 ```{r fit-methods}
 fits <- list(
@@ -198,7 +206,11 @@ exposures and tests remain an ordinary point fit: the interval is support-condit
 evidence alongside the LRT, not a replacement for it. With `return_draws = TRUE` the
 raw per-replicate exposure cube is attached as the `boot_draws` attribute for the
 histogram face below; `bca = TRUE` adds the bias-corrected-and-accelerated interval
-computed from the same replicates. The default replicate count is higher; this guide
+computed from the same replicates. `ms_fit_bootstrap()` accepts the same
+`connected` and `rescale` arguments as `ms_fit()`, applying the identical
+post-steps to the point fit and to every replicate so the interval is on the same
+scale as the point exposures; `rescale = FALSE` reports the raw solver scale on
+both. The default replicate count is higher; this guide
 keeps `n_boot` small for rendering speed.
 
 ```{r bootstrap}

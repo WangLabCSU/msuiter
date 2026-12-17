@@ -15,5 +15,5 @@ bibentry(
 
 # Methods-availability note: the M7 measurement protocol is cited by
 # path -- the driver and the seed vectors are auditable committed files.
-citFooter("For the M7 benchmark measurement protocol and reproducibility anchors, run bench/m7/tools/run_m7_bench.sh; the committed seed vectors live in bench/results/docker_m7_degraded_20261009-184833/Seeds.txt.")
+citFooter("For the M7 benchmark measurement protocol and reproducibility anchors, run bench/m7/tools/run_m7_bench.sh; the campaign index at bench/results/README.md lists every committed campaign and the Seeds manifest beside its results.")
 

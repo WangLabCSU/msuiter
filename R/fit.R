@@ -163,6 +163,10 @@
   }
   if (!identical(sig_labels_rows, channel_labels)) {
     missing <- setdiff(channel_labels, sig_labels_rows)
+    # Extra dictionary rows cannot reach here: the channel-dimension gate
+    # above rejects nrow(sig_mat) != nrow(counts), and duplicate labels are
+    # rejected above too, so a same-length set mismatch always leaves at
+    # least one catalog label missing from the signatures.
     if (length(missing) > 0L) {
       msuiter_abort(
         "input",
@@ -259,6 +263,36 @@
   invisible(NULL)
 }
 
+# Per-modality negative-binomial size anchors (mSigAct nbinom.size): the
+# SBS96 anchor is 8; DBS78 / ID83 use 50 / 100. A catalog whose channel
+# table is not a registry modality (fixtures, synthetic tables) falls back
+# to the SBS96 anchor. NULL is the resolve sentinel; any explicit value
+# (including invalid ones) passes through to `.ms_fit_gate_nb_size()`.
+.ms_fit_nb_size_anchors <- c(
+  SBS96 = 8,
+  SBS192 = 8,
+  SBS384 = 8,
+  SBS1536 = 8,
+  DBS78 = 50,
+  ID83 = 100
+)
+
+.ms_fit_resolve_nb_size <- function(nb_size, catalog) {
+  if (!is.null(nb_size)) {
+    return(nb_size)
+  }
+  name <- tryCatch(catalog@channels$name, error = function(e) NULL)
+  if (
+    is.character(name) &&
+      length(name) == 1L &&
+      !is.na(name) &&
+      name %in% names(.ms_fit_nb_size_anchors)
+  ) {
+    return(unname(.ms_fit_nb_size_anchors[[name]]))
+  }
+  8
+}
+
 # Scalar gates: the share-zeroing threshold.
 .ms_fit_gate_zero_threshold <- function(zero_threshold) {
   if (
@@ -283,8 +317,10 @@
 # Scalar gates (U-M3a-05): the connected-signature configuration. `connected`
 # is NULL (no rejoin) or a vector of DISTINCT 1-based signature indices
 # (dictionary column order) forming the connected group, e.g. the clock-like
-# background pair. The kernel rejoins them at their initial full-NNLS
-# solution (FixAndRefit) and re-optimizes the remaining signatures.
+# background pair. The kernel pins them at their initial full-NNLS
+# solution (FixAndRefit), re-optimizes the remaining signatures against the
+# residual, and the TMB rescale then scales the whole exposure column
+# (fixed block included) multiplicatively -- shares are unchanged.
 .ms_fit_gate_connected <- function(connected, k) {
   if (is.null(connected)) {
     return(invisible(NULL))
@@ -293,6 +329,7 @@
     anyNA(connected) ||
     !all(is.finite(connected)) ||
     any(connected != floor(connected)) ||
+    any(connected > .Machine$integer.max) ||
     length(connected) < 1L
   if (bad_shape) {
     msuiter_abort(
@@ -335,7 +372,7 @@
       "input",
       "rescale must be a single TRUE or FALSE",
       i = paste(
-        "rescale multiplies each sample's exposures back onto its original",
+        "rescale scales each sample's exposure column onto its original",
         "mutation total (the MuSiCal TMB-rescale semantics, research/02 section 1)"
       ),
       j = paste0("received: ", msuiter_quote_trunc(rescale)),
@@ -417,10 +454,13 @@
 #'   `"lrt"` (the `c(...)` form of the default documents the legal choices;
 #'   the default is `"nnls"` for this unit -- the MSU-Fit default
 #'   orchestration is a later unit).
-#' @param nb_size Single positive number: the negative-binomial size of
-#'   every likelihood-based column (mSigAct `nbinom.size`; larger = closer
-#'   to Poisson). Default 8, the mSigAct SBS96 anchor (DBS78/ID83 anchors:
-#'   50 / 100).
+#' @param nb_size NULL (default) or a single positive number: the
+#'   negative-binomial size of every likelihood-based column (mSigAct
+#'   `nbinom.size`; default 8, the SBS96 anchor; larger = closer to
+#'   Poisson). The default resolves the modality anchor from the catalog's
+#'   channel table (SBS96 = 8, SBS192 = 8, SBS384 = 8, SBS1536 = 8;
+#'   DBS78 = 50; ID83 = 100; unknown tables = 8). Pass an explicit number
+#'   to override.
 #' @param zero_threshold Single number in \eqn{[0, 1]}: the compositional
 #'   share below which an exposure is zeroed (decision rule, sigfit
 #'   CI-zeroing family anchor 0.01). Zeroed exposures are set to exactly 0
@@ -430,9 +470,11 @@
 #'   1-based signature indices (dictionary column order) forming the
 #'   connected-signature group -- the clock-like background signatures
 #'   (e.g. the SBS1/SBS5 pair) of the MSU-Fit "the connected-group configuration"
-#'   (ARCHITECTURE section 5). The rejoined signatures are FIXED at their
-#'   initial full-NNLS solution after the method refit (`FixAndRefit`) and
-#'   the remaining signatures are re-optimized against the residual.
+#'   (ARCHITECTURE section 5). The connected block is pinned at its
+#'   initial full-NNLS solution through the method refit (`FixAndRefit`),
+#'   the remaining signatures are re-optimized against the residual, and the
+#'   TMB `rescale` then multiplies the whole exposure column (fixed block
+#'   included) by the same per-sample factor, so its shares are unchanged.
 #'   **Divergence (D13)**: this is a documented approximation of the
 #'   upstream MuSiCal connected semantics (research/02 section 1, line 23),
 #'   which rejoins the connected signatures into the final NNLS support and
@@ -440,13 +482,16 @@
 #'   adjusts to the sparse refit. The upstream-exact `JointRefit` strategy
 #'   is declared future work and is never silently substituted.
 #' @param rescale Single logical (default `TRUE`): the TMB rescale --
-#'   multiply each sample's exposures back onto its original mutation total
-#'   (the MuSiCal rescale semantics, research/02 section 1 line 27), so the
-#'   kept exposures carry the sample's own mutation mass on the original
-#'   count scale. The rescale only multiplies: zeroed entries stay zero and
-#'   the per-sample shares (hence the zeroing decision) are invariant.
-#'   Presence evidence (`tests`) is computed before the post-steps and is
-#'   unaffected by either argument.
+#'   multiply each sample's exposures so the exposure column sums to its
+#'   original mutation total (divisor = the exposure column sum; the MuSiCal
+#'   rescale semantics, research/02 section 1 line 27). The kernel runs it
+#'   before the zeroing decision, so the zeroing rule is evaluated on the
+#'   rescaled exposures: the per-sample shares (hence the zeroing decision)
+#'   are invariant to the positive scaling, and zeroed entries are set to
+#'   exactly zero after the rescale. The kept (active) exposures therefore
+#'   sum to the sample total minus the zeroed mass -- the full total when no
+#'   entry is zeroed (e.g. `zero_threshold = 0`). Presence evidence (`tests`)
+#'   is computed before the post-steps and is unaffected by either argument.
 #'
 #' @details
 #' **Method semantics** (research/02 section 1; D11 anchors). `"nnls"`
@@ -507,7 +552,7 @@ ms_fit <- S7::new_generic(
     catalog,
     signatures,
     method = "nnls",
-    nb_size = 8L,
+    nb_size = NULL,
     zero_threshold = 0.01,
     connected = NULL,
     rescale = TRUE
@@ -526,7 +571,7 @@ S7::`method<-`(
     catalog,
     signatures,
     method = "nnls",
-    nb_size = 8L,
+    nb_size = NULL,
     zero_threshold = 0.01,
     connected = NULL,
     rescale = TRUE
@@ -537,6 +582,7 @@ S7::`method<-`(
     sig_labels <- prep$labels
 
     # --- scalar gates (FFI contract 4, first layer) --------------------------
+    nb_size <- .ms_fit_resolve_nb_size(nb_size, catalog)
     .ms_fit_gate_fit_args(method, nb_size, zero_threshold)
     .ms_fit_gate_connected(connected, length(sig_labels))
     .ms_fit_gate_rescale(rescale)
@@ -622,7 +668,7 @@ S7::`method<-`(
     catalog,
     signatures,
     method = "nnls",
-    nb_size = 8L,
+    nb_size = NULL,
     zero_threshold = 0.01,
     connected = NULL,
     rescale = TRUE
@@ -691,7 +737,10 @@ S7::`method<-`(
 #'   \code{StreamId\{replicate: b, rank: 0, fold: 0\}}; per-sample resamples
 #'   consume the boot's stream sequentially in fixed sample order). Same
 #'   seed, same output -- bit-identically.
-#' @param nb_size,zero_threshold As in [ms_fit()].
+#' @param nb_size NULL (default) resolves the modality anchor (SBS96 = 8,
+#'   DBS78 = 50, ID83 = 100) as in [ms_fit()].
+#' @param zero_threshold Single number in \eqn{[0, 1]}: the compositional
+#'   zeroing gate, as in [ms_fit()].
 #' @param n_threads NULL (resolve the `msuiter.threads` option, capped by
 #'   `_R_CHECK_LIMIT_CORES_`) or a single non-negative integer pool size;
 #'   0 means the rayon default.
@@ -712,6 +761,23 @@ S7::`method<-`(
 #'   `bca_upper`, `bca_fallback` (labelled matrices; fallback = 1) and
 #'   `ci_method = "bca"` attributes, and the support table gains a
 #'   `bca_fallback` column. The percentile attributes are unchanged.
+#' @param connected NULL (default; no rejoin) or a vector of distinct
+#'   1-based signature indices (dictionary column order) forming the
+#'   connected-signature group; the same [ms_fit()] `connected` semantics
+#'   (`FixAndRefit`) are applied to the point fit and to every replicate.
+#'   **Divergence (D13)** carries over unchanged: the connected block is
+#'   pinned at its initial full-NNLS solution through the refit (then scaled
+#'   with the rest of the column by `rescale`) and never adjusts to the
+#'   sparse refit.
+#' @param rescale Single logical (default `TRUE`): the TMB rescale of
+#'   [ms_fit()], applied to the point fit and to every replicate (each
+#'   replicate's exposure column is scaled to its sample's original mutation
+#'   total; the divisor is the replicate's pre-zeroing exposure column sum,
+#'   which under a misfit dictionary need not equal the sample total). The
+#'   rescale runs before the zeroing decision, so the per-sample shares
+#'   (hence the zeroing decision) are invariant, and zeroed entries are set
+#'   to exactly zero afterwards: the kept exposures sum to the sample total
+#'   minus the zeroed mass.
 #'
 #' @details
 #' **Result.** An [MsFit] whose point exposures/tests are one ordinary
@@ -721,10 +787,14 @@ S7::`method<-`(
 #' `n_boot`, `seed` and `ci_level` attributes, and the `support` table
 #' gains the `boot_stability` column. The percentile bounds are computed
 #' kernel-side with type-7 linear interpolation (the R `quantile` default)
-#' over the post-zeroing replicate exposures, each replicate rescaled onto
-#' its sample's original mutation total by the same rule as the point
-#' fit's `rescale = TRUE` (the divisor is the replicate's exposure column
-#' sum), so the CI is directly comparable to the point exposures.
+#' over the post-zeroing replicate exposures; with the default
+#' `rescale = TRUE` each replicate's exposure column is scaled to its
+#' sample's original mutation total by the point fit's rule (the divisor is
+#' the replicate's pre-zeroing exposure column sum), and the
+#' connected/rescale post-steps of the point fit are applied identically to
+#' every replicate, so the CI is directly comparable to the point exposures.
+#' Pass `rescale = FALSE` for the raw solver scale on both point and
+#' replicates.
 #'
 #' @return An [MsFit] object with bootstrap CI attributes.
 #'
@@ -751,11 +821,13 @@ ms_fit_bootstrap <- S7::new_generic(
     method = "nnls",
     n_boot = 200L,
     seed = 1L,
-    nb_size = 8L,
+    nb_size = NULL,
     zero_threshold = 0.01,
     n_threads = NULL,
     bca = FALSE,
-    return_draws = FALSE
+    return_draws = FALSE,
+    connected = NULL,
+    rescale = TRUE
   ) {
     S7::S7_dispatch()
   }
@@ -772,14 +844,19 @@ S7::`method<-`(
     method = "nnls",
     n_boot = 200L,
     seed = 1L,
-    nb_size = 8L,
+    nb_size = NULL,
     zero_threshold = 0.01,
     n_threads = NULL,
     bca = FALSE,
-    return_draws = FALSE
+    return_draws = FALSE,
+    connected = NULL,
+    rescale = TRUE
   ) {
     prep <- .ms_fit_prepare_dictionary(catalog, signatures)
+    nb_size <- .ms_fit_resolve_nb_size(nb_size, catalog)
     .ms_fit_gate_fit_args(method, nb_size, zero_threshold)
+    .ms_fit_gate_connected(connected, length(prep$labels))
+    .ms_fit_gate_rescale(rescale)
     .ms_fit_gate_boot(n_boot, seed)
     if (!is.logical(bca) || length(bca) != 1L || is.na(bca)) {
       msuiter_abort(
@@ -793,7 +870,28 @@ S7::`method<-`(
         c = "leave the default FALSE for the percentile interval only"
       )
     }
+    if (
+      !is.logical(return_draws) ||
+        length(return_draws) != 1L ||
+        is.na(return_draws)
+    ) {
+      msuiter_abort(
+        "input",
+        "return_draws must be a single TRUE or FALSE",
+        i = paste(
+          "return_draws = TRUE attaches the raw per-replicate exposure cube",
+          "as the boot_draws attribute (for plot_boot_distribution())"
+        ),
+        j = paste0("received: ", msuiter_quote_trunc(return_draws)),
+        c = "leave the default FALSE unless the histogram face needs the draws"
+      )
+    }
     n_threads_resolved <- .ms_resolve_threads(n_threads)
+    connected_components <- if (is.null(connected)) {
+      NULL
+    } else {
+      as.integer(connected - 1L)
+    }
 
     # Point fit (the ms_fit face; identical grids) + the bootstrap CI.
     point <- .ms_fit_rust(
@@ -803,7 +901,9 @@ S7::`method<-`(
       nb_size,
       .ms_fit_defaults$eps,
       .ms_fit_defaults$max_iter,
-      zero_threshold
+      zero_threshold,
+      connected_components = connected_components,
+      rescale = rescale
     )
     if (isTRUE(return_draws)) {
       boot <- .ms_bootstrap_draws_rust(
@@ -815,7 +915,9 @@ S7::`method<-`(
         zero_threshold,
         seed,
         n_threads_resolved,
-        bca
+        bca,
+        connected_components = connected_components,
+        rescale = rescale
       )
       draws_flat <- boot$draws
     } else {
@@ -828,7 +930,9 @@ S7::`method<-`(
         zero_threshold,
         seed,
         n_threads_resolved,
-        bca
+        bca,
+        connected_components = connected_components,
+        rescale = rescale
       )
       draws_flat <- NULL
     }
@@ -943,11 +1047,13 @@ S7::`method<-`(
     method = "nnls",
     n_boot = 200L,
     seed = 1L,
-    nb_size = 8L,
+    nb_size = NULL,
     zero_threshold = 0.01,
     n_threads = NULL,
     bca = FALSE,
-    return_draws = FALSE
+    return_draws = FALSE,
+    connected = NULL,
+    rescale = TRUE
   ) {
     msuiter_abort(
       "input",
@@ -982,9 +1088,9 @@ S7::`method<-`(
 #' @param connected_components NULL or a validated integer vector of
 #'   0-based connected-signature indices (the kernel rejoins them at the
 #'   initial NNLS solution, FixAndRefit).
-#' @param rescale Single logical: multiply each sample's exposures back onto
-#'   its original mutation total (the kernel runs it before the zeroing
-#'   decision).
+#' @param rescale Single logical: multiply each sample's exposure column so
+#'   it sums to the sample's original mutation total (the kernel runs it
+#'   before the zeroing decision, so zeroed entries are set to zero after).
 #' @param threads NULL or a single non-negative integer pool size
 #'   (`.ms_resolve_threads()`); this unit is sequential (A7), the resolved
 #'   value only feeds the FFI surface contract.
@@ -1060,7 +1166,8 @@ S7::`method<-`(
       is.na(max_iter) ||
       !is.finite(max_iter) ||
       max_iter != floor(max_iter) ||
-      max_iter < 1L
+      max_iter < 1L ||
+      max_iter > .Machine$integer.max
   ) {
     msuiter_abort(
       "input",
@@ -1123,6 +1230,10 @@ S7::`method<-`(
 #'   kernel re-checks every domain).
 #' @param threads NULL or a single non-negative integer pool size; 0 = the
 #'   rayon default. Parallelism is BETWEEN boots (contract 6).
+#' @param connected_components NULL or a vector of distinct 0-based dictionary
+#'   indices (the R public API converts from 1-based); non-empty selects the
+#'   `FixAndRefit` connected strategy.
+#' @param rescale Single logical: the TMB rescale applied per replicate.
 #' @return Named list: `ci_lower` / `ci_upper` / `support_stability`
 #'   (k x samples column-major), `n_boot`, `method`, `converged`.
 #' @keywords internal
@@ -1136,7 +1247,9 @@ S7::`method<-`(
   zero_threshold,
   seed,
   threads = NULL,
-  bca = FALSE
+  bca = FALSE,
+  connected_components = NULL,
+  rescale = TRUE
 ) {
   counts <- .ms_validate_matrix(counts, "counts")
   signatures <- .ms_validate_matrix(signatures, "signatures")
@@ -1166,7 +1279,9 @@ S7::`method<-`(
     as.numeric(zero_threshold),
     as.integer(seed),
     n_threads,
-    bca
+    bca,
+    connected_components,
+    isTRUE(rescale)
   ))
 }
 
@@ -1181,7 +1296,9 @@ S7::`method<-`(
   zero_threshold,
   seed,
   threads = NULL,
-  bca = FALSE
+  bca = FALSE,
+  connected_components = NULL,
+  rescale = TRUE
 ) {
   counts <- .ms_validate_matrix(counts, "counts")
   signatures <- .ms_validate_matrix(signatures, "signatures")
@@ -1207,7 +1324,9 @@ S7::`method<-`(
     as.numeric(zero_threshold),
     as.integer(seed),
     n_threads,
-    bca
+    bca,
+    connected_components,
+    isTRUE(rescale)
   ))
 }
 
@@ -1347,7 +1466,12 @@ S7::`method<-`(
 #' tens of seconds.
 #' @noRd
 .ms_fit_sha256 <- function(x) {
-  stopifnot(is.raw(x))
+  if (!is.raw(x)) {
+    rlang::abort(
+      ".ms_fit_sha256 requires a raw vector",
+      class = "msuiter_error_internal"
+    )
+  }
   ms_fit_sha256_rust(x)
 }
 
@@ -1357,7 +1481,12 @@ S7::`method<-`(
 #' tests/testthat/test-refdb-sha256.R; production calls use .ms_fit_sha256().
 #' @noRd
 .ms_fit_sha256_pure_r <- function(x) {
-  stopifnot(is.raw(x))
+  if (!is.raw(x)) {
+    rlang::abort(
+      ".ms_fit_sha256_pure_r requires a raw vector",
+      class = "msuiter_error_internal"
+    )
+  }
   # Padding: 0x80, zero bytes to 56 mod 64, 64-bit big-endian bit length
   # (payload sizes here are far below the 2^53-exact double range).
   bit_len <- length(x) * 8L
@@ -1570,9 +1699,11 @@ S7::`method<-`(
 #' @param signatures The dictionary for the catalog face: a numeric matrix
 #'   (channels x signatures) or an [MsSignature], resolved exactly as in
 #'   [ms_fit()]. Ignored (must stay NULL) on the MsFit face.
-#' @param nb_size Single positive number: the negative-binomial size
-#'   (mSigAct `nbinom.size`; default 8, the SBS96 anchor). Only used on
-#'   the catalog face (the MsFit face reuses the fit's evidence).
+#' @param nb_size NULL (default) or a single positive number:
+#'   the negative-binomial size (mSigAct `nbinom.size`). NULL resolves the
+#'   modality anchor from the catalog's channel table as in [ms_fit()]
+#'   (SBS96 anchor 8, DBS78 50, ID83 100, unknown tables 8). Only used on the
+#'   catalog face (the MsFit face reuses the fit's evidence).
 #' @param ... Reserved for future extensions; unused.
 #'
 #' @details
@@ -1619,15 +1750,16 @@ S7::`method<-`(
 ms_test_presence <- S7::new_generic(
   "ms_test_presence",
   "x",
-  function(x, signatures = NULL, ..., nb_size = 8L) S7::S7_dispatch()
+  function(x, signatures = NULL, ..., nb_size = NULL) S7::S7_dispatch()
 )
 
 # Method: MsCatalog -> kernel face.
 S7::`method<-`(
   ms_test_presence,
   MsCatalog,
-  function(x, signatures = NULL, ..., nb_size = 8L) {
+  function(x, signatures = NULL, ..., nb_size = NULL) {
     prep <- .ms_fit_prepare_dictionary(x, signatures)
+    nb_size <- .ms_fit_resolve_nb_size(nb_size, x)
     .ms_fit_gate_nb_size(nb_size)
     res <- .ms_test_presence_rust(prep$counts, prep$signatures, nb_size)
     data.frame(
@@ -1645,7 +1777,7 @@ S7::`method<-`(
 S7::`method<-`(
   ms_test_presence,
   MsFit,
-  function(x, signatures = NULL, ..., nb_size = 8L) {
+  function(x, signatures = NULL, ..., nb_size = NULL) {
     if (!is.null(signatures)) {
       msuiter_abort(
         "input",
@@ -1653,6 +1785,15 @@ S7::`method<-`(
         i = "the MsFit face aggregates the fit's own evidence grid",
         j = paste0("received: ", class(signatures)[1L]),
         c = "call ms_test_presence(catalog, signatures) to test a new dictionary"
+      )
+    }
+    if (!is.null(nb_size)) {
+      msuiter_abort(
+        "input",
+        "nb_size must stay NULL when x is an MsFit",
+        i = "the MsFit face re-aggregates the evidence grid the fit already computed",
+        j = paste0("received: ", msuiter_quote_trunc(nb_size)),
+        c = "pass nb_size to ms_fit() when producing the MsFit"
       )
     }
     labels <- rownames(x@exposures)
@@ -1701,7 +1842,7 @@ S7::`method<-`(
 S7::`method<-`(
   ms_test_presence,
   S7::class_any,
-  function(x, signatures = NULL, ..., nb_size = 8L) {
+  function(x, signatures = NULL, ..., nb_size = NULL) {
     msuiter_abort(
       "input",
       "x must be an MsCatalog or an MsFit object",

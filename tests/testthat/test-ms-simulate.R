@@ -227,3 +227,65 @@ test_that("size is validated on every arm, not only nb", {
     }
   }
 })
+
+test_that("provenance records the pinned RNG tuple and input digests", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  expo <- matrix(1, 1, 2, dimnames = list("F", c("A", "B")))
+  cat1 <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
+  prov <- cat1@provenance
+  expect_identical(prov$rng_kind, "Mersenne-Twister/Inversion/Rejection")
+  expect_identical(prov$channel_table, "SBS96")
+  expect_match(prov$dictionary_sha256, "^[0-9a-f]{64}$")
+  expect_match(prov$exposures_sha256, "^[0-9a-f]{64}$")
+  cat2 <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
+  expect_identical(cat2@provenance$dictionary_sha256, prov$dictionary_sha256)
+  expect_identical(cat2@provenance$exposures_sha256, prov$exposures_sha256)
+  expo2 <- expo
+  expo2[1, 1] <- expo2[1, 1] * 0.999
+  cat3 <- ms_simulate(sig, expo2, arm = "multinomial", burden = 500, seed = 11)
+  expect_false(identical(
+    cat3@provenance$exposures_sha256,
+    prov$exposures_sha256
+  ))
+  expect_identical(cat3@provenance$dictionary_sha256, prov$dictionary_sha256)
+})
+
+test_that(".ms_sim_matrix_digest is length-prefixed and option-hermetic", {
+  dg <- msuiter:::.ms_sim_matrix_digest
+  v <- matrix(c(1, 2, 3, 4), 2L, 2L)
+  a <- v
+  rownames(a) <- c("ab", "d")
+  colnames(a) <- c("c", "e")
+  b <- v
+  rownames(b) <- c("a", "d")
+  colnames(b) <- c("bc", "e")
+  da <- dg(a, "frame")
+  db <- dg(b, "frame")
+  expect_match(da, "^[0-9a-f]{64}$")
+  expect_false(identical(da, db))
+
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  expect_identical(dg(a, "frame"), da)
+})
+
+test_that("ms_simulate pins the RNG kinds and restores the caller's", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  expo <- matrix(1, 1, 2, dimnames = list("F", c("A", "B")))
+  base <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
+  old <- RNGkind()
+  on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
+  suppressWarnings(RNGkind("L'Ecuyer-CMRG"))
+  sim <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
+  expect_identical(sim@counts, base@counts)
+  expect_identical(
+    sim@provenance$rng_kind,
+    "Mersenne-Twister/Inversion/Rejection"
+  )
+  expect_identical(
+    RNGkind(),
+    c("L'Ecuyer-CMRG", "Inversion", "Rejection")
+  )
+})

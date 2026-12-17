@@ -14,7 +14,7 @@ ms_calibration_sanity(
   synthetic = NULL,
   tolerance = .MS_SANITY_TOLERANCE,
   seed = 1L,
-  nb_size = 8L,
+  nb_size = NULL,
   n_threads = NULL
 )
 }
@@ -60,7 +60,12 @@ restored on exit), and the bootstrap of dilution (level i, replicate d)
 uses the derived PCG64 seed \code{seed + (i-1)*n_dilutions + (d-1)} -- the
 whole result is a pure function of the inputs.}
 
-\item{nb_size, n_threads}{As in \code{\link[=ms_fit]{ms_fit()}} / \code{\link[=ms_fit_bootstrap]{ms_fit_bootstrap()}}.}
+\item{nb_size}{NULL (default) or a single positive number: the
+negative-binomial size; NULL resolves the modality anchor from
+\code{catalog_real}'s channel table as in \code{\link[=ms_fit]{ms_fit()}} (SBS96 = 8; DBS78 = 50;
+ID83 = 100).}
+
+\item{n_threads}{As in \code{\link[=ms_fit_bootstrap]{ms_fit_bootstrap()}}.}
 }
 \value{
 A list of class \code{ms_calibration_sanity} with elements:

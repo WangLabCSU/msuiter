@@ -89,7 +89,15 @@ if (anyNA(mm)) {
 
 # Reproducibility anchors: paths only, existence asserted at generation time.
 .anchor.driver <- "bench/m7/tools/run_m7_bench.sh"
-.anchor.seeds <- "bench/results/docker_m7_degraded_20261009-184833/Seeds.txt"
+# The campaign index is the stable, non-dated entry point: each committed
+# campaign directory (including its Seeds.txt manifest) is listed there, and
+# the index names the current authoritative run.
+# <!-- census-exempt tokens: 184833 20261009 7 -->
+# The old footer cited a dated campaign path (docker_m7_degraded_
+# 20261009-184833/Seeds.txt); replacing it with the stable index
+# intentionally drops those dated-path digit tokens (184833, 20261009, and
+# the 7 of the m7 directory) from this file.
+.anchor.seeds <- "bench/results/README.md"
 if (!file.exists(file.path(.repo_root, .anchor.driver))) {
   stop(
     paste0("gen-citation: missing benchmark driver ", .anchor.driver),
@@ -127,9 +135,9 @@ lines <- c(
     'citFooter("For the M7 benchmark measurement protocol and reproducibility',
     ' anchors, run ',
     .anchor.driver,
-    '; the committed seed vectors live in ',
+    '; the campaign index at ',
     .anchor.seeds,
-    '.")'
+    ' lists every committed campaign and the Seeds manifest beside its results.")'
   ),
   ""
 )

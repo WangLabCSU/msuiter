@@ -4,7 +4,7 @@
 \alias{ms_test_presence}
 \title{Cohort presence test for signature exposures (BH-corrected LRT)}
 \usage{
-ms_test_presence(x, signatures = NULL, ..., nb_size = 8L)
+ms_test_presence(x, signatures = NULL, ..., nb_size = NULL)
 }
 \arguments{
 \item{x}{An \link{MsCatalog} (together with \code{signatures}; the test runs in
@@ -17,9 +17,11 @@ fit's evidence grid; \code{signatures} must then be NULL).}
 
 \item{...}{Reserved for future extensions; unused.}
 
-\item{nb_size}{Single positive number: the negative-binomial size
-(mSigAct \code{nbinom.size}; default 8, the SBS96 anchor). Only used on
-the catalog face (the MsFit face reuses the fit's evidence).}
+\item{nb_size}{NULL (default) or a single positive number:
+the negative-binomial size (mSigAct \code{nbinom.size}). NULL resolves the
+modality anchor from the catalog's channel table as in \code{\link[=ms_fit]{ms_fit()}}
+(SBS96 anchor 8, DBS78 50, ID83 100, unknown tables 8). Only used on the
+catalog face (the MsFit face reuses the fit's evidence).}
 }
 \value{
 A data.frame with k rows.

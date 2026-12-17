@@ -352,16 +352,18 @@ fn run_calibration_rep(job: &CellJob, rep: usize, cancelled: &AtomicBool) -> Res
     // Point fit: the frozen legacy `fit` entry (rescale = FALSE,
     // bit-identical to pre-U-M3a-05 — the ffi-surface row's frozen
     // protocol for this face). Both tallies compare like with like: the
-    // point exposures are in count units (the inputs are raw synthetic
-    // counts), and the boots are rescaled onto the original sample totals
-    // by [`fit::rescale_to_totals`] (divisor = each boot's own exposure
-    // column sum, target = the original sample totals — the audited
-    // U-M3a-03 rule). The point columns sum to the sample totals only
-    // within their own fit residual (sampling noise, second-order
-    // relative to the CI width the coverage estimator reads) — estimation
-    // error, not a unit mismatch; FIT_EPS is the per-mutation
-    // log-likelihood step threshold and says nothing about count-scale
-    // column sums.
+    // point exposures and the replicate exposures are in count units (the
+    // inputs are raw synthetic counts). Each replicate runs the same
+    // post-steps as ms_fit() (rescale = TRUE): the un-zeroed solve is
+    // rescaled onto the original sample total by [`fit::rescale_to_totals`]
+    // and the zeroing mask is then re-evaluated, so kept replicate entries
+    // can sum below the sample total once a boundary entry is zeroed
+    // (shares, hence the zeroing decision, are invariant). The point
+    // columns sum to the sample totals only within their own fit residual
+    // (sampling noise, second-order relative to the CI width the coverage
+    // estimator reads) — estimation error, not a unit mismatch; FIT_EPS is
+    // the per-mutation log-likelihood step threshold and says nothing about
+    // count-scale column sums.
     let point = fit::fit(
         &counts,
         job.sigs,
@@ -389,6 +391,8 @@ fn run_calibration_rep(job: &CellJob, rep: usize, cancelled: &AtomicBool) -> Res
         1, // units are the grid's parallelism: the inner bootstrap is sequential
         job.bca,
         false,
+        None,
+        true,
         cancelled,
         &mut no_poll,
     )?;
@@ -1182,7 +1186,18 @@ mod tests {
             low.false_zero,
             reps
         );
-        assert!(low.coverage_frac <= 0.15, "coverage {}", low.coverage_frac);
+        // The bootstrap now applies the same post-steps as ms_fit()
+        // (U-M3a-03 rule: rescale the un-zeroed solve onto the sample
+        // total, then re-evaluate the zeroing mask), so the kept partner is
+        // not re-inflated past the truth when the boundary signature is
+        // zeroed: coverage recovers from the old trailing-rescale 0.15 to
+        // ~0.5. The binomial se at p ~ 0.5 with 80 tallies is ~0.056, so
+        // the [0.35, 0.65] window is about +/- 2.7 se around 0.5.
+        assert!(
+            low.coverage_frac >= 0.35 && low.coverage_frac <= 0.65,
+            "coverage {}",
+            low.coverage_frac
+        );
 
         let decoy = run_cell(&spectrum(2000.0, 0.0), 2, 5, false, GenerativeArm::Multinomial, reps, 150);
         // Target share 0 → the supported set is the partner only; the decoy

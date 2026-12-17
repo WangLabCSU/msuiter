@@ -28,6 +28,12 @@ Groups a signature set into cosine-threshold connected components:
 signatures with pairwise cosine >= \code{threshold} share a cluster. Each
 cluster reports its size and its medoid (the member with the highest
 mean within-cluster cosine). Deterministic.
+
+The components are single-linkage: a chain of pairwise joins merges
+transitively, so two dissimilar signatures can land in one cluster
+through a corridor of near-threshold neighbours (classic chaining).
+Read the attribute \code{cosines} (or the \code{is_medoid} anchor) before
+treating a large cluster as one mutational process.
 }
 \examples{
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

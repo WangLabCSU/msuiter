@@ -276,6 +276,31 @@ cat(
   unique(tok)
 }
 
+.s3_methods <- function(namespace) {
+  lines <- readLines(namespace, warn = FALSE)
+  hit <- grep("^S3method\\(", lines, value = TRUE)
+  if (!length(hit)) {
+    return(character(0))
+  }
+  inner <- sub("^S3method\\((.*)\\)$", "\\1", hit)
+  parts <- strsplit(inner, ",", fixed = TRUE)
+  ok <- lengths(parts) == 2L
+  if (!all(ok)) {
+    stop(
+      sprintf(
+        "docs-sync: unsupported S3method() form(s): %s",
+        paste(hit[!ok], collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  unique(vapply(
+    parts,
+    function(p) paste0(trimws(p[1]), ".", trimws(p[2])),
+    character(1)
+  ))
+}
+
 .pkgdown_indexed <- function(yml) {
   lines <- readLines(yml, warn = FALSE)
   start <- grep("^reference:", lines)
@@ -291,7 +316,7 @@ cat(
   tok <- trimws(sub(
     "^[[:space:]]+-[[:space:]]+",
     "",
-    grep("^[[:space:]]+-[[:space:]]*[A-Za-z0-9._]+$", block, value = TRUE)
+    grep("^[[:space:]]+-[[:space:]]*[A-Za-z0-9._-]+$", block, value = TRUE)
   ))
   if (length(tok) == 0L) {
     stop(
@@ -303,14 +328,30 @@ cat(
 }
 
 exports <- .exported_symbols(.pkgdown_ns)
+s3 <- .s3_methods(.pkgdown_ns)
 indexed <- .pkgdown_indexed(.pkgdown_yml)
 missing <- setdiff(exports, indexed)
-ghost <- setdiff(indexed, exports)
+ghost <- setdiff(indexed, c(exports, s3))
 if (length(ghost)) {
-  # An indexed name with no export is tolerated only if it is really
-  # documented (man/<name>.Rd) -- otherwise the site build would die on it.
+  # An indexed name with no export and no S3 registration is tolerated only if
+  # it is a real package doc: man/<name>.Rd exists AND declares
+  # \docType{package} (the same fail-closed rule as .ds1_package_doc() in
+  # test-pkgdown-reference-map.R). A plain topic Rd without the package
+  # docType does not make a ghost entry valid, so it stays flagged.
   ghost <- ghost[
-    !file.exists(file.path(.repo_root, "man", paste0(ghost, ".Rd")))
+    !vapply(
+      ghost,
+      function(g) {
+        f <- file.path(.repo_root, "man", paste0(g, ".Rd"))
+        file.exists(f) &&
+          any(grepl(
+            "\\docType{package}",
+            readLines(f, warn = FALSE),
+            fixed = TRUE
+          ))
+      },
+      logical(1L)
+    )
   ]
 }
 
@@ -327,7 +368,11 @@ if (length(missing) || length(ghost)) {
     cat(sprintf("  export missing from the index: %s\n", t))
   }
   for (t in ghost) {
-    cat(sprintf("  index entry with no export and no man/%s.Rd: %s\n", t, t))
+    cat(sprintf(
+      "  index entry with no export and no man/%s.Rd package doc: %s\n",
+      t,
+      t
+    ))
   }
   cat(
     "docs-sync: pkgdown-index: add the exports to the reference index",

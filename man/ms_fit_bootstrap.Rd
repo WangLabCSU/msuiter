@@ -10,11 +10,13 @@ ms_fit_bootstrap(
   method = "nnls",
   n_boot = 200L,
   seed = 1L,
-  nb_size = 8L,
+  nb_size = NULL,
   zero_threshold = 0.01,
   n_threads = NULL,
   bca = FALSE,
-  return_draws = FALSE
+  return_draws = FALSE,
+  connected = NULL,
+  rescale = TRUE
 )
 }
 \arguments{
@@ -40,7 +42,11 @@ the per-boot canonical PCG64 streams (boot \code{b} draws on
 consume the boot's stream sequentially in fixed sample order). Same
 seed, same output -- bit-identically.}
 
-\item{nb_size, zero_threshold}{As in \code{\link[=ms_fit]{ms_fit()}}.}
+\item{nb_size}{NULL (default) resolves the modality anchor (SBS96 = 8,
+DBS78 = 50, ID83 = 100) as in \code{\link[=ms_fit]{ms_fit()}}.}
+
+\item{zero_threshold}{Single number in \eqn{[0, 1]}: the compositional
+zeroing gate, as in \code{\link[=ms_fit]{ms_fit()}}.}
 
 \item{n_threads}{NULL (resolve the \code{msuiter.threads} option, capped by
 \verb{_R_CHECK_LIMIT_CORES_}) or a single non-negative integer pool size;
@@ -62,6 +68,25 @@ explicit flag. When \code{TRUE}, the exposures carry \code{bca_lower},
 \item{return_draws}{Single logical (default \code{FALSE}): attach the RAW
 boot exposure cube as attribute \code{boot_draws} (\verb{signature, sample, boot}; post-zeroing/post-rescale) for the histogram face
 \code{\link[=plot_boot_distribution]{plot_boot_distribution()}}.}
+
+\item{connected}{NULL (default; no rejoin) or a vector of distinct
+1-based signature indices (dictionary column order) forming the
+connected-signature group; the same \code{\link[=ms_fit]{ms_fit()}} \code{connected} semantics
+(\code{FixAndRefit}) are applied to the point fit and to every replicate.
+\strong{Divergence (D13)} carries over unchanged: the connected block is
+pinned at its initial full-NNLS solution through the refit (then scaled
+with the rest of the column by \code{rescale}) and never adjusts to the
+sparse refit.}
+
+\item{rescale}{Single logical (default \code{TRUE}): the TMB rescale of
+\code{\link[=ms_fit]{ms_fit()}}, applied to the point fit and to every replicate (each
+replicate's exposure column is scaled to its sample's original mutation
+total; the divisor is the replicate's pre-zeroing exposure column sum,
+which under a misfit dictionary need not equal the sample total). The
+rescale runs before the zeroing decision, so the per-sample shares
+(hence the zeroing decision) are invariant, and zeroed entries are set
+to exactly zero afterwards: the kept exposures sum to the sample total
+minus the zeroed mass.}
 }
 \value{
 An \link{MsFit} object with bootstrap CI attributes.
@@ -87,10 +112,14 @@ evidence: the exposures matrix carries \code{ci_lower}, \code{ci_upper},
 \code{n_boot}, \code{seed} and \code{ci_level} attributes, and the \code{support} table
 gains the \code{boot_stability} column. The percentile bounds are computed
 kernel-side with type-7 linear interpolation (the R \code{quantile} default)
-over the post-zeroing replicate exposures, each replicate rescaled onto
-its sample's original mutation total by the same rule as the point
-fit's \code{rescale = TRUE} (the divisor is the replicate's exposure column
-sum), so the CI is directly comparable to the point exposures.
+over the post-zeroing replicate exposures; with the default
+\code{rescale = TRUE} each replicate's exposure column is scaled to its
+sample's original mutation total by the point fit's rule (the divisor is
+the replicate's pre-zeroing exposure column sum), and the
+connected/rescale post-steps of the point fit are applied identically to
+every replicate, so the CI is directly comparable to the point exposures.
+Pass \code{rescale = FALSE} for the raw solver scale on both point and
+replicates.
 }
 \examples{
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

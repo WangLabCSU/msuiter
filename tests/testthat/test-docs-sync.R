@@ -115,6 +115,32 @@ test_that("pkgdown-index half catches an export dropped from the reference index
   expect_match(msgs, "export missing from the index: ms_sitrep")
 })
 
+test_that("pkgdown-index half flags a ghost whose Rd is not a package doc", {
+  script <- .docs_repo_file("tools/docs-sync.R")
+  ns <- .docs_repo_file("NAMESPACE")
+  tf <- tempfile(pattern = "namespace-tamper-", fileext = ".R")
+  lines <- readLines(ns, warn = FALSE)
+  hit <- grep("^S3method\\(print,MsQcBurden\\)$", lines)
+  expect_length(hit, 1L)
+  writeLines(lines[-hit], tf)
+  out <- tempfile("docs-sync-ghost-rd-")
+  rc <- system2(
+    .ms_rscript(),
+    c(script, paste0("--namespace=", tf)),
+    stdout = out,
+    stderr = FALSE
+  )
+  msgs <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  # A registered S3 method is a legitimate index entry; dropping the
+  # registration leaves a ghost whose topic Rd has no \docType{package}, so
+  # the docs-sync exemption must not let it through.
+  expect_identical(rc, 1L)
+  expect_match(
+    msgs,
+    "index entry with no export and no man/print.MsQcBurden.Rd package doc: print.MsQcBurden"
+  )
+})
+
 test_that("pkgdown-index half flags ghost entries with no export and no Rd", {
   script <- .docs_repo_file("tools/docs-sync.R")
   tf <- .pkgdown_copy("pkgdown-ghost-")

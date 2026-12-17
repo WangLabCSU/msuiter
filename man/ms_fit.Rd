@@ -8,7 +8,7 @@ ms_fit(
   catalog,
   signatures,
   method = "nnls",
-  nb_size = 8L,
+  nb_size = NULL,
   zero_threshold = 0.01,
   connected = NULL,
   rescale = TRUE
@@ -29,10 +29,13 @@ rownames are missing or do not cover the catalog channels), or an
 the default is \code{"nnls"} for this unit -- the MSU-Fit default
 orchestration is a later unit).}
 
-\item{nb_size}{Single positive number: the negative-binomial size of
-every likelihood-based column (mSigAct \code{nbinom.size}; larger = closer
-to Poisson). Default 8, the mSigAct SBS96 anchor (DBS78/ID83 anchors:
-50 / 100).}
+\item{nb_size}{NULL (default) or a single positive number: the
+negative-binomial size of every likelihood-based column (mSigAct
+\code{nbinom.size}; default 8, the SBS96 anchor; larger = closer to
+Poisson). The default resolves the modality anchor from the catalog's
+channel table (SBS96 = 8, SBS192 = 8, SBS384 = 8, SBS1536 = 8;
+DBS78 = 50; ID83 = 100; unknown tables = 8). Pass an explicit number to
+override.}
 
 \item{zero_threshold}{Single number in \eqn{[0, 1]}: the compositional
 share below which an exposure is zeroed (decision rule, sigfit
@@ -44,9 +47,11 @@ interior support ("boundary parameters get tests, not intervals").}
 1-based signature indices (dictionary column order) forming the
 connected-signature group -- the clock-like background signatures
 (e.g. the SBS1/SBS5 pair) of the MSU-Fit "the connected-group configuration"
-(ARCHITECTURE section 5). The rejoined signatures are FIXED at their
-initial full-NNLS solution after the method refit (\code{FixAndRefit}) and
-the remaining signatures are re-optimized against the residual.
+(ARCHITECTURE section 5). The connected block is pinned at its
+initial full-NNLS solution through the method refit (\code{FixAndRefit}),
+the remaining signatures are re-optimized against the residual, and the
+TMB \code{rescale} then multiplies the whole exposure column (fixed block
+included) by the same per-sample factor, so its shares are unchanged.
 \strong{Divergence (D13)}: this is a documented approximation of the
 upstream MuSiCal connected semantics (research/02 section 1, line 23),
 which rejoins the connected signatures into the final NNLS support and
@@ -55,13 +60,16 @@ adjusts to the sparse refit. The upstream-exact \code{JointRefit} strategy
 is declared future work and is never silently substituted.}
 
 \item{rescale}{Single logical (default \code{TRUE}): the TMB rescale --
-multiply each sample's exposures back onto its original mutation total
-(the MuSiCal rescale semantics, research/02 section 1 line 27), so the
-kept exposures carry the sample's own mutation mass on the original
-count scale. The rescale only multiplies: zeroed entries stay zero and
-the per-sample shares (hence the zeroing decision) are invariant.
-Presence evidence (\code{tests}) is computed before the post-steps and is
-unaffected by either argument.}
+multiply each sample's exposures so the exposure column sums to its
+original mutation total (divisor = the exposure column sum; the MuSiCal
+rescale semantics, research/02 section 1 line 27). The kernel runs it
+before the zeroing decision, so the zeroing rule is evaluated on the
+rescaled exposures: the per-sample shares (hence the zeroing decision)
+are invariant to the positive scaling, and zeroed entries are set to
+exactly zero after the rescale. The kept (active) exposures therefore
+sum to the sample total minus the zeroed mass -- the full total when no
+entry is zeroed (e.g. \code{zero_threshold = 0}). Presence evidence (\code{tests})
+is computed before the post-steps and is unaffected by either argument.}
 }
 \value{
 An \link{MsFit} object.

@@ -323,11 +323,21 @@ test_that("each generative arm (BCa, Poisson, NB) has fixed-input numerical orac
 
 test_that("a cell outside the window is reported with the exact failing cell", {
   sigs <- .ms_calib_fixture()
+  # <!-- census-exempt tokens: 15 34 6 85 -->
+  # Wave-4 rescale semantics: the legacy expectations (mean_coverage 0.15,
+  # se 0.85-based, kept_covered 6, kept_missed 34) are superseded by the
+  # exact post-step values asserted below (kept_covered 35, kept_missed 5,
+  # false_zero 40, mean_coverage 0.5125 = 41 / 80).
   # At n_total = 2000 and share = 0.005, the small partner's truth mass is
   # 10 counts, well under the fit's ZERO_SHARE cut: the kernel's own
   # verdict lands outside the window. With n_samples = 1, k = 2 and
-  # m = 40 there are 80 signature-level tallies: 6 kept-covered, 34
-  # kept-missed (hence coverage 6 / 80 = 0.15), plus 40 false-zero tallies.
+  # m = 40 there are 80 signature-level tallies: 35 kept-covered, 5
+  # kept-missed, plus 40 false-zero tallies. Coverage is accounted over
+  # every truth-supported tally (kept and false-zero alike): 41 covered =
+  # 35 kept-covered + 6 false-zero cells whose bootstrap CI still covers
+  # the truth, so mean_coverage = 41 / 80 = 0.5125 (the bootstrap rescales
+  # the un-zeroed solve and then re-evaluates the zeroing mask, the same
+  # rule as the point fit).
   df <- ms_calibration_grid(
     sigs,
     n_grid = 2000,
@@ -338,12 +348,12 @@ test_that("a cell outside the window is reported with the exact failing cell", {
     n_threads = 2
   )
   expect_identical(nrow(df), 1L)
-  expect_equal(df$mean_coverage, 0.15, tolerance = 1e-12)
-  expect_equal(df$se, sqrt(0.15 * 0.85 / 80), tolerance = 1e-12)
+  expect_equal(df$mean_coverage, 0.5125, tolerance = 1e-12)
+  expect_equal(df$se, sqrt(0.5125 * (1 - 0.5125) / 80), tolerance = 1e-12)
   expect_identical(df$n_reps, 40L)
   expect_false(df$pass_window)
-  expect_equal(df$kept_covered, 6, tolerance = 1e-12)
-  expect_equal(df$kept_missed, 34, tolerance = 1e-12)
+  expect_equal(df$kept_covered, 35, tolerance = 1e-12)
+  expect_equal(df$kept_missed, 5, tolerance = 1e-12)
   expect_equal(df$false_zero, 40, tolerance = 1e-12)
   expect_equal(df$true_zero, 0, tolerance = 1e-12)
   expect_equal(df$false_keep, 0, tolerance = 1e-12)

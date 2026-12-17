@@ -349,7 +349,7 @@ pub fn compare_null(
         / (b - 1.0);
     let mc_se = (bm_var / b).sqrt();
 
-    draws.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    draws.sort_by(|a, b| a.total_cmp(b));
     let quantile_values = quantiles
         .iter()
         .map(|&q| quantile_type7(&draws, q))
@@ -499,7 +499,7 @@ pub fn shape_null(
         .sum::<f64>()
         / (b - 1.0);
     let mc_se = (bm_var / b).sqrt();
-    draws.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    draws.sort_by(|a, b| a.total_cmp(b));
     let quantile_values = quantiles.iter().map(|&q| quantile_type7(&draws, q)).collect();
     Ok(NullDraw { mean, sd, mc_se, quantiles: quantile_values })
 }

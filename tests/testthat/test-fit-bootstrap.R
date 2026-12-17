@@ -624,3 +624,199 @@ test_that("presence FFI and MsFit faces reject invalid nb_size and NA stats", {
   fit_na@tests$lrt_stat[1] <- NA_real_
   expect_ms_error(ms_test_presence(fit_na), "input")
 })
+
+test_that("return_draws validation: non-logical values are structured input errors", {
+  fx <- .ms_boot_fixture()
+  expect_ms_error(
+    ms_fit_bootstrap(fx$catalog, fx$sigs, return_draws = "yes"),
+    "input",
+    regexp = "return_draws must be a single"
+  )
+  expect_ms_error(
+    ms_fit_bootstrap(fx$catalog, fx$sigs, return_draws = NA),
+    "input",
+    regexp = "return_draws must be a single"
+  )
+  expect_ms_error(
+    ms_fit_bootstrap(fx$catalog, fx$sigs, return_draws = 1),
+    "input",
+    regexp = "return_draws must be a single"
+  )
+  expect_ms_error(
+    ms_fit_bootstrap(fx$catalog, fx$sigs, return_draws = c(TRUE, FALSE)),
+    "input",
+    regexp = "return_draws must be a single"
+  )
+})
+
+# ---------------------------------------------------------------------------
+# SCI P2-2: ms_fit_bootstrap() connected/rescale passthrough. The point fit
+# and every replicate share the ms_fit() post-steps (FixAndRefit rejoin and
+# TMB rescale); NULL + rescale = TRUE is the default post-step bundle.
+.ms_boot_conn_fixture <- function() {
+  labels <- c("CH1", "CH2")
+  samples <- c("S1", "S2", "S3")
+  counts <- cbind(c(58, 42), c(40, 60), c(70, 30))
+  dimnames(counts) <- list(labels, samples)
+  sigs <- matrix(
+    c(0.5, 0.5, 0.9, 0.1),
+    2,
+    dimnames = list(labels, c("SIGa", "SIGb"))
+  )
+  catalog <- ms_catalog(
+    counts = counts,
+    channels = list(name = "SYN2", labels = labels),
+    samples = samples,
+    provenance = list(genome = "SYN")
+  )
+  list(catalog = catalog, sigs = sigs, counts = counts)
+}
+
+test_that("bootstrap connected/rescale default to the point-fit post-steps", {
+  fx <- .ms_boot_conn_fixture()
+  dflt <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    n_boot = 8,
+    seed = 2
+  )
+  expl <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    n_boot = 8,
+    seed = 2,
+    connected = NULL,
+    rescale = TRUE
+  )
+  expect_identical(dflt@exposures, expl@exposures)
+  expect_identical(dflt@support, expl@support)
+  point <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    rescale = TRUE
+  )
+  expect_equal(
+    as.numeric(dflt@exposures),
+    as.numeric(point@exposures),
+    tolerance = 1e-12
+  )
+})
+
+test_that("connected and rescale propagate to point fit and replicates", {
+  fx <- .ms_boot_conn_fixture()
+  totals <- colSums(fx$counts)
+  raw_point <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    connected = 2,
+    rescale = FALSE
+  )
+  res_point <- ms_fit(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    connected = 2,
+    rescale = TRUE
+  )
+  raw_boot <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    n_boot = 16,
+    seed = 4,
+    connected = 2,
+    rescale = FALSE,
+    return_draws = TRUE
+  )
+  res_boot <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    n_boot = 16,
+    seed = 4,
+    connected = 2,
+    rescale = TRUE,
+    return_draws = TRUE
+  )
+  # The point fit is the ms_fit() face with the same connected/rescale.
+  expect_equal(
+    as.numeric(raw_boot@exposures),
+    as.numeric(raw_point@exposures),
+    tolerance = 1e-12
+  )
+  expect_equal(
+    as.numeric(res_boot@exposures),
+    as.numeric(res_point@exposures),
+    tolerance = 1e-12
+  )
+  # The connected block is pinned: the rescaled point conserves totals.
+  expect_equal(
+    as.numeric(colSums(res_boot@exposures)),
+    as.numeric(totals),
+    tolerance = 1e-10
+  )
+  # Every rescaled replicate conserves its sample total; raw ones are on the
+  # solver scale (strictly below the totals under this dictionary).
+  draws_res <- attr(res_boot@exposures, "boot_draws")
+  draws_raw <- attr(raw_boot@exposures, "boot_draws")
+  for (b in seq_len(dim(draws_res)[3])) {
+    expect_equal(
+      as.numeric(colSums(draws_res[,, b])),
+      as.numeric(totals),
+      tolerance = 1e-8
+    )
+  }
+  expect_true(all(colSums(draws_raw[,, 1]) < totals))
+  expect_false(identical(draws_raw, draws_res))
+  # The summary path and return_draws path agree bound for bound.
+  res_summary <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    n_boot = 16,
+    seed = 4,
+    connected = 2,
+    rescale = TRUE
+  )
+  expect_identical(
+    attr(res_boot@exposures, "ci_lower"),
+    attr(res_summary@exposures, "ci_lower")
+  )
+  expect_identical(
+    attr(res_boot@exposures, "ci_upper"),
+    attr(res_summary@exposures, "ci_upper")
+  )
+  # connected actually changes the replicates relative to its NULL default.
+  plain <- ms_fit_bootstrap(
+    fx$catalog,
+    fx$sigs,
+    method = "likelihood_bidirectional",
+    n_boot = 16,
+    seed = 4,
+    rescale = FALSE,
+    return_draws = TRUE
+  )
+  expect_false(identical(attr(plain@exposures, "boot_draws"), draws_raw))
+})
+
+test_that("bootstrap connected/rescale gates mirror ms_fit", {
+  fx <- .ms_boot_conn_fixture()
+  bad_conn <- list(0, 3, c(1, 1), "SIGa", NA)
+  for (cc in bad_conn) {
+    expect_ms_error(
+      ms_fit_bootstrap(fx$catalog, fx$sigs, connected = cc),
+      "input"
+    )
+  }
+  bad_res <- list("yes", NA, c(TRUE, TRUE))
+  for (rr in bad_res) {
+    expect_ms_error(
+      ms_fit_bootstrap(fx$catalog, fx$sigs, rescale = rr),
+      "input"
+    )
+  }
+})

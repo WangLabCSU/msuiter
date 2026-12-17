@@ -27,6 +27,12 @@
 #' cluster reports its size and its medoid (the member with the highest
 #' mean within-cluster cosine). Deterministic.
 #'
+#' The components are single-linkage: a chain of pairwise joins merges
+#' transitively, so two dissimilar signatures can land in one cluster
+#' through a corridor of near-threshold neighbours (classic chaining).
+#' Read the attribute `cosines` (or the `is_medoid` anchor) before
+#' treating a large cluster as one mutational process.
+#'
 #' @param signatures An m x k numeric matrix (columns sum to 1 after
 #'   normalization; rownames must equal one of the registry channel
 #'   tables -- SBS96, SBS192, SBS384, SBS1536, DBS78 -- in canonical

@@ -31,6 +31,10 @@ navbar:
       href: news/index.html
 
 reference:
+- title: Package overview
+  desc: The package-level landing page.
+  contents:
+  - msuiter-package
 - title: The object model (S7)
   desc: The central objects and the construction entry points (developer preview, the API marked experimental). The full function-to-concept-to-pillar map is the MSU-map article (articles/msu-map.html).
   contents:

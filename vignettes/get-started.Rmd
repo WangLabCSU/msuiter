@@ -179,14 +179,19 @@ sim
 ### Discover, then check against the truth
 
 ```{r extract}
-ext <- ms_extract(sim, k = 3)
+# Tiny synthetic data: the K adjudication may warn that its stability
+# evidence is thin -- real analyses read the ms_select_k() evidence panel.
+ext <- suppressWarnings(ms_extract(sim, k = 3))
 ext
 ```
 
 `ms_extract()` ran the ensemble-plus-consensus pipeline and returned three de
 novo signatures, discovered from the catalog alone. We told it how many to
 look for -- in a real analysis you would not know, and `ms_select_k()` below
-is the evidence panel that argues the choice.
+is the evidence panel that argues the choice. (On a small or weakly structured
+catalog the pipeline's K adjudication can warn that no rank clears the
+stability veto and fall back to the CV argmin; the evidence table rides on the
+result, and `ms_select_k()` is the explicit way to inspect it.)
 
 `ms_compare()` scores every discovered signature against every reference
 signature, calibrates each score against a null distribution, and assigns

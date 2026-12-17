@@ -232,7 +232,11 @@
 #'   restored on exit), and the bootstrap of dilution (level i, replicate d)
 #'   uses the derived PCG64 seed `seed + (i-1)*n_dilutions + (d-1)` -- the
 #'   whole result is a pure function of the inputs.
-#' @param nb_size,n_threads As in [ms_fit()] / [ms_fit_bootstrap()].
+#' @param nb_size NULL (default) or a single positive number: the
+#'   negative-binomial size; NULL resolves the modality anchor from
+#'   `catalog_real`'s channel table as in [ms_fit()] (SBS96 = 8; DBS78 = 50;
+#'   ID83 = 100).
+#' @param n_threads As in [ms_fit_bootstrap()].
 #'
 #' @details
 #' **The pseudo-truth.** The full catalog is fit once with the production
@@ -295,7 +299,7 @@ ms_calibration_sanity <- function(
   synthetic = NULL,
   tolerance = .MS_SANITY_TOLERANCE,
   seed = 1L,
-  nb_size = 8L,
+  nb_size = NULL,
   n_threads = NULL
 ) {
   # --- shape gates ----------------------------------------------------------
@@ -308,6 +312,7 @@ ms_calibration_sanity <- function(
       c = "tally the real variant set into an MsCatalog with ms_tally() first"
     )
   }
+  nb_size <- .ms_fit_resolve_nb_size(nb_size, catalog_real)
   if (!is.logical(bca) || length(bca) != 1L || is.na(bca)) {
     msuiter_abort(
       "input",
@@ -466,7 +471,9 @@ ms_calibration_sanity <- function(
         0.01,
         boot_seed,
         n_threads_resolved,
-        bca
+        bca,
+        connected_components = NULL,
+        rescale = TRUE
       )
       lo <- if (isTRUE(bca)) boots$bca_lower else boots$ci_lower
       hi <- if (isTRUE(bca)) boots$bca_upper else boots$ci_upper

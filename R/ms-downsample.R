@@ -18,12 +18,20 @@
 #' zero. Deterministic for a given catalog and seed.
 #'
 #' @param catalog An [MsCatalog].
-#' @param depth A positive whole number (the common depth) or the string
-#'   `"min"` (use the smallest live-sample total).
-#' @param seed Single finite seed for the multinomial draws.
+#' @param depth A positive whole number (the common depth; must not exceed
+#'   `.Machine$integer.max`, i.e. 2147483647) or the string `"min"` (use the
+#'   smallest live-sample total, which must also fit a 32-bit signed
+#'   integer).
+#' @param seed Single finite non-negative whole number no larger than
+#'   2147483647 (`.Machine$integer.max`): the seed for the multinomial
+#'   draws.
 #'
 #' @return A new [MsCatalog] with the same channels/labels/samples and a
-#'   `downsample` provenance record.
+#'   `downsample` provenance record holding `depth`, `seed`, `rng_kind`
+#'   (the resolved base-R RNG tuple, pinned to the frozen default so the
+#'   bytes do not depend on the caller's `RNGkind()`), `n_downsampled`,
+#'   `n_kept_verbatim`, and `input_counts_sha256` (a digest of the input
+#'   counts matrix). The caller's RNG state and kinds are restored on exit.
 #'
 #' @examples
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
@@ -97,12 +105,28 @@ ms_downsample <- function(catalog, depth = "min", seed = 1L) {
       c = "pass e.g. 3000 or \"min\""
     )
   }
+  if (depth_val > .Machine$integer.max) {
+    msuiter_abort(
+      "input",
+      "depth must fit a 32-bit signed integer",
+      i = "the common depth is the multinomial draw size N passed to rmultinom()",
+      j = paste0(
+        "depth received: ",
+        msuiter_quote_trunc(depth_val),
+        " (2^31 - 1 = ",
+        .Machine$integer.max,
+        ")"
+      ),
+      c = "pass a depth no larger than 2147483647"
+    )
+  }
 
   out <- counts
   # One seed, one sequential stream over the sample columns (the sanity
   # harness convention): reproducible for a given catalog + seed.
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
+  .ms_rng_pin_default()
   set.seed(seed)
   for (j in seq_len(ncol(counts))) {
     tj <- totals[j]
@@ -122,8 +146,13 @@ ms_downsample <- function(catalog, depth = "min", seed = 1L) {
       downsample = list(
         depth = depth_val,
         seed = seed,
+        rng_kind = paste(RNGkind(), collapse = "/"),
         n_downsampled = sum(live & totals > depth_val),
-        n_kept_verbatim = kept
+        n_kept_verbatim = kept,
+        input_counts_sha256 = .ms_sim_matrix_digest(
+          counts,
+          "msuiter-downsample-input-v1"
+        )
       )
     )
   )

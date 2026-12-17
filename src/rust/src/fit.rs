@@ -332,8 +332,9 @@ pub fn fit(
 /// `totals[j] / Σ_a exposures[a, j]`, so the column sums to the original
 /// total (conservation pinned at 1e-12 by tests). An all-zero column has
 /// nothing to conserve and stays all-zero; a zero total zeroes the column
-/// (factor 0). Zeros introduced by an earlier zeroing decision are never
-/// resurrected: the rescale multiplies, it does not redistribute.
+/// (factor 0). Zeroed entries are never resurrected: the kernel runs this
+/// rescale before the zeroing decision and sets zeroed entries to exactly
+/// zero afterwards (the rescale multiplies, it does not redistribute).
 ///
 /// `n == 0` (a fit over zero samples) is rejected as a structured
 /// `"argument"` error rather than silently returning `exposures`
@@ -1254,10 +1255,11 @@ pub const BOOTSTRAP_CI_LEVELS: (f64, f64) = (0.025, 0.975);
 
 /// Output of [`bootstrap`]. All grids are **row-major k×n** (signatures ×
 /// samples); the FFI adapter transposes them into column-major R matrices.
-/// The CI grids live on the point fit's `rescale = TRUE` scale (each boot's
-/// kept exposures sum to the sample's original mutation total — audited
-/// P1-B), so percentile intervals are directly comparable to the point
-/// exposures.
+/// The CI grids live on the point fit's `rescale = TRUE` scale: each boot's
+/// un-zeroed solve is rescaled onto the sample's original mutation total and
+/// the zeroing mask is then re-evaluated, so kept exposures can sum below
+/// the total once a boundary entry is zeroed (the same rule as `fit_with`).
+/// Percentile intervals are directly comparable to the point exposures.
 ///
 /// Documented wire-format decision: the COMPRESSED CI summary is returned,
 /// not the raw `n_boot × k × n` exposure cube — deterministic given the
@@ -1321,12 +1323,14 @@ pub struct BcaInterval {
 /// stream sequentially in fixed sample order, so a boot is a pure function
 /// of `(seed, b, counts)`). The resampled catalog is fitted per sample with
 /// the selected method via [`method_exposures`] (post-zeroing exposures +
-/// support), and every boot then passes through the SAME
-/// [`rescale_to_totals`] rule as the point fit's `rescale = TRUE` (the
-/// divisor is the boot exposure column sum Σ_a h, not the resample counts
+/// support), and every boot then passes through the SAME post-steps as the
+/// point fit's `fit_with` ([`fix_and_refit`] when `connected` is set, then
+/// [`rescale_to_totals`] when `rescale = true` — the divisor is the boot
+/// exposure column sum Σ_a h, not the resample counts
 /// column sum — the latter equals `totals[j]` by multinomial construction,
 /// so normalizing by it would be an identity and leave the boots on the
-/// method's raw scale; audited P1-B). Parallelism exists ONLY between
+/// method's raw scale; audited P1-B), followed by re-evaluating the zeroing
+/// mask on the post-step exposures. Parallelism exists ONLY between
 /// boots: they are the
 /// independent units of contract 6, scheduled in chunks with main-thread
 /// boundary interrupt polling (the `replicates.rs` skeleton, copied
@@ -1342,8 +1346,8 @@ pub struct BcaInterval {
 ///
 /// With `bca = true` the SAME boot sample additionally yields the BCa
 /// interval ([`BcaInterval`], zero extra resampling): the point fit is run
-/// once (the identical [`method_exposures`] + zeroing +
-/// [`rescale_to_totals`] pipeline, so `θ̂` shares the boot scale), and per
+/// once (the identical [`method_exposures`] + zeroing + connected/rescale
+/// post-steps pipeline, so `θ̂` shares the boot scale), and per
 /// sample the fixed-active-set analytic jackknife
 /// ([`bca::analytic_acceleration`]: one pivoted LDLᵀ of
 /// the active Gram, `u_c = G_A⁻¹ s_A[c]`) supplies the acceleration. The
@@ -1369,6 +1373,8 @@ pub fn bootstrap(
     n_threads: usize,
     bca: bool,
     collect_draws: bool,
+    connected: Option<&ConnectedSpec>,
+    rescale: bool,
     cancelled: &AtomicBool,
     check_user_interrupt: &mut dyn FnMut(),
 ) -> Result<BootstrapOutput, MsError> {
@@ -1383,6 +1389,16 @@ pub fn bootstrap(
         FIT_MAX_ITER,
         zero_threshold,
     )?;
+    if let Some(spec) = connected {
+        spec.validate(k)?;
+        if spec.strategy == ConnectedStrategy::JointRefit {
+            return Err(MsError::new(
+                "argument",
+                "ConnectedStrategy::JointRefit is declared future work (U-M3a-05 ships \
+                 FixAndRefit only); no joint connected re-solve is implemented",
+            ));
+        }
+    }
     if n_boot == 0 {
         return Err(MsError::new("argument", "n_boot must be >= 1"));
     }
@@ -1450,6 +1466,8 @@ pub fn bootstrap(
             nb_size,
             zero_threshold,
             &totals,
+            connected,
+            rescale,
         )?)
     } else {
         None
@@ -1471,10 +1489,11 @@ pub fn bootstrap(
         let mut exposures = vec![0.0f64; k * n];
         let mut support = vec![0i32; k * n];
         let mut converged = true;
+        let post_steps = connected.is_some() || rescale;
         for j in 0..n {
             let v: Vec<f64> = (0..m).map(|i| boot[i * n + j]).collect();
             let b_j: Vec<f64> = (0..k).map(|a| b_cross[a * n + j]).collect();
-            let (h, _warm, mask, conv) = method_exposures(
+            let (mut h, warm_x, mut mask, conv) = method_exposures(
                 sigs,
                 m,
                 &g,
@@ -1490,6 +1509,15 @@ pub fn bootstrap(
             if !conv {
                 converged = false;
             }
+            if post_steps {
+                if let Some(spec) = connected {
+                    h = fix_and_refit(&g, &b_j, k, &h, &warm_x, &spec.components)?;
+                }
+                if rescale {
+                    h = rescale_to_totals(&h, &[totals[j]], 1)?;
+                }
+                mask = zeroing_mask_share(&h, zero_threshold)?;
+            }
             for a in 0..k {
                 let idx = a * n + j;
                 if mask[a] {
@@ -1504,14 +1532,15 @@ pub fn bootstrap(
         // outright — double-scaling — and the second divided by the resample
         // COUNT column sum, which is totals[j] by multinomial construction
         // and therefore an identity): every boot passes through the SAME
-        // [`rescale_to_totals`] rule as the point fit's `rescale = TRUE` —
-        // the divisor is the boot EXPOSURE column sum Σ_a h, which under a
+        // post-steps as the point fit ([`fix_and_refit`] when `connected` is
+        // set, then [`rescale_to_totals`] when `rescale = true` — the
+        // divisor is the boot EXPOSURE column sum Σ_a h, which under a
         // misfit dictionary is NOT totals[j], so this is a real rescale that
-        // puts the boots on the point fit's count scale. Zeros stay zero; a
+        // puts the boots on the point fit's count scale), and the zeroing
+        // decision is re-evaluated on the final exposures. Zeros stay zero; a
         // zero-sum column stays all-zero; percentile order per column is
         // unchanged by each boot's own positive factor (the factors differ
         // across boots when boot column sums vary — audited precision).
-        let exposures = rescale_to_totals(&exposures, &totals, n)?;
         Ok((exposures, support, converged))
     };
 
@@ -1583,7 +1612,7 @@ pub fn bootstrap(
 }
 
 /// BCa prelude of [`bootstrap`] (U-M3b-02): the point fit `θ̂` (post-zeroing,
-/// post-[`rescale_to_totals`] — the same op sequence as the boot unit's
+/// post-connected/rescale — the same op sequence as the boot unit's
 /// inner loop, so the point estimate shares the boots' scale exactly) and
 /// the per-cell fixed-active-set analytic accelerations. `usable[a*n+j]`
 /// is false wherever the influence map does not exist (boundary cell,
@@ -1603,16 +1632,19 @@ fn bca_prepare(
     nb_size: f64,
     zero_threshold: f64,
     totals: &[f64],
+    connected: Option<&ConnectedSpec>,
+    rescale: bool,
 ) -> Result<BcaPrep, MsError> {
     let b_cross = cross_from_sv(sigs, counts, m, k, n);
     let mut point = vec![0.0f64; k * n];
     let mut support = vec![0i32; k * n];
     let mut accel = vec![0.0f64; k * n];
     let mut usable = vec![false; k * n];
+    let post_steps = connected.is_some() || rescale;
     for j in 0..n {
         let v: Vec<f64> = (0..m).map(|i| counts[i * n + j]).collect();
         let b_j: Vec<f64> = (0..k).map(|a| b_cross[a * n + j]).collect();
-        let (h, _warm, mask, _conv) = method_exposures(
+        let (mut h, warm_x, mut mask, _conv) = method_exposures(
             sigs,
             m,
             g,
@@ -1625,9 +1657,19 @@ fn bca_prepare(
             FIT_MAX_ITER,
             zero_threshold,
         )?;
+        if post_steps {
+            if let Some(spec) = connected {
+                h = fix_and_refit(g, &b_j, k, &h, &warm_x, &spec.components)?;
+            }
+            if rescale {
+                h = rescale_to_totals(&h, &[totals[j]], 1)?;
+            }
+            mask = zeroing_mask_share(&h, zero_threshold)?;
+        }
         // The sample's active set (support = 1 at the point fit): the
-        // fixed set the analytic jackknife reads. Collected before the
-        // rescale — the influence map is defined on the raw interior.
+        // fixed set the analytic jackknife reads. Collected on the final
+        // interior — after the same connected/rescale post-steps the boots
+        // run, so θ̂ and the boots share one scale.
         let active: Vec<usize> = (0..k).filter(|&a| !mask[a]).collect();
         // One LDLᵀ for the whole sample: the accelerations of ALL active
         // signatures at once (engine::bca docs). Any failure (singular
@@ -1650,10 +1692,6 @@ fn bca_prepare(
             }
         }
     }
-    // The point exposures pass through the SAME rescale_to_totals rule as
-    // the boots (zeros stay zero; the divisor is the exposure column sum),
-    // putting θ̂ on the boot scale bit-compatibly.
-    let point = rescale_to_totals(&point, totals, n)?;
     Ok(BcaPrep {
         point,
         support,
@@ -3020,7 +3058,7 @@ mod tests {
             let cancelled = AtomicBool::new(false);
             bootstrap(
                 &counts, &sigs, m, n, k, FitMethod::Nnls, 17, NB_SIZE_SBS96, 0.0, seed, threads,
-                false, false, &cancelled, &mut no_poll,
+                false, false, None, true, &cancelled, &mut no_poll,
             )
             .unwrap()
         };
@@ -3050,7 +3088,7 @@ mod tests {
             let cancelled = AtomicBool::new(false);
             bootstrap(
                 &counts, &sigs, m, n, k, FitMethod::Nnls, 23, NB_SIZE_SBS96, 0.0, 7, 1, false,
-                collect, &cancelled, &mut no_poll,
+                collect, None, true, &cancelled, &mut no_poll,
             )
             .unwrap()
         };
@@ -3088,7 +3126,7 @@ mod tests {
         let cancelled = AtomicBool::new(false);
         let err = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, usize::MAX / (k * n).max(1) + 1, NB_SIZE_SBS96,
-            0.0, 7, 1, false, true, &cancelled, &mut no_poll,
+            0.0, 7, 1, false, true, None, true, &cancelled, &mut no_poll,
         )
         .unwrap_err();
         assert_eq!(err.topic, "argument");
@@ -3107,7 +3145,7 @@ mod tests {
         let cancelled = AtomicBool::new(false);
         let out = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 1, NB_SIZE_SBS96, 0.0, 42, 1,
-            false, false, &cancelled, &mut no_poll,
+            false, false, None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         let mut rng = MsRng::from_stream(42, StreamId { replicate: 0, rank: 0, fold: 0 });
@@ -3144,7 +3182,7 @@ mod tests {
         let cancelled = AtomicBool::new(false);
         let out = bootstrap(
             &counts, &sigs, 2, 1, 2, FitMethod::Nnls, 9, NB_SIZE_SBS96, 0.01, 7, 2,
-            false, false, &cancelled, &mut no_poll,
+            false, false, None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         assert_eq!(out.n_boot, 9);
@@ -3163,7 +3201,7 @@ mod tests {
             let cancelled = AtomicBool::new(false);
             let out = bootstrap(
                 &counts, &sigs, m, n, k, method, 5, NB_SIZE_SBS96, 0.01, 9, 2,
-                false, false, &cancelled, &mut no_poll,
+                false, false, None, true, &cancelled, &mut no_poll,
             )
             .unwrap();
             assert!(out.converged, "{method:?} boots must converge");
@@ -3225,7 +3263,7 @@ mod tests {
             let cancelled = AtomicBool::new(false);
             let out = bootstrap(
                 &counts, &sigs, m, n, k, FitMethod::Nnls, n_boot, NB_SIZE_SBS96, 0.0, 77, 2,
-                false, false, &cancelled, &mut no_poll,
+                false, false, None, true, &cancelled, &mut no_poll,
             )
             .unwrap();
             for (idx, &truth) in h_true.iter().enumerate() {
@@ -3297,7 +3335,7 @@ mod tests {
         .unwrap();
         let boot = bootstrap(
             &counts, &sigs, m, n, 1, FitMethod::Nnls, 200, NB_SIZE_SBS96, 0.01, 77, 2,
-            false, false, &cancelled, &mut no_poll,
+            false, false, None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
 
@@ -3327,7 +3365,7 @@ mod tests {
         let cancelled = AtomicBool::new(true);
         let err = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 8, NB_SIZE_SBS96, 0.0, 3, 2,
-            false, false, &cancelled, &mut no_poll,
+            false, false, None, true, &cancelled, &mut no_poll,
         )
         .unwrap_err();
         assert_eq!(err.topic, "interrupted");
@@ -3337,7 +3375,7 @@ mod tests {
         let mut chunks = 0usize;
         let err = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 8, NB_SIZE_SBS96, 0.0, 3, 1, false,
-            false, &cancelled,
+            false, None, true, &cancelled,
             &mut || {
                 chunks += 1;
                 if chunks == 1 {
@@ -3354,7 +3392,7 @@ mod tests {
         let mut polls = 0usize;
         bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 8, NB_SIZE_SBS96, 0.0, 3, 1, false,
-            false, &cancelled, &mut || polls += 1,
+            false, None, true, &cancelled, &mut || polls += 1,
         )
         .unwrap();
         assert_eq!(polls, 4);
@@ -3366,7 +3404,7 @@ mod tests {
         let cancelled = AtomicBool::new(false);
         let mk_boot = |n_boot: usize, nb: f64, c: &[f64]| {
             bootstrap(
-                c, &sigs, m, n, k, FitMethod::Nnls, n_boot, nb, 0.0, 1, 1, false, false, &cancelled,
+                c, &sigs, m, n, k, FitMethod::Nnls, n_boot, nb, 0.0, 1, 1, false, false, None, true, &cancelled,
                 &mut no_poll,
             )
         };
@@ -3421,7 +3459,7 @@ mod tests {
             let cancelled = AtomicBool::new(false);
             bootstrap(
                 &counts, &sigs, m, n, k, FitMethod::Nnls, 13, NB_SIZE_SBS96, 0.01, 5, 1, bca,
-                false, &cancelled, &mut no_poll,
+                false, None, true, &cancelled, &mut no_poll,
             )
             .unwrap()
         };
@@ -3443,7 +3481,7 @@ mod tests {
         let out = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 41, NB_SIZE_SBS96, 0.01, 5, 2, true,
             false,
-            &cancelled, &mut no_poll,
+            None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         let bca = out.bca.as_ref().unwrap();
@@ -3474,7 +3512,7 @@ mod tests {
         let out = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 60, NB_SIZE_SBS96, 0.01, 5, 1, true,
             false,
-            &cancelled, &mut no_poll,
+            None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         let pt = fit_with(
@@ -3514,7 +3552,7 @@ mod tests {
         let out = bootstrap(
             &counts, &sigs, 2, 1, 2, FitMethod::Nnls, 9, NB_SIZE_SBS96, 0.01, 7, 1, true,
             false,
-            &cancelled, &mut no_poll,
+            None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         let bca = out.bca.as_ref().unwrap();
@@ -3536,7 +3574,7 @@ mod tests {
             let cancelled = AtomicBool::new(false);
             bootstrap(
                 &counts, &sigs, m, n, k, FitMethod::Nnls, 17, NB_SIZE_SBS96, 0.01, 11, threads,
-                true, false, &cancelled, &mut no_poll,
+                true, false, None, true, &cancelled, &mut no_poll,
             )
             .unwrap()
         };
@@ -3548,7 +3586,7 @@ mod tests {
         let c = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 17, NB_SIZE_SBS96, 0.01, 12, 1, true,
             false,
-            &cancelled, &mut no_poll,
+            None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         assert_ne!(a.bca, c.bca);
@@ -3562,7 +3600,7 @@ mod tests {
             let out = bootstrap(
                 &counts, &sigs, m, n, k, method, 15, NB_SIZE_SBS96, 0.01, 9, 2, true,
                 false,
-                &cancelled, &mut no_poll,
+                None, true, &cancelled, &mut no_poll,
             )
             .unwrap();
             let bca = out.bca.as_ref().expect("bca face present");
@@ -3587,7 +3625,7 @@ mod tests {
         let out = bootstrap(
             &counts, &sigs, m, n, k, FitMethod::Nnls, 25, NB_SIZE_SBS96, 0.01, 5, 1, true,
             false,
-            &cancelled, &mut no_poll,
+            None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         let bca = out.bca.as_ref().unwrap();
@@ -3624,7 +3662,7 @@ mod tests {
         let out = bootstrap(
             &counts, &sigs, 2, 2, 2, FitMethod::Nnls, 7, NB_SIZE_SBS96, 0.01, 7, 1, true,
             false,
-            &cancelled, &mut no_poll,
+            None, true, &cancelled, &mut no_poll,
         )
         .unwrap();
         let bca = out.bca.as_ref().unwrap();

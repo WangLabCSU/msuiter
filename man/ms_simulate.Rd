@@ -18,7 +18,9 @@ ms_simulate(
 \item{signatures}{An m x k numeric matrix in a supported canonical
 channel order (SBS96 or DBS78), or an \link{MsSignature}. Entries must
 be finite and non-negative, and every column must have a positive
-sum.}
+sum. Only SBS96 and DBS78 channel tables are accepted: the other
+tally modes (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83)
+have no simulation arm yet and abort with a structured input error.}
 
 \item{exposures}{A k x n matrix of finite non-negative values with
 positive column totals; see \code{exposure_scale} for how column sums
@@ -45,7 +47,13 @@ call: "share" when every column was scaled, "count" when none was,
 and "mixed" when both occur (only possible under "auto").}
 }
 \value{
-An \link{MsCatalog} with the draw recorded in provenance.
+An \link{MsCatalog} with the draw recorded in provenance: the \code{arm},
+\code{seed}, \code{rng_kind} (the resolved base-R RNG tuple, pinned to
+\code{Mersenne-Twister/Inversion/Rejection} so the bytes do not depend on
+the caller's \code{RNGkind()}), \code{burden}, \code{exposure_scale}, \code{channel_table},
+and SHA-256 digests of the inputs (\code{dictionary_sha256},
+\code{exposures_sha256}). The caller's RNG state and kinds are restored on
+exit.
 }
 \description{
 Draws synthetic mutation counts from a dictionary and an exposure

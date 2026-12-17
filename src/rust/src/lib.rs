@@ -758,6 +758,8 @@ fn ms_fit_bootstrap_rust(
     seed: i32,
     n_threads: i32,
     bca: bool,
+    connected_components: Option<Vec<i32>>,
+    rescale: bool,
 ) -> Robj {
     condition::kernel_result_to_robj((|| -> Result<Robj, MsError> {
         // Argument guards (contract 4): explicit, error-not-panic. The
@@ -783,6 +785,25 @@ fn ms_fit_bootstrap_rust(
                 format!("n_threads must be >= 0 (0 = rayon default), got {n_threads}"),
             ));
         }
+        // Same connected wire as ms_fit_rust: NULL/empty = no rejoin; the
+        // components are 0-based dictionary indices (R converts from the
+        // 1-based user API) and non-empty selects FixAndRefit.
+        let connected = match connected_components {
+            Some(c) if !c.is_empty() => {
+                if let Some(&bad) = c.iter().find(|&&x| x < 0) {
+                    return Err(MsError::new(
+                        "argument",
+                        format!("connected_components must be non-negative 0-based indices, got {bad}"),
+                    )
+                    .with_i(bad as i64));
+                }
+                Some(fit::ConnectedSpec {
+                    components: c.iter().map(|&x| x as usize).collect(),
+                    strategy: fit::ConnectedStrategy::FixAndRefit,
+                })
+            }
+            _ => None,
+        };
         let method = fit::FitMethod::parse(&method)?;
         // Layout contract (fit.rs module docs, the transposition trap):
         // identical to ms_fit_rust — R passes t(counts) (n×m column-major
@@ -821,6 +842,8 @@ fn ms_fit_bootstrap_rust(
             n_threads as usize,
             bca,
             false,
+            connected.as_ref(),
+            rescale,
             &cancelled,
             &mut boundary,
         )?;
@@ -879,6 +902,8 @@ fn ms_bootstrap_draws_rust(
     seed: i32,
     n_threads: i32,
     bca: bool,
+    connected_components: Option<Vec<i32>>,
+    rescale: bool,
 ) -> Robj {
     condition::kernel_result_to_robj((|| -> Result<Robj, MsError> {
         if n_boot < 1 {
@@ -900,6 +925,22 @@ fn ms_bootstrap_draws_rust(
                 format!("n_threads must be >= 0 (0 = rayon default), got {n_threads}"),
             ));
         }
+        let connected = match connected_components {
+            Some(c) if !c.is_empty() => {
+                if let Some(&bad) = c.iter().find(|&&x| x < 0) {
+                    return Err(MsError::new(
+                        "argument",
+                        format!("connected_components must be non-negative 0-based indices, got {bad}"),
+                    )
+                    .with_i(bad as i64));
+                }
+                Some(fit::ConnectedSpec {
+                    components: c.iter().map(|&x| x as usize).collect(),
+                    strategy: fit::ConnectedStrategy::FixAndRefit,
+                })
+            }
+            _ => None,
+        };
         let method = fit::FitMethod::parse(&method)?;
         let (n, m, counts_data) =
             with_matrix_f64(&counts, |nrow, ncol, data| Ok((nrow, ncol, data.to_vec())))?;
@@ -931,6 +972,8 @@ fn ms_bootstrap_draws_rust(
             n_threads as usize,
             bca,
             true,
+            connected.as_ref(),
+            rescale,
             &cancelled,
             &mut boundary,
         )?;

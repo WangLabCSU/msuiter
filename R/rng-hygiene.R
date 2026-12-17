@@ -55,3 +55,17 @@
   }
   invisible(NULL)
 }
+
+#' Pin the base-R RNG kinds to the package's frozen default tuple.
+#'
+#' Base-R drawing faces call this right after the snapshot guard and before
+#' set.seed(), so the drawn stream is the documented Mersenne-Twister /
+#' Inversion / Rejection one even when the caller set another RNGkind().
+#' The snapshot's restore returns the caller's kinds on exit. Faces record
+#' the resolved tuple in provenance (rng_kind) so a catalog carries the
+#' algorithm that produced it.
+#' @noRd
+.ms_rng_pin_default <- function() {
+  suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rejection"))
+  invisible(NULL)
+}

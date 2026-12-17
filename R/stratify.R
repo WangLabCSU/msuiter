@@ -197,14 +197,22 @@ msuiter_validate_stratification <- function(self) {
   NULL
 }
 
-# Shared whole-number check for stratification fields.
-msuiter_check_whole_number <- function(x, what, topic) {
+# Shared whole-number check for stratification fields. `max` bounds the
+# value on the upper side when supplied (seed / manual_cutoff must fit the
+# kernel's 32-bit integer domain).
+msuiter_check_whole_number <- function(x, what, topic, max = NULL) {
+  upper <- if (is.null(max)) {
+    Inf
+  } else {
+    max
+  }
   if (
     !is.numeric(x) ||
       length(x) != 1L ||
       is.na(x) ||
       !is.finite(x) ||
       x < 0L ||
+      x > upper ||
       x != floor(x)
   ) {
     msuiter_abort(
@@ -212,7 +220,11 @@ msuiter_check_whole_number <- function(x, what, topic) {
       sprintf("%s must be a single non-negative whole number", what),
       i = "stratification fields are integer-valued by construction",
       j = paste0("received: ", msuiter_quote_trunc(x)),
-      c = sprintf("pass %s as a whole number", what)
+      c = if (is.null(max)) {
+        sprintf("pass %s as a whole number", what)
+      } else {
+        sprintf("pass %s as a whole number in [0, %s]", what, upper)
+      }
     )
   }
   NULL
@@ -707,8 +719,18 @@ msuiter_stratify_twin <- function(totals, manual_cutoff = 0L, seed = 1L) {
 #' @noRd
 .ms_stratify_rust <- function(counts, manual_cutoff, seed, threads = NULL) {
   counts <- .ms_validate_matrix(counts, "counts")
-  msuiter_check_whole_number(manual_cutoff, "manual_cutoff", "input")
-  msuiter_check_whole_number(seed, "seed", "input")
+  msuiter_check_whole_number(
+    manual_cutoff,
+    "manual_cutoff",
+    "input",
+    max = .Machine$integer.max
+  )
+  msuiter_check_whole_number(
+    seed,
+    "seed",
+    "input",
+    max = .Machine$integer.max
+  )
   n_threads <- .ms_resolve_threads(threads)
   .msffi_check(ms_stratify_rust(
     counts,
@@ -758,9 +780,19 @@ msuiter_stratify_twin <- function(totals, manual_cutoff = 0L, seed = 1L) {
 #' ms_stratify_hypermutants(cat1, seed = 1)
 #' @export
 ms_stratify_hypermutants <- function(catalog, manual_cutoff = NULL, seed = 1L) {
-  msuiter_check_whole_number(seed, "seed", "input")
+  msuiter_check_whole_number(
+    seed,
+    "seed",
+    "input",
+    max = .Machine$integer.max
+  )
   if (!is.null(manual_cutoff)) {
-    msuiter_check_whole_number(manual_cutoff, "manual_cutoff", "input")
+    msuiter_check_whole_number(
+      manual_cutoff,
+      "manual_cutoff",
+      "input",
+      max = .Machine$integer.max
+    )
   }
 
   if (S7::S7_inherits(catalog, MsCatalog)) {
