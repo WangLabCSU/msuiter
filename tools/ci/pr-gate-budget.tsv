@@ -142,6 +142,11 @@
 # fresh numbers across ubuntu, macos and windows. Ceiling = measured + one ~30%
 # drift class; the largest committed T0 file is the kernel batch bridge (304 s,
 # ~455 s on the PR-gate ubuntu arm).
+# 2026-12-17 roster addition at constant 755: the wave-4 nb_size row
+# (test-fit-nb-size.R, 0 s integer weight, 45 expects) joined the T0
+# roster; witness: local run nb=45 failed=0 error=0 skipped=0 warning=0,
+# elapsed 0.325 s, so the measured manifest sum stays 755 (a zero-weight row
+# moves no seal). Repartition makespan 304 s unchanged.
 key	value	note
 t0-measured	755	re-sealed 2026-12-15 from the FILETIME census (run 49395257192, ubuntu-release + ubuntu-oldrel-1 arms, median per file; T1 10 s, T2 269 s; heavy job 152030285328 stale 133.478 s / sentry 135.502 s; post-nightly roster row test-docs-mutation-catalogs.R measured 0.238 s in PR-gate run 49468985147); supersedes the 6615 s 2026-11-29 seal (run 46274424321), which did not reproduce (cause unknown). T0 sum 755 s, ceiling 982 s = measured + one ~30% drift class
 t0-ceiling	982	t0-measured + one drift class (~30%); re-seal deliberately with a witness
