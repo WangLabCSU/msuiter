@@ -25,8 +25,9 @@ What sets it apart:
   *empirical coverage* of exposure intervals and presence calls, giving each verdict
   an explicit, quantified trust level.
 - **Reproducibility by construction** — frozen random streams, bit-level thread
-  invariance, structured errors (`msuiter_error_*` condition classes) at every
-  boundary, and a provenance-governed bundled COSMIC reference database.
+  invariance, input digests and RNG metadata in catalog provenance, structured
+  errors (`msuiter_error_*` condition classes) at every boundary, and a
+  provenance-governed bundled COSMIC reference database.
 - **A fast, auditable compute core** — numerical kernels run in Rust behind a
   stateless FFI under a forbid-unsafe engine contract and a frozen dependency
   budget, while the R side keeps the S7 object model, the pluggable engine
@@ -42,7 +43,9 @@ msuiter currently ships extraction and fitting for the small-variant modalities:
 
 The **ID** (83-channel) SPMG-parity classification is implemented in the Rust
 kernel and golden-gated, but the tidy `ms_tally()` face for it arrives in v0.2:
-the modes exposed today are SBS96/192/384/1536 and DBS78.
+the modes exposed today are SBS96/192/384/1536 and DBS78. The scenario
+simulator `ms_simulate()` covers SBS96 and DBS78 only; the other tally modes
+have no simulation arm yet and abort with a structured input error.
 
 CNV and SV segment/breakpoint inputs can be constructed and stored, and the RNA-SBS
 workflow plus CN/SV *fitting* are planned for later releases — the
@@ -72,9 +75,14 @@ is the authoritative coverage checklist.
   (`ms_import()` / `ms_export()`), exome↔genome opportunistic conversion
   (`ms_convert()`), and a provenance-governed bundled COSMIC v3.6 reference
   database (`ms_refdb_bundled()`).
-- **Reproducibility** — an in-house PCG64 RNG with frozen stream layout,
-  bit-level thread invariance tests, and structured errors (`msuiter_error_*`
-  condition classes) at every boundary.
+- **Reproducibility** — an in-house PCG64 RNG with frozen stream layout for the
+  Rust kernels, and base-R drawing faces (`ms_simulate()`, `ms_downsample()`)
+  that pin their RNG kinds to the frozen default tuple
+  (`Mersenne-Twister/Inversion/Rejection`) inside a snapshot/restore guard,
+  record the resolved `rng_kind` and SHA-256 input digests in provenance, and
+  restore the caller's RNG state and kinds on exit. Bit-level thread invariance
+  tests and structured errors (`msuiter_error_*` condition classes) cover every
+  boundary.
 
 ## Installation
 

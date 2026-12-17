@@ -158,3 +158,32 @@ test_that("every msuiter_abort() call carries the mandatory i/j/c payload", {
   expect_gt(total, 100L)
   expect_identical(offenders, character())
 })
+
+test_that("msuiter_abort programmer misuse raises msuiter_error_internal", {
+  abort <- msuiter:::msuiter_abort
+  expect_error(
+    abort("input", "msg", i = "", j = "j", c = "c"),
+    class = "msuiter_error_internal"
+  )
+  expect_error(
+    abort("input", "msg", i = "i", j = NA_character_, c = "c"),
+    class = "msuiter_error_internal"
+  )
+  expect_error(
+    abort(1, "msg", i = "i", j = "j", c = "c"),
+    class = "msuiter_error_internal"
+  )
+  expect_error(
+    abort("input", "", i = "i", j = "j", c = "c"),
+    class = "msuiter_error_internal"
+  )
+  expect_error(
+    abort("input", "msg", i = "i", j = "j", c = "c", data = list()),
+    class = "msuiter_error_internal"
+  )
+  err <- tryCatch(
+    abort("input", "msg", i = "i", j = "j", c = "c"),
+    error = identity
+  )
+  expect_s3_class(err, "msuiter_error_input")
+})

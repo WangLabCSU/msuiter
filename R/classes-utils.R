@@ -28,14 +28,21 @@ msuiter_abort <- function(
   call = rlang::caller_call(),
   data = NULL
 ) {
-  stopifnot(
-    is.character(topic),
-    length(topic) == 1L,
-    nzchar(topic),
-    is.character(message),
-    length(message) == 1L,
-    nzchar(message)
-  )
+  if (
+    !is.character(topic) ||
+      length(topic) != 1L ||
+      is.na(topic) ||
+      !nzchar(topic) ||
+      !is.character(message) ||
+      length(message) != 1L ||
+      is.na(message) ||
+      !nzchar(message)
+  ) {
+    rlang::abort(
+      "msuiter_abort: 'topic' and 'message' must be single non-empty strings",
+      class = "msuiter_error_internal"
+    )
+  }
   parts <- list(topic = topic, i = i, j = j, c = c)
   for (nm in c("i", "j", "c")) {
     if (

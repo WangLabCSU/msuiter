@@ -247,6 +247,15 @@ test_that("channel labels align by label, not by position", {
     "input",
     regexp = "duplicated channel labels"
   )
+  # A dictionary with EXTRA rows (a superset of the catalog channels) is
+  # rejected by the dimension gate, not silently subset.
+  extra_rows <- rbind(fx$sigs, EXTRA = 0)
+  rownames(extra_rows)[nrow(extra_rows)] <- "EXTRA"
+  expect_ms_error(
+    ms_fit(fx$catalog, extra_rows),
+    "input",
+    regexp = "channel dimension"
+  )
   # The shared preparation fails closed for ms_test_presence() as well.
   expect_ms_error(
     ms_test_presence(fx$catalog, unlabelled),
@@ -438,6 +447,13 @@ test_that("connected and rescale gates raise structured errors", {
   )
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, connected = "SIGa"), "input")
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, connected = NA), "input")
+  # An index beyond the int32 range must be rejected before as.integer()
+  # would silently coerce it to NA (and bypass the range check).
+  expect_ms_error(
+    ms_fit(fx$catalog, fx$sigs, connected = .Machine$integer.max + 1),
+    "input",
+    regexp = "connected must be NULL"
+  )
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, rescale = "yes"), "input")
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, rescale = NA), "input")
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, rescale = c(TRUE, TRUE)), "input")
@@ -465,4 +481,44 @@ test_that("connected spec is order-insensitive (audited P1-1 regression)", {
   # (exposures (999, 0) instead of the fixed-component solution).
   expect_identical(fit12@exposures, fit21@exposures)
   expect_true(all(is.finite(fit21@exposures)))
+})
+
+test_that(".ms_fit_rust rejects max_iter beyond the int32 domain", {
+  fx <- .ms_fit_fixture()
+  expect_ms_error(
+    msuiter:::.ms_fit_rust(
+      fx$catalog@counts,
+      fx$sigs,
+      "nnls",
+      8,
+      1e-3,
+      .Machine$integer.max + 1,
+      0.01
+    ),
+    "input",
+    regexp = "max_iter"
+  )
+  expect_ms_error(
+    msuiter:::.ms_fit_rust(
+      fx$catalog@counts,
+      fx$sigs,
+      "nnls",
+      8,
+      1e-3,
+      Inf,
+      0.01
+    ),
+    "input",
+    regexp = "max_iter"
+  )
+  ok <- msuiter:::.ms_fit_rust(
+    fx$catalog@counts,
+    fx$sigs,
+    "nnls",
+    8,
+    1e-3,
+    1,
+    0.01
+  )
+  expect_true(is.list(ok))
 })

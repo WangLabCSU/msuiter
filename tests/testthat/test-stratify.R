@@ -250,11 +250,41 @@ test_that("kernel-side second-layer guards surface msuiter_error_rust", {
   expect_s3_class(err, "msuiter_error_rust")
   expect_match(err$message, "no samples")
 
-  # Through the public API: a seed beyond the 2^53 wire bound (the Rust
-  # conditions carry the i/j/c payload as TOP-LEVEL fields, not the
-  # msuiter_abort structure, so the raw class/topic assertions apply).
+  # Through the public API: a seed beyond the R-side 32-bit integer bound
+  # is rejected as a structured input error before reaching the kernel.
   err <- tryCatch(
     ms_stratify_hypermutants(setNames(1, "a"), seed = 1e16),
+    error = identity
+  )
+  expect_s3_class(err, "msuiter_error_input")
+  expect_match(err$message, "seed")
+
+  # Boundary: the largest 32-bit signed integer is accepted, one past it is
+  # rejected on both seed and manual_cutoff.
+  ok <- ms_stratify_hypermutants(
+    setNames(1, "a"),
+    seed = .Machine$integer.max,
+    manual_cutoff = .Machine$integer.max
+  )
+  expect_true(S7::S7_inherits(ok, MsStratification))
+  expect_ms_error(
+    ms_stratify_hypermutants(setNames(1, "a"), seed = .Machine$integer.max + 1),
+    "input",
+    regexp = "seed"
+  )
+  expect_ms_error(
+    ms_stratify_hypermutants(
+      setNames(1, "a"),
+      manual_cutoff = .Machine$integer.max + 1
+    ),
+    "input",
+    regexp = "manual_cutoff"
+  )
+
+  # The raw FFI still carries its wider 2^53 wire-domain guard, reached by
+  # calling the generated wrapper directly past the R-side gate.
+  err <- tryCatch(
+    msuiter:::ms_stratify_rust(matrix(1, nrow = 1, ncol = 1), 0, 1e16, 0L),
     error = identity
   )
   expect_s3_class(err, "msuiter_error_rust")

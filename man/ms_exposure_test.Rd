@@ -28,6 +28,13 @@ Benjamini-Hochberg correction across the signature family (the same
 \code{p.adjust} semantics as ms_test_presence). More than two groups are
 rejected -- pairwise splits are the caller's design decision, not an
 implicit default.
+
+The test runs on the exposure columns as supplied (raw shares or
+count-scale activities): exposures are compositional, so a difference
+in one signature is not independent of the others' shares, and a
+group-level burden difference can leak into every signature's test.
+Treat \code{pass_bh} as a screening flag and check the group burdens (or
+test log-ratios / downsampled exposures) before a burden-driven call.
 }
 \examples{
 exposures <- matrix(

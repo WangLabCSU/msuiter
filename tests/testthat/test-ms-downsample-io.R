@@ -75,6 +75,48 @@ test_that("ms_downsample error paths are structured", {
   expect_ms_error(ms_downsample(dead, depth = "min"), "input")
 })
 
+test_that("ms_downsample bounds depth to the 32-bit rmultinom domain", {
+  cat1 <- .ms_ds_catalog()
+  # The upper boundary is accepted verbatim (no sample exceeds it here).
+  ok <- ms_downsample(cat1, depth = .Machine$integer.max, seed = 1)
+  expect_identical(sum(ok@counts[, 1]), 250)
+  expect_identical(ok@provenance$downsample$n_downsampled, 0L)
+  # One past the boundary is rejected before any draw is attempted.
+  expect_ms_error(
+    ms_downsample(cat1, depth = .Machine$integer.max + 1, seed = 1),
+    "input",
+    regexp = "32-bit signed integer"
+  )
+  expect_ms_error(
+    ms_downsample(cat1, depth = 3e9, seed = 1),
+    "input",
+    regexp = "32-bit signed integer"
+  )
+  # depth = "min" takes the same guard: a catalog whose smallest live total
+  # overflows int32 is rejected rather than silently truncated.
+  labels <- cat1@channels$labels
+  big <- matrix(0, 8, 2, dimnames = list(labels, c("B1", "B2")))
+  big[1, 1] <- 3e9
+  big[1, 2] <- 4e9
+  bigcat <- ms_catalog(
+    big,
+    list(name = "SYN8", labels = labels),
+    c("B1", "B2"),
+    provenance = list(genome = "SYN-true")
+  )
+  expect_ms_error(
+    ms_downsample(bigcat, depth = "min", seed = 1),
+    "input",
+    regexp = "32-bit signed integer"
+  )
+  # Seed stays within the signed 32-bit integer domain as well.
+  expect_ms_error(
+    ms_downsample(cat1, depth = 100, seed = .Machine$integer.max + 1),
+    "input",
+    regexp = "seed"
+  )
+})
+
 test_that("cosmic export roundtrips counts bit-for-bit", {
   labels <- msuiter:::.ms_io_channel_tables()$SBS96
   counts <- matrix(
@@ -284,4 +326,36 @@ test_that("cosmic exports a signatures object with the Type header", {
   out <- ms_export(s1, format = "cosmic")
   expect_identical(names(out)[1L], "Type")
   expect_identical(as.character(out$Type), sp)
+})
+
+test_that("ms_downsample records rng_kind and input digest, pinned RNG", {
+  cat1 <- .ms_ds_catalog()
+  ds1 <- ms_downsample(cat1, depth = 100, seed = 7)
+  prov <- ds1@provenance$downsample
+  expect_identical(prov$rng_kind, "Mersenne-Twister/Inversion/Rejection")
+  expect_match(prov$input_counts_sha256, "^[0-9a-f]{64}$")
+  old <- RNGkind()
+  on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
+  suppressWarnings(RNGkind("L'Ecuyer-CMRG"))
+  ds2 <- ms_downsample(cat1, depth = 100, seed = 7)
+  expect_identical(ds2@counts, ds1@counts)
+  expect_identical(
+    ds2@provenance$downsample$input_counts_sha256,
+    prov$input_counts_sha256
+  )
+  expect_identical(
+    RNGkind(),
+    c("L'Ecuyer-CMRG", "Inversion", "Rejection")
+  )
+  cat2 <- ms_catalog(
+    cat1@counts * 2,
+    cat1@channels,
+    cat1@samples,
+    provenance = list(genome = "SYN-true")
+  )
+  ds3 <- ms_downsample(cat2, depth = 100, seed = 7)
+  expect_false(identical(
+    ds3@provenance$downsample$input_counts_sha256,
+    prov$input_counts_sha256
+  ))
 })

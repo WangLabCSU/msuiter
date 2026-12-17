@@ -12,9 +12,66 @@
 # Genome-realistic placement (VCF-level, context/target-region aware)
 # is deferred to the M7 full set ([V] scope note in the memo).
 #
-# Determinism: one seed, sequential per sample column (base R RNG).
-# The M3b calibration driver draws from the Rust PCG64 streams — the two
-# faces are BOTH deterministic but stream-independent (documented).
+# Determinism: one seed, sequential per sample column (base R RNG). The
+# face pins the base-R RNG kinds to the frozen default tuple
+# (Mersenne-Twister / Inversion / Rejection) inside the snapshot guard, so
+# the bytes do not depend on the caller's RNGkind(); the resolved tuple is
+# recorded in provenance as `rng_kind`. The M3b calibration driver draws
+# from the Rust PCG64 streams — the two faces are BOTH deterministic but
+# stream-independent (documented).
+
+# Canonical SHA-256 of a numeric matrix (dictionary or exposures).
+#
+# Domain-separated, unambiguous payload: every field is length-prefixed in
+# UTF-8 bytes as "<n>:<content>" and the fields are concatenated without
+# separators (prefix-free, so no combination of names or values can collide
+# with another matrix's encoding). Dims and name presence are explicit; the
+# values are the exact big-endian IEEE-754 bit patterns, which is hermetic
+# to OutDec/scipen/locale options.
+.ms_sim_matrix_digest <- function(x, frame) {
+  if (!is.matrix(x) || !is.numeric(x)) {
+    rlang::abort(
+      ".ms_sim_matrix_digest requires a numeric matrix",
+      class = "msuiter_error_internal"
+    )
+  }
+  rn <- rownames(x)
+  cn <- colnames(x)
+  if (
+    (!is.null(rn) && length(rn) != nrow(x)) ||
+      (!is.null(cn) && length(cn) != ncol(x))
+  ) {
+    rlang::abort(
+      ".ms_sim_matrix_digest: dimnames must match the matrix dims",
+      class = "msuiter_error_internal"
+    )
+  }
+  field <- function(s) {
+    s <- enc2utf8(as.character(s))
+    paste0(nchar(s, type = "bytes"), ":", s)
+  }
+  names_field <- function(nm) {
+    if (is.null(nm)) {
+      field(0L)
+    } else {
+      c(field(1L), field(length(nm)), field(nm))
+    }
+  }
+  bytes <- writeBin(as.double(as.vector(x)), raw(), size = 8L, endian = "big")
+  payload <- paste(
+    c(
+      field(frame),
+      field(nrow(x)),
+      field(ncol(x)),
+      names_field(rn),
+      names_field(cn),
+      field(length(bytes)),
+      sprintf("%02x", as.integer(bytes))
+    ),
+    collapse = ""
+  )
+  .ms_fit_sha256(charToRaw(payload))
+}
 
 #' Simulate a catalog from a signature dictionary
 #'
@@ -26,7 +83,9 @@
 #' @param signatures An m x k numeric matrix in a supported canonical
 #'   channel order (SBS96 or DBS78), or an [MsSignature]. Entries must
 #'   be finite and non-negative, and every column must have a positive
-#'   sum.
+#'   sum. Only SBS96 and DBS78 channel tables are accepted: the other
+#'   tally modes (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83)
+#'   have no simulation arm yet and abort with a structured input error.
 #' @param exposures A k x n matrix of finite non-negative values with
 #'   positive column totals; see `exposure_scale` for how column sums
 #'   are read as shares (scaled to `burden`) or count-scale activities
@@ -46,7 +105,13 @@
 #'   call: "share" when every column was scaled, "count" when none was,
 #'   and "mixed" when both occur (only possible under "auto").
 #'
-#' @return An [MsCatalog] with the draw recorded in provenance.
+#' @return An [MsCatalog] with the draw recorded in provenance: the `arm`,
+#'   `seed`, `rng_kind` (the resolved base-R RNG tuple, pinned to
+#'   `Mersenne-Twister/Inversion/Rejection` so the bytes do not depend on
+#'   the caller's `RNGkind()`), `burden`, `exposure_scale`, `channel_table`,
+#'   and SHA-256 digests of the inputs (`dictionary_sha256`,
+#'   `exposures_sha256`). The caller's RNG state and kinds are restored on
+#'   exit.
 #' @examples
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
@@ -285,6 +350,7 @@ ms_simulate <- function(
 
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
+  .ms_rng_pin_default()
   set.seed(seed)
   counts <- matrix(0, nrow = nrow(signatures), ncol = n)
   for (j in seq_len(n)) {
@@ -323,6 +389,7 @@ ms_simulate <- function(
       arm = arm,
       size = if (arm == "nb") size else NULL,
       seed = seed,
+      rng_kind = paste(RNGkind(), collapse = "/"),
       burden = burden,
       exposure_scale = if (all(is_share)) {
         "share"
@@ -330,7 +397,16 @@ ms_simulate <- function(
         "count"
       } else {
         "mixed"
-      }
+      },
+      dictionary_sha256 = .ms_sim_matrix_digest(
+        signatures,
+        "msuiter-simulate-dictionary-v1"
+      ),
+      exposures_sha256 = .ms_sim_matrix_digest(
+        exposures,
+        "msuiter-simulate-exposures-v1"
+      ),
+      channel_table = table_nm
     )
   )
 }

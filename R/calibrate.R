@@ -277,8 +277,10 @@
 #'   catalog columns per replicate (the memo protocol is one synthetic
 #'   sample per replicate).
 #' @param nb_size Single positive number: the negative-binomial size of the
-#'   fit face (mSigAct `nbinom.size`; default 8, the SBS96 anchor). Only
-#'   used by the likelihood methods internally; see [ms_fit()].
+#'   fit face (mSigAct `nbinom.size`; default 8, the SBS96 anchor -- the
+#'   synthetic grid has no catalog channel table to resolve a modality
+#'   anchor from). Only used by the likelihood methods internally; see
+#'   [ms_fit()].
 #' @param arm Single string: the generative model --
 #'   `"multinomial"` (default; the total-conserving MAIN arm, the
 #'   calibration-declaration carrier), `"poisson"` (the exact negative-

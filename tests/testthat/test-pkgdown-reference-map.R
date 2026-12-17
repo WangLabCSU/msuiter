@@ -4,7 +4,9 @@
 # site build ever complaining. This law reads the reference block and the
 # NAMESPACE bytes together and pins: the block exists exactly once; every
 # NAMESPACE export is listed in exactly one section; every listed entry
-# resolves to an export or to an S3 method registered in NAMESPACE; and the
+# resolves to an export or to an S3 method registered in NAMESPACE, or (the
+# package-documentation exemption) names a man/<entry>.Rd carrying
+# \docType{package}; and the
 # census is never inspected-empty. The parser is pure string surgery (no
 # capture-group or anchored regexes -- this base's tre quirks). The tamper
 # half is mandatory (dead-metric law): every reddening rule is fired against
@@ -161,6 +163,17 @@
   out
 }
 
+.ds1_package_doc <- function(it) {
+  if (is.na(.ms_root)) {
+    return(FALSE)
+  }
+  f <- file.path(.ms_root, "man", paste0(it, ".Rd"))
+  if (!file.exists(f)) {
+    return(FALSE)
+  }
+  any(grepl("\\docType{package}", readLines(f, warn = FALSE), fixed = TRUE))
+}
+
 .ds1_law <- function(yml, ns) {
   parsed <- .ds1_parse_reference(yml)
   if (!parsed$ok) {
@@ -204,6 +217,9 @@
   }
   resolvable <- c(exports, s3)
   for (it in setdiff(parsed$items, resolvable)) {
+    if (.ds1_package_doc(it)) {
+      next
+    }
     v <- c(
       v,
       paste0(
