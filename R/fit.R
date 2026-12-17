@@ -163,6 +163,10 @@
   }
   if (!identical(sig_labels_rows, channel_labels)) {
     missing <- setdiff(channel_labels, sig_labels_rows)
+    # Extra dictionary rows cannot reach here: the channel-dimension gate
+    # above rejects nrow(sig_mat) != nrow(counts), and duplicate labels are
+    # rejected above too, so a same-length set mismatch always leaves at
+    # least one catalog label missing from the signatures.
     if (length(missing) > 0L) {
       msuiter_abort(
         "input",
@@ -171,19 +175,6 @@
         j = paste0(
           "channel labels missing from signatures: ",
           msuiter_quote_trunc(missing)
-        ),
-        c = "fit against a dictionary over the catalog's channel table"
-      )
-    }
-    extra <- setdiff(sig_labels_rows, channel_labels)
-    if (length(extra) > 0L) {
-      msuiter_abort(
-        "input",
-        "signature channel labels must match the catalog channel labels",
-        i = "the dictionaries are matched by label; extra dictionary rows have no catalog channel",
-        j = paste0(
-          "channel labels absent from the catalog: ",
-          msuiter_quote_trunc(extra)
         ),
         c = "fit against a dictionary over the catalog's channel table"
       )
@@ -747,8 +738,9 @@ S7::`method<-`(
 #'   consume the boot's stream sequentially in fixed sample order). Same
 #'   seed, same output -- bit-identically.
 #' @param nb_size NULL (default) resolves the modality anchor (SBS96 = 8,
-#'   DBS78 = 50, ID83 = 100) as in [ms_fit()]; `zero_threshold` as in
-#'   [ms_fit()].
+#'   DBS78 = 50, ID83 = 100) as in [ms_fit()].
+#' @param zero_threshold Single number in \eqn{[0, 1]}: the compositional
+#'   zeroing gate, as in [ms_fit()].
 #' @param n_threads NULL (resolve the `msuiter.threads` option, capped by
 #'   `_R_CHECK_LIMIT_CORES_`) or a single non-negative integer pool size;
 #'   0 means the rayon default.

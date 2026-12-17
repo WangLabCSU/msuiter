@@ -38,5 +38,14 @@ test_that("the Rust kernel matches the pinned manifest digests", {
 })
 
 test_that(".ms_fit_sha256 keeps its input contract", {
-  expect_error(.ms_fit_sha256("abc"), "is.raw")
+  expect_error(
+    .ms_fit_sha256("abc"),
+    "requires a raw vector",
+    class = "msuiter_error_internal"
+  )
+  expect_error(
+    .ms_fit_sha256_pure_r("abc"),
+    "requires a raw vector",
+    class = "msuiter_error_internal"
+  )
 })

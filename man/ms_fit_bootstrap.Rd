@@ -43,8 +43,10 @@ consume the boot's stream sequentially in fixed sample order). Same
 seed, same output -- bit-identically.}
 
 \item{nb_size}{NULL (default) resolves the modality anchor (SBS96 = 8,
-DBS78 = 50, ID83 = 100) as in \code{\link[=ms_fit]{ms_fit()}}; \code{zero_threshold} as in
-\code{\link[=ms_fit]{ms_fit()}}.}
+DBS78 = 50, ID83 = 100) as in \code{\link[=ms_fit]{ms_fit()}}.}
+
+\item{zero_threshold}{Single number in \eqn{[0, 1]}: the compositional
+zeroing gate, as in \code{\link[=ms_fit]{ms_fit()}}.}
 
 \item{n_threads}{NULL (resolve the \code{msuiter.threads} option, capped by
 \verb{_R_CHECK_LIMIT_CORES_}) or a single non-negative integer pool size;

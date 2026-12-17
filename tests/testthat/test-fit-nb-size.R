@@ -48,9 +48,19 @@ test_that(".ms_fit_resolve_nb_size maps known tables and falls back to 8", {
   }
   expect_identical(resolve(NULL, mk("DBS78")), 50)
   expect_identical(resolve(NULL, mk("ID83")), 100)
-  # Fallbacks: NA/absent channel metadata -> SBS96 anchor.
-  expect_identical(resolve(NULL, mk(NA_character_)), 8)
-  expect_identical(resolve(NULL, mk(NULL)), 8)
+  # Fallbacks: NA/absent channel metadata -> SBS96 anchor. A plain
+  # ms_catalog(name = NA_character_) is rejected by the catalog validator
+  # before the resolver runs, so these fixtures use a minimal S7 object that
+  # carries only the channels slot the resolver reads.
+  FakeCat <- S7::new_class(
+    "FakeCat",
+    properties = list(channels = S7::class_any)
+  )
+  probe <- function(name) {
+    FakeCat(channels = list(name = name))
+  }
+  expect_identical(resolve(NULL, probe(NA_character_)), 8)
+  expect_identical(resolve(NULL, probe(NULL)), 8)
   expect_identical(resolve(NULL, list()), 8)
   expect_identical(resolve(NULL, NULL), 8)
   # Explicit values pass through unchanged (including invalid ones, which
