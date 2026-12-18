@@ -63,3 +63,31 @@ test_that("error paths are structured", {
   expect_ms_error(ms_exposure_test(fx$expo[,], g3), "input")
   expect_ms_error(ms_exposure_test(fx$expo, fx$groups, alpha = 1.5), "input")
 })
+
+test_that("non-finite exposures and undersized groups are rejected", {
+  fx <- .ms_et_expo()
+  bad <- fx$expo
+  bad[1, 1] <- NA_real_
+  expect_ms_error(ms_exposure_test(bad, fx$groups), "input")
+  bad2 <- fx$expo
+  bad2[2, 3] <- Inf
+  expect_ms_error(ms_exposure_test(bad2, fx$groups), "input")
+  # a one-sample group has no within-group spread
+  g1 <- c("A", rep("B", 11))
+  expect_ms_error(ms_exposure_test(fx$expo, g1), "input")
+  # non-numeric matrices are rejected at the type gate, not coerced
+  chr <- fx$expo
+  storage.mode(chr) <- "character"
+  expect_ms_error(ms_exposure_test(chr, fx$groups), "input")
+  expect_ms_error(ms_exposure_test(as.data.frame(fx$expo), fx$groups), "input")
+})
+
+test_that("group level assignment is locale-independent (radix order)", {
+  fx <- .ms_et_expo()
+  r <- ms_exposure_test(fx$expo, fx$groups)
+  # levels sort by radix: "A" is group1, "B" is group2, whatever the locale.
+  # The factor's declared level order is ignored: the sorted labels decide.
+  expect_gt(r$median_group1[1], r$median_group2[1])
+  r2 <- ms_exposure_test(fx$expo, factor(fx$groups, levels = c("B", "A")))
+  expect_identical(r, r2)
+})

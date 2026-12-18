@@ -138,7 +138,7 @@ ext <- suppressWarnings(ms_extract(sim, k = 3))
 #    null_n / null_n_draws set the size of the signature-uniform and catalog
 #    null simulations (defaults are fine for real data; small here for speed)
 cmp <- ms_compare(ext@signatures, S,
-                  exposures_est = ext@exposures, exposures_ref = E,
+                  exposures_est = ext@exposures, exposures_ref = E * 2000,
                   null_n = 200, null_n_draws = 500, seed = 1L)
 cmp
 

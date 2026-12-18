@@ -4,6 +4,7 @@
 #   plot_exposure_heatmap    -- samples x signatures tile heatmap
 #   plot_similarity_heatmap  -- cosine heatmap (ms_compare metrics face)
 #   plot_cosmic_scatter      -- estimate vs COSMIC reference scatter
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Stacked exposure bars per sample
 #'
@@ -23,7 +24,7 @@
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
@@ -64,7 +65,7 @@ plot_exposure_stacked <- function(
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
@@ -311,7 +312,7 @@ plot_cosmic_scatter <- function(
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )

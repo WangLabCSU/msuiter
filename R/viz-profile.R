@@ -10,6 +10,7 @@
 # DBS78 (palette freeze deferred to M7). ID83 joins when the registry
 # unit ships its label table (audit #74 P2: no registry table exists
 # today, so ID83 inputs are refused, not rendered).
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Plot one profile column in COSMIC style
 #'
@@ -32,7 +33,7 @@
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
@@ -180,7 +181,7 @@ plot_signature_catalog <- function(
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
@@ -284,7 +285,7 @@ plot_reference_comparison <- function(
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )

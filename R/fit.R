@@ -40,6 +40,7 @@
 #
 # All violations raise msuiter_error_* conditions with the i/j/c payload
 # (ARCHITECTURE section 3.5); bare stop() is banned.
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # Frozen hyper-parameters of this unit (recorded per the Delta discipline;
 # not user-facing yet -- the MSU-Fit orchestration unit owns that decision):
@@ -534,7 +535,7 @@
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' colnames(S) <- paste0("CS", 1:3)
-#' E <- matrix(rep(c(0.5, 0.3, 0.2), each = 24), 3, 24)
+#' E <- matrix(c(0.5, 0.3, 0.2), 3, 24)
 #' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 #' ext <- ms_extract(sim, k = 3)
 #'
@@ -802,7 +803,7 @@ S7::`method<-`(
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
-#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   c(0.5, 0.3, 0.2),
 #'   3, 24,
 #'   dimnames = list(colnames(S), paste0("S", 1:24))
 #' )
@@ -1737,7 +1738,7 @@ S7::`method<-`(
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
-#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   c(0.5, 0.3, 0.2),
 #'   3, 24,
 #'   dimnames = list(colnames(S), paste0("S", 1:24))
 #' )

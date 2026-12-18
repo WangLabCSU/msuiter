@@ -8,6 +8,7 @@
 # no inference claim); the honest approximation note: with-replacement
 # multinomial stands in for without-replacement subset selection
 # (multivariate hypergeometric, the recorded upgrade arm).
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Downsample a catalog to a common depth
 #'
@@ -40,7 +41,7 @@
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' exposures <- matrix(
-#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   c(0.5, 0.3, 0.2),
 #'   3, 24,
 #'   dimnames = list(colnames(sigs), paste0("S", 1:24))
 #' )

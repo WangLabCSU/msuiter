@@ -16,6 +16,7 @@
 # attributes ci_lower / ci_upper / support_stability / n_boot / seed /
 # ci_level, and the support table with boot_stability. These faces read
 # that contract directly (R/fit.R, U-M3a-03).
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Bootstrap CI error bars for one sample's exposures
 #'
@@ -33,7 +34,7 @@
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
@@ -133,7 +134,7 @@ plot_boot_ci <- function(fit, sample = 1L, show_zero = FALSE) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
@@ -235,7 +236,7 @@ plot_boot_distribution <- function(fit, sample = 1L, bins = 30L) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )

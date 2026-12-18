@@ -1017,3 +1017,124 @@ test_that("the mc_se tolerance aborts through the direct null face", {
     "calibration"
   )
 })
+
+test_that("default protocol resolves by input and echoes null_n_draws", {
+  fx <- .ms_cmp_islam_fixture()
+  # Signatures only: the default skips jiang instead of aborting on a
+  # protocol the caller never requested.
+  comp <- ms_compare(fx$est, fx$ref, null_n = 2000L, seed = 5)
+  expect_identical(comp@meta$protocol, c("hungarian", "islam"))
+  expect_null(comp@jiang)
+  expect_false(grepl("jiang", format(comp), fixed = TRUE))
+  expect_identical(comp@meta$null_n_draws, 2000L)
+  # Even one exposure arm present still resolves to the pair-only default.
+  ex_ref <- matrix(c(40, 30, 20), 3, 4)
+  ex_est <- ex_ref + 1
+  est3 <- fx$est[, 1:3, drop = FALSE]
+  comp_half <- ms_compare(
+    fx$est,
+    fx$ref,
+    exposures_est = ex_est,
+    null_n = 2000L,
+    seed = 5
+  )
+  expect_identical(comp_half@meta$protocol, c("hungarian", "islam"))
+  expect_null(comp_half@jiang)
+  # Both count-scale arms: the default adds jiang and echoes the draw count.
+  comp_both <- ms_compare(
+    est3,
+    fx$ref,
+    exposures_est = ex_est,
+    exposures_ref = ex_ref,
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 5
+  )
+  expect_identical(comp_both@meta$protocol, c("hungarian", "islam", "jiang"))
+  expect_false(is.null(comp_both@jiang))
+  expect_true(grepl("+jiang", format(comp_both), fixed = TRUE))
+  expect_identical(comp_both@meta$null_n_draws, 500L)
+  # Explicit jiang with no exposures stays a structured refusal.
+  expect_ms_error(
+    ms_compare(fx$est, fx$ref, protocol = "jiang", null_n = 2000L),
+    "input"
+  )
+})
+
+test_that("share-scale exposure columns are refused by the Jiang protocol", {
+  fx <- .ms_cmp_islam_fixture()
+  est3 <- fx$est[, 1:3, drop = FALSE]
+  ex_ref <- matrix(c(40, 30, 20), 3, 4)
+  ex_est <- ex_ref + 1
+  share_ref <- sweep(ex_ref, 2L, colSums(ex_ref), "/")
+  share_est <- sweep(ex_est, 2L, colSums(ex_est), "/")
+  # Reference side share-scale, estimated side count-scale.
+  expect_ms_error(
+    ms_compare(
+      est3,
+      fx$ref,
+      protocol = "jiang",
+      exposures_est = ex_est,
+      exposures_ref = share_ref,
+      null_n = 2000L,
+      seed = 5
+    ),
+    "input",
+    regexp = "count-scale"
+  )
+  # Estimated side share-scale only.
+  expect_ms_error(
+    ms_compare(
+      est3,
+      fx$ref,
+      protocol = "jiang",
+      exposures_est = share_est,
+      exposures_ref = ex_ref,
+      null_n = 2000L,
+      seed = 5
+    ),
+    "input",
+    regexp = "count-scale"
+  )
+  # Zero-total columns are NOT share columns: they go to the zero-total
+  # lane, so this call succeeds.
+  z_ref <- ex_ref
+  z_ref[, 4] <- 0
+  z_est <- ex_est
+  z_est[, 4] <- 0
+  ok <- ms_compare(
+    est3,
+    fx$ref,
+    protocol = "jiang",
+    exposures_est = z_est,
+    exposures_ref = z_ref,
+    null_n = 2000L,
+    seed = 5
+  )
+  expect_identical(ok@jiang$n_samples_zero_total, 1L)
+})
+
+test_that("q_bh leaves non-finite cosine pairs NA and BH sizes on finite ones", {
+  fx <- .ms_cmp_islam_fixture()
+  E0 <- cbind(fx$est, zero = 0)
+  comp <- ms_compare(
+    E0,
+    fx$ref,
+    protocol = c("hungarian", "islam"),
+    thresholds = c(0.80, 0.90),
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 1L
+  )
+  pm <- comp@metrics$p_null
+  qm <- comp@metrics$q_bh
+  expect_true(all(is.na(pm["zero", ])))
+  expect_true(all(is.na(qm["zero", ])))
+  ok <- is.finite(pm)
+  expect_false(anyNA(qm[ok]))
+  expect_identical(
+    as.vector(qm[ok]),
+    stats::p.adjust(as.vector(pm[ok]), method = "BH")
+  )
+  expect_lt(sum(ok), length(pm))
+})

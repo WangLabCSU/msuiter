@@ -2,6 +2,7 @@
 # Design memo: paper/devlog-2026-10-28-p8-treatment-forensics-design.qmd.
 # Signature identities resolve through the sealed bundled refdb roster only;
 # this file ships no reference numerics and fabricates no degraded-face rows.
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # Governed default exposure map: therapy class bound to its officially
 # recognised signature identities (COSMIC v3.6 labels, served from the refdb).
@@ -462,7 +463,7 @@
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
-#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   c(0.5, 0.3, 0.2),
 #'   3, 24,
 #'   dimnames = list(colnames(S), paste0("S", 1:24))
 #' )

@@ -199,7 +199,7 @@ matches so each reference is claimed at most once:
 
 ```{r compare}
 cmp <- ms_compare(ext@signatures, S,
-                  exposures_est = ext@exposures, exposures_ref = E,
+                  exposures_est = ext@exposures, exposures_ref = E * 20000,
                   null_n = 200, null_n_draws = 500, seed = 1L)
 cmp
 round(cmp@metrics$cosine, 3)
@@ -214,8 +214,10 @@ rides along in the same comparison object.
 
 Discovery finds the processes; fitting answers *how much of each* is in
 every sample. `ms_fit()` regresses each sample's catalog on the known
-dictionary under a non-negativity constraint, and the support table flags
-which exposures are statistically real rather than noise:
+dictionary under a non-negativity constraint; its support table records
+the share-based zeroing mask (which signatures are active vs set to
+zero at the working tolerance), while the likelihood-ratio tests for
+individual signature presence live in `fit@tests`:
 
 ```{r fit}
 fit <- ms_fit(sim, S, method = "nnls")
@@ -226,7 +228,9 @@ head(fit@support, 4L)
 
 Read one column and the planting comes back: each sample draws about four
 fifths of its mutations from its dominant process, and the support table
-agrees that the two minor contributions are real but small.
+marks the dominant process as active while the two minor contributions
+remain small; the per-signature presence likelihood-ratio tests in
+`fit@tests` carry the statistical evidence.
 
 ### Argue the number of processes
 

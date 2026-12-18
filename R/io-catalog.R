@@ -11,6 +11,7 @@
 # Deferred formats (SigProfiler txt / WTSI long) are recorded in the memo
 # section 0: no upstream specimen was verifiable in this batch --  unverified
 # layouts do not ship.
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # The registry tables reachable from this face, with their R-side label
 # vectors (single source of truth = the generated channel registry,
@@ -115,7 +116,7 @@
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
-#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   c(0.5, 0.3, 0.2),
 #'   3, 24,
 #'   dimnames = list(colnames(S), paste0("S", 1:24))
 #' )
@@ -229,7 +230,7 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
-#'   rep(c(0.5, 0.3, 0.2), each = 24),
+#'   c(0.5, 0.3, 0.2),
 #'   3, 24,
 #'   dimnames = list(colnames(S), paste0("S", 1:24))
 #' )

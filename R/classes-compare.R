@@ -182,5 +182,27 @@ S7::`method<-`(format, MsComparison, function(x, ...) {
 
 S7::`method<-`(print, MsComparison, function(x, ...) {
   cat(format(x, ...), "\n", sep = "")
+  # The one-line banner names the protocols; the Jiang activity scores are
+  # the headline numbers, so show them whenever that protocol ran.
+  if (!is.null(x@jiang)) {
+    j <- x@jiang
+    fmt <- function(v) {
+      if (is.null(v) || length(v) != 1L || is.na(v)) {
+        "NA"
+      } else {
+        format(round(v, 4), trim = TRUE)
+      }
+    }
+    cat(sprintf(
+      "  Jiang: tp=%s fp=%s fn=%s precision=%s recall=%s scaled_manhattan=%s combined_score=%s\n",
+      fmt(j$tp),
+      fmt(j$fp),
+      fmt(j$fn),
+      fmt(j$precision),
+      fmt(j$recall),
+      fmt(j$scaled_manhattan),
+      fmt(j$combined_score)
+    ))
+  }
   invisible(x)
 })

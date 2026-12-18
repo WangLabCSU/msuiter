@@ -6,6 +6,7 @@ vignette: >
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
+<!-- census-exempt tokens: 12 24 --> the wave-5 audit fixed the exposure-plan examples from the malformed rep(c(0.5, 0.3, 0.2), each = 24) matrix (columns summing 0.6/0.9/1.5) to share-scale 3 x n plans: the redundant rep(..., each = 24) literals and the dropped 12-row example literals no longer appear, and the examples now use matrix(c(0.5, 0.3, 0.2), 3, 24)
 
 ```{r setup, include = FALSE}
 # Root locator + dual-load idiom shared with the get-started vignette: the
@@ -82,8 +83,8 @@ novo, and compared against the generating reference — the everyday
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S   <- ref[, c(1, 5, 9)]
 colnames(S) <- paste0("CS", 1:3)
-E1  <- matrix(rep(c(0.5, 0.3, 0.2), each = 12), 3, 12)
-E2  <- matrix(rep(c(0.2, 0.5, 0.3), each = 12), 3, 12)
+E1  <- matrix(c(0.5, 0.3, 0.2), 3, 12)
+E2  <- matrix(c(0.2, 0.5, 0.3), 3, 12)
 E   <- cbind(E1, E2)
 sim <- ms_simulate(S, exposures = E, burden = 3000, seed = 3)
 ext <- suppressWarnings(ms_extract(sim, k = 3))
@@ -99,7 +100,7 @@ BH-adjusted null probabilities:
 
 ```{r compare}
 cmp <- ms_compare(ext@signatures, S,
-                  exposures_est = ext@exposures, exposures_ref = E,
+                  exposures_est = ext@exposures, exposures_ref = E * 3000,
                   null_n = 200, null_n_draws = 500, seed = 1L)
 cmp
 ```
@@ -108,15 +109,17 @@ The metrics table carries the cosine per matched pair plus the `p_null`
 and `q_bh` columns; the protocol field names the match protocol family
 applied. `metric` selects the similarity measure (cosine by default), and
 `protocol` switches between the Hungarian assignment, the Islam greedy
-threshold sweep, and the Jiang activity protocol. Two practical notes:
-the Jiang activity face is only defined when **both exposure matrices**
-are supplied, and the default run evaluates the full protocol family —
-so a signatures-only comparison (no exposures) must restrict the
-protocol, e.g. to the Hungarian assignment:
+threshold sweep, and the Jiang activity protocol. The Jiang activity
+face is only defined when **both exposure matrices** are supplied: when
+`protocol` is left at its default (`NULL`), the call resolves to the full
+protocol family when both exposure matrices are present and drops Jiang
+(for Hungarian + Islam) when either is missing. Passing `protocol`
+explicitly is validated and obeyed unchanged — asking for `"jiang"`
+without both exposure matrices is an input error:
 
 ```{r protocol}
 cmp_isl <- ms_compare(ext@signatures, S, protocol = "islam",
-                      exposures_est = ext@exposures, exposures_ref = E,
+                      exposures_est = ext@exposures, exposures_ref = E * 3000,
                       null_n = 200, null_n_draws = 500, seed = 1L)
 cmp_isl
 ```
@@ -164,8 +167,9 @@ cl
 ```
 
 `ms_embed()` projects the sample × signature exposure matrix into a
-low-dimensional space (k-means by default; UMAP when the suggested
-package is installed):
+low-dimensional space; the default `method = "umap"` runs UMAP through the
+suggested `uwot` package, and `method = "kmeans"` is the
+always-available, deterministic alternative used here:
 
 ```{r embed}
 em <- ms_embed(ext@exposures, method = "kmeans", clusters = 2, seed = 1)

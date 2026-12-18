@@ -17,6 +17,7 @@
 #
 # The face returns the tidy embedding table; the scatter is a thin
 # ggplot over it (the viz batch semantics).
+# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Embed samples by their exposure profiles
 #'
@@ -191,10 +192,14 @@ ms_embed <- function(
 #' Treat `pass_bh` as a screening flag and check the group burdens (or
 #' test log-ratios / downsampled exposures) before a burden-driven call.
 #'
-#' @param exposures A k x n exposure matrix (rows = signatures), or an
-#'   [MsSignature].
+#' @param exposures A finite numeric k x n exposure matrix (rows =
+#'   signatures), or an [MsSignature]. Non-matrix, non-numeric, or
+#'   non-finite inputs are rejected with a structured `input` error.
 #' @param groups A character/factor vector of length n with exactly two
-#'   levels; the sample order must match the exposure columns.
+#'   levels; the sample order must match the exposure columns. Both
+#'   groups need at least two samples. Levels are ordered with a
+#'   locale-independent radix sort, so the group-1/group-2 assignment
+#'   does not change between machines.
 #' @param alpha The family-wise alpha for `pass_bh` (frozen default
 #'   0.05, the presence-test convention).
 #'
@@ -220,14 +225,26 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
   if (S7::S7_inherits(exposures, MsSignature)) {
     exposures <- exposures@exposures
   }
-  exposures <- as.matrix(exposures)
-  if (!is.numeric(exposures) || !is.matrix(exposures)) {
+  if (!is.matrix(exposures) || !is.numeric(exposures)) {
     msuiter_abort(
       "input",
       "exposures must be a numeric k x n matrix (or an MsSignature)",
       i = "ms_exposure_test() compares per-signature exposures across groups",
       j = paste0("received: ", class(exposures)[1L]),
       c = "pass the fit/refit exposure matrix"
+    )
+  }
+  if (!all(is.finite(exposures))) {
+    msuiter_abort(
+      "input",
+      "exposures must contain finite values",
+      i = sprintf(
+        "%d non-finite entries among %d",
+        sum(!is.finite(exposures)),
+        length(exposures)
+      ),
+      j = "the Wilcoxon test cannot rank NA, NaN or Inf exposures",
+      c = "pass finite exposure values (impute or drop those samples)"
     )
   }
   if (!is.character(groups) && !is.factor(groups)) {
@@ -253,7 +270,7 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
       c = "align the labels with the matrix columns"
     )
   }
-  levels <- sort(unique(groups))
+  levels <- sort(unique(groups), method = "radix")
   if (length(levels) != 2L) {
     msuiter_abort(
       "input",
@@ -283,12 +300,27 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
       c = "the frozen convention is 0.05"
     )
   }
+  g1 <- groups == levels[1L]
+  g2 <- groups == levels[2L]
+  if (min(sum(g1), sum(g2)) < 2L) {
+    msuiter_abort(
+      "input",
+      "each group needs at least 2 samples",
+      i = "the rank-sum test needs at least two observations per side",
+      j = sprintf(
+        "group sizes: %s = %d, %s = %d",
+        levels[1L],
+        sum(g1),
+        levels[2L],
+        sum(g2)
+      ),
+      c = "a one-sample group has no within-group spread; collect more samples"
+    )
+  }
   sigs <- rownames(exposures)
   if (is.null(sigs)) {
     sigs <- paste0("sig", seq_len(nrow(exposures)))
   }
-  g1 <- groups == levels[1L]
-  g2 <- groups == levels[2L]
   rows <- lapply(seq_len(nrow(exposures)), function(a) {
     x <- exposures[a, g1]
     y <- exposures[a, g2]
@@ -333,7 +365,7 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #'   E <- matrix(
-#'     rep(c(0.5, 0.3, 0.2), each = 24),
+#'     c(0.5, 0.3, 0.2),
 #'     3, 24,
 #'     dimnames = list(colnames(S), paste0("S", 1:24))
 #'   )
