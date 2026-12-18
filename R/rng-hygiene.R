@@ -20,7 +20,11 @@
   ".Random.normal.kind"
 )
 
-#' Capture the user-visible base-RNG state from the global environment.
+#' Capture the user-visible base-RNG state from the global environment: the
+#' state variables (mirrors) plus the current RNGkind() tuple. The tuple is
+#' captured separately because a fresh session that never touched the RNG has
+#' no `.Random.seed` to encode the kinds in -- the kinds live only in the C
+#' globals, and the restore has to put them back explicitly.
 #' @noRd
 .ms_rng_snapshot <- function() {
   g <- globalenv()
@@ -33,6 +37,7 @@
   ]
   stats <- mget(present, envir = g)
   attr(stats, "absent") <- setdiff(.ms_rng_state_keys, present)
+  attr(stats, "kinds") <- RNGkind()
   stats
 }
 
@@ -43,10 +48,21 @@
 #' set.seed(mirror) round-trip re-expands an advanced MT state through its
 #' seed layout and does not reproduce it (measured on this base); the
 #' mirrors are what the stream consults.
+#'
+#' When `.Random.seed` did not pre-exist, the C RNG-kind globals were set by
+#' the face's pin and there is no mirror to put them back through
+#' (`GetRNGstate` on an unbound `.Random.seed` only calls `Randomize(RNG_kind)`,
+#' leaving the normal/sample/binom kind globals untouched). So re-apply the
+#' captured `RNGkind()` tuple explicitly; that call creates `.Random.seed`
+#' via `PutRNGstate`, and the subsequent `rm(absent)` removes it again.
 #' @noRd
 .ms_rng_restore <- function(saved) {
   g <- globalenv()
+  kinds <- attr(saved, "kinds")
   absent <- setdiff(attr(saved, "absent"), names(saved))
+  if (".Random.seed" %in% absent && !is.null(kinds)) {
+    suppressWarnings(do.call(RNGkind, as.list(kinds)))
+  }
   if (length(absent)) {
     suppressWarnings(rm(list = absent, envir = g))
   }
@@ -61,11 +77,24 @@
 #' Base-R drawing faces call this right after the snapshot guard and before
 #' set.seed(), so the drawn stream is the documented Mersenne-Twister /
 #' Inversion / Rejection one even when the caller set another RNGkind().
-#' The snapshot's restore returns the caller's kinds on exit. Faces record
-#' the resolved tuple in provenance (rng_kind) so a catalog carries the
-#' algorithm that produced it.
+#' On bases whose RNGkind() exposes `binom.kind` (R-devel, PR#19049, which
+#' changed rbinom()'s BTPE algorithm; rmultinom() draws through rbinom()),
+#' the pin additionally selects the legacy "Buggy BTPE" binomial generator
+#' -- the pre-4.7 default -- so the seeded multinomial bytes stay identical
+#' to R <= 4.6. The snapshot's restore returns the caller's kinds on exit.
+#' Faces record the resolved tuple in provenance (rng_kind) so a catalog
+#' carries the algorithm that produced it.
 #' @noRd
 .ms_rng_pin_default <- function() {
-  suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rejection"))
+  if ("binom.kind" %in% names(formals(RNGkind))) {
+    suppressWarnings(RNGkind(
+      "Mersenne-Twister",
+      "Inversion",
+      "Rejection",
+      "Buggy BTPE"
+    ))
+  } else {
+    suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rejection"))
+  }
   invisible(NULL)
 }

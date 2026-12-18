@@ -15,10 +15,12 @@
 # Determinism: one seed, sequential per sample column (base R RNG). The
 # face pins the base-R RNG kinds to the frozen default tuple
 # (Mersenne-Twister / Inversion / Rejection) inside the snapshot guard, so
-# the bytes do not depend on the caller's RNGkind(); the resolved tuple is
-# recorded in provenance as `rng_kind`. The M3b calibration driver draws
-# from the Rust PCG64 streams — the two faces are BOTH deterministic but
-# stream-independent (documented).
+# the bytes do not depend on the caller's RNGkind(); on bases exposing
+# `binom.kind` (R-devel, PR#19049) it also selects the legacy "Buggy BTPE"
+# binomial generator, so rmultinom()'s rbinom() draws match R <= 4.6 bytes.
+# The resolved tuple is recorded in provenance as `rng_kind`. The M3b
+# calibration driver draws from the Rust PCG64 streams — the two faces are
+# BOTH deterministic but stream-independent (documented).
 
 # Canonical SHA-256 of a numeric matrix (dictionary or exposures).
 #
@@ -106,12 +108,14 @@
 #'   and "mixed" when both occur (only possible under "auto").
 #'
 #' @return An [MsCatalog] with the draw recorded in provenance: the `arm`,
-#'   `seed`, `rng_kind` (the resolved base-R RNG tuple, pinned to
-#'   `Mersenne-Twister/Inversion/Rejection` so the bytes do not depend on
-#'   the caller's `RNGkind()`), `burden`, `exposure_scale`, `channel_table`,
-#'   and SHA-256 digests of the inputs (`dictionary_sha256`,
-#'   `exposures_sha256`). The caller's RNG state and kinds are restored on
-#'   exit.
+#'   `seed`, `rng_kind` (the resolved base-R RNG tuple), `burden`,
+#'   `exposure_scale`, `channel_table`, and SHA-256 digests of the inputs
+#'   (`dictionary_sha256`, `exposures_sha256`). The RNG tuple is pinned to
+#'   `Mersenne-Twister/Inversion/Rejection`; on bases whose `RNGkind()`
+#'   exposes `binom.kind` (R-devel, PR#19049) the pin also selects `Buggy
+#'   BTPE`, so the seeded multinomial bytes match R <= 4.6 and do not depend
+#'   on the caller's `RNGkind()`. The caller's RNG state and kinds are
+#'   restored on exit.
 #' @examples
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
