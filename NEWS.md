@@ -2,6 +2,10 @@
 
 A new development cycle since v0.1.0.
 
+## R-devel RNG compatibility: binom.kind
+
+* R-devel RNG compatibility: base-R drawing faces (`ms_simulate()`, `ms_downsample()`, the conditional-null comparison p-value, and the calibration sanity driver) now also select the legacy `Buggy BTPE` binomial generator when the base's `RNGkind()` exposes `binom.kind` (R-devel, PR#19049, which changed `rbinom()`'s BTPE algorithm; `rmultinom()` draws through `rbinom()`). Seeded multinomial bytes thus stay identical to R <= 4.6, where the pin remains the frozen three-kind tuple `Mersenne-Twister/Inversion/Rejection`; on R-devel the resolved provenance `rng_kind` records the fourth entry `Buggy BTPE`. The caller's RNG state and kinds are restored on exit.
+
 ## P8 · Application-scenario case studies (paper pillar 3)
 
 * Three executable case-study scenarios under bench/scenarios/ adjudicated against a-priori planted truth through the public API only, each with its TDD law units and committed evidence tables (commits 6a3554f, e61f183, PR #56; CS-1 CS-2 CS-3 scopes per paper/devlog-2026-10-28-p8-treatment-forensics-design.qmd and the frozen scenario-grid memo paper/devlog-2026-10-05-benchmark-design-memo.qmd; synthetic PCAWG-anchored generator mixtures only, D3 clean, seeds banked).

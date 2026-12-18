@@ -25,6 +25,16 @@
   )
 }
 
+# The pinned tuple: three kinds on R <= 4.6, plus the legacy "Buggy BTPE"
+# binomial generator where RNGkind() exposes binom.kind (R-devel).
+.ms_ds_rng_kind <- function() {
+  if ("binom.kind" %in% names(formals(RNGkind))) {
+    "Mersenne-Twister/Inversion/Rejection/Buggy BTPE"
+  } else {
+    "Mersenne-Twister/Inversion/Rejection"
+  }
+}
+
 test_that("ms_downsample thins deep samples, keeps shallow and dead ones", {
   cat1 <- .ms_ds_catalog()
   ds <- ms_downsample(cat1, depth = 100, seed = 7)
@@ -332,7 +342,7 @@ test_that("ms_downsample records rng_kind and input digest, pinned RNG", {
   cat1 <- .ms_ds_catalog()
   ds1 <- ms_downsample(cat1, depth = 100, seed = 7)
   prov <- ds1@provenance$downsample
-  expect_identical(prov$rng_kind, "Mersenne-Twister/Inversion/Rejection")
+  expect_identical(prov$rng_kind, .ms_ds_rng_kind())
   expect_match(prov$input_counts_sha256, "^[0-9a-f]{64}$")
   old <- RNGkind()
   on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
@@ -344,7 +354,7 @@ test_that("ms_downsample records rng_kind and input digest, pinned RNG", {
     prov$input_counts_sha256
   )
   expect_identical(
-    RNGkind(),
+    RNGkind()[seq_len(3L)],
     c("L'Ecuyer-CMRG", "Inversion", "Rejection")
   )
   cat2 <- ms_catalog(

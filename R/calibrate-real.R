@@ -436,6 +436,7 @@ ms_calibration_sanity <- function(
   }
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
+  .ms_rng_pin_default()
   set.seed(as.integer(seed))
 
   tallies <- integer(length(dilution_sizes))

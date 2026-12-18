@@ -61,11 +61,24 @@
 #' Base-R drawing faces call this right after the snapshot guard and before
 #' set.seed(), so the drawn stream is the documented Mersenne-Twister /
 #' Inversion / Rejection one even when the caller set another RNGkind().
-#' The snapshot's restore returns the caller's kinds on exit. Faces record
-#' the resolved tuple in provenance (rng_kind) so a catalog carries the
-#' algorithm that produced it.
+#' On bases whose RNGkind() exposes `binom.kind` (R-devel, PR#19049, which
+#' changed rbinom()'s BTPE algorithm; rmultinom() draws through rbinom()),
+#' the pin additionally selects the legacy "Buggy BTPE" binomial generator
+#' -- the pre-4.7 default -- so the seeded multinomial bytes stay identical
+#' to R <= 4.6. The snapshot's restore returns the caller's kinds on exit.
+#' Faces record the resolved tuple in provenance (rng_kind) so a catalog
+#' carries the algorithm that produced it.
 #' @noRd
 .ms_rng_pin_default <- function() {
-  suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rejection"))
+  if ("binom.kind" %in% names(formals(RNGkind))) {
+    suppressWarnings(RNGkind(
+      "Mersenne-Twister",
+      "Inversion",
+      "Rejection",
+      "Buggy BTPE"
+    ))
+  } else {
+    suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rejection"))
+  }
   invisible(NULL)
 }

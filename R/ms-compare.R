@@ -250,6 +250,7 @@
   n <- .ms_compare_whole_burden(burden, "the shape-conditional null")
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
+  .ms_rng_pin_default()
   set.seed(seed)
   total <- sum(profile)
   u <- profile / total

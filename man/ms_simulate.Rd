@@ -49,8 +49,10 @@ and "mixed" when both occur (only possible under "auto").}
 \value{
 An \link{MsCatalog} with the draw recorded in provenance: the \code{arm},
 \code{seed}, \code{rng_kind} (the resolved base-R RNG tuple, pinned to
-\code{Mersenne-Twister/Inversion/Rejection} so the bytes do not depend on
-the caller's \code{RNGkind()}), \code{burden}, \code{exposure_scale}, \code{channel_table},
+\code{Mersenne-Twister/Inversion/Rejection} -- plus \code{Buggy BTPE} on
+bases whose \code{RNGkind()} exposes \code{binom.kind} (R-devel, PR#19049),
+so the seeded multinomial bytes match R <= 4.6 -- so the bytes do not depend
+on the caller's \code{RNGkind()}), \code{burden}, \code{exposure_scale}, \code{channel_table},
 and SHA-256 digests of the inputs (\code{dictionary_sha256},
 \code{exposures_sha256}). The caller's RNG state and kinds are restored on
 exit.

@@ -8,6 +8,16 @@
 
 .ms_sim_labels <- function() msuiter:::.ms_io_channel_tables()$SBS96
 
+# The pinned tuple: three kinds on R <= 4.6, plus the legacy "Buggy BTPE"
+# binomial generator where RNGkind() exposes binom.kind (R-devel).
+.ms_sim_rng_kind <- function() {
+  if ("binom.kind" %in% names(formals(RNGkind))) {
+    "Mersenne-Twister/Inversion/Rejection/Buggy BTPE"
+  } else {
+    "Mersenne-Twister/Inversion/Rejection"
+  }
+}
+
 # One flat signature = uniform channels: every mu_c equal, so the NB
 # per-channel variance law reads directly off the pooled counts.
 .ms_sim_uniform_sig <- function(n_samples, burden, arm, size = 8, seed = 1) {
@@ -234,7 +244,10 @@ test_that("provenance records the pinned RNG tuple and input digests", {
   expo <- matrix(1, 1, 2, dimnames = list("F", c("A", "B")))
   cat1 <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
   prov <- cat1@provenance
-  expect_identical(prov$rng_kind, "Mersenne-Twister/Inversion/Rejection")
+  expect_identical(
+    prov$rng_kind,
+    .ms_sim_rng_kind()
+  )
   expect_identical(prov$channel_table, "SBS96")
   expect_match(prov$dictionary_sha256, "^[0-9a-f]{64}$")
   expect_match(prov$exposures_sha256, "^[0-9a-f]{64}$")
@@ -282,10 +295,10 @@ test_that("ms_simulate pins the RNG kinds and restores the caller's", {
   expect_identical(sim@counts, base@counts)
   expect_identical(
     sim@provenance$rng_kind,
-    "Mersenne-Twister/Inversion/Rejection"
+    .ms_sim_rng_kind()
   )
   expect_identical(
-    RNGkind(),
+    RNGkind()[seq_len(3L)],
     c("L'Ecuyer-CMRG", "Inversion", "Rejection")
   )
 })
