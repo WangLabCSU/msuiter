@@ -47,6 +47,7 @@
   "calibrate|fit|.ms_fit_prepare_dictionary",
   "calibrate|fit|.ms_fit_resolve_nb_size",
   "calibrate|fit|.ms_fit_rust",
+  "calibrate|rng|.ms_rng_pin_default",
   "calibrate|rng|.ms_rng_restore",
   "calibrate|rng|.ms_rng_snapshot",
   "catalog|fit|.ms_fit_sha256",
