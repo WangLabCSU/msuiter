@@ -21,9 +21,10 @@ generic of the engine registry; the user-facing extraction/fitting entry
 points (\code{ms_extract()}/\code{ms_fit()}) call it at the API boundary.
 }
 \examples{
+# <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
-exposures <- matrix(rep(c(0.5, 0.3, 0.2), each = 24), 3, 24)
+exposures <- matrix(c(0.5, 0.3, 0.2), 3, 24)
 colnames(exposures) <- paste0("S", 1:24)
 cat1 <- ms_simulate(sigs, exposures = exposures, burden = 4000, seed = 7)
 fit <- fit_engine(ms_nmf(max_iter = 200L), catalog = cat1, k = 3)

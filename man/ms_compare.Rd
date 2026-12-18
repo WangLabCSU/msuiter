@@ -8,7 +8,7 @@ ms_compare(
   estimated,
   reference,
   metric = "cosine",
-  protocol = c("hungarian", "islam", "jiang"),
+  protocol = NULL,
   thresholds = seq(0.8, 0.9, by = 0.01),
   exposures_est = NULL,
   exposures_ref = NULL,
@@ -31,7 +31,12 @@ or an \link{MsSignature}.}
 \item{metric}{character vector among "cosine", "correlation", "jsd",
 "hellinger".}
 
-\item{protocol}{character vector among "hungarian", "islam", "jiang".}
+\item{protocol}{character vector among "hungarian", "islam", "jiang";
+\code{NULL} (the default) resolves to \code{c("hungarian", "islam", "jiang")}
+when both exposure matrices are supplied and to
+\code{c("hungarian", "islam")} otherwise, because the Jiang protocol needs
+both exposure matrices. Naming \code{"jiang"} explicitly without them is a
+structured input error.}
 
 \item{thresholds}{numeric vector of match thresholds for the
 Hungarian/Islam sweeps (default seq(0.80, 0.90, by = 0.01), the
@@ -43,12 +48,18 @@ matrices (Jiang protocol; required when it is requested).}
 \item{catalogs}{optional m x n count matrix (Jiang reconstruction flag;
 also the default burden source for the catalog null).}
 
-\item{signatures_est}{optional m x k_est matrix for the Jiang
-reconstruction flag (the fit's signature dictionary).}
+\item{signatures_est}{optional m x k_est signature dictionary for the
+Jiang reconstruction flag (columns are share-normalized internally before
+the product when they do not already sum to 1; the reconstructed
+catalogs are \code{signatures_est \%*\% exposures_est}, so the columns
+must be the dictionary the count-scale exposures were fitted against).}
 
-\item{burden}{positive burden for the catalog null; default = the mean
-truth burden (colSums of the reference exposures or catalogs), and
-the catalog null is skipped when neither is available.}
+\item{burden}{positive whole burden (one integer rule: finite whole
+number >= 1, enough to index \code{N} in Multinomial(N, u)/N) for the
+catalog and shape nulls; default = the mean truth burden (colSums of
+the reference exposures or catalogs) rounded half-up to a whole number
+(minimum 1), and the catalog null is skipped when neither is
+available. The reported \code{meta$burden} is that same integer N.}
 
 \item{null_n}{draws per null family (>= 200; default 20000).}
 
@@ -66,25 +77,31 @@ An \link{MsComparison}.
 }
 \description{
 \code{ms_compare()} scores an estimated dictionary against a reference one:
-the pairwise similarity metrics on share-normalized columns, the three
-matching protocols (Hungarian one-to-one primary, Islam greedy, Jiang
-activity) and the null-distribution evaluations that calibrate the
-cosine ("zero-calibration": better than chance at this channel count and
-burden). The Jiang protocol additionally needs the exposure matrices
-(activity > 0 matching has no cosine face).
+the pairwise similarity metrics on share-normalized columns, the
+matching protocols (Hungarian one-to-one primary, Islam greedy, and
+Jiang activity when both exposure matrices are supplied) and the
+null-distribution evaluations that calibrate the cosine
+("zero-calibration": better than chance at this channel count and
+burden). With \code{protocol = NULL} the full family runs when both
+exposure matrices are given and Hungarian + Islam otherwise. The Jiang
+protocol additionally needs the exposure matrices (activity > 0
+matching has no cosine face).
 }
 \examples{
+# <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 # Compare estimated signatures against the truth that generated them,
 # with the Jiang protocol calibrated by a small null Monte Carlo.
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S <- ref[, c("SBS1", "SBS5", "SBS13")]
 colnames(S) <- paste0("CS", 1:3)
-E <- matrix(rep(c(0.5, 0.3, 0.2), each = 24), 3, 24)
+E <- matrix(c(0.5, 0.3, 0.2), 3, 24)
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 ext <- ms_extract(sim, k = 3)
 
+# The Jiang protocol reads count-scale activity; E is share-scale (columns
+# sum to 1), so pass the same exposure plan scaled to the burden.
 cmp <- ms_compare(ext@signatures, S,
-  exposures_est = ext@exposures, exposures_ref = E,
+  exposures_est = ext@exposures, exposures_ref = E * 4000,
   null_n = 200, null_n_draws = 500, seed = 1L)
 round(cmp@metrics$cosine, 3)
 

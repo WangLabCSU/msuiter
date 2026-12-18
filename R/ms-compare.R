@@ -398,8 +398,12 @@
 # (1 - scaled Manhattan) + Precision + Recall, specificity over the absent
 # truth signatures, and the optional per-sample "reasonable reconstruction"
 # flag (cited 0.969 line). Exposures are count-scale k x n matrices; the
-# burden axis is colSums(catalogs) when given, colSums(exposures_ref)
-# otherwise (the truth exposures are the generating counts).
+# burden axis of scaled Manhattan is colSums(exposures_ref) (the truth
+# exposures are the generating counts), in the same exposure units as the
+# numerator |exposures_est - exposures_ref|. Catalogs are the reconstruction
+# target only; their totals do not enter scaled Manhattan. The
+# reconstruction dictionary signatures_est is share-normalized per column
+# before the matrix product (unit-sum columns are used as supplied).
 # Audit F4: the Jiang protocol's exposures, catalogs and reconstruction
 # dictionary feed activity > 0 matching, scaled Manhattan and a matrix
 # product. Dimension gates alone let negative, non-finite or non-numeric
@@ -452,6 +456,35 @@
       "signatures_est"
     )
   }
+  # Guard against share-scale exposure matrices: columns that each sum to 1
+  # are activity shares, not mutation counts. Passed raw, scaled_manhattan
+  # divides a count-scale numerator by a denominator of ~1 and collapses
+  # combined_score far below zero. Zero-total columns are not share-valued
+  # and are left to the zero-total lane below; the guard reads the non-zero
+  # columns so one zero-total column cannot defeat it.
+  for (pair in list(
+    list(x = exposures_est, what = "exposures_est"),
+    list(x = exposures_ref, what = "exposures_ref")
+  )) {
+    cs <- colSums(pair$x)
+    nz <- cs > 0
+    if (any(nz) && all(abs(cs[nz] - 1) <= 1e-8)) {
+      msuiter_abort(
+        "input",
+        "the Jiang protocol needs count-scale exposure matrices, not share columns",
+        i = sprintf(
+          "%s columns each sum to 1 (%d columns)",
+          pair$what,
+          ncol(pair$x)
+        ),
+        j = "share columns would be read as about one mutation per sample",
+        c = paste0(
+          "multiply the share columns by the sample burden ",
+          "(e.g. exposures_ref = E * burden)"
+        )
+      )
+    }
+  }
   # The bbaf042 protocol presupposes the TRUE dictionary was fit: the
   # activity>0 matching pairs signatures positionally, so the exposure
   # matrices must be cell-aligned (k_est == k_ref). Discovery-shaped
@@ -482,11 +515,10 @@
   precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
   recall <- if (tp + fn > 0L) tp / (tp + fn) else NA_real_
 
-  total_n <- if (!is.null(catalogs)) {
-    colSums(catalogs)
-  } else {
-    colSums(exposures_ref)
-  }
+  # Denominator in exposure units: the numerator compares exposures_est to
+  # exposures_ref, so the burden is the truth exposure total (not catalog
+  # totals, which may be on a different scale and would mix units).
+  total_n <- colSums(exposures_ref)
   keep <- total_n > 0L
   n_skipped <- sum(!keep)
   scaled_manhattan <- if (sum(keep) > 0L) {
@@ -506,7 +538,22 @@
 
   reconstruction <- NULL
   if (!is.null(catalogs) && !is.null(signatures_est)) {
-    fitted <- signatures_est %*% exposures_est
+    # Share-normalize the dictionary columns before the product: the count
+    # -scale exposures multiply signature shares, and unit-sum columns are
+    # kept bitwise untouched. A zero column contributes nothing (its fitted
+    # column is zero, handled by the finite-cosine gate below).
+    sig_norm <- signatures_est
+    scs <- colSums(sig_norm)
+    rescale <- scs > 0L & abs(scs - 1) > 1e-8
+    if (any(rescale)) {
+      sig_norm[, rescale] <- sweep(
+        sig_norm[, rescale, drop = FALSE],
+        2L,
+        scs[rescale],
+        "/"
+      )
+    }
+    fitted <- sig_norm %*% exposures_est
     per_sample <- vapply(
       seq_len(ncol(catalogs)),
       function(j) {
@@ -625,12 +672,15 @@
 #' Calibrated comparison of two signature dictionaries
 #'
 #' `ms_compare()` scores an estimated dictionary against a reference one:
-#' the pairwise similarity metrics on share-normalized columns, the three
-#' matching protocols (Hungarian one-to-one primary, Islam greedy, Jiang
-#' activity) and the null-distribution evaluations that calibrate the
-#' cosine ("zero-calibration": better than chance at this channel count and
-#' burden). The Jiang protocol additionally needs the exposure matrices
-#' (activity > 0 matching has no cosine face).
+#' the pairwise similarity metrics on share-normalized columns, the
+#' matching protocols (Hungarian one-to-one primary, Islam greedy, and
+#' Jiang activity when both exposure matrices are supplied) and the
+#' null-distribution evaluations that calibrate the cosine
+#' ("zero-calibration": better than chance at this channel count and
+#' burden). With `protocol = NULL` the full family runs when both exposure
+#' matrices are given and Hungarian + Islam otherwise. The Jiang protocol
+#' additionally needs the exposure matrices (activity > 0 matching has no
+#' cosine face).
 #'
 #' @param estimated m x k_est numeric matrix of signatures (columns sum to
 #'   1 after normalization; zero columns never match any protocol
@@ -639,7 +689,12 @@
 #'   or an [MsSignature].
 #' @param metric character vector among "cosine", "correlation", "jsd",
 #'   "hellinger".
-#' @param protocol character vector among "hungarian", "islam", "jiang".
+#' @param protocol character vector among "hungarian", "islam", "jiang";
+#'   `NULL` (the default) resolves to `c("hungarian", "islam", "jiang")`
+#'   when both exposure matrices are supplied and to
+#'   `c("hungarian", "islam")` otherwise, because the Jiang protocol needs
+#'   both exposure matrices. Naming `"jiang"` explicitly without them is a
+#'   structured input error.
 #' @param thresholds numeric vector of match thresholds for the
 #'   Hungarian/Islam sweeps (default seq(0.80, 0.90, by = 0.01), the
 #'   robustness appendix convention).
@@ -647,8 +702,12 @@
 #'   matrices (Jiang protocol; required when it is requested).
 #' @param catalogs optional m x n count matrix (Jiang reconstruction flag;
 #'   also the default burden source for the catalog null).
-#' @param signatures_est optional m x k_est matrix for the Jiang
-#'   reconstruction flag (the fit's signature dictionary).
+#' @param signatures_est optional m x k_est signature dictionary for the
+#'   Jiang reconstruction flag (columns are share-normalized internally
+#'   before the product when they do not already sum to 1; the
+#'   reconstructed catalogs are `signatures_est %*% exposures_est`, so the
+#'   columns must be the dictionary the count-scale exposures were fitted
+#'   against).
 #' @param burden positive whole burden (one integer rule: finite whole
 #'   number >= 1, enough to index `N` in Multinomial(N, u)/N) for the
 #'   catalog and shape nulls; default = the mean truth burden (colSums of
@@ -666,17 +725,20 @@
 #' @return An [MsComparison].
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' # Compare estimated signatures against the truth that generated them,
 #' # with the Jiang protocol calibrated by a small null Monte Carlo.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' colnames(S) <- paste0("CS", 1:3)
-#' E <- matrix(rep(c(0.5, 0.3, 0.2), each = 24), 3, 24)
+#' E <- matrix(c(0.5, 0.3, 0.2), 3, 24)
 #' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 #' ext <- ms_extract(sim, k = 3)
 #'
+#' # The Jiang protocol reads count-scale activity; E is share-scale (columns
+#' # sum to 1), so pass the same exposure plan scaled to the burden.
 #' cmp <- ms_compare(ext@signatures, S,
-#'   exposures_est = ext@exposures, exposures_ref = E,
+#'   exposures_est = ext@exposures, exposures_ref = E * 4000,
 #'   null_n = 200, null_n_draws = 500, seed = 1L)
 #' round(cmp@metrics$cosine, 3)
 #'
@@ -689,7 +751,7 @@ ms_compare <- S7::new_generic(
     estimated,
     reference,
     metric = "cosine",
-    protocol = c("hungarian", "islam", "jiang"),
+    protocol = NULL,
     thresholds = seq(0.80, 0.90, by = 0.01),
     exposures_est = NULL,
     exposures_ref = NULL,
@@ -776,6 +838,17 @@ ms_compare <- S7::new_generic(
       j = paste0("legal: ", paste(.ms_compare_metric_names, collapse = ", ")),
       c = "pick metrics from the frozen design-memo set"
     )
+  }
+  # NULL (the default) resolves by input: the Jiang protocol needs both
+  # exposure matrices, so signatures-only comparisons skip it instead of
+  # aborting on a protocol the caller never asked for. Explicit names are
+  # validated and obeyed unchanged.
+  if (is.null(protocol)) {
+    protocol <- if (is.null(exposures_est) || is.null(exposures_ref)) {
+      c("hungarian", "islam")
+    } else {
+      c("hungarian", "islam", "jiang")
+    }
   }
   bad_protocol <- setdiff(protocol, .ms_compare_protocol_names)
   if (length(bad_protocol) > 0L) {
@@ -977,12 +1050,9 @@ ms_compare <- S7::new_generic(
         }
       }
     }
-    qbh <- matrix(
-      stats::p.adjust(as.vector(pmat), method = "BH"),
-      nrow(cm),
-      ncol(cm),
-      dimnames = dimnames(cm)
-    )
+    qbh <- matrix(NA_real_, nrow(cm), ncol(cm), dimnames = dimnames(cm))
+    ok <- is.finite(pmat)
+    qbh[ok] <- stats::p.adjust(pmat[ok], method = "BH")
     metrics$p_null <- pmat
     metrics$q_bh <- qbh
   }
@@ -1045,6 +1115,7 @@ ms_compare <- S7::new_generic(
       m = m,
       burden = burden,
       null_n = null_n,
+      null_n_draws = null_n_draws,
       null_quantiles = null_quantiles,
       seed = seed
     )
@@ -1063,7 +1134,7 @@ S7::`method<-`(
     estimated,
     reference,
     metric = "cosine",
-    protocol = c("hungarian", "islam", "jiang"),
+    protocol = NULL,
     thresholds = seq(0.80, 0.90, by = 0.01),
     exposures_est = NULL,
     exposures_ref = NULL,

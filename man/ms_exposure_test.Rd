@@ -7,11 +7,15 @@
 ms_exposure_test(exposures, groups, alpha = 0.05)
 }
 \arguments{
-\item{exposures}{A k x n exposure matrix (rows = signatures), or an
-\link{MsSignature}.}
+\item{exposures}{A finite numeric k x n exposure matrix (rows =
+signatures), or an \link{MsSignature}. Non-matrix, non-numeric, or
+non-finite inputs are rejected with a structured \code{input} error.}
 
 \item{groups}{A character/factor vector of length n with exactly two
-levels; the sample order must match the exposure columns.}
+levels; the sample order must match the exposure columns. Both
+groups need at least two samples. Levels are ordered with a
+locale-independent radix sort, so the group-1/group-2 assignment
+does not change between machines.}
 
 \item{alpha}{The family-wise alpha for \code{pass_bh} (frozen default
 0.05, the presence-test convention).}
