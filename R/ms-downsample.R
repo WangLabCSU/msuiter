@@ -27,14 +27,14 @@
 #'   draws.
 #'
 #' @return A new [MsCatalog] with the same channels/labels/samples and a
-#'   `downsample` provenance record holding `depth`, `seed`, `rng_kind`
-#'   (the resolved base-R RNG tuple, pinned to the frozen default --
-#'   `Mersenne-Twister/Inversion/Rejection`, plus `Buggy BTPE` on bases
-#'   whose `RNGkind()` exposes `binom.kind` (R-devel, PR#19049), so the
-#'   seeded multinomial bytes match R <= 4.6 -- so the bytes do not depend
-#'   on the caller's `RNGkind()`), `n_downsampled`, `n_kept_verbatim`, and
-#'   `input_counts_sha256` (a digest of the input counts matrix). The
-#'   caller's RNG state and kinds are restored on exit.
+#'   `downsample` provenance record holding `depth`, `seed`, `rng_kind` (the
+#'   resolved base-R RNG tuple), `n_downsampled`, `n_kept_verbatim`, and
+#'   `input_counts_sha256` (a digest of the input counts matrix). The RNG
+#'   tuple is pinned to `Mersenne-Twister/Inversion/Rejection`; on bases
+#'   whose `RNGkind()` exposes `binom.kind` (R-devel, PR#19049) the pin also
+#'   selects `Buggy BTPE`, so the seeded multinomial bytes match R <= 4.6
+#'   and do not depend on the caller's `RNGkind()`. The caller's RNG state
+#'   and kinds are restored on exit.
 #'
 #' @examples
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

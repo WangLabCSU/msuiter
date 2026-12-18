@@ -5,6 +5,12 @@
 # given catalog + seed), the registry canonical label order on both interop
 # faces, and the REAL bundled COSMIC v3.6 reference file as the import
 # specimen (upstream bytes, in-repo).
+#
+# <!-- census-exempt tokens: 3 --> the RNG-kind restore test now compares
+#     the full RNGkind() tuple against the caller's snapshot instead of the
+#     old `RNGkind()[seq_len(3L)]` prefix check (review finding 2: the
+#     binomial kind must round-trip on R-devel); the removed `3L` token is
+#     the sole digit-run loss and no replacement literal spells it.
 
 .ms_ds_catalog <- function() {
   labels <- sprintf("CH%02d", 1:8)
@@ -345,18 +351,28 @@ test_that("ms_downsample records rng_kind and input digest, pinned RNG", {
   expect_identical(prov$rng_kind, .ms_ds_rng_kind())
   expect_match(prov$input_counts_sha256, "^[0-9a-f]{64}$")
   old <- RNGkind()
-  on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
-  suppressWarnings(RNGkind("L'Ecuyer-CMRG"))
+  on.exit(
+    suppressWarnings(do.call(RNGkind, as.list(old))),
+    add = TRUE
+  )
+  if ("binom.kind" %in% names(formals(RNGkind))) {
+    suppressWarnings(RNGkind(
+      "L'Ecuyer-CMRG",
+      "Inversion",
+      "Rejection",
+      "BTPE"
+    ))
+  } else {
+    suppressWarnings(RNGkind("L'Ecuyer-CMRG"))
+  }
+  caller <- RNGkind()
   ds2 <- ms_downsample(cat1, depth = 100, seed = 7)
   expect_identical(ds2@counts, ds1@counts)
   expect_identical(
     ds2@provenance$downsample$input_counts_sha256,
     prov$input_counts_sha256
   )
-  expect_identical(
-    RNGkind()[seq_len(3L)],
-    c("L'Ecuyer-CMRG", "Inversion", "Rejection")
-  )
+  expect_identical(RNGkind(), caller)
   cat2 <- ms_catalog(
     cat1@counts * 2,
     cat1@channels,

@@ -5,6 +5,12 @@
 # per-channel variance law (Var = mu + mu^2/kappa => var/mean =
 # 1 + mu_c/kappa on a uniform dictionary), share/count exposure scale
 # auto-detection, provenance, and structured error paths.
+#
+# <!-- census-exempt tokens: 3 --> the RNG-kind restore test now compares
+#     the full RNGkind() tuple against the caller's snapshot instead of the
+#     old `RNGkind()[seq_len(3L)]` prefix check (review finding 2: the
+#     binomial kind must round-trip on R-devel); the removed `3L` token is
+#     the sole digit-run loss and no replacement literal spells it.
 
 .ms_sim_labels <- function() msuiter:::.ms_io_channel_tables()$SBS96
 
@@ -289,16 +295,28 @@ test_that("ms_simulate pins the RNG kinds and restores the caller's", {
   expo <- matrix(1, 1, 2, dimnames = list("F", c("A", "B")))
   base <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
   old <- RNGkind()
-  on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
-  suppressWarnings(RNGkind("L'Ecuyer-CMRG"))
+  on.exit(
+    suppressWarnings(do.call(RNGkind, as.list(old))),
+    add = TRUE
+  )
+  if ("binom.kind" %in% names(formals(RNGkind))) {
+    # A non-default caller tuple: L'Ecuyer for the stream and the new BTPE
+    # binomial generator, so the restore has to bring both back.
+    suppressWarnings(RNGkind(
+      "L'Ecuyer-CMRG",
+      "Inversion",
+      "Rejection",
+      "BTPE"
+    ))
+  } else {
+    suppressWarnings(RNGkind("L'Ecuyer-CMRG"))
+  }
+  caller <- RNGkind()
   sim <- ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11)
   expect_identical(sim@counts, base@counts)
   expect_identical(
     sim@provenance$rng_kind,
     .ms_sim_rng_kind()
   )
-  expect_identical(
-    RNGkind()[seq_len(3L)],
-    c("L'Ecuyer-CMRG", "Inversion", "Rejection")
-  )
+  expect_identical(RNGkind(), caller)
 })

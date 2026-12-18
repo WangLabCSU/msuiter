@@ -77,13 +77,13 @@ is the authoritative coverage checklist.
   database (`ms_refdb_bundled()`).
 - **Reproducibility** — an in-house PCG64 RNG with frozen stream layout for the
   Rust kernels, and base-R drawing faces (`ms_simulate()`, `ms_downsample()`)
-  that pin their RNG kinds to the frozen default tuple
-  (`Mersenne-Twister/Inversion/Rejection`) inside a snapshot/restore guard
-  (on bases whose `RNGkind()` exposes `binom.kind` — R-devel, PR#19049 —
-  also selecting the legacy `Buggy BTPE` binomial generator so the seeded
-  multinomial bytes match R <= 4.6), record the resolved `rng_kind` and
-  SHA-256 input digests in provenance, and restore the caller's RNG state
-  and kinds on exit. Bit-level thread invariance
+  that pin their RNG kinds to `Mersenne-Twister/Inversion/Rejection` inside a
+  snapshot/restore guard. On bases whose `RNGkind()` exposes `binom.kind`
+  (R-devel, PR#19049) the pin also selects the legacy `Buggy BTPE` binomial
+  generator, so the seeded multinomial bytes match R <= 4.6 and do not depend
+  on the caller's `RNGkind()`. Both faces record the resolved `rng_kind` and
+  SHA-256 input digests in provenance and restore the caller's RNG state and
+  kinds on exit. Bit-level thread invariance
   tests and structured errors (`msuiter_error_*` condition classes) cover every
   boundary.
 

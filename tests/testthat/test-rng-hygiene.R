@@ -1,8 +1,10 @@
 # audit #74 P1-5: the library RNG-hygiene law. A face that seeds the base
 # RNG for its own reproducibility must hand the caller back the very stream
 # the caller had -- the face's seed is an argument, not a side effect.
-# Three faces of the law: stream continuity at every lightweight face, the
-# no-residue rule for a session that never touched the RNG, and a static
+# Four faces of the law: stream continuity at every lightweight face, the
+# no-residue rule for a session that never touched the RNG, the same rule in
+# a genuinely fresh Rscript child (no `.Random.seed` and no C-global residue,
+# including the RNGkind tuple where R exposes binom.kind), and a static
 # gate proving every set.seed site in R/ rides the snapshot/restore pair
 # (the static face covers the heavyweight calibration/driver sites that
 # cannot afford a per-call stream replay here).
@@ -159,6 +161,7 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
   )
   files <- files[basename(files) != "rng-hygiene.R"]
   offenders <- character()
+  offenders_pin <- character()
   for (f in files) {
     lines <- readLines(f, warn = FALSE)
     starts <- grep(
@@ -167,6 +170,7 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
     )
     ends <- c(starts[-1L] - 1L, length(lines))
     keeps <- grepl("^[[:space:]]*set[.]seed[(]", lines)
+    binoms <- grepl("stats::rmultinom[(]", lines, fixed = FALSE)
     for (b in seq_along(starts)) {
       blk <- starts[b]:ends[b]
       if (
@@ -175,6 +179,21 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
       ) {
         first <- which(keeps[blk])[1L]
         offenders <- c(offenders, sprintf("%s:%d", basename(f), blk[first]))
+      }
+      # A seeded face that draws through rmultinom()/rbinom() (rmultinom
+      # calls rbinom per channel) also needs the default-kind pin: on bases
+      # exposing binom.kind (R-devel) the caller's binomial generator would
+      # otherwise change the seeded bytes.
+      if (
+        any(keeps[blk]) &&
+          any(binoms[blk]) &&
+          !any(grepl(".ms_rng_pin_default(", lines[blk], fixed = TRUE))
+      ) {
+        first <- which(binoms[blk])[1L]
+        offenders_pin <- c(
+          offenders_pin,
+          sprintf("%s:%d", basename(f), blk[first])
+        )
       }
     }
   }
@@ -187,4 +206,71 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
       !any(grepl(".ms_rng_snapshot(", ctrl, fixed = TRUE))
   )
   expect_identical(offenders, character())
+  # Firing control for the binomial pin: a seeded rmultinom face without
+  # the pin must be caught too.
+  ctrl_pin <- c(
+    "bad_draw <- function() {",
+    "  saved <- .ms_rng_snapshot()",
+    "  set.seed(42)",
+    "  stats::rmultinom(1L, 10L, c(0.5, 0.5))",
+    "}"
+  )
+  expect_true(
+    any(grepl("^[[:space:]]*set[.]seed[(]", ctrl_pin)) &&
+      any(grepl("stats::rmultinom[(]", ctrl_pin, fixed = FALSE)) &&
+      !any(grepl(".ms_rng_pin_default(", ctrl_pin, fixed = TRUE))
+  )
+  expect_identical(offenders_pin, character())
+})
+
+test_that("a fresh Rscript child sees its RNG state unchanged after a seeding face", {
+  # The pristine-session arm in a genuinely fresh process: no .Random.seed
+  # exists at startup, so the C RNG-kind globals have no mirror carrying
+  # them. On R-devel the pin sets Binom_kind as well; a mirror-only restore
+  # would remove .Random.seed and leave the pinned binomial kind behind
+  # (GetRNGstate on an unbound .Random.seed reloads only RNG_kind). The
+  # child prints its own tuple before and after the call and the existence
+  # of .Random.seed; the parent asserts both round-trip identically.
+  script <- tempfile("rh-fresh-", fileext = ".R")
+  out <- tempfile("rh-fresh-out-")
+  err <- tempfile("rh-fresh-err-")
+  on.exit(unlink(c(script, out, err)), add = TRUE)
+  writeLines(
+    c(
+      'cat(paste(RNGkind(), collapse = "|"), "\\n", sep = "")',
+      'cat(exists(".Random.seed", envir = globalenv(), inherits = FALSE), "\\n", sep = "")',
+      "suppressMessages(library(msuiter))",
+      'labels <- msuiter:::.ms_io_channel_tables()$SBS96',
+      'sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "FLAT"))',
+      'expo <- matrix(1, 1, 2, dimnames = list("FLAT", c("A", "B")))',
+      'invisible(ms_simulate(sig, expo, arm = "multinomial", burden = 500, seed = 11))',
+      'cat(paste(RNGkind(), collapse = "|"), "\\n", sep = "")',
+      'cat(exists(".Random.seed", envir = globalenv(), inherits = FALSE), "\\n", sep = "")'
+    ),
+    script
+  )
+  st <- suppressWarnings(system2(
+    .ms_rscript(),
+    c("--vanilla", script),
+    stdout = out,
+    stderr = err
+  ))
+  expect_identical(
+    as.integer(st),
+    0L,
+    info = paste0(readLines(err, warn = FALSE), collapse = " | ")
+  )
+  lines <- readLines(out, warn = FALSE)
+  expect_length(lines, 4L)
+  expect_identical(
+    lines[3L],
+    lines[1L],
+    info = "the child's RNGkind() tuple leaked out of the seeding face"
+  )
+  expect_identical(lines[2L], "FALSE")
+  expect_identical(
+    lines[4L],
+    "FALSE",
+    info = "the seeding face forged .Random.seed in a pristine session"
+  )
 })
