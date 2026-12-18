@@ -17,12 +17,12 @@ ggplot scatter of an \code{\link[=ms_embed]{ms_embed()}} table; colours by clust
 present.
 }
 \examples{
-# <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+# <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
   S <- ref[, c("SBS1", "SBS5", "SBS13")]
   E <- matrix(
-    c(0.5, 0.3, 0.2),
+    c(0.5, 0.3, 0.2, 0.6, 0.2, 0.2, 0.2, 0.6, 0.2),
     3, 24,
     dimnames = list(colnames(S), paste0("S", 1:24))
   )

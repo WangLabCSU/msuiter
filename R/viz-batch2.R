@@ -54,7 +54,7 @@
 #'
 #' @return A ggplot object.
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
@@ -183,7 +183,7 @@ plot_qc_dashboard <- function(qc) {
 #'
 #' @return A ggplot object.
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]
@@ -301,7 +301,7 @@ plot_pseudosig_contribution <- function(qc_roster, top = 3L) {
 #'
 #' @return A ggplot object.
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]

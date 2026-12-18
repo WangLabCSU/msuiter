@@ -118,7 +118,7 @@ derived from the signature labels hash (sha256, FIPS 180-4); and
 \code{engine} = the method string.
 }
 \examples{
-# <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+# <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 # Refit exposures of the simulated catalog against the true signatures.
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S <- ref[, c("SBS1", "SBS5", "SBS13")]

@@ -530,7 +530,7 @@
 #' @return An [MsFit] object.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' # Refit exposures of the simulated catalog against the true signatures.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
@@ -800,7 +800,7 @@ S7::`method<-`(
 #' @return An [MsFit] object with bootstrap CI attributes.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -1736,7 +1736,7 @@ S7::`method<-`(
 #' @return A data.frame with k rows.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(

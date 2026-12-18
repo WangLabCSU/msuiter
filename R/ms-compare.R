@@ -725,7 +725,7 @@
 #' @return An [MsComparison].
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' # Compare estimated signatures against the truth that generated them,
 #' # with the Jiang protocol calibrated by a small null Monte Carlo.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

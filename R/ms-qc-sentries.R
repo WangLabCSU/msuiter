@@ -62,7 +62,7 @@
 #'   frozen order `sample`, `total`, `log10_total`, `burden_class`.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -129,7 +129,7 @@ print.MsQcBurden <- function(x, ...) {
 #'   `ct_verdict`, `qc_flag`.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -342,7 +342,7 @@ print.MsQcArtifactRoster <- function(x, ...) {
 #'   `artifact_sigs`, `artifact_flag`.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -447,7 +447,7 @@ print.MsQcRosterShare <- function(x, ...) {
 #'   `status`, `value`.
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(

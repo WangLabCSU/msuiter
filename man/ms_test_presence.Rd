@@ -76,7 +76,7 @@ statistic) yields \code{p = 1} and \code{+Inf} yields \code{p = 0}. Invalid
 \code{<= 0}) on a direct FFI call.
 }
 \examples{
-# <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+# <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S <- ref[, c("SBS1", "SBS5", "SBS13")]
 E <- matrix(

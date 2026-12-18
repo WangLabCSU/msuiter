@@ -93,7 +93,7 @@
 #'   `k_evidence`; the single-method path leaves them empty (M1s shape).
 #'
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 #' # A synthetic catalog over the bundled COSMIC SBS96 reference: three
 #' # active signatures and 24 samples with fixed activity shares.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
