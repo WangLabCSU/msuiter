@@ -147,6 +147,12 @@
 # roster; witness: local run nb=45 failed=0 error=0 skipped=0 warning=0,
 # elapsed 0.325 s, so the measured manifest sum stays 755 (a zero-weight row
 # moves no seal). Repartition makespan 304 s unchanged.
+# 2026-12-19 deliberate re-seal 755 -> 814, ceiling 982 -> 1058: the README
+# quickstart executable-promise row (test-docs-readme-quickstart.R, 59 s
+# integer weight, 18 expects) joined the T0 roster; witness: local run
+# nb=18 failed=0 error=0 skipped=0 warning=0, elapsed 58.5 s (single-threaded
+# macOS arm; chunk 34.2 s + ms_extract 30.9 s + compare/fit 0.4 s), measured
+# manifest sum 814 s; ceiling = measured + one ~30% drift class.
 key	value	note
-t0-measured	755	re-sealed 2026-12-15 from the FILETIME census (run 49395257192, ubuntu-release + ubuntu-oldrel-1 arms, median per file; T1 10 s, T2 269 s; heavy job 152030285328 stale 133.478 s / sentry 135.502 s; post-nightly roster row test-docs-mutation-catalogs.R measured 0.238 s in PR-gate run 49468985147); supersedes the 6615 s 2026-11-29 seal (run 46274424321), which did not reproduce (cause unknown). T0 sum 755 s, ceiling 982 s = measured + one ~30% drift class
-t0-ceiling	982	t0-measured + one drift class (~30%); re-seal deliberately with a witness
+t0-measured	814	re-sealed 2026-12-19 from the 2026-12-15 FILETIME census base (755 s, run 49395257192) plus the deliberate README quickstart row test-docs-readme-quickstart.R (59 s, local witness 58.5 s nb=18 failed=0 error=0 skipped=0 warning=0); T1 10 s, T2 269 s unchanged. T0 sum 814 s, ceiling 1058 s = measured + one ~30% drift class
+t0-ceiling	1058	t0-measured + one drift class (~30%); re-seal deliberately with a witness

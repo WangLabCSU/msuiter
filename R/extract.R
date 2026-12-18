@@ -34,7 +34,6 @@
 #
 # All violations raise msuiter_error_* conditions with the i/j/c payload
 # (ARCHITECTURE section 3.5); bare stop() is banned.
-# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Extract signatures from a catalog
 #'
@@ -94,6 +93,7 @@
 #'   `k_evidence`; the single-method path leaves them empty (M1s shape).
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' # A synthetic catalog over the bundled COSMIC SBS96 reference: three
 #' # active signatures and 24 samples with fixed activity shares.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

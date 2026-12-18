@@ -6,7 +6,7 @@ vignette: >
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
-<!-- census-exempt tokens: 12 24 --> the wave-5 audit fixed the exposure-plan examples from the malformed rep(c(0.5, 0.3, 0.2), each = 24) matrix (columns summing 0.6/0.9/1.5) to share-scale 3 x n plans: the redundant rep(..., each = 24) literals and the dropped 12-row example literals no longer appear, and the examples now use matrix(c(0.5, 0.3, 0.2), 3, 24)
+<!-- census-exempt tokens: 12 --> share-scale exposure plans replace the old rep(..., each = 12) literals
 
 ```{r setup, include = FALSE}
 # Root locator + dual-load idiom shared with the get-started vignette: the

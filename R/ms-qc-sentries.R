@@ -18,7 +18,6 @@
 # mapping to share against); the Degasperi amber/red tiering (memo
 # section 1, plan section 6.4); the TSB strand-bias p-value (needs the
 # SBS192 face -- held as NA in the report contract).
-# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # --- shared print furniture (the house idiom is print.MsHrdReport, ------
 # R/hrd-report.R:350-362; floor-safe: no above-floor operators) -------------
@@ -63,6 +62,7 @@
 #'   frozen order `sample`, `total`, `log10_total`, `burden_class`.
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -129,6 +129,7 @@ print.MsQcBurden <- function(x, ...) {
 #'   `ct_verdict`, `qc_flag`.
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -341,6 +342,7 @@ print.MsQcArtifactRoster <- function(x, ...) {
 #'   `artifact_sigs`, `artifact_flag`.
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
@@ -445,6 +447,7 @@ print.MsQcRosterShare <- function(x, ...) {
 #'   `status`, `value`.
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(

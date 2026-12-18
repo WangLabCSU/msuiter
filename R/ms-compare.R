@@ -31,7 +31,6 @@
 #     #74 reference above, but the baseline digit runs 2147483647 (x2) and
 #     74 (x3) no longer all remain, so the numeric-preservation loss check
 #     names them here.
-# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # Frozen hyper-parameters of this unit (design memo §2/§5):
 #   mc_se_tol      : the null mean's batch-means MC standard error cap;
@@ -399,8 +398,12 @@
 # (1 - scaled Manhattan) + Precision + Recall, specificity over the absent
 # truth signatures, and the optional per-sample "reasonable reconstruction"
 # flag (cited 0.969 line). Exposures are count-scale k x n matrices; the
-# burden axis is colSums(catalogs) when given, colSums(exposures_ref)
-# otherwise (the truth exposures are the generating counts).
+# burden axis of scaled Manhattan is colSums(exposures_ref) (the truth
+# exposures are the generating counts), in the same exposure units as the
+# numerator |exposures_est - exposures_ref|. Catalogs are the reconstruction
+# target only; their totals do not enter scaled Manhattan. The
+# reconstruction dictionary signatures_est is share-normalized per column
+# before the matrix product (unit-sum columns are used as supplied).
 # Audit F4: the Jiang protocol's exposures, catalogs and reconstruction
 # dictionary feed activity > 0 matching, scaled Manhattan and a matrix
 # product. Dimension gates alone let negative, non-finite or non-numeric
@@ -456,14 +459,16 @@
   # Guard against share-scale exposure matrices: columns that each sum to 1
   # are activity shares, not mutation counts. Passed raw, scaled_manhattan
   # divides a count-scale numerator by a denominator of ~1 and collapses
-  # combined_score far below zero. Zero-total columns are left to the
-  # zero-total lane below (they are not share-valued).
+  # combined_score far below zero. Zero-total columns are not share-valued
+  # and are left to the zero-total lane below; the guard reads the non-zero
+  # columns so one zero-total column cannot defeat it.
   for (pair in list(
     list(x = exposures_est, what = "exposures_est"),
     list(x = exposures_ref, what = "exposures_ref")
   )) {
     cs <- colSums(pair$x)
-    if (length(cs) > 0L && all(cs > 0) && all(abs(cs - 1) <= 1e-8)) {
+    nz <- cs > 0
+    if (any(nz) && all(abs(cs[nz] - 1) <= 1e-8)) {
       msuiter_abort(
         "input",
         "the Jiang protocol needs count-scale exposure matrices, not share columns",
@@ -510,11 +515,10 @@
   precision <- if (tp + fp > 0L) tp / (tp + fp) else NA_real_
   recall <- if (tp + fn > 0L) tp / (tp + fn) else NA_real_
 
-  total_n <- if (!is.null(catalogs)) {
-    colSums(catalogs)
-  } else {
-    colSums(exposures_ref)
-  }
+  # Denominator in exposure units: the numerator compares exposures_est to
+  # exposures_ref, so the burden is the truth exposure total (not catalog
+  # totals, which may be on a different scale and would mix units).
+  total_n <- colSums(exposures_ref)
   keep <- total_n > 0L
   n_skipped <- sum(!keep)
   scaled_manhattan <- if (sum(keep) > 0L) {
@@ -534,7 +538,22 @@
 
   reconstruction <- NULL
   if (!is.null(catalogs) && !is.null(signatures_est)) {
-    fitted <- signatures_est %*% exposures_est
+    # Share-normalize the dictionary columns before the product: the count
+    # -scale exposures multiply signature shares, and unit-sum columns are
+    # kept bitwise untouched. A zero column contributes nothing (its fitted
+    # column is zero, handled by the finite-cosine gate below).
+    sig_norm <- signatures_est
+    scs <- colSums(sig_norm)
+    rescale <- scs > 0L & abs(scs - 1) > 1e-8
+    if (any(rescale)) {
+      sig_norm[, rescale] <- sweep(
+        sig_norm[, rescale, drop = FALSE],
+        2L,
+        scs[rescale],
+        "/"
+      )
+    }
+    fitted <- sig_norm %*% exposures_est
     per_sample <- vapply(
       seq_len(ncol(catalogs)),
       function(j) {
@@ -653,12 +672,15 @@
 #' Calibrated comparison of two signature dictionaries
 #'
 #' `ms_compare()` scores an estimated dictionary against a reference one:
-#' the pairwise similarity metrics on share-normalized columns, the three
-#' matching protocols (Hungarian one-to-one primary, Islam greedy, Jiang
-#' activity) and the null-distribution evaluations that calibrate the
-#' cosine ("zero-calibration": better than chance at this channel count and
-#' burden). The Jiang protocol additionally needs the exposure matrices
-#' (activity > 0 matching has no cosine face).
+#' the pairwise similarity metrics on share-normalized columns, the
+#' matching protocols (Hungarian one-to-one primary, Islam greedy, and
+#' Jiang activity when both exposure matrices are supplied) and the
+#' null-distribution evaluations that calibrate the cosine
+#' ("zero-calibration": better than chance at this channel count and
+#' burden). With `protocol = NULL` the full family runs when both exposure
+#' matrices are given and Hungarian + Islam otherwise. The Jiang protocol
+#' additionally needs the exposure matrices (activity > 0 matching has no
+#' cosine face).
 #'
 #' @param estimated m x k_est numeric matrix of signatures (columns sum to
 #'   1 after normalization; zero columns never match any protocol
@@ -680,11 +702,12 @@
 #'   matrices (Jiang protocol; required when it is requested).
 #' @param catalogs optional m x n count matrix (Jiang reconstruction flag;
 #'   also the default burden source for the catalog null).
-#' @param signatures_est optional m x k_est share-normalized signature
-#'   dictionary for the Jiang reconstruction flag (columns are shares, as
-#'   returned by `ms_extract()`; the reconstructed catalogs are
-#'   `signatures_est %*% exposures_est`, so the columns must be the
-#'   dictionary the count-scale exposures were fitted against).
+#' @param signatures_est optional m x k_est signature dictionary for the
+#'   Jiang reconstruction flag (columns are share-normalized internally
+#'   before the product when they do not already sum to 1; the
+#'   reconstructed catalogs are `signatures_est %*% exposures_est`, so the
+#'   columns must be the dictionary the count-scale exposures were fitted
+#'   against).
 #' @param burden positive whole burden (one integer rule: finite whole
 #'   number >= 1, enough to index `N` in Multinomial(N, u)/N) for the
 #'   catalog and shape nulls; default = the mean truth burden (colSums of
@@ -702,6 +725,7 @@
 #' @return An [MsComparison].
 #'
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' # Compare estimated signatures against the truth that generated them,
 #' # with the Jiang protocol calibrated by a small null Monte Carlo.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

@@ -17,7 +17,6 @@
 #
 # The face returns the tidy embedding table; the scatter is a thin
 # ggplot over it (the viz batch semantics).
-# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 #' Embed samples by their exposure profiles
 #'
@@ -270,6 +269,15 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
       c = "align the labels with the matrix columns"
     )
   }
+  if (anyNA(groups)) {
+    msuiter_abort(
+      "input",
+      "groups must not contain missing values",
+      i = "the test splits the exposure columns into two groups",
+      j = sprintf("%d missing group labels", sum(is.na(groups))),
+      c = "drop or impute samples with unknown group labels"
+    )
+  }
   levels <- sort(unique(groups), method = "radix")
   if (length(levels) != 2L) {
     msuiter_abort(
@@ -361,6 +369,7 @@ ms_exposure_test <- function(exposures, groups, alpha = 0.05) {
 #'
 #' @return A ggplot object.
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #'   S <- ref[, c("SBS1", "SBS5", "SBS13")]

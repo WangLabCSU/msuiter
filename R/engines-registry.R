@@ -12,7 +12,6 @@
 # No real engine is registered by the package itself; engines land with M1s
 # and later (vignettes/articles/implementation-plan.qmd). D9: external tools never enter the
 # ms_* API through this registry -- they stay bench-only adapters.
-# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # Internal registry state (never exported): one row per engine name, plus the
 # per-session record of engines already warned about (warning idempotency).
@@ -512,6 +511,7 @@ msuiter_registry_reset <- function() {
 #'
 #' @return whatever the registered engine implementation returns.
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' exposures <- matrix(c(0.5, 0.3, 0.2), 3, 24)

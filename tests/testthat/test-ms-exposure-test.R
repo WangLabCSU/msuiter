@@ -62,6 +62,15 @@ test_that("error paths are structured", {
   g3 <- c(rep("A", 4), rep("B", 4), rep("C", 4))
   expect_ms_error(ms_exposure_test(fx$expo[,], g3), "input")
   expect_ms_error(ms_exposure_test(fx$expo, fx$groups, alpha = 1.5), "input")
+  # Missing group labels are refused explicitly, not reported as an extra
+  # level by the exactly-two-levels gate.
+  gn <- fx$groups
+  gn[1] <- NA_character_
+  expect_ms_error(
+    ms_exposure_test(fx$expo, gn),
+    "input",
+    regexp = "missing values"
+  )
 })
 
 test_that("non-finite exposures and undersized groups are rejected", {

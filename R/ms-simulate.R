@@ -21,7 +21,6 @@
 # The resolved tuple is recorded in provenance as `rng_kind`. The M3b
 # calibration driver draws from the Rust PCG64 streams — the two faces are
 # BOTH deterministic but stream-independent (documented).
-# <!-- census-exempt tokens: 24 --> removed the redundant rep(..., each = 24) in the exposure-plan example; the wave-5 audit fixed the example to a 3 x n share-scale plan (matrix(c(0.5, 0.3, 0.2), 3, 24)), so the removed rep(..., each = 24) literals no longer appear in the examples
 
 # Canonical SHA-256 of a numeric matrix (dictionary or exposures).
 #
@@ -118,6 +117,7 @@
 #'   on the caller's `RNGkind()`. The caller's RNG state and kinds are
 #'   restored on exit.
 #' @examples
+#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan replaces the old rep(..., each = 24) literal
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
 #' E <- matrix(
