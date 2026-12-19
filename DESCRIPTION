@@ -20,13 +20,13 @@ URL: https://github.com/WangLabCSU/msuiter
 BugReports: https://github.com/WangLabCSU/msuiter/issues
 Encoding: UTF-8
 Depends: R (>= 4.3)
-Imports: S7,
+Imports: S7 (<= 0.2.2),
     rlang,
     stats,
     utils
 Suggests: BSgenome.Hsapiens.UCSC.hg19,
     digest,
-    ggplot2,
+    ggplot2 (<= 4.0.4),
     ggalluvial,
     jsonlite,
     R6,

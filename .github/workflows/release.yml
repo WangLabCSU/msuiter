@@ -114,9 +114,18 @@ jobs:
           use-public-rspm: true
 
       # R CMD INSTALL needs Imports in place (smoke-test record: it fails on a clean
-      # library missing S7/rlang).
-      - name: Install Imports (S7, rlang)
-        run: Rscript -e 'install.packages(c("S7", "rlang"), repos = "https://cloud.r-project.org")'
+      # library missing S7/rlang). S7 is pinned to the attested 0.2.2 release
+      # (float hardening: the feed floated S7 1.0.0 on 2026-11-20); install.packages
+      # cannot version-pin, so the archive tarball is fetched directly and the
+      # version is asserted fail-closed. rlang stays feed-latest.
+      - name: Install Imports (S7 0.2.2 pin, rlang) (fail-closed)
+        shell: Rscript {0}
+        run: |
+          s7_url <- "https://cran.r-project.org/src/contrib/Archive/S7/S7_0.2.2.tar.gz"
+          utils::install.packages(s7_url, repos = NULL, type = "source")
+          s7 <- as.character(utils::packageVersion("S7"))
+          if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
+          utils::install.packages("rlang", repos = "https://cloud.r-project.org")
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
