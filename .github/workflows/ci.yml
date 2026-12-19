@@ -408,6 +408,19 @@ jobs:
     timeout-minutes: 45
     needs: vendor-prep
     runs-on: ubuntu-latest
+    # Bioconductor release pin (2026-12-19, forensics of runs 50454344727 /
+    # 50447348861): pak maps R 4.6.x to Bioc 3.23 (the version released for
+    # that R), but Bioc's current release is 3.24 and RSPM-latest dropped its
+    # BiocParallel transit binary, so pak fell through to BioC 3.23 source:
+    # BiocParallel 1.46.0 vendors boost_patch_1_87 headers that call the
+    # 2-arg interprocess::ipcdetail::CtorArgN::construct_n while BH 1.93.0-1
+    # expects 3 args -> compile error in segment_manager.hpp:737. Bioc 3.24's
+    # BiocParallel 1.48.1 declares LinkingTo BH (>= 1.90.0) and carries no
+    # 1.87 patch headers. pak's get_bioc_version() honors R_BIOC_VERSION
+    # (nzchar), and setup-r-dependencies calls pak::lockfile_create under the
+    # job env; empty string falls back to the R-mapped default.
+    env:
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -513,6 +526,15 @@ jobs:
     timeout-minutes: 180
     needs: [vendor-prep]
     runs-on: ${{ matrix.config.os }}
+    # Bioconductor release pin (2026-12-19): this roster is release-R only
+    # (tools/ci/fanout-configs.tsv), R 4.6.2 -> default Bioc 3.23 whose
+    # BiocParallel 1.46.0 fails to compile against BH 1.93 on the Linux arms
+    # (forensics in guards-shards above). Bioc 3.24 is the current release,
+    # maps to R 4.6, serves BiocParallel 1.48.1, and ships binaries for
+    # macOS x86_64 and Windows; macOS arm64 builds from source on both 3.23
+    # and 3.24. Pin the whole roster to the release feed, not the mapped one.
+    env:
+      R_BIOC_VERSION: "3.24"
     name: R-CMD-check-fanout (${{ matrix.config.os }} / R ${{ matrix.config.r }})
     strategy:
       fail-fast: false

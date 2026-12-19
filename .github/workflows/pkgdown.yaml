@@ -38,6 +38,10 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      # Bioconductor release pin (2026-12-19): R release -> Bioc 3.23 default
+      # whose BiocParallel 1.46.0 fails against BH 1.93 (ci.yml guards-shards
+      # forensics). Current Bioc release 3.24 serves BiocParallel 1.48.1.
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
