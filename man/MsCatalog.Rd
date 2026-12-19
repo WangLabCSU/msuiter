@@ -21,7 +21,11 @@ element is computed automatically and must not be forged.}
 
 \item{samples}{character vector of sample ids.}
 
-\item{provenance}{named list; must carry \code{genome} (the build label).}
+\item{provenance}{named list; must carry \code{genome} (the build label).
+Otherwise free-form. Three optional simulation fields are validated
+when present: \code{signature_normalized} (single non-NA logical),
+\code{exposure_sample_scale} (non-NA character vector of \code{"share"}/
+\code{"count"}), and \code{exposure_target_total} (finite numeric vector).}
 }
 \value{
 An object of class \code{MsCatalog} (an S7 object) whose validated
@@ -41,4 +45,5 @@ cat1 <- ms_catalog(counts, list(name = "SYN4", labels = labels),
   c("S1", "S2"), provenance = list(genome = "GRCh38"))
 MsCatalog(counts = cat1@counts, channels = cat1@channels,
   samples = cat1@samples, provenance = cat1@provenance)
+
 }

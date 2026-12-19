@@ -41,6 +41,7 @@ U-M7-04 ergonomics ruling (no generic merge).
 }
 \examples{
 ms_benchmark_grid("s", n_samples = 6L, burden = 1000L, k_active = 2L)
+
 }
 \seealso{
 Other benchmark:

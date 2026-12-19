@@ -54,6 +54,7 @@ named (precedence discipline, ARCHITECTURE section 6).
 db <- ms_refdb_bundled()
 names(db)
 db$SBS_GRCh38
+
 }
 \seealso{
 \code{\link[=ms_refdb_manifest]{ms_refdb_manifest()}} for the governance record, \link{MsRefDb} for

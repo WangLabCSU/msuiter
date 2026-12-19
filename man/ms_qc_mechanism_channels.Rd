@@ -21,6 +21,7 @@ sentinel share counts.
 }
 \examples{
 ms_qc_mechanism_channels()
+
 }
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 1 and

@@ -44,6 +44,7 @@ E <- matrix(
 )
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 ms_qc_report(sim, S, E)
+
 }
 \references{
 COSMIC artifact roster: cancer.sanger.ac.uk/cosmic/signatures/SBS

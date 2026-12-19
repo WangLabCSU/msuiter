@@ -47,4 +47,5 @@ ms_export(sim, file = tmp)
 imp <- ms_import(tmp, kind = "catalog")
 length(imp@samples)
 unlink(tmp)
+
 }

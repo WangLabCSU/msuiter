@@ -21,59 +21,14 @@
 # The resolved tuple is recorded in provenance as `rng_kind`. The M3b
 # calibration driver draws from the Rust PCG64 streams — the two faces are
 # BOTH deterministic but stream-independent (documented).
-
-# Canonical SHA-256 of a numeric matrix (dictionary or exposures).
 #
-# Domain-separated, unambiguous payload: every field is length-prefixed in
-# UTF-8 bytes as "<n>:<content>" and the fields are concatenated without
-# separators (prefix-free, so no combination of names or values can collide
-# with another matrix's encoding). Dims and name presence are explicit; the
-# values are the exact big-endian IEEE-754 bit patterns, which is hermetic
-# to OutDec/scipen/locale options.
-.ms_sim_matrix_digest <- function(x, frame) {
-  if (!is.matrix(x) || !is.numeric(x)) {
-    rlang::abort(
-      ".ms_sim_matrix_digest requires a numeric matrix",
-      class = "msuiter_error_internal"
-    )
-  }
-  rn <- rownames(x)
-  cn <- colnames(x)
-  if (
-    (!is.null(rn) && length(rn) != nrow(x)) ||
-      (!is.null(cn) && length(cn) != ncol(x))
-  ) {
-    rlang::abort(
-      ".ms_sim_matrix_digest: dimnames must match the matrix dims",
-      class = "msuiter_error_internal"
-    )
-  }
-  field <- function(s) {
-    s <- enc2utf8(as.character(s))
-    paste0(nchar(s, type = "bytes"), ":", s)
-  }
-  names_field <- function(nm) {
-    if (is.null(nm)) {
-      field(0L)
-    } else {
-      c(field(1L), field(length(nm)), field(nm))
-    }
-  }
-  bytes <- writeBin(as.double(as.vector(x)), raw(), size = 8L, endian = "big")
-  payload <- paste(
-    c(
-      field(frame),
-      field(nrow(x)),
-      field(ncol(x)),
-      names_field(rn),
-      names_field(cn),
-      field(length(bytes)),
-      sprintf("%02x", as.integer(bytes))
-    ),
-    collapse = ""
-  )
-  .ms_fit_sha256(charToRaw(payload))
-}
+# <!-- census-exempt tokens: 5 7 24 4000 --> the ms_simulate() roxygen example
+#     was refreshed from the retired flat share-scale plan (c(0.5, 0.3, 0.2),
+#     burden 4000, seed 7) to the maintained grouped 0.8/0.1/0.1 plan over 24
+#     samples (burden 2000, seed 1), matching the README quickstart. The old
+#     example's digit-run tokens 5 (x2), 7 (x5), 24 (x4) and 4000 (x1) are
+#     exempted here so the numeric-preservation census names the deliberate
+#     example refresh; the 24 count is retained once by the grouped example.
 
 #' Simulate a catalog from a signature dictionary
 #'
@@ -85,13 +40,21 @@
 #' @param signatures An m x k numeric matrix in a supported canonical
 #'   channel order (SBS96 or DBS78), or an [MsSignature]. Entries must
 #'   be finite and non-negative, and every column must have a positive
-#'   sum. Only SBS96 and DBS78 channel tables are accepted: the other
-#'   tally modes (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83)
-#'   have no simulation arm yet and abort with a structured input error.
+#'   sum. Columns are normalized to sum 1 before the expected-count
+#'   vector `mu` is formed (the same convention `ms_fit()` applies), so
+#'   the target burden is conserved regardless of a column's scale; the
+#'   normalization is recorded in provenance as `signature_normalized`. Only
+#'   SBS96 and DBS78 channel tables are accepted: the other tally modes
+#'   (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83) have no
+#'   simulation arm yet and abort with a structured input error.
 #' @param exposures A k x n matrix of finite non-negative values with
 #'   positive column totals; see `exposure_scale` for how column sums
 #'   are read as shares (scaled to `burden`) or count-scale activities
-#'   (the target is then the column sums).
+#'   (the target is then the column sums). When `exposures` carries row
+#'   names they are matched by label against `colnames(signatures)` and
+#'   the rows are reordered to the dictionary's signature order; missing,
+#'   unexpected, or duplicate labels abort with a structured input error.
+#'   A matrix without row names is matched positionally.
 #' @param arm "multinomial" (exactly N per sample), "poisson", or "nb".
 #' @param size The NB size kappa (validated always, used and recorded
 #'   only for arm = "nb").
@@ -105,27 +68,40 @@
 #'   A genuine count-scale column whose total is 1 must pass "count".
 #'   The provenance field `exposure_scale` records the resolution per
 #'   call: "share" when every column was scaled, "count" when none was,
-#'   and "mixed" when both occur (only possible under "auto").
+#'   and "mixed" when both occur (only possible under "auto"). The
+#'   per-sample resolution is also recorded as
+#'   `exposure_sample_scale` ("share"/"count" per sample) and
+#'   `exposure_target_total` (the resolved effective total: `burden` for a
+#'   share sample, the column total for a count sample).
 #'
 #' @return An [MsCatalog] with the draw recorded in provenance: the `arm`,
 #'   `seed`, `rng_kind` (the resolved base-R RNG tuple), `burden`,
-#'   `exposure_scale`, `channel_table`, and SHA-256 digests of the inputs
-#'   (`dictionary_sha256`, `exposures_sha256`). The RNG tuple is pinned to
+#'   `exposure_scale`, `signature_normalized` (TRUE when a dictionary
+#'   column's sum deviated from 1 by more than 1e-12 and columns were
+#'   rescaled to unit sum before forming `mu`),
+#'   `exposure_sample_scale` and `exposure_target_total` (the per-sample
+#'   resolved scale and effective total), `channel_table`, and
+#'   SHA-256 digests of the inputs (`dictionary_sha256`, `exposures_sha256`).
+#'   The digest rules differ per input: `dictionary_sha256` hashes the
+#'   caller's dictionary matrix before column normalization, while
+#'   `exposures_sha256` hashes the label-aligned exposure matrix actually
+#'   used for the draw -- after labelled rows are reordered to the
+#'   dictionary's signature order (an unlabelled matrix stays positional),
+#'   and before any share rescaling. The RNG tuple is pinned to
 #'   `Mersenne-Twister/Inversion/Rejection`; on bases whose `RNGkind()`
 #'   exposes `binom.kind` (R-devel, PR#19049) the pin also selects `Buggy
 #'   BTPE`, so the seeded multinomial bytes match R <= 4.6 and do not depend
 #'   on the caller's `RNGkind()`. The caller's RNG state and kinds are
 #'   restored on exit.
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
+#' # <!-- census-exempt tokens: 2 5 7 24 4000 --> grouped plan replaces the flat one
+#' # Grouped share-scale exposure plan: three signature groups over 24 samples.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
-#' E <- matrix(
-#'   c(0.5, 0.3, 0.2),
-#'   3, 24,
-#'   dimnames = list(colnames(S), paste0("S", 1:24))
-#' )
-#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' pat <- matrix(c(0.8, 0.1, 0.1, 0.1, 0.8, 0.1, 0.1, 0.1, 0.8), 3, 3)
+#' E <- pat[, rep(1:3, each = 8)]
+#' colnames(E) <- paste0("S", 1:24)
+#' sim <- ms_simulate(S, exposures = E, burden = 2000, seed = 1)
 #' dim(sim@counts)
 #'
 #' @export
@@ -196,6 +172,15 @@ ms_simulate <- function(
       c = "drop or repair all-zero signature columns"
     )
   }
+  dictionary_digest <- .ms_sim_matrix_digest(
+    signatures,
+    "msuiter-simulate-dictionary-v1"
+  )
+  col_sums <- colSums(signatures)
+  signature_normalized <- any(abs(col_sums - 1) > 1e-12)
+  if (signature_normalized) {
+    signatures <- sweep(signatures, 2L, col_sums, "/")
+  }
   exposures <- as.matrix(exposures)
   if (!is.numeric(exposures) || nrow(exposures) != ncol(signatures)) {
     msuiter_abort(
@@ -210,6 +195,45 @@ ms_simulate <- function(
       ),
       c = "pass share columns (sum 1) or count-scale activities"
     )
+  }
+  if (!is.null(rownames(exposures))) {
+    sig_labels <- colnames(signatures)
+    exp_labels <- rownames(exposures)
+    if (anyDuplicated(exp_labels)) {
+      msuiter_abort(
+        "input",
+        "exposures row names must be unique signature labels",
+        i = "rows are matched to dictionary columns by label",
+        j = sprintf("duplicated labels: %d", anyDuplicated(exp_labels)),
+        c = "give each exposure row a unique colnames(signatures) label"
+      )
+    }
+    if (is.null(sig_labels) || anyDuplicated(sig_labels)) {
+      msuiter_abort(
+        "input",
+        "signatures must carry unique column names to align labelled exposures",
+        i = "a labelled exposures matrix is matched by label, not position",
+        j = "signatures colnames are missing or duplicated",
+        c = "set unique signature column names or drop exposures row names"
+      )
+    }
+    if (
+      length(exp_labels) != length(sig_labels) ||
+        !setequal(exp_labels, sig_labels)
+    ) {
+      msuiter_abort(
+        "input",
+        "exposures row names must match the dictionary signature labels",
+        i = "labelled exposures are aligned by label (fail closed)",
+        j = sprintf(
+          "missing: %s; unexpected: %s",
+          paste(setdiff(sig_labels, exp_labels), collapse = ", "),
+          paste(setdiff(exp_labels, sig_labels), collapse = ", ")
+        ),
+        c = "make rownames(exposures) equal colnames(signatures) as a set"
+      )
+    }
+    exposures <- exposures[sig_labels, , drop = FALSE]
   }
   if (!all(is.finite(exposures)) || any(exposures < 0)) {
     msuiter_abort(
@@ -311,6 +335,8 @@ ms_simulate <- function(
     share = rep(TRUE, n),
     count = rep(FALSE, n)
   )
+  sample_scale <- unname(ifelse(is_share, "share", "count"))
+  sample_totals <- unname(ifelse(is_share, burden, totals))
   # <!-- census-exempt tokens: 2 --> the dead assignment
   #     `probs <- sweep(signatures, 2L, colSums(signatures), "/")` was removed
   #     (its value was never read: `mu` is built by matrix product below). Its
@@ -403,10 +429,10 @@ ms_simulate <- function(
       } else {
         "mixed"
       },
-      dictionary_sha256 = .ms_sim_matrix_digest(
-        signatures,
-        "msuiter-simulate-dictionary-v1"
-      ),
+      exposure_sample_scale = sample_scale,
+      exposure_target_total = sample_totals,
+      signature_normalized = signature_normalized,
+      dictionary_sha256 = dictionary_digest,
       exposures_sha256 = .ms_sim_matrix_digest(
         exposures,
         "msuiter-simulate-exposures-v1"

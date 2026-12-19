@@ -61,14 +61,14 @@ extraction (U-M2-05): \code{"volume"} = KL likelihood with a log-det volume
 regularizer on W (Leplat-Gillis-Ang), \code{"l1"} = KL with L1 penalties on
 both factors (Hoyer/Cichocki KL-L1L1 MU; SparseSignatures itself is
 least-squares + LASSO — attribution erratum in engine/sparse.rs).
-The \code{"l1"} variant needs both penalties: with \code{mu = 0} the
-exposure scale is absorbed into W and the sparsity degenerates. Build one
-with \code{\link[=ms_sparse]{ms_sparse()}}. \code{\link[=format]{format()}} and \code{\link[=print]{print()}} show the
-frozen hyper-parameters in one line (mirroring \code{MsNmf}); like every
-engine spec, \code{MsSparse} has no \code{summary()} method. Violations raise
-\code{msuiter_error_engine}.
+The \code{"l1"} variant needs both penalties: with \code{mu = 0} the exposure scale
+is absorbed into W and the sparsity degenerates. Build one with
+\code{\link[=ms_sparse]{ms_sparse()}}. \code{\link[=format]{format()}} and \code{\link[=print]{print()}} show the frozen hyper-parameters in
+one line (mirroring \code{MsNmf}); like every engine spec, \code{MsSparse} has no
+\code{summary()} method. Violations raise \code{msuiter_error_engine}.
 }
 \examples{
 MsSparse()
 ms_sparse(variant = "l1", lambda = 0.1, mu = 0.1)
+
 }

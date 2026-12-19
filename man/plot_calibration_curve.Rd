@@ -38,6 +38,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     m = 10L, n_boot = 20L, seed = 1L)
   plot_calibration_curve(cg)
 }
+
 }
 \seealso{
 \code{\link[=ms_calibration_grid]{ms_calibration_grid()}} for the measurement,

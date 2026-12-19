@@ -48,4 +48,5 @@ exposures <- matrix(
   dimnames = list(c("SIG1", "SIG2", "SIG3"), paste0("S", 1:6))
 )
 ms_embed(exposures, method = "kmeans", clusters = 2L)
+
 }

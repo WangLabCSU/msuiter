@@ -182,6 +182,23 @@
     sig_mat <- sig_mat[channel_labels, , drop = FALSE]
   }
 
+  # --- entry sanity: finite and non-negative before any normalization -----
+  if (!all(is.finite(sig_mat)) || any(sig_mat < 0)) {
+    msuiter_abort(
+      "signature",
+      "dictionary entries must be finite and non-negative",
+      i = paste(
+        "signature profiles are non-negative channel shares; negative or",
+        "non-finite entries are uninterpretable"
+      ),
+      j = sprintf(
+        "offending entries: %d",
+        sum(!is.finite(sig_mat) | sig_mat < 0)
+      ),
+      c = "repair the dictionary so every entry is a finite non-negative value"
+    )
+  }
+
   # --- display normalization: columns to sum 1 (catalog convention) -------
   col_sums <- colSums(sig_mat)
   if (!all(is.finite(col_sums)) || any(col_sums <= 0L)) {
@@ -524,8 +541,11 @@
 #' error under the negative-binomial expected information
 #' (`Var(mu) = mu * (1 + mu / nb_size)`; NA at the boundary and for a
 #' singular interior support); an adhoc `reference_summary` snapshot
-#' derived from the signature labels hash (sha256, FIPS 180-4); and
-#' `engine` = the method string.
+#' derived from the signature labels hash (`sha256`, FIPS 180-4) and the
+#' normalized dictionary matrix digest (`dictionary_sha256`, a
+#' length-prefixed SHA-256 over the normalized channel-by-signature matrix,
+#' so identically labelled dictionaries with different values carry
+#' different provenance); and `engine` = the method string.
 #'
 #' @return An [MsFit] object.
 #'
@@ -647,6 +667,10 @@ S7::`method<-`(
       build = NA_character_, # labels are build-independent
       schema_version = "1",
       sha256 = .ms_fit_sha256_labels(sig_labels),
+      dictionary_sha256 = .ms_sim_matrix_digest(
+        sig_norm,
+        "msuiter-fit-dictionary-v1"
+      ),
       n_signatures = length(sig_labels)
     )
 
@@ -1026,6 +1050,10 @@ S7::`method<-`(
       build = NA_character_, # labels are build-independent
       schema_version = "1",
       sha256 = .ms_fit_sha256_labels(prep$labels),
+      dictionary_sha256 = .ms_sim_matrix_digest(
+        prep$signatures,
+        "msuiter-fit-dictionary-v1"
+      ),
       n_signatures = length(prep$labels)
     )
 

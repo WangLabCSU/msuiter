@@ -104,6 +104,7 @@ sel <- ms_select_k(
   n_seeds = 3L
 )
 sel$k
+
 }
 \seealso{
 \code{\link[=ms_extract]{ms_extract()}} for the default extraction at a fixed rank.

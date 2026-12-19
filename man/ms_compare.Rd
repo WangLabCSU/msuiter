@@ -23,7 +23,8 @@ ms_compare(
 }
 \arguments{
 \item{estimated}{m x k_est numeric matrix of signatures (columns sum to
-1 after normalization; zero columns never match), or an \link{MsSignature}.}
+1 after normalization; zero columns never match any protocol
+threshold, while the metrics propagate their NaN), or an \link{MsSignature}.}
 
 \item{reference}{m x k_ref numeric matrix with the same channel count,
 or an \link{MsSignature}.}
@@ -43,16 +44,32 @@ Hungarian/Islam sweeps (default seq(0.80, 0.90, by = 0.01), the
 robustness appendix convention).}
 
 \item{exposures_est, exposures_ref}{optional k x n count-scale activity
-matrices (Jiang protocol; required when it is requested).}
+matrices (Jiang protocol; required when it is requested). Under the
+Jiang protocol, label alignment applies only to shared labelled axes on
+the reference/catalog side: the sample columns of \code{exposures_ref} and
+\code{catalogs}, and the signature rows of \code{exposures_ref}, are matched by
+name against \code{exposures_est}'s column and row names and reordered to its
+order; mismatched or duplicated labels abort. Unlabelled matrices stay
+positional (one-sided labels cannot be aligned). \code{exposures_est} rows
+are deliberately taken positionally, never reordered: the CS-7
+rotated-dictionary reconstruction contract requires the positional
+product \code{signatures_est \%*\% exposures_est} to expose a rotation.}
 
 \item{catalogs}{optional m x n count matrix (Jiang reconstruction flag;
-also the default burden source for the catalog null).}
+also the default burden source for the catalog null). Under the Jiang
+protocol, labelled sample columns and channel rows are matched by name
+against \code{exposures_est}'s sample columns and \code{signatures_est}'s channel
+rows respectively and reordered to that order; unlabelled stays
+positional.}
 
 \item{signatures_est}{optional m x k_est signature dictionary for the
-Jiang reconstruction flag (columns are share-normalized internally before
-the product when they do not already sum to 1; the reconstructed
-catalogs are \code{signatures_est \%*\% exposures_est}, so the columns
-must be the dictionary the count-scale exposures were fitted against).}
+Jiang reconstruction flag (columns are share-normalized internally
+before the product when they do not already sum to 1; the
+reconstructed catalogs are \code{signatures_est \%*\% exposures_est}, so the
+columns must be the dictionary the count-scale exposures were fitted
+against, in that positional order -- columns are deliberately never
+aligned). Labelled rows are matched by name to \code{catalogs}'s channel
+rows when both are labelled.}
 
 \item{burden}{positive whole burden (one integer rule: finite whole
 number >= 1, enough to index \code{N} in Multinomial(N, u)/N) for the
@@ -82,10 +99,10 @@ matching protocols (Hungarian one-to-one primary, Islam greedy, and
 Jiang activity when both exposure matrices are supplied) and the
 null-distribution evaluations that calibrate the cosine
 ("zero-calibration": better than chance at this channel count and
-burden). With \code{protocol = NULL} the full family runs when both
-exposure matrices are given and Hungarian + Islam otherwise. The Jiang
-protocol additionally needs the exposure matrices (activity > 0
-matching has no cosine face).
+burden). With \code{protocol = NULL} the full family runs when both exposure
+matrices are given and Hungarian + Islam otherwise. The Jiang protocol
+additionally needs the exposure matrices (activity > 0 matching has no
+cosine face).
 }
 \examples{
 # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)

@@ -11,8 +11,8 @@ ms_qc_roster_share(catalog, signatures, exposures)
 
 \item{signatures}{A signature matrix (m x k) in the catalog's SBS96
 channel space, with unique non-empty column labels; required here (this
-surface has no NA-only mode -- use \code{\link[=ms_qc_report]{ms_qc_report()}} for the optional share
-block).}
+surface has no NA-only mode -- use \code{\link[=ms_qc_report]{ms_qc_report()}} for the optional
+share block).}
 
 \item{exposures}{A k x n count-scale exposure matrix matching
 \code{signatures} and the catalog's samples, with row labels equal to
@@ -48,6 +48,7 @@ E <- matrix(
 )
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 ms_qc_roster_share(sim, S, E)
+
 }
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 1

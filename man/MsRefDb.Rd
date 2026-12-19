@@ -30,4 +30,5 @@ metadata <- list(version = "v3.6", class = "SBS", build = "GRCh38",
   schema_version = "1", sha256 = strrep("a", 64), license = "CC0",
   build_independent = FALSE, availability = "bundled")
 MsRefDb(matrices = list(SBS = mat), metadata = metadata)
+
 }

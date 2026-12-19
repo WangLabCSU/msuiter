@@ -18,6 +18,7 @@ artifact-share surfaces count against.
 }
 \examples{
 ms_qc_artifact_roster()
+
 }
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 1

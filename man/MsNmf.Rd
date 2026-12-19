@@ -61,4 +61,5 @@ thread-invariant. Violations raise \code{msuiter_error_engine}.
 \examples{
 MsNmf()
 MsNmf(variant = "eu", max_iter = 200L)
+
 }

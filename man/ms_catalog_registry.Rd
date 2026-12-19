@@ -34,6 +34,7 @@ documented shape, and the login-gated matrix-bytes leg must be recorded
 \examples{
 registry <- ms_catalog_registry()
 names(registry)
+
 }
 \seealso{
 \code{\link[=ms_catalog_currency]{ms_catalog_currency()}} for the verdict, \code{\link[=ms_refdb_manifest]{ms_refdb_manifest()}}

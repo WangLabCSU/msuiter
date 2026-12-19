@@ -45,6 +45,7 @@ grid <- list(
   s = ms_benchmark_grid("s", n_samples = 6L, burden = 1000L, k_active = 2L)
 )
 ms_run_benchmark(grid, engines = list(nmf = ms_nmf(max_iter = 100L)), seed = 1L)
+
 }
 \seealso{
 Other benchmark:

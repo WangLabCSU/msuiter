@@ -40,6 +40,7 @@ sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
 cg <- ms_calibration_grid(sigs, n_grid = c(100L, 200L), shares = 0.5,
   m = 10L, n_boot = 20L, seed = 1L)
 ms_calibration_verdict(cg)
+
 }
 \seealso{
 \code{\link[=ms_calibration_grid]{ms_calibration_grid()}} for the measurement,

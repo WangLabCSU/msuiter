@@ -21,7 +21,9 @@ MsFit(
 
 \item{reference_summary}{snapshot summary as built by
 \code{msuiter_refdb_summary()}: list with fields \code{version}, \code{class}, \code{build},
-\code{schema_version}, \code{sha256}, \code{n_signatures}.}
+\code{schema_version}, \code{sha256}, \code{n_signatures}. Adhoc reference summaries
+may also carry \code{dictionary_sha256}, a SHA-256 over the normalized
+channel-by-signature matrix (validated when present).}
 
 \item{engine}{single non-empty string naming the fitting engine.}
 }
@@ -42,4 +44,5 @@ summary1 <- list(version = "v3.6", class = "SBS", build = "GRCh38",
   schema_version = "1", sha256 = strrep("a", 64), n_signatures = 2L)
 MsFit(exposures = exposures, reference_summary = summary1,
   engine = "synthetic", support = data.frame(), tests = data.frame())
+
 }

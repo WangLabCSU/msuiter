@@ -20,15 +20,14 @@ draws.}
 }
 \value{
 A new \link{MsCatalog} with the same channels/labels/samples and a
-\code{downsample} provenance record holding \code{depth}, \code{seed},
-\code{rng_kind} (the resolved base-R RNG tuple), \code{n_downsampled},
-\code{n_kept_verbatim}, and \code{input_counts_sha256} (a digest of the input
-counts matrix). The RNG tuple is pinned to
-\code{Mersenne-Twister/Inversion/Rejection}; on bases whose \code{RNGkind()}
-exposes \code{binom.kind} (R-devel, PR#19049) the pin also selects
-\code{Buggy BTPE}, so the seeded multinomial bytes match R <= 4.6 and do not
-depend on the caller's \code{RNGkind()}. The caller's RNG state and kinds are
-restored on exit.
+\code{downsample} provenance record holding \code{depth}, \code{seed}, \code{rng_kind} (the
+resolved base-R RNG tuple), \code{n_downsampled}, \code{n_kept_verbatim}, and
+\code{input_counts_sha256} (a digest of the input counts matrix). The RNG
+tuple is pinned to \code{Mersenne-Twister/Inversion/Rejection}; on bases
+whose \code{RNGkind()} exposes \code{binom.kind} (R-devel, PR#19049) the pin also
+selects \verb{Buggy BTPE}, so the seeded multinomial bytes match R <= 4.6
+and do not depend on the caller's \code{RNGkind()}. The caller's RNG state
+and kinds are restored on exit.
 }
 \description{
 Down-samples every live sample of an \link{MsCatalog} to a common mutation
@@ -48,4 +47,5 @@ exposures <- matrix(
 )
 cat1 <- ms_simulate(sigs, exposures = exposures, burden = 4000, seed = 7)
 ms_downsample(cat1, depth = 500L, seed = 1L)
+
 }

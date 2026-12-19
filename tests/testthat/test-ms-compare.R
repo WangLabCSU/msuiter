@@ -301,6 +301,102 @@ test_that("the Jiang protocol reproduces a hand-built fixture to full digits", {
   expect_equal(jf6$reconstruction$share_reasonable, 1)
 })
 
+test_that("Jiang aligns labelled samples and signatures by name (SU-5)", {
+  truth <- matrix(c(100, 20, 50, 80, 10, 60), nrow = 2)
+  dimnames(truth) <- list(c("SIGa", "SIGb"), c("S1", "S2", "S3"))
+  est <- truth
+  est[2, 1] <- 30
+  sigs <- matrix(
+    c(1, 0, 0.5, 0, 1, 0.5),
+    nrow = 3,
+    dimnames = list(c("CH1", "CH2", "CH3"), c("SIGa", "SIGb"))
+  )
+  cats <- sigs %*% truth
+  canonical <- msuiter:::.ms_compare_jiang(
+    est,
+    truth,
+    catalogs = cats,
+    signatures_est = sigs
+  )
+
+  # Permute sample columns, exposure signature rows, catalog samples, and
+  # dictionary channel rows: name matching must restore the same result.
+  p_est <- est[, c("S3", "S1", "S2")]
+  p_ref <- truth[c("SIGb", "SIGa"), c("S2", "S3", "S1")]
+  p_cats <- cats[, c("S2", "S3", "S1")]
+  p_sigs <- sigs[c("CH2", "CH3", "CH1"), ]
+  perm <- msuiter:::.ms_compare_jiang(
+    p_est,
+    p_ref,
+    catalogs = p_cats,
+    signatures_est = p_sigs
+  )
+  expect_identical(perm$tp, canonical$tp)
+  expect_identical(perm$fp, canonical$fp)
+  expect_identical(perm$fn, canonical$fn)
+  expect_identical(perm$precision, canonical$precision)
+  expect_identical(perm$recall, canonical$recall)
+  expect_equal(
+    perm$scaled_manhattan,
+    canonical$scaled_manhattan,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    perm$reconstruction$per_sample[c(2, 3, 1)],
+    canonical$reconstruction$per_sample,
+    tolerance = 1e-12
+  )
+
+  # Mismatched or duplicated labels abort fail-closed.
+  bad_col <- truth
+  colnames(bad_col)[1] <- "NOPE"
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(est, bad_col, NULL, NULL),
+    "input",
+    regexp = "matched by name"
+  )
+  dup_col <- truth
+  colnames(dup_col)[2] <- "S1"
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(est, dup_col, NULL, NULL),
+    "input",
+    regexp = "unique"
+  )
+  bad_row <- truth
+  rownames(bad_row)[1] <- "NOPE"
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(est, bad_row, NULL, NULL),
+    "input",
+    regexp = "matched by name"
+  )
+  dup_row <- est
+  rownames(dup_row)[2] <- "SIGa"
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(dup_row, truth, NULL, NULL),
+    "input",
+    regexp = "unique"
+  )
+  bad_cats <- cats
+  colnames(bad_cats)[1] <- "NOPE"
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(est, truth, bad_cats, sigs),
+    "input",
+    regexp = "matched by name"
+  )
+  bad_sigs <- sigs
+  rownames(bad_sigs)[1] <- "NOPE"
+  expect_ms_error(
+    msuiter:::.ms_compare_jiang(est, truth, cats, bad_sigs),
+    "input",
+    regexp = "matched by name"
+  )
+
+  # One-sided labels stay positional (no alignment attempted).
+  unlabelled_est <- unname(est)
+  one_sided <- msuiter:::.ms_compare_jiang(unlabelled_est, truth, NULL, NULL)
+  expect_identical(one_sided$tp, canonical$tp)
+})
+
 test_that("Jiang scaled_manhattan uses the truth-exposure burden, not catalog totals", {
   set.seed(11)
   truth <- matrix(rexp(2 * 3), nrow = 2)
@@ -1169,6 +1265,76 @@ test_that("share-scale exposure columns are refused by the Jiang protocol", {
     seed = 5
   )
   expect_identical(ok@jiang$n_samples_zero_total, 1L)
+})
+
+test_that("public ms_compare aligns labelled Jiang inputs by name (SU-5)", {
+  truth <- matrix(c(100, 20, 50, 80, 10, 60), nrow = 2)
+  dimnames(truth) <- list(c("SIGa", "SIGb"), c("S1", "S2", "S3"))
+  est_exp <- truth
+  est_exp[2, 1] <- 30
+  sigs <- matrix(
+    c(1, 0, 0.5, 0, 1, 0.5),
+    nrow = 3,
+    dimnames = list(c("CH1", "CH2", "CH3"), c("SIGa", "SIGb"))
+  )
+  cats <- sigs %*% truth
+  canonical <- ms_compare(
+    sigs,
+    sigs,
+    protocol = "jiang",
+    exposures_est = est_exp,
+    exposures_ref = truth,
+    catalogs = cats,
+    signatures_est = sigs,
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 5
+  )
+  # Permute reference/catalog sample columns, exposure signature rows, and
+  # estimated-dictionary channel rows: ms_compare() restores by name.
+  perm <- ms_compare(
+    sigs,
+    sigs,
+    protocol = "jiang",
+    exposures_est = est_exp,
+    exposures_ref = truth[c("SIGb", "SIGa"), c("S2", "S3", "S1")],
+    catalogs = cats[, c("S2", "S3", "S1")],
+    signatures_est = sigs[c("CH2", "CH3", "CH1"), ],
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 5
+  )
+  for (f in c(
+    "tp",
+    "fp",
+    "fn",
+    "specificity",
+    "precision",
+    "recall",
+    "combined_score",
+    "n_samples_zero_total"
+  )) {
+    expect_identical(perm@jiang[[f]], canonical@jiang[[f]])
+  }
+  expect_equal(
+    perm@jiang$scaled_manhattan,
+    canonical@jiang$scaled_manhattan,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    perm@jiang$reconstruction$per_sample,
+    canonical@jiang$reconstruction$per_sample,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    perm@jiang$reconstruction$median_cosine,
+    canonical@jiang$reconstruction$median_cosine,
+    tolerance = 1e-12
+  )
+  expect_identical(
+    perm@jiang$reconstruction$share_reasonable,
+    canonical@jiang$reconstruction$share_reasonable
+  )
 })
 
 test_that("q_bh leaves non-finite cosine pairs NA and BH sizes on finite ones", {

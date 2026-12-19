@@ -20,4 +20,5 @@ unregistered spec the spec's own \code{packages} property is reported.
 \examples{
 required_pkgs(ms_ard())
 required_pkgs(ms_nmf())
+
 }

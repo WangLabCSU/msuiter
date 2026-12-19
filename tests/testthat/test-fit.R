@@ -91,11 +91,20 @@ test_that("all three methods fit a separable catalog to an MsFit", {
     # adhoc reference_summary: contracted snapshot fields + sha256 hex.
     expect_named(
       fit@reference_summary,
-      c("version", "class", "build", "schema_version", "sha256", "n_signatures")
+      c(
+        "version",
+        "class",
+        "build",
+        "schema_version",
+        "sha256",
+        "dictionary_sha256",
+        "n_signatures"
+      )
     )
     expect_identical(fit@reference_summary$class, "adhoc")
     expect_true(is.na(fit@reference_summary$build))
     expect_match(fit@reference_summary$sha256, "^[0-9a-f]{64}$")
+    expect_match(fit@reference_summary$dictionary_sha256, "^[0-9a-f]{64}$")
     expect_identical(fit@reference_summary$n_signatures, 2L)
   }
 })
@@ -282,6 +291,28 @@ test_that("error paths are structured msuiter_error_* conditions", {
     "signature",
     regexp = "no positive mass"
   )
+  # Negative and non-finite dictionary entries are rejected before normalization.
+  negative <- fx$sigs
+  negative[1, 2] <- -0.01
+  expect_ms_error(
+    ms_fit(fx$catalog, negative),
+    "signature",
+    regexp = "finite and non-negative"
+  )
+  na_entry <- fx$sigs
+  na_entry[1, 2] <- NA_real_
+  expect_ms_error(
+    ms_fit(fx$catalog, na_entry),
+    "signature",
+    regexp = "finite and non-negative"
+  )
+  inf_entry <- fx$sigs
+  inf_entry[1, 2] <- Inf
+  expect_ms_error(
+    ms_fit(fx$catalog, inf_entry),
+    "signature",
+    regexp = "finite and non-negative"
+  )
   # Duplicate signature labels.
   dup <- fx$sigs
   colnames(dup)[2] <- "SIGa"
@@ -295,6 +326,29 @@ test_that("error paths are structured msuiter_error_* conditions", {
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, nb_size = -1), "input")
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, zero_threshold = 1.5), "input")
   expect_ms_error(ms_fit(fx$catalog, fx$sigs, zero_threshold = NA), "input")
+})
+
+test_that('dictionary digest distinguishes same-labelled dictionaries', {
+  fx <- .ms_fit_fixture()
+  fit_a <- ms_fit(fx$catalog, fx$sigs)
+  alt <- fx$sigs
+  alt[1, 1] <- alt[1, 1] * 1.1
+  alt[, 1] <- alt[, 1] / sum(alt[, 1])
+  fit_b <- ms_fit(fx$catalog, alt)
+  expect_identical(
+    fit_b@reference_summary$sha256,
+    fit_a@reference_summary$sha256
+  )
+  expect_false(identical(
+    fit_b@reference_summary$dictionary_sha256,
+    fit_a@reference_summary$dictionary_sha256
+  ))
+  scaled <- fx$sigs * 4
+  fit_s <- ms_fit(fx$catalog, scaled)
+  expect_identical(
+    fit_s@reference_summary$dictionary_sha256,
+    fit_a@reference_summary$dictionary_sha256
+  )
 })
 
 test_that("fitting is deterministic across calls", {

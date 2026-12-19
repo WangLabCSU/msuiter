@@ -15,7 +15,9 @@
 #' @param engine single non-empty string naming the fitting engine.
 #' @param reference_summary snapshot summary as built by
 #'   \code{msuiter_refdb_summary()}: list with fields `version`, `class`, `build`,
-#'   `schema_version`, `sha256`, `n_signatures`.
+#'   `schema_version`, `sha256`, `n_signatures`. Adhoc reference summaries
+#'   may also carry `dictionary_sha256`, a SHA-256 over the normalized
+#'   channel-by-signature matrix (validated when present).
 #' @param support data.frame of support statistics (default empty).
 #' @param tests data.frame of test statistics (default empty).
 #'
@@ -137,6 +139,26 @@ msuiter_validate_fit <- function(self) {
       j = paste0("received: ", msuiter_quote_trunc(n_sig)),
       c = "derive the summary from a validated MsRefDb"
     )
+  }
+
+  # Optional dictionary-value digest (adhoc summaries): validated only when
+  # present, so external reference-db summaries keep their contracted shape.
+  if ("dictionary_sha256" %in% names(summary1)) {
+    dg <- summary1$dictionary_sha256
+    if (
+      !is.character(dg) ||
+        length(dg) != 1L ||
+        is.na(dg) ||
+        !grepl("^[0-9a-f]{64}$", dg)
+    ) {
+      msuiter_abort(
+        "fit",
+        "reference_summary field 'dictionary_sha256' must be a sha256 hex digest",
+        i = "the value digest distinguishes same-labelled dictionaries",
+        j = paste0("received: ", msuiter_quote_trunc(dg)),
+        c = "keep the adhoc summary digest or drop the optional field"
+      )
+    }
   }
 
   engine <- self@engine

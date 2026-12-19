@@ -439,6 +439,107 @@
   x
 }
 
+.ms_compare_jiang_unique <- function(labels, what) {
+  if (anyDuplicated(labels)) {
+    dup <- unique(labels[duplicated(labels)])
+    msuiter_abort(
+      "input",
+      sprintf("%s must be unique", what),
+      i = "the Jiang protocol aligns labelled matrices by name (fail closed)",
+      j = paste0("duplicated labels: ", paste(dup, collapse = ", ")),
+      c = "give every labelled row and column a unique name"
+    )
+  }
+}
+
+.ms_compare_jiang_align_axis <- function(target, canon, axis, what) {
+  labels <- if (axis == "col") colnames(target) else rownames(target)
+  if (is.null(labels)) {
+    return(target)
+  }
+  .ms_compare_jiang_unique(labels, what)
+  if (length(labels) != length(canon) || !setequal(labels, canon)) {
+    msuiter_abort(
+      "input",
+      sprintf("the Jiang protocol needs %s labels matched by name", axis),
+      i = sprintf("%s labels do not match the reference axis", what),
+      j = sprintf(
+        "missing: %s; unexpected: %s",
+        paste(setdiff(canon, labels), collapse = ", "),
+        paste(setdiff(labels, canon), collapse = ", ")
+      ),
+      c = "give the matched matrices identical labels on the shared axis"
+    )
+  }
+  if (axis == "col") {
+    target[, canon, drop = FALSE]
+  } else {
+    target[canon, , drop = FALSE]
+  }
+}
+
+# Label alignment for the Jiang protocol (audit SU-5). Each shared axis is
+# matched by name and reordered to a canonical order; mismatched or duplicated
+# labels abort before any positional arithmetic. Unlabelled matrices stay
+# positional for backward compatibility (one-sided labels cannot be aligned).
+# exposures_est rows and signatures_est columns are deliberately NOT aligned to
+# the compared dictionaries: the CS-7 artifact arm plants a rotated dictionary
+# and requires the positional product to expose the rotation (Jiang semantics
+# presuppose the true dictionary was fitted cell-aligned).
+.ms_compare_jiang_align <- function(
+  exposures_est,
+  exposures_ref,
+  catalogs,
+  signatures_est
+) {
+  canon <- colnames(exposures_est)
+  if (!is.null(canon)) {
+    .ms_compare_jiang_unique(canon, "exposures_est sample names")
+    exposures_ref <- .ms_compare_jiang_align_axis(
+      exposures_ref,
+      canon,
+      "col",
+      "exposures_ref sample names"
+    )
+    if (!is.null(catalogs)) {
+      catalogs <- .ms_compare_jiang_align_axis(
+        catalogs,
+        canon,
+        "col",
+        "catalogs sample names"
+      )
+    }
+  }
+  sig_rows <- rownames(exposures_est)
+  if (!is.null(sig_rows)) {
+    .ms_compare_jiang_unique(sig_rows, "exposures_est signature labels")
+    exposures_ref <- .ms_compare_jiang_align_axis(
+      exposures_ref,
+      sig_rows,
+      "row",
+      "exposures_ref signature labels"
+    )
+  }
+  if (!is.null(catalogs) && !is.null(signatures_est)) {
+    ch_rows <- rownames(catalogs)
+    if (!is.null(ch_rows)) {
+      .ms_compare_jiang_unique(ch_rows, "catalogs channel labels")
+      signatures_est <- .ms_compare_jiang_align_axis(
+        signatures_est,
+        ch_rows,
+        "row",
+        "signatures_est channel labels"
+      )
+    }
+  }
+  list(
+    exposures_est = exposures_est,
+    exposures_ref = exposures_ref,
+    catalogs = catalogs,
+    signatures_est = signatures_est
+  )
+}
+
 .ms_compare_jiang <- function(
   exposures_est,
   exposures_ref,
@@ -499,6 +600,16 @@
       c = "fit the truth dictionary and pass its exposure matrix"
     )
   }
+  aligned <- .ms_compare_jiang_align(
+    exposures_est,
+    exposures_ref,
+    catalogs,
+    signatures_est
+  )
+  exposures_est <- aligned$exposures_est
+  exposures_ref <- aligned$exposures_ref
+  catalogs <- aligned$catalogs
+  signatures_est <- aligned$signatures_est
   a <- rowSums(exposures_ref)
   a_hat <- rowSums(exposures_est)
   truth_pos <- a > 0L
@@ -700,15 +811,30 @@
 #'   Hungarian/Islam sweeps (default seq(0.80, 0.90, by = 0.01), the
 #'   robustness appendix convention).
 #' @param exposures_est,exposures_ref optional k x n count-scale activity
-#'   matrices (Jiang protocol; required when it is requested).
+#'   matrices (Jiang protocol; required when it is requested). Under the
+#'   Jiang protocol, label alignment applies only to shared labelled axes on
+#'   the reference/catalog side: the sample columns of `exposures_ref` and
+#'   `catalogs`, and the signature rows of `exposures_ref`, are matched by
+#'   name against `exposures_est`'s column and row names and reordered to its
+#'   order; mismatched or duplicated labels abort. Unlabelled matrices stay
+#'   positional (one-sided labels cannot be aligned). `exposures_est` rows
+#'   are deliberately taken positionally, never reordered: the CS-7
+#'   rotated-dictionary reconstruction contract requires the positional
+#'   product `signatures_est %*% exposures_est` to expose a rotation.
 #' @param catalogs optional m x n count matrix (Jiang reconstruction flag;
-#'   also the default burden source for the catalog null).
+#'   also the default burden source for the catalog null). Under the Jiang
+#'   protocol, labelled sample columns and channel rows are matched by name
+#'   against `exposures_est`'s sample columns and `signatures_est`'s channel
+#'   rows respectively and reordered to that order; unlabelled stays
+#'   positional.
 #' @param signatures_est optional m x k_est signature dictionary for the
 #'   Jiang reconstruction flag (columns are share-normalized internally
 #'   before the product when they do not already sum to 1; the
 #'   reconstructed catalogs are `signatures_est %*% exposures_est`, so the
 #'   columns must be the dictionary the count-scale exposures were fitted
-#'   against).
+#'   against, in that positional order -- columns are deliberately never
+#'   aligned). Labelled rows are matched by name to `catalogs`'s channel
+#'   rows when both are labelled.
 #' @param burden positive whole burden (one integer rule: finite whole
 #'   number >= 1, enough to index `N` in Multinomial(N, u)/N) for the
 #'   catalog and shape nulls; default = the mean truth burden (colSums of

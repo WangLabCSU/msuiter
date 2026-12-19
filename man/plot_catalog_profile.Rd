@@ -39,4 +39,5 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
   plot_catalog_profile(sim@counts, column = 1L)
 }
+
 }

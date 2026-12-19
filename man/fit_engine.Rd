@@ -29,4 +29,5 @@ colnames(exposures) <- paste0("S", 1:24)
 cat1 <- ms_simulate(sigs, exposures = exposures, burden = 4000, seed = 7)
 fit <- fit_engine(ms_nmf(max_iter = 200L), catalog = cat1, k = 3)
 names(fit)
+
 }

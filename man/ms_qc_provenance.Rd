@@ -39,6 +39,7 @@ E <- matrix(
 )
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 ms_qc_provenance(sim)
+
 }
 \references{
 House provenance idiom: \code{R/classes-catalog.R:218-236} (the
