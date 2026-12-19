@@ -146,7 +146,7 @@ test_that("MsSignature input dispatches to its signatures matrix", {
       n_channels = nrow(fx$sigs),
       n_samples = 6L,
       channel_name = "SYN24",
-      channel_hash = msuiter_hash_labels(rownames(fx$sigs)),
+      channel_hash = msuiter_hash_channel_table("SYN24", rownames(fx$sigs)),
       build = "SYN-true"
     ),
     engine = "synthetic-engine",

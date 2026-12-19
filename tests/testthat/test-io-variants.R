@@ -432,6 +432,31 @@ test_that("a ragged TSV row is a structured msuiter_error_parse with the line nu
 # MAF
 # ---------------------------------------------------------------------
 
+test_that("MAF without Variant_Classification is rejected, not routed silently", {
+  path <- .write_io_fixture(
+    c(
+      paste(
+        c(
+          "Chromosome",
+          "Start_Position",
+          "End_Position",
+          "Reference_Allele",
+          "Tumor_Seq_Allele2"
+        ),
+        collapse = "\t"
+      ),
+      "chr1\t100\t100\tA\tT"
+    ),
+    ".maf"
+  )
+  on.exit(unlink(path))
+  expect_ms_error(
+    ms_variants(path, "GRCh38", caller = "c", matched_normal = "none"),
+    "io",
+    regexp = "Variant_Classification"
+  )
+})
+
 test_that("MAF column mapping works and the skip ledger counts non-SBS rows", {
   path <- .write_io_fixture(
     c(
@@ -577,6 +602,7 @@ test_that("data.frame path validates and carries somaticness provenance", {
   )
   expect_is_ms(v, "MsVariants")
   expect_identical(v@provenance$caller, "synthetic-caller")
+  expect_identical(v@provenance$source, "data.frame")
   expect_null(v@provenance$vaf_floor)
 
   v2 <- ms_variants(

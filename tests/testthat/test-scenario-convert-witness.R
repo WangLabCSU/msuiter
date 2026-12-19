@@ -176,7 +176,7 @@
 .cs18_obj <- function() {
   reg <- .cs18_reg()
   samp <- c("T1", "T2")
-  ct <- .cs18_sig(2L); colnames(ct) <- samp
+  ct <- ceiling(.cs18_sig(2L)); colnames(ct) <- samp
   cat0 <- ms_catalog(counts = ct,
                      channels = list(name = "SBS96", labels = reg),
                      samples = samp, provenance = list(genome = "GRCh38"))

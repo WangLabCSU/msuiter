@@ -322,7 +322,7 @@ test_that("canonical data.frames construct directly with caller provenance", {
   prov <- attr(seg, "provenance")
   expect_identical(prov$caller, "synthetic")
   expect_identical(prov$parse$n_records, 1L)
-  expect_false("source" %in% names(prov))
+  expect_identical(prov$source, "data.frame")
 })
 
 test_that("direct construction rejects contract violations", {

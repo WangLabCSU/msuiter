@@ -27,7 +27,9 @@ An \link{MsCatalog} object.
 }
 \description{
 Builds and validates an \link{MsCatalog}. The channel-snapshot hash is computed
-from the labels; violations raise errors of class \code{msuiter_error_catalog}.
+from both the table name and the labels, so two tables that share labels
+but differ in name carry different digests. Violations raise errors of
+class \code{msuiter_error_catalog}.
 }
 \examples{
 labels <- paste0("CH", 1:4)

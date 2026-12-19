@@ -32,6 +32,22 @@ Reads a \code{cosmic}-format TSV ("Type" first header column) and returns an
 (kind = "signatures"). The channel table is inferred by exact label-set
 match against the registry, or pinned via \code{channel_table}.
 }
+\details{
+Import provenance is recorded on both faces. A catalog carries
+\code{provenance} fields \code{genome = "imported"}, \code{format}, \code{file} (the input
+path) and \code{sha256} (the digest of the exact input file bytes). A
+signature set carries \code{catalog_summary$build = "imported:sha256=<hex>"}
+(the same digest alongside the channel-table hash, derived from
+the resolved table name and its labels) and the \code{engine_meta}
+fields \code{file} and \code{sha256}.
+
+Error topics are split by boundary: a path that is missing, non-existent,
+non-character, \code{NA} or empty raises \code{msuiter_error_input}, while a path
+that exists but cannot be read or parsed as a tab-delimited table raises
+\code{msuiter_error_io} (as does an unreadable input byte digest). A table that
+parses but violates the header, label, cell or whole-number laws raises
+\code{msuiter_error_input}.
+}
 \examples{
 # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]

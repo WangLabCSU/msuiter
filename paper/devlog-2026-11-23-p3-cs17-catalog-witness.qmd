@@ -67,12 +67,13 @@ both halves (the accepting twin and the refusing twin) side by side.
   the fields `name`, `labels`, `hash`; an empty list, a missing field and
   an extra field each refuse with their own bullet ("received fields:
   ..." names what arrived). The stored `hash` is checked against the
-  stored `labels` -- "snapshot hashes must be derived, not asserted" --
-  so a foreign digest cannot impersonate canonical labels.
-- **The digest law.** The label digest is the same
-  `msuiter_hash_labels` the registry face (CS-15) commits: the witness
-  carries its two canonical digests as scalars (`d3b77a57...` for the
-  four-label plant, `e10fea09...` for the 1x1 minimal) and a hand-hash
+  stored `name` and `labels` -- "snapshot hashes must be derived from
+  both the table name and its labels" -- so a foreign digest cannot
+  impersonate canonical labels.
+- **The digest law.** The channel-table digest is the name-bound
+  `msuiter_hash_channel_table` shared with the registry face: the witness
+  carries its two canonical digests as scalars (`51c6ac38...` for the
+  four-label plant, `9a7f6e6c...` for the 1x1 minimal) and a hand-hash
   arm proves the shape-vs-truth ordering (a non-hex string dies on
   shape before a foreign hex dies on truth).
 - **The identity laws.** Row names must exist, be unique and match the

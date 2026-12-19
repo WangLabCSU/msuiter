@@ -126,6 +126,19 @@ msuiter_validate_catalog <- function(self) {
     )
   }
 
+  if (any(counts != floor(counts))) {
+    msuiter_abort(
+      "catalog",
+      "counts must be whole numbers",
+      i = "MsCatalog counts are integer mutation tallies (no pseudo-counts or rescaled values)",
+      j = paste0(
+        "offending cells: ",
+        msuiter_quote_trunc(which(counts != floor(counts)))
+      ),
+      c = "tally variants with ms_tally(); numeric doubles holding integers are accepted"
+    )
+  }
+
   # Channel-registry snapshot structure: exactly name + labels + hash.
   channels <- self@channels
   if (
@@ -169,6 +182,17 @@ msuiter_validate_catalog <- function(self) {
         " with anyNA = ",
         anyNA(labels)
       ),
+      c = "pass the canonical labels from the channel registry"
+    )
+  }
+  if (
+    any(grepl("\n", labels, fixed = TRUE) | grepl("\r", labels, fixed = TRUE))
+  ) {
+    msuiter_abort(
+      "catalog",
+      "channel labels in the snapshot must not contain newline characters",
+      i = "the channel-table digest joins labels as newline-delimited lines",
+      j = "received: a label containing a newline or carriage return",
       c = "pass the canonical labels from the channel registry"
     )
   }
@@ -228,7 +252,7 @@ msuiter_validate_catalog <- function(self) {
     )
   }
 
-  # The stored digest must be the true digest of the stored labels.
+  # The stored digest must be the true digest of the stored name and labels.
   hash <- channels$hash
   if (
     !is.character(hash) ||
@@ -244,12 +268,17 @@ msuiter_validate_catalog <- function(self) {
       c = "let ms_catalog() compute the hash; do not set it by hand"
     )
   }
-  if (!identical(hash, msuiter_hash_labels(labels))) {
+  if (!identical(hash, msuiter_hash_channel_table(name1, labels))) {
     msuiter_abort(
       "catalog",
-      "the stored channel hash does not match the stored labels",
-      i = "snapshot hashes must be derived, not asserted",
-      j = paste0("stored: ", hash),
+      "the stored channel hash does not match the stored name and labels",
+      i = "snapshot hashes must be derived from both the table name and its labels",
+      j = paste0(
+        "stored: ",
+        hash,
+        "; derived: ",
+        msuiter_hash_channel_table(name1, labels)
+      ),
       c = "rebuild the catalog with ms_catalog()"
     )
   }
@@ -346,7 +375,9 @@ msuiter_validate_catalog <- function(self) {
 #' Construct an MsCatalog object
 #'
 #' Builds and validates an [MsCatalog]. The channel-snapshot hash is computed
-#' from the labels; violations raise errors of class `msuiter_error_catalog`.
+#' from both the table name and the labels, so two tables that share labels
+#' but differ in name carry different digests. Violations raise errors of
+#' class `msuiter_error_catalog`.
 #'
 #' @inheritParams MsCatalog
 #' @return An [MsCatalog] object.
@@ -364,10 +395,24 @@ ms_catalog <- function(counts, channels, samples, provenance) {
   if (is.null(labels)) {
     labels <- character(0L)
   }
+  labels_chr <- as.character(labels)
+  name <- channels$name
+  # The digest binds the table name to its labels. Compute it only for a
+  # well-formed name; a zero placeholder lets the validator report a bad
+  # name as an msuiter_error_catalog (its name check runs before the hash
+  # equality check). Label validation stays with the hash helper.
+  name_ok <- is.character(name) &&
+    length(name) == 1L &&
+    !is.na(name) &&
+    nzchar(name)
+  hash <- paste0(rep("0", 32L), collapse = "")
+  if (name_ok) {
+    hash <- msuiter_hash_channel_table(name, labels_chr)
+  }
   snapshot <- list(
-    name = channels$name,
-    labels = as.character(labels),
-    hash = msuiter_hash_labels(as.character(labels))
+    name = name,
+    labels = labels_chr,
+    hash = hash
   )
   out <- MsCatalog(
     counts = counts,

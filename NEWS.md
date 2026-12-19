@@ -2,6 +2,16 @@
 
 A new development cycle since v0.1.0.
 
+## Wave 9 · Data-flow and IO audit (DF-1..DF-6)
+
+* **DF-1**: `ms_import()` now records the sha256 of the exact input file bytes in catalog provenance (`sha256`) and in signature `catalog_summary$build = "imported:sha256=<hex>"` / `engine_meta$sha256`. An unreadable or empty input raises `msuiter_error_io` instead of silently dropping the digest.
+* **DF-2**: variant coordinate validation requires finite whole numbers (`start >= 1`, `end >= start`).
+* **DF-3**: catalog counts must be finite, non-negative whole numbers (a catalog is an integer tally; no pseudo-counts or rescaled doubles).
+* **DF-4**: the channel-table hash now binds the table NAME to its labels through the internal `msuiter_hash_channel_table(name, labels)`. The canonical payload is length-prefixed (`name:<bytes>:<name>`, label count, labels) before hashing, and labels carrying newline or carriage-return characters are rejected (`msuiter_error_input` from the hash helper, `msuiter_error_catalog` from the `MsCatalog` validator) because newlines are the payload's line delimiter and would erase label boundaries.
+* **DF-4 breaking change — channel-hash semantics**: prior snapshots stored a label-only digest (`msuiter_hash_labels(labels)`). Such a snapshot is now rejected by the `MsCatalog` validator as a hash mismatch; rebuild the catalog with `ms_catalog()` to derive the name-bound digest. `MsSignature` summary `channel_hash` values are validated by shape only (32 lowercase hex digits) by design, so previously serialized signature summaries are still accepted; new summaries built by `ms_catalog()`/`ms_import()` carry the name-bound digest.
+* **DF-5**: direct `data.frame` construction paths for segments, SV and variant records record provenance `source = "data.frame"`.
+* **DF-6**: MAF input without a `Variant_Classification` column hard-aborts with `msuiter_error_io`.
+
 ## R-devel RNG compatibility: binom.kind
 
 * R-devel RNG compatibility: base-R drawing faces (`ms_simulate()`, `ms_downsample()`, the conditional-null comparison p-value, and the calibration sanity driver) now also select the legacy `Buggy BTPE` binomial generator when the base's `RNGkind()` exposes `binom.kind` (R-devel, PR#19049, which changed `rbinom()`'s BTPE algorithm; `rmultinom()` draws through `rbinom()`). Seeded multinomial bytes thus stay identical to R <= 4.6, where the pin remains the frozen three-kind tuple `Mersenne-Twister/Inversion/Rejection`; on R-devel the resolved provenance `rng_kind` records the fourth entry `Buggy BTPE`. The caller's RNG state and kinds are restored on exit.

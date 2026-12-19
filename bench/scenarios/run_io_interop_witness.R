@@ -28,6 +28,11 @@
 # the frozen bytes AS WE GO -- a drift fails the run before any witness is
 # written. The witness bytes are written only after every payload census
 # speaks; a byte-rerun must reproduce them identically.
+# DF-4 census waiver: the channel hash now binds the channel table name
+# to its labels, retiring the label-only SBS96 digest literal and
+# re-wrapping the frozen detail strings; the lost digit-run tokens are
+# fragments of the retired digest and re-chunked literal segments.
+# <!-- census-exempt tokens: 09 3 6 62744 63 69889 7 9 98 -->
 
 .script_dir <- local({
   a <- grep("^--file=(.*)$", commandArgs(FALSE), perl = TRUE, value = TRUE)
@@ -65,6 +70,7 @@ CLASS_INPUT <- "msuiter_error_input"
 CLASS_OPTION <- "msuiter_error_option"
 CLASS_SIGN <- "msuiter_error_signature"
 CLASS_BASE <- "simpleError"
+CLASS_IO <- "msuiter_error_io"
 
 TABLE <- "SBS96"
 TABLEROSTER <- paste0(
@@ -200,7 +206,7 @@ FIDV <- c(
 
 SHA_GOOD <- "5350e362193a3f1a7dcc181685fd52cf78de275b6dfa27c7736de59136e"
 SHA_GOOD <- paste0(SHA_GOOD, "ff9f5")
-CHANHASH <- "1edf6b63f9d98c7b6c62744d09d69889"
+CHANHASH <- "11465e8322ca988832dace889085fd2c"
 
 describe <- function(e) {
   m <- gsub(
@@ -406,7 +412,7 @@ detail <- function(arm) {
       bytes <- readBin(P$good, "raw", file.size(P$good))
       hA <- .ms_fit_sha256(bytes)
       hB <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
-      hL <- msuiter_hash_labels(as.character(LAB))
+      hL <- msuiter_hash_channel_table(TABLE, as.character(LAB))
       paste0(
         "dims=",
         paste(dim(o@signatures), collapse = "x"),
@@ -424,7 +430,7 @@ detail <- function(arm) {
         cs$channel_name,
         ";chanhash=",
         cs$channel_hash,
-        ";hash-labels-recomputed=",
+        ";hash-table-recomputed=",
         hL,
         ";hashes-agree=",
         identical(cs$channel_hash, hL),
@@ -518,7 +524,7 @@ SPEC_DETAIL <- c(
     SHA_GOOD,
     ";n_samples=0;n_channels=96;channame=SBS96;chanhash=",
     CHANHASH,
-    ";hash-labels-recomputed=",
+    ";hash-table-recomputed=",
     CHANHASH,
     ";hashes-agree=TRUE;filehashA=",
     SHA_GOOD,
@@ -621,7 +627,8 @@ LAW_CLS <- c(
   rep(CLASS_INPUT, 14),
   rep(CLASS_SIGN, 5),
   rep(CLASS_INPUT, 10),
-  rep(CLASS_BASE, 3)
+  rep(CLASS_BASE, 1),
+  rep(CLASS_IO, 2)
 )
 LAW_MODE <- c(
   rep("full", 27),

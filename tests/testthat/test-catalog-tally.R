@@ -353,7 +353,10 @@ test_that("two tallies of the same input agree on the derived channel hash", {
   a <- ms_tally(v, path, mode = "SBS96")
   b <- ms_tally(v, path, mode = "SBS96")
   expect_identical(a@channels$hash, b@channels$hash)
-  expect_identical(a@channels$hash, msuiter_hash_labels(a@channels$labels))
+  expect_identical(
+    a@channels$hash,
+    msuiter_hash_channel_table(a@channels$name, a@channels$labels)
+  )
   expect_true(grepl("^[0-9a-f]{32}$", a@channels$hash))
 })
 

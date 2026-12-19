@@ -210,7 +210,8 @@ msuiter_segments_abort_dots <- function(dots) {
 #' optional passthrough (single-sample tool), not a hard requirement.
 #'
 #' The returned `provenance` attribute carries `caller` (resolved
-#' label), `source`/`format` and the `parse` statistics (`n_lines`,
+#' label), `source` (the file path, or `"data.frame"` for direct
+#' construction), `format` and the `parse` statistics (`n_lines`,
 #' `n_records`, `n_expanded` for Battenberg subclonal records,
 #' `n_skipped`, `skip_reasons`).
 #'
@@ -342,6 +343,7 @@ S7::`method<-`(
     table <- msuiter_segments_canonical(x)
     attr(table, "provenance") <- list(
       caller = caller,
+      source = "data.frame",
       format = "segments",
       parse = attr(table, "parse_stats")
     )
@@ -680,9 +682,10 @@ msuiter_segments_validate <- function(table, rows, src) {
   table
 }
 
-# Assemble the typed table from parsed columns; integer-valued doubles
-# are coerced to integer after the range check (segments are far below
-# the 2^31 boundary).
+# Assemble the typed table from parsed columns; the allele copy numbers
+# are coerced to integer after the range check. start/end stay
+# integer-valued doubles (coordinates are validated as whole numbers at
+# the io layer; segments are far below the 2^31 boundary).
 msuiter_segments_assemble <- function(
   sample,
   chrom,

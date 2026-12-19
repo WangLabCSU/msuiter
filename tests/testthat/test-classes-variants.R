@@ -65,6 +65,49 @@ test_that("coordinate legality is enforced", {
   )
 })
 
+test_that("non-finite and fractional coordinates are rejected", {
+  # Inf coordinates
+  bad <- .make_variants_table()
+  bad$end[1] <- Inf
+  expect_ms_error(
+    ms_variants_from_table(bad, "GRCh38", .make_variants_provenance()),
+    "variants",
+    regexp = "coordinate"
+  )
+  # fractional coordinates (1-based genomic positions are whole numbers)
+  bad <- .make_variants_table()
+  bad$start[2] <- 199.5
+  expect_ms_error(
+    ms_variants_from_table(bad, "GRCh38", .make_variants_provenance()),
+    "variants",
+    regexp = "coordinate"
+  )
+  bad <- .make_variants_table()
+  bad$end[3] <- 300.25
+  expect_ms_error(
+    ms_variants_from_table(bad, "GRCh38", .make_variants_provenance()),
+    "variants",
+    regexp = "coordinate"
+  )
+  # end < start
+  bad <- .make_variants_table()
+  bad$end[4] <- 399
+  expect_ms_error(
+    ms_variants_from_table(bad, "GRCh38", .make_variants_provenance()),
+    "variants",
+    regexp = "coordinate"
+  )
+  # end = 0
+  bad <- .make_variants_table()
+  bad$start[5] <- 0
+  bad$end[5] <- 0
+  expect_ms_error(
+    ms_variants_from_table(bad, "GRCh38", .make_variants_provenance()),
+    "variants",
+    regexp = "coordinate"
+  )
+})
+
 test_that("anyNA in the variant table is rejected (FFI contract)", {
   bad <- .make_variants_table()
   bad$start[2] <- NA_real_

@@ -98,7 +98,8 @@ with \code{minor > major} are rejected instead of tallied; \code{sample} is
 optional passthrough (single-sample tool), not a hard requirement.
 
 The returned \code{provenance} attribute carries \code{caller} (resolved
-label), \code{source}/\code{format} and the \code{parse} statistics (\code{n_lines},
+label), \code{source} (the file path, or \code{"data.frame"} for direct
+construction), \code{format} and the \code{parse} statistics (\code{n_lines},
 \code{n_records}, \code{n_expanded} for Battenberg subclonal records,
 \code{n_skipped}, \code{skip_reasons}).
 }

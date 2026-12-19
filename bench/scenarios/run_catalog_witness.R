@@ -26,6 +26,12 @@
 # precedence order is rail-checked AS WE GO -- a drift fails the run
 # before any witness is written. The witness bytes are written only after
 # every payload census speaks; a byte-rerun must reproduce them identically.
+# DF-4 census waiver: the channel hash now binds the channel table name
+# to its labels, retiring the two label-only md5 literals and
+# re-wrapping the frozen detail strings; the lost digit-run tokens are
+# fragments of the retired digests and re-chunked literal segments.
+# <!-- census-exempt tokens: 05149 09 1 10 14 3 3157 4 429 4590 57 574 74 77 -->
+
 
 .script_dir <- local({
   a <- grep("^--file=(.*)$", commandArgs(FALSE), perl = TRUE, value = TRUE)
@@ -177,13 +183,15 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
             "it by hand")
 .CS17_LAW_CLAUSES[["V13d-hash-short-hex"]] <- paste0("the channel snapshot field 'hash' must be an md5",
             " hex digest | the digest pins the channel table ",
-            "inside snapshot summaries (A5) | received: 'd3b7",
-            "7a574c1e6afda429f0e14afcf4d' | let ms_catalog() ",
+            "inside snapshot summaries (A5) | received: '51c6",
+            "ac38b0a33555b8d5a83d6ab71c2' | let ms_catalog() ",
             "compute the hash; do not set it by hand")
 .CS17_LAW_CLAUSES[["V14-hash-foreign"]] <- paste0("the stored channel hash does not match the store",
-            "d labels | snapshot hashes must be derived, not ",
-            "asserted | stored: 2b947f5f7703ed9896680aa8bbe27",
-            "a7a | rebuild the catalog with ms_catalog()")
+            "d name and labels | snapshot hashes must be deri",
+            "ved from both the table name and its labels | st",
+            "ored: 2b947f5f7703ed9896680aa8bbe27a7a; derived:",
+            " 51c6ac38b0a33555b8d5a83d6ab71c2d | rebuild the ",
+            "catalog with ms_catalog()")
 .CS17_LAW_CLAUSES[["V10-nrow-vs-labels"]] <- paste0("counts dimensions disagree with the registry sna",
             "pshot or the samples | counts is channels x samp",
             "les | nrow = 3 vs 4 labels; ncol = 2 vs 2 sample",
@@ -247,38 +255,38 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 .CS17_SPEC_ARMS <- c("A1-accept-core", "A2-accept-skipped-tail-int", "A3-accept-skipped-tail-dbl", "A5-accept-1x1-minimal", "A4-accept-int-plant", "sp-replay-identity")
 .CS17_SPEC_CLS <- c("s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog", "s7:character")
 .CS17_SPEC_DETAILS <- list()
-.CS17_SPEC_DETAILS[["A1-accept-core"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|d3b77a57",
-            "4c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 ch",
+.CS17_SPEC_DETAILS[["A1-accept-core"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|51c6ac38",
+            "b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 ch",
             "annels x 2 samples")
-.CS17_SPEC_DETAILS[["A2-accept-skipped-tail-int"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|d3b77a57",
-            "4c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 ch",
+.CS17_SPEC_DETAILS[["A2-accept-skipped-tail-int"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|51c6ac38",
+            "b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 ch",
             "annels x 2 samples; skipped 7/42 variants")
-.CS17_SPEC_DETAILS[["A3-accept-skipped-tail-dbl"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|d3b77a57",
-            "4c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 ch",
+.CS17_SPEC_DETAILS[["A3-accept-skipped-tail-dbl"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|51c6ac38",
+            "b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 ch",
             "annels x 2 samples; skipped 7/42 variants")
-.CS17_SPEC_DETAILS[["A5-accept-1x1-minimal"]] <- paste0("msuiter::MsCatalog|1|1|double|TRUE|TRUE|e10fea09",
-            "c4590dfbcf05149c6d3157db|<MsCatalog> CS17T: 1 ch",
+.CS17_SPEC_DETAILS[["A5-accept-1x1-minimal"]] <- paste0("msuiter::MsCatalog|1|1|double|TRUE|TRUE|9a7f6e6c",
+            "cda17ae8e85acd3439d842f5|<MsCatalog> CS17T: 1 ch",
             "annels x 1 samples")
-.CS17_SPEC_DETAILS[["A4-accept-int-plant"]] <- paste0("msuiter::MsCatalog|4|2|integer|TRUE|TRUE|d3b77a5",
-            "74c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 c",
+.CS17_SPEC_DETAILS[["A4-accept-int-plant"]] <- paste0("msuiter::MsCatalog|4|2|integer|TRUE|TRUE|51c6ac3",
+            "8b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 c",
             "hannels x 2 samples")
-.CS17_SPEC_DETAILS[["sp-replay-identity"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|d3b77a57",
-            "4c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 ch",
+.CS17_SPEC_DETAILS[["sp-replay-identity"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|51c6ac38",
+            "b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 ch",
             "annels x 2 samples==msuiter::MsCatalog|4|2|doubl",
-            "e|TRUE|TRUE|d3b77a574c1e6afda429f0e14afcf4d1|<Ms",
+            "e|TRUE|TRUE|51c6ac38b0a33555b8d5a83d6ab71c2d|<Ms",
             "Catalog> CS17T: 4 channels x 2 samples")
 .CS17_PREC_ARMS <- c("PR1-anchor-gate-over-validator", "PR1-anti-validator-alone", "PR2-anchor-dims-over-labelmatch", "PR2b-anchor-uniqueness-over-dims", "PR3-anchor-uniqueness-over-finiteness", "PR4-anchor-hashshape-over-truth", "PR5-anchor-namedlaw-over-genomelaw", "PR5-anti-genomelaw-alone", "PR6-anchor-collabel-mismatch-over-samplesanity", "PR6-anti-samplesanity-alone")
 .CS17_PREC_CLS <- c("simpleError", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog")
 .CS17_PREC_FIRES <- c("- @samples must be <character>, not <integer>", "counts must be a numeric matrix (channels x samples)", "counts dimensions disagree with the registry snapshot or the samples", "channel and sample labels must be unique", "channel and sample labels must be unique", "the channel snapshot field 'hash' must be an md5 hex digest", "catalog provenance must be a named list", "catalog provenance must carry the genome build as 'genome'", "sample labels of counts do not match the samples property", "sample labels must be non-empty strings without NA")
-.CS17_PREC_ANTI <- c("counts must be a numeric matrix (channels x samples)", "<msuiter::MsCatalog> object properties are invalid:", "channel and sample labels must be unique", "counts dimensions disagree with the registry snapshot or the samples", "counts must not contain NA or non-finite values", "the stored channel hash does not match the stored labels", "catalog provenance must carry the genome build as 'genome'", "catalog provenance must be a named list", "sample labels must be non-empty strings without NA", "sample labels of counts do not match the samples property")
+.CS17_PREC_ANTI <- c("counts must be a numeric matrix (channels x samples)", "<msuiter::MsCatalog> object properties are invalid:", "channel and sample labels must be unique", "counts dimensions disagree with the registry snapshot or the samples", "counts must not contain NA or non-finite values", "the stored channel hash does not match the stored name and labels", "catalog provenance must carry the genome build as 'genome'", "catalog provenance must be a named list", "sample labels must be non-empty strings without NA", "sample labels of counts do not match the samples property")
 .CS17_DEGEN_PAIR <- c("empty-boundary", "empty-boundary", "rowlaw-split", "rowlaw-split", "minimal-vs-empty", "minimal-vs-empty", "skipped-tail", "skipped-tail")
 .CS17_DEGEN_SIDE <- c("hi", "lo", "hi", "lo", "hi", "lo", "hi", "lo")
 .CS17_DEGEN_ARMS <- c("empty-queue-hi", "zero-channels-lo", "rowlabel-uniqueness-hi", "rownames-missing-lo", "minimal-1x1-hi", "empty-4x0-lo", "skipped-tail-hi", "core-nontail-lo")
 .CS17_DEGEN_MODE <- c("accept", "reject", "reject", "reject", "accept", "accept", "accept", "accept")
 .CS17_DEGEN_CLS <- c("s7:msuiter::MsCatalog", "msuiter_error_catalog", "msuiter_error_catalog", "msuiter_error_catalog", "s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog", "s7:msuiter::MsCatalog")
 .CS17_DEGEN_MSG <- list()
-.CS17_DEGEN_MSG[["empty-queue-hi"]] <- paste0("msuiter::MsCatalog|4|0|double|TRUE|FALSE|d3b77a5",
-            "74c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 c",
+.CS17_DEGEN_MSG[["empty-queue-hi"]] <- paste0("msuiter::MsCatalog|4|0|double|TRUE|FALSE|51c6ac3",
+            "8b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 c",
             "hannels x 0 samples")
 .CS17_DEGEN_MSG[["zero-channels-lo"]] <- paste0("counts must carry both channel labels (rownames)",
             " and sample labels (colnames) | labels are the o",
@@ -296,25 +304,25 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
             "es missing: TRUE; colnames missing: FALSE | name",
             " the matrix dimensions before constructing MsCat",
             "alog")
-.CS17_DEGEN_MSG[["minimal-1x1-hi"]] <- paste0("msuiter::MsCatalog|1|1|double|TRUE|TRUE|e10fea09",
-            "c4590dfbcf05149c6d3157db|<MsCatalog> CS17T: 1 ch",
+.CS17_DEGEN_MSG[["minimal-1x1-hi"]] <- paste0("msuiter::MsCatalog|1|1|double|TRUE|TRUE|9a7f6e6c",
+            "cda17ae8e85acd3439d842f5|<MsCatalog> CS17T: 1 ch",
             "annels x 1 samples")
-.CS17_DEGEN_MSG[["empty-4x0-lo"]] <- paste0("msuiter::MsCatalog|4|0|double|TRUE|FALSE|d3b77a5",
-            "74c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 c",
+.CS17_DEGEN_MSG[["empty-4x0-lo"]] <- paste0("msuiter::MsCatalog|4|0|double|TRUE|FALSE|51c6ac3",
+            "8b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 c",
             "hannels x 0 samples")
-.CS17_DEGEN_MSG[["skipped-tail-hi"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|d3b77a57",
-            "4c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 ch",
+.CS17_DEGEN_MSG[["skipped-tail-hi"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|51c6ac38",
+            "b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 ch",
             "annels x 2 samples; skipped 7/42 variants")
-.CS17_DEGEN_MSG[["core-nontail-lo"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|d3b77a57",
-            "4c1e6afda429f0e14afcf4d1|<MsCatalog> CS17T: 4 ch",
+.CS17_DEGEN_MSG[["core-nontail-lo"]] <- paste0("msuiter::MsCatalog|4|2|double|TRUE|TRUE|51c6ac38",
+            "b0a33555b8d5a83d6ab71c2d|<MsCatalog> CS17T: 4 ch",
             "annels x 2 samples")
 .CS17_SCAL_KEYS <- c("gate-class", "storage-double", "storage-integer", "hash-canonical", "hash-minimal", "format-core", "tail-int", "tail-dbl", "rng-before", "rng-after")
 .CS17_SCAL_VALS <- list()
 .CS17_SCAL_VALS[["gate-class"]] <- "simpleError"
 .CS17_SCAL_VALS[["storage-double"]] <- "double"
 .CS17_SCAL_VALS[["storage-integer"]] <- "integer"
-.CS17_SCAL_VALS[["hash-canonical"]] <- "d3b77a574c1e6afda429f0e14afcf4d1"
-.CS17_SCAL_VALS[["hash-minimal"]] <- "e10fea09c4590dfbcf05149c6d3157db"
+.CS17_SCAL_VALS[["hash-canonical"]] <- "51c6ac38b0a33555b8d5a83d6ab71c2d"
+.CS17_SCAL_VALS[["hash-minimal"]] <- "9a7f6e6ccda17ae8e85acd3439d842f5"
 .CS17_SCAL_VALS[["format-core"]] <- "<MsCatalog> CS17T: 4 channels x 2 samples"
 .CS17_SCAL_VALS[["tail-int"]] <- paste0("<MsCatalog> CS17T: 4 channels x 2 samples; skipp",
             "ed 7/42 variants")
@@ -330,9 +338,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 
 "storage-integer" = "storage.mode(.cs17_counts(int = TRUE))",
 
-"hash-canonical" = "msuiter_hash_labels(.CS17_LBL)",
+"hash-canonical" = "msuiter_hash_channel_table(.CS17_TAB, .CS17_LBL)",
 
-"hash-minimal" = "msuiter_hash_labels(\"CH1\")",
+"hash-minimal" = "msuiter_hash_channel_table(.CS17_TAB, \"CH1\")",
 
 "format-core" = "format(ms_catalog(counts = .cs17_counts(), channels = .cs17_snap(), samples = .CS17_SAMP, provenance = .CS17_PROV))",
 
@@ -386,9 +394,9 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
 
 "X1-errorinput-autohash-NAlabels" = "MsCatalog(counts = .cs17_counts(), channels = .cs17_snap(labels = c(.CS17_LBL[1:3], NA_character_)), samples = .CS17_SAMP, provenance = .CS17_PROV)",
 
-"V8b-labels-numeric" = "MsCatalog(counts = .cs17_counts(), channels = {s <- .cs17_snap(); s$labels <- 1:4; s$hash <- msuiter_hash_labels(as.character(1:4)); s}, samples = .CS17_SAMP, provenance = .CS17_PROV)",
+"V8b-labels-numeric" = "MsCatalog(counts = .cs17_counts(), channels = {s <- .cs17_snap(); s$labels <- 1:4; s$hash <- msuiter_hash_channel_table(.CS17_TAB, as.character(1:4)); s}, samples = .CS17_SAMP, provenance = .CS17_PROV)",
 
-"V8c-label-empty-string" = "MsCatalog(counts = .cs17_counts(), channels = {s <- .cs17_snap(); s$labels <- c(.CS17_LBL[1:3], \"\"); s$hash <- msuiter_hash_labels(c(.CS17_LBL[1:3], \"\")); s}, samples = .CS17_SAMP, provenance = .CS17_PROV)",
+"V8c-label-empty-string" = "MsCatalog(counts = .cs17_counts(), channels = {s <- .cs17_snap(); s$labels <- c(.CS17_LBL[1:3], \"\"); s$hash <- msuiter_hash_channel_table(.CS17_TAB, c(.CS17_LBL[1:3], \"\")); s}, samples = .CS17_SAMP, provenance = .CS17_PROV)",
 
 "V9-snap-labels-dup" = "MsCatalog(counts = .cs17_counts(), channels = {s <- .cs17_snap(labels = .CS17_LBL, hash = .cs17_zero32()); s$labels <- c(.CS17_LBL[1:3], .CS17_LBL[1]); s}, samples = .CS17_SAMP, provenance = .CS17_PROV)",
 
@@ -596,7 +604,7 @@ rng0 <- exists(".Random.seed", envir = globalenv(), inherits = TRUE)
          dimnames = list(if (nr) lab else NULL, if (nc) smp else NULL))
 }
 .cs17_snap <- function(name = .CS17_TAB, labels = .CS17_LBL, hash = NULL) {
-  if (is.null(hash)) hash <- msuiter_hash_labels(as.character(labels))
+  if (is.null(hash)) hash <- msuiter_hash_channel_table(name, as.character(labels))
   list(name = name, labels = labels, hash = hash)
 }
 .cs17_zero32 <- function() paste0(rep_len("0", 32L), collapse = "")
