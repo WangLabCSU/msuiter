@@ -273,5 +273,5 @@ inputs by hand and anatomizes the output; the narrative chain continues in
 application-oriented lanes start at [scenarios.html](scenarios.html); the
 whole docs corpus is navigated from [docs-bridge.html](docs-bridge.html), and
 every exported face is documented in the
-[reference index](../reference/index.html).
+[reference index](https://wanglabcsu.github.io/msuiter/reference/index.html).
 ```

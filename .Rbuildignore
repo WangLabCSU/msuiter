@@ -24,4 +24,5 @@
 ^tools/kl-crosscheck/driver/target$
 ^paper$
 ^docs$
+^CITATION\.cff$
 vignettes/[.]quarto$

@@ -86,15 +86,10 @@
 #' carries the algorithm that produced it.
 #' @noRd
 .ms_rng_pin_default <- function() {
+  kinds <- c("Mersenne-Twister", "Inversion", "Rejection")
   if ("binom.kind" %in% names(formals(RNGkind))) {
-    suppressWarnings(RNGkind(
-      "Mersenne-Twister",
-      "Inversion",
-      "Rejection",
-      "Buggy BTPE"
-    ))
-  } else {
-    suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rejection"))
+    kinds <- c(kinds, "Buggy BTPE")
   }
+  suppressWarnings(do.call(RNGkind, as.list(kinds)))
   invisible(NULL)
 }
