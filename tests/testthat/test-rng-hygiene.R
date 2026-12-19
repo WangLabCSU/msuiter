@@ -170,7 +170,6 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
     )
     ends <- c(starts[-1L] - 1L, length(lines))
     keeps <- grepl("^[[:space:]]*set[.]seed[(]", lines)
-    binoms <- grepl("stats::rmultinom[(]", lines, fixed = FALSE)
     for (b in seq_along(starts)) {
       blk <- starts[b]:ends[b]
       if (
@@ -180,16 +179,17 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
         first <- which(keeps[blk])[1L]
         offenders <- c(offenders, sprintf("%s:%d", basename(f), blk[first]))
       }
-      # A seeded face that draws through rmultinom()/rbinom() (rmultinom
-      # calls rbinom per channel) also needs the default-kind pin: on bases
-      # exposing binom.kind (R-devel) the caller's binomial generator would
-      # otherwise change the seeded bytes.
+      # The house RNG law: every seeded face pins the frozen default kinds
+      # before set.seed() so the seeded bytes never depend on the caller's
+      # RNGkind() and a base-R generator change (like R-devel's BTPE
+      # binomial) cannot silently shift a stream. Earlier waves required the
+      # pin only at rmultinom() sites; the wave-6 sweep extends it to every
+      # seeded function.
       if (
         any(keeps[blk]) &&
-          any(binoms[blk]) &&
           !any(grepl(".ms_rng_pin_default(", lines[blk], fixed = TRUE))
       ) {
-        first <- which(binoms[blk])[1L]
+        first <- which(keeps[blk])[1L]
         offenders_pin <- c(
           offenders_pin,
           sprintf("%s:%d", basename(f), blk[first])
@@ -206,18 +206,17 @@ test_that("every library set.seed site rides the snapshot/restore guard", {
       !any(grepl(".ms_rng_snapshot(", ctrl, fixed = TRUE))
   )
   expect_identical(offenders, character())
-  # Firing control for the binomial pin: a seeded rmultinom face without
-  # the pin must be caught too.
+  # Firing control for the default-kind pin: any seeded face without the
+  # pin must be caught.
   ctrl_pin <- c(
     "bad_draw <- function() {",
     "  saved <- .ms_rng_snapshot()",
     "  set.seed(42)",
-    "  stats::rmultinom(1L, 10L, c(0.5, 0.5))",
+    "  stats::rgamma(2)",
     "}"
   )
   expect_true(
     any(grepl("^[[:space:]]*set[.]seed[(]", ctrl_pin)) &&
-      any(grepl("stats::rmultinom[(]", ctrl_pin, fixed = FALSE)) &&
       !any(grepl(".ms_rng_pin_default(", ctrl_pin, fixed = TRUE))
   )
   expect_identical(offenders_pin, character())
