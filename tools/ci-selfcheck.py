@@ -1381,16 +1381,18 @@ def main():
     PIN_STEP = "Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)"
 
     def steps_after_setup(steps):
-        """Steps following the setup-r-dependencies step (order matters)."""
-        out = []
-        seen = False
-        for s in steps or []:
+        """Steps following the LAST setup-r-dependencies step."""
+        idx = -1
+        for i, s in enumerate(steps or []):
             if isinstance(s, dict) and "setup-r-dependencies" in str(s.get("uses", "")):
-                seen = True
-                continue
-            if seen:
-                out.append(s)
-        return out
+                idx = i
+        return list(steps[idx + 1:]) if idx >= 0 else []
+
+    def setup_resolves_suggests(s):
+        """r-lib setup-r-dependencies resolves Suggests unless dependencies
+        is hard-only (its default dependencies is '"all"')."""
+        deps = str((s.get("with") or {}).get("dependencies", "")).lower()
+        return not ("hard" in deps and "all" not in deps and "soft" not in deps)
 
     def s7_gg_pinned_after_setup(doc, job):
         steps = doc.get("jobs", {}).get(job, {}).get("steps", []) or []
@@ -1417,9 +1419,9 @@ def main():
                 if "setup-r-dependencies" not in str(s.get("uses", "")):
                     continue
                 needs = str((s.get("with") or {}).get("needs", "")).strip()
-                # r-lib action: default (hard) installs no Suggests;
-                # `soft`, `check` and `coverage` resolve the Suggests surface.
-                if needs in ("soft", "check", "coverage"):
+                # r-lib action: default dependencies resolves Suggests;
+                # `needs: soft|check|coverage` also does. Hard-only skips it.
+                if needs in ("soft", "check", "coverage") or setup_resolves_suggests(s):
                     s7_gg_targets.append((doc_name, job))
     s7_gg_unpinned = [f"{d}:{j}" for d, j in s7_gg_targets
                       if not s7_gg_pinned_after_setup(docs[d], j)]
@@ -1440,19 +1442,27 @@ def main():
     ]}}}
     check("S7/ggplot2 pin-law firing control: a pre-setup pin is refused",
           not s7_gg_pinned_after_setup(fake_doc, "j"))
-    # release.yml: no pak / ggplot2; S7 pinned by archive URL + assertion.
-    rel_binaries = txt(REL)
+    # release.yml: no pak / ggplot2; S7 pinned by archive URL + assertion,
+    # INSIDE the build-binaries job and before rlang is installed.
+    rel_doc = load_yaml(REL)
+    rel_steps = rel_doc.get("jobs", {}).get("build-binaries", {}).get("steps", []) or []
+    rel_runs = [str(s.get("run", "")) for s in rel_steps if isinstance(s, dict)]
+    rel_join = "\n".join(rel_runs)
+    s7_pos = rel_join.find("Archive/S7/S7_0.2.2.tar.gz")
+    rlang_pos = rel_join.find('install.packages("rlang"')
     check("release.yml build-binaries pins S7 0.2.2 by archive URL and asserts it",
-          "Archive/S7/S7_0.2.2.tar.gz" in rel_binaries
-          and 'stop("S7 pin not in effect: got ", s7)' in rel_binaries
-          and 'install.packages(c("S7", "rlang")' not in rel_binaries)
+          'repos = NULL, type = "source"' in rel_join
+          and 'stop("S7 pin not in effect: got ", s7)' in rel_join
+          and 'install.packages(c("S7", "rlang")' not in rel_join
+          and s7_pos >= 0 and rlang_pos > s7_pos)
     # DESCRIPTION must NOT carry upper bounds: pkgdepends/pak on RSPM only see
     # the current feed version, so `S7 (<= 0.2.2)` makes setup-r-dependencies
     # unsolvable (observed red on PR #225) and blocks downstream installs once
     # the feed moves past the bound. The pin lives in the post-setup steps.
+    # Only CEILINGS are forbidden: a lower bound (>=) is still allowed.
     desc_text = txt(REPO / "DESCRIPTION")
     check("DESCRIPTION carries no upper-bound S7/ggplot2 pin (setup must solve)",
-          "S7 (" not in desc_text and "ggplot2 (" not in desc_text)
+          not re.search(r"(?:S7|ggplot2) \(<=", desc_text))
 
     # ---- Cargo.lock pins (same assertion the CI step makes) ----------------
     lock = txt(LOCK)
