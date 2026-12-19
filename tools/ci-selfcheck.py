@@ -1446,12 +1446,13 @@ def main():
           "Archive/S7/S7_0.2.2.tar.gz" in rel_binaries
           and 'stop("S7 pin not in effect: got ", s7)' in rel_binaries
           and 'install.packages(c("S7", "rlang")' not in rel_binaries)
-    # DESCRIPTION upper bounds: R parses `pkg (<= ver)` (verified) and the
-    # bounds tell downstream resolvers the attested ceiling. No firing
-    # control needed beyond the literal check; R's parser is the authority.
+    # DESCRIPTION must NOT carry upper bounds: pkgdepends/pak on RSPM only see
+    # the current feed version, so `S7 (<= 0.2.2)` makes setup-r-dependencies
+    # unsolvable (observed red on PR #225) and blocks downstream installs once
+    # the feed moves past the bound. The pin lives in the post-setup steps.
     desc_text = txt(REPO / "DESCRIPTION")
-    check("DESCRIPTION bounds S7 (<= 0.2.2) and ggplot2 (<= 4.0.4)",
-          "S7 (<= 0.2.2)" in desc_text and "ggplot2 (<= 4.0.4)" in desc_text)
+    check("DESCRIPTION carries no upper-bound S7/ggplot2 pin (setup must solve)",
+          "S7 (" not in desc_text and "ggplot2 (" not in desc_text)
 
     # ---- Cargo.lock pins (same assertion the CI step makes) ----------------
     lock = txt(LOCK)
