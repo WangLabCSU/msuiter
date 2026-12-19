@@ -135,7 +135,8 @@ msuiter_sv_abort_dots <- function(dots) {
 #' catalog layer is chromosome-opaque). An `is_clustered` input column
 #' is ignored (upstream overwrites it, :919-926).
 #'
-#' The returned `provenance` attribute carries `source`/`format`, the
+#' The returned `provenance` attribute carries `source` (the file path,
+#' or `"data.frame"` for direct construction) and `format`, the
 #' `parse` statistics (`n_lines`, `n_records`, `n_derived_svclass`,
 #' `n_provided_svclass`, `n_translocation`, `n_below_1kb_non_trans`) and
 #' the `kat` parameter block (`kmin`, `min_bps`, `genome_size`,
@@ -214,6 +215,7 @@ S7::`method<-`(ms_sv, S7::class_data.frame, function(x, ...) {
   msuiter_sv_abort_dots(list(...))
   table <- msuiter_sv_from_table(x, NULL)
   attr(table, "provenance") <- list(
+    source = "data.frame",
     format = "bedpe",
     parse = attr(table, "parse_stats"),
     kat = attr(table, "kat_stats")

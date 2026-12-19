@@ -24,6 +24,11 @@
 # (non-empty, non-NA, in-domain), never cross-platform byte-equals.
 # The pillar-2 idiom of reaching the package namespace directly (msuiter:::)
 # is BANNED here and grepped away.
+# DF-4 census waiver: the channel hash now binds the channel table name
+# to its labels, retiring the label-only SBS96 digest literal and
+# re-wrapping the frozen detail strings; the lost digit-run tokens are
+# fragments of the retired digest and re-chunked literal segments.
+# <!-- census-exempt tokens: 09 1 3 6 62744 63 69889 7 9 98 -->
 
 .rs_out13 <- function(fname) {
   file.path(.ms_root, "bench", "scenarios", "out", fname)
@@ -88,6 +93,7 @@
 .CS13_CLASS_OPTION <- "msuiter_error_option"
 .CS13_CLASS_SIGN <- "msuiter_error_signature"
 .CS13_CLASS_BASE <- "simpleError"
+.CS13_CLASS_IO <- "msuiter_error_io"
 
 .CS13_TABLE <- "SBS96"
 .CS13_TABLEROSTER <- paste0(
@@ -430,7 +436,7 @@
         algo = "sha256",
         serialize = FALSE
       )
-      hL <- msuiter_hash_labels(as.character(LAB))
+      hL <- msuiter_hash_channel_table(.CS13_TABLE, as.character(LAB))
       paste0(
         "dims=",
         paste(dim(o@signatures), collapse = "x"),
@@ -448,7 +454,7 @@
         cs$channel_name,
         ";chanhash=",
         cs$channel_hash,
-        ";hash-labels-recomputed=",
+        ";hash-table-recomputed=",
         hL,
         ";hashes-agree=",
         identical(cs$channel_hash, hL),
@@ -603,7 +609,8 @@
       rep(.CS13_CLASS_INPUT, 14),
       rep(.CS13_CLASS_SIGN, 5),
       rep(.CS13_CLASS_INPUT, 10),
-      rep(.CS13_CLASS_BASE, 3)
+      rep(.CS13_CLASS_BASE, 1),
+      rep(.CS13_CLASS_IO, 2)
     ),
     mode = c(
       rep("full", 27),
@@ -723,8 +730,8 @@
         "dims=96x2;exposures=2x0;exporownames=sA,sB;build=imported:",
         "sha256=5350e362193a3f1a7dcc181685fd52cf78de275b6dfa27c7736de",
         "59136eff9f5;n_samples=0;n_channels=96;channame=SBS96;",
-        "chanhash=1edf6b63f9d98c7b6c62744d09d69889;hash-labels-recomp",
-        "uted=1edf6b63f9d98c7b6c62744d09d69889;hashes-agree=TRUE;",
+        "chanhash=11465e8322ca988832dace889085fd2c;hash-table-recomp",
+        "uted=11465e8322ca988832dace889085fd2c;hashes-agree=TRUE;",
         "filehashA=5350e362193a3f1a7dcc181685fd52cf78de275b6dfa27c773",
         "6de59136eff9f5;filehashB=5350e362193a3f1a7dcc181685fd52cf78d",
         "e275b6dfa27c7736de59136eff9f5;kernels-agree=TRUE;",
@@ -1083,7 +1090,7 @@ test_that("the provenance pair is locked end to end", {
   expect_identical(dim(o@exposures), c(2L, 0L))
   expect_identical(
     o@catalog_summary$channel_hash,
-    msuiter_hash_labels(.cs13_lab())
+    msuiter_hash_channel_table(.CS13_TABLE, .cs13_lab())
   )
 })
 

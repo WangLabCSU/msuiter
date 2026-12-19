@@ -69,7 +69,8 @@ leading \code{chr}, :1041-1055 -- a deliberate divergence: the msuiter
 catalog layer is chromosome-opaque). An \code{is_clustered} input column
 is ignored (upstream overwrites it, :919-926).
 
-The returned \code{provenance} attribute carries \code{source}/\code{format}, the
+The returned \code{provenance} attribute carries \code{source} (the file path,
+or \code{"data.frame"} for direct construction) and \code{format}, the
 \code{parse} statistics (\code{n_lines}, \code{n_records}, \code{n_derived_svclass},
 \code{n_provided_svclass}, \code{n_translocation}, \code{n_below_1kb_non_trans}) and
 the \code{kat} parameter block (\code{kmin}, \code{min_bps}, \code{genome_size},

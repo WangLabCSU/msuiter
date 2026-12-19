@@ -21,7 +21,7 @@ test_that("the channel snapshot stores name, labels and a computed hash", {
   ch <- cat1@channels
   expect_identical(ch$name, "SYN")
   expect_identical(ch$labels, .make_catalog_labels())
-  expect_identical(ch$hash, msuiter_hash_labels(ch$labels))
+  expect_identical(ch$hash, msuiter_hash_channel_table(ch$name, ch$labels))
   # Forged hashes are rejected on the mutation path too (validator runs on
   # every property write, not only at construction).
   forged <- ch
@@ -29,6 +29,35 @@ test_that("the channel snapshot stores name, labels and a computed hash", {
   expect_ms_error(
     {
       cat1@channels <- forged
+    },
+    "catalog",
+    regexp = "hash"
+  )
+})
+
+test_that("the snapshot hash binds the table name to its labels", {
+  labels <- .make_catalog_labels()
+  cat1 <- .make_catalog()
+  ch <- cat1@channels
+  # Same labels under another name hash differently; custom names stay legal.
+  custom <- ms_catalog(
+    counts = .make_counts(),
+    channels = list(name = "SYN4", labels = labels),
+    samples = c("S1", "S2", "S3"),
+    provenance = list(genome = "GRCh38")
+  )
+  expect_identical(custom@channels$name, "SYN4")
+  expect_false(identical(custom@channels$hash, ch$hash))
+  expect_identical(
+    custom@channels$hash,
+    msuiter_hash_channel_table("SYN4", labels)
+  )
+  # A legacy label-only digest is rejected by the validator.
+  legacy <- ch
+  legacy$hash <- msuiter_hash_labels(ch$labels)
+  expect_ms_error(
+    {
+      cat1@channels <- legacy
     },
     "catalog",
     regexp = "hash"
@@ -138,6 +167,33 @@ test_that("anyNA and non-finite counts are rejected", {
       provenance = list(genome = "GRCh38")
     ),
     "catalog"
+  )
+})
+
+test_that("fractional counts are rejected", {
+  counts <- .make_counts()
+  counts[2, 1] <- 1.5
+  expect_ms_error(
+    ms_catalog(
+      counts = counts,
+      channels = .make_catalog_channels(),
+      samples = c("S1", "S2", "S3"),
+      provenance = list(genome = "GRCh38")
+    ),
+    "catalog",
+    regexp = "whole"
+  )
+  counts2 <- .make_counts()
+  counts2[1, 3] <- 3.25
+  expect_ms_error(
+    ms_catalog(
+      counts = counts2,
+      channels = .make_catalog_channels(),
+      samples = c("S1", "S2", "S3"),
+      provenance = list(genome = "GRCh38")
+    ),
+    "catalog",
+    regexp = "whole"
   )
 })
 

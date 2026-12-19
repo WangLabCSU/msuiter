@@ -45,3 +45,50 @@ test_that("label hash handles the empty vector and unicode deterministically", {
   labels <- enc2utf8(c("A[C>A]A", "ΣήμαA"))
   expect_identical(msuiter_hash_labels(labels), msuiter_hash_labels(labels))
 })
+
+test_that("channel-table hash binds the table name to its labels", {
+  h <- msuiter_hash_channel_table("SYN4", c("CH1", "CH2"))
+  expect_type(h, "character")
+  expect_length(h, 1)
+  expect_match(h, "^[0-9a-f]{32}$")
+  # Independent golden: md5 of the length-prefixed payload
+  # "name:4:SYN4\n2\nCH1\nCH2\n" computed outside R (printf ... | md5),
+  # so a framing or algorithm change cannot pass by self-agreement.
+  expect_identical(h, "462ae32f9440c8147e68d84894a82a99")
+  # Same labels under another name carry a different digest.
+  expect_false(identical(
+    h,
+    msuiter_hash_channel_table("SYN4b", c("CH1", "CH2"))
+  ))
+  expect_identical(
+    msuiter_hash_channel_table("SYN4b", c("CH1", "CH2")),
+    "87702748079ff944fd0c9b4fa5663830"
+  )
+  # Single-label minimal table.
+  expect_identical(
+    msuiter_hash_channel_table("SYN4", "CH1"),
+    "46b0fca1b3592782b2545d51389029a9"
+  )
+  # Label order still matters.
+  expect_false(identical(
+    h,
+    msuiter_hash_channel_table("SYN4", c("CH2", "CH1"))
+  ))
+  # The channel-table digest differs from the legacy label-only digest.
+  expect_false(identical(
+    h,
+    msuiter_hash_labels(c("CH1", "CH2"))
+  ))
+})
+
+test_that("channel-table hash rejects malformed name and labels", {
+  expect_ms_error(
+    msuiter_hash_channel_table(NA_character_, "CH1"),
+    "input"
+  )
+  expect_ms_error(msuiter_hash_channel_table(1L, "CH1"), "input")
+  expect_ms_error(msuiter_hash_channel_table("", "CH1"), "input")
+  expect_ms_error(msuiter_hash_channel_table(c("A", "B"), "CH1"), "input")
+  expect_ms_error(msuiter_hash_channel_table("SYN4", c("CH1", NA)), "input")
+  expect_ms_error(msuiter_hash_channel_table("SYN4", 1:2), "input")
+})

@@ -111,12 +111,16 @@ msuiter_variants_provenance <- function(
 #' provenance skip ledger. Sample genotype columns are not parsed in this
 #' unit. MAF rows whose `Variant_Classification` is not SBS-eligible are
 #' counted into the skip ledger, not routed -- routing arrives with the
-#' catalog layer. The excluded set aligns with the SPMG default MAF filter:
+#' catalog layer. A MAF file without a `Variant_Classification` column is
+#' rejected (`msuiter_error_io`): SBS eligibility cannot be decided and
+#' non-SBS rows would otherwise be routed silently. The excluded set
+#' aligns with the SPMG default MAF filter:
 #' frame-shift/in-frame indels, structural variation, `Silent` and
 #' `Splice_Site`.
 #'
 #' The returned `provenance` carries the somaticness signal fields plus
-#' `source` (path), `format`, the `##fileformat` note (VCF) and `parse`
+#' `source` (the file path, or `"data.frame"` for direct construction),
+#' `format`, the `##fileformat` note (VCF) and `parse`
 #' statistics (`n_lines`, `n_records`, `n_multiallelic_sites`,
 #' `n_skipped`, `skip_reasons`, `skip_classifications`).
 #'
@@ -326,6 +330,7 @@ S7::`method<-`(
         c = "drop these arguments, or pass a file path instead"
       )
     }
+    provenance$source <- "data.frame"
     ms_variants_from_table(x, genome, provenance)
   }
 )
@@ -736,12 +741,18 @@ msuiter_read_tabular <- function(path, compressed, format, cols) {
   keep <- rep(TRUE, nrow(tab))
   if (format == "maf") {
     reason <- rep("", nrow(tab))
-    has_cls <- "Variant_Classification" %in% names(tab)
-    if (has_cls) {
-      non_sbs <- tab$Variant_Classification %in% msuiter_maf_non_sbs_classes
-      keep <- !non_sbs
-      reason[non_sbs] <- "classification"
+    if (!"Variant_Classification" %in% names(tab)) {
+      msuiter_abort(
+        "io",
+        "the MAF file is missing the required Variant_Classification column",
+        i = "SBS eligibility is decided by Variant_Classification; without it non-SBS rows would be routed silently",
+        j = basename(path),
+        c = "supply a MAF exported with Variant_Classification, or use a TSV/VCF input"
+      )
     }
+    non_sbs <- tab$Variant_Classification %in% msuiter_maf_non_sbs_classes
+    keep <- !non_sbs
+    reason[non_sbs] <- "classification"
     ref_all <- toupper(trimws(tab[[ref_col]]))
     alt_all <- toupper(trimws(tab[[alt_col]]))
     unusable <- !grepl("^[ACGTN]+$", ref_all) |
@@ -754,10 +765,8 @@ msuiter_read_tabular <- function(path, compressed, format, cols) {
     parse$n_records <- sum(keep)
     parse$n_skipped <- sum(!keep)
     parse$skip_reasons <- table(reason[!keep])
-    if (has_cls) {
-      # Ledger by the file's own classification labels, whatever they are.
-      parse$skip_classifications <- table(tab$Variant_Classification[!keep])
-    }
+    # Ledger by the file's own classification labels, whatever they are.
+    parse$skip_classifications <- table(tab$Variant_Classification[!keep])
   }
   if (parse$n_records == 0L) {
     msuiter_abort(

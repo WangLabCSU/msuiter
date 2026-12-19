@@ -77,12 +77,16 @@ breakend, missing (\code{.}) and spanning (\code{*}) alleles are skipped into th
 provenance skip ledger. Sample genotype columns are not parsed in this
 unit. MAF rows whose \code{Variant_Classification} is not SBS-eligible are
 counted into the skip ledger, not routed -- routing arrives with the
-catalog layer. The excluded set aligns with the SPMG default MAF filter:
+catalog layer. A MAF file without a \code{Variant_Classification} column is
+rejected (\code{msuiter_error_io}): SBS eligibility cannot be decided and
+non-SBS rows would otherwise be routed silently. The excluded set
+aligns with the SPMG default MAF filter:
 frame-shift/in-frame indels, structural variation, \code{Silent} and
 \code{Splice_Site}.
 
 The returned \code{provenance} carries the somaticness signal fields plus
-\code{source} (path), \code{format}, the \verb{##fileformat} note (VCF) and \code{parse}
+\code{source} (the file path, or \code{"data.frame"} for direct construction),
+\code{format}, the \verb{##fileformat} note (VCF) and \code{parse}
 statistics (\code{n_lines}, \code{n_records}, \code{n_multiallelic_sites},
 \code{n_skipped}, \code{skip_reasons}, \code{skip_classifications}).
 }

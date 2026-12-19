@@ -160,6 +160,14 @@ test_that("cosmic export roundtrips counts bit-for-bit", {
   expect_identical(back@counts, counts)
   expect_identical(back@samples, c("T1", "T2", "T3"))
   expect_identical(back@channels$name, "SBS96")
+  expect_match(back@provenance$sha256, "^[0-9a-f]{64}$")
+  expect_identical(back@provenance$file, path)
+  expect_identical(back@provenance$format, "cosmic")
+  expect_identical(back@provenance$genome, "imported")
+  expect_identical(
+    back@provenance$sha256,
+    msuiter:::.ms_fit_sha256(readBin(path, "raw", file.size(path)))
+  )
 })
 
 test_that("the REAL bundled COSMIC v3.6 file imports as signatures", {
@@ -320,6 +328,12 @@ test_that("the probability face roundtrips at full precision", {
   expect_lt(max(rel), 1e-14) # measured 3.06e-16 (<= 2 ulp)
   # And the import provenance digest rides on catalog_summary$build.
   expect_match(sigs@catalog_summary$build, "imported:sha256=")
+  expect_identical(sigs@engine_meta$file, path)
+  expect_match(sigs@engine_meta$sha256, "^[0-9a-f]{64}$")
+  expect_identical(
+    sigs@catalog_summary$build,
+    paste0("imported:sha256=", sigs@engine_meta$sha256)
+  )
 })
 
 test_that("cosmic exports a signatures object with the Type header", {
@@ -384,4 +398,18 @@ test_that("ms_downsample records rng_kind and input digest, pinned RNG", {
     ds3@provenance$downsample$input_counts_sha256,
     prov$input_counts_sha256
   ))
+})
+
+test_that("unreadable and empty import files fail with an io error", {
+  expect_ms_error(
+    suppressWarnings(ms_import(tempdir(), format = "cosmic")),
+    "io"
+  )
+  empty <- tempfile()
+  on.exit(unlink(empty), add = TRUE)
+  invisible(file.create(empty))
+  expect_ms_error(
+    suppressWarnings(ms_import(empty, format = "cosmic")),
+    "io"
+  )
 })

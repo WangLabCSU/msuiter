@@ -126,12 +126,71 @@ msuiter_hash_labels <- function(labels) {
     paste(c(as.character(length(labels)), enc2utf8(labels)), collapse = "\n"),
     "\n"
   )
+  .ms_md5_payload(payload)
+}
+
+# Digest a canonical UTF-8 payload string as a lowercase md5 hex digest.
+# Shared by the label and channel-table hashes; the payload is written as
+# exact bytes to a temp file because base R has no raw-vector digest.
+.ms_md5_payload <- function(payload) {
   path <- tempfile("msuiter-label-hash-")
   on.exit(unlink(path), add = TRUE)
   con <- file(path, open = "wb")
-  writeBin(charToRaw(payload), con)
+  writeBin(charToRaw(enc2utf8(payload)), con)
   close(con) # flush before digesting: md5sum must see the buffered bytes
   unname(tools::md5sum(path))
+}
+
+# Deterministic digest of a channel-table snapshot: the table name bound
+# to its label vector.
+#
+# The payload is two length-prefixed parts, so no (name, labels) pair can
+# collide with another: "name:" followed by the name's UTF-8 byte length
+# and the name, then the label count and the label lines (the same
+# canonical form as msuiter_hash_labels). Two snapshots with identical
+# labels but different names therefore hash differently; the name is not
+# validated against the registry, so custom names stay legal. This is the
+# digest stored in MsCatalog@channels$hash and MsSignature
+# catalog_summary$channel_hash.
+msuiter_hash_channel_table <- function(name, labels) {
+  if (
+    !is.character(name) ||
+      length(name) != 1L ||
+      is.na(name) ||
+      !nzchar(name)
+  ) {
+    msuiter_abort(
+      "input",
+      "the channel table name to hash must be a single non-empty string",
+      i = "the snapshot digest binds the table name to its labels",
+      j = paste0("received: ", msuiter_quote_trunc(name)),
+      c = 'pass the channel table name, e.g. "SBS96"'
+    )
+  }
+  if (!is.character(labels) || anyNA(labels)) {
+    msuiter_abort(
+      "input",
+      "channel labels to hash must be a character vector without NA",
+      i = "the label digest is only defined for plain label vectors",
+      j = paste0(
+        "received: ",
+        class(labels)[1L],
+        " with anyNA = ",
+        anyNA(labels)
+      ),
+      c = "pass the canonical channel labels (character, NA free)"
+    )
+  }
+  name_utf8 <- enc2utf8(name)
+  payload <- paste0(
+    c(
+      paste0("name:", nchar(name_utf8, type = "bytes"), ":", name_utf8),
+      as.character(length(labels)),
+      enc2utf8(labels)
+    ),
+    collapse = "\n"
+  )
+  .ms_md5_payload(paste0(payload, "\n"))
 }
 
 # ---------------------------------------------------------------------------

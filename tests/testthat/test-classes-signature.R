@@ -31,7 +31,7 @@ test_that("catalog_summary is a snapshot summary, not an embedded catalog", {
   expect_identical(summary1$channel_name, "SYN")
   expect_identical(
     summary1$channel_hash,
-    msuiter_hash_labels(.make_catalog_labels())
+    msuiter_hash_channel_table("SYN", .make_catalog_labels())
   )
   expect_identical(summary1$build, "GRCh38")
   # No full objects smuggled into the snapshot (A5: no memory doubling).

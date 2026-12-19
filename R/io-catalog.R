@@ -82,14 +82,23 @@
 }
 
 # sha256 of a file's exact bytes (the import provenance digest); reuses
-# the fit face's FIPS 180-4 implementation.
+# the fit face's FIPS 180-4 implementation. An unreadable file is an io
+# error, never a silent missing digest.
 .ms_io_file_sha256 <- function(file) {
   tryCatch(
     {
       bytes <- readBin(file, "raw", file.size(file))
       .ms_fit_sha256(bytes)
     },
-    error = function(e) NULL
+    error = function(e) {
+      msuiter_abort(
+        "io",
+        "cannot read the import file bytes for the provenance digest",
+        i = "import provenance records the sha256 of the exact input bytes",
+        j = paste0("file: ", file),
+        c = "check the file exists, is readable, and is not a directory"
+      )
+    }
   )
 }
 
@@ -224,6 +233,16 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
 #' @param channel_table Optional registry table name pinning the label
 #'   order (SBS96/SBS192/SBS384/SBS1536/DBS78); inferred when omitted.
 #'
+#' @details
+#' Import provenance is recorded on both faces. A catalog carries
+#' `provenance` fields `genome = "imported"`, `format`, `file` (the input
+#' path) and `sha256` (the digest of the exact input file bytes). A
+#' signature set carries `catalog_summary$build = "imported:sha256=<hex>"`
+#' (the same digest alongside the channel-table hash, derived from
+#' the resolved table name and its labels) and the `engine_meta`
+#' fields `file` and `sha256`. An unreadable input, or one that is not a
+#' valid tab-delimited table, raises `msuiter_error_io`.
+#'
 #' @return An [MsCatalog] or an [MsSignature].
 #'
 #' @examples
@@ -279,12 +298,28 @@ ms_import <- function(
       c = "pass the TSV path returned by ms_export()"
     )
   }
-  tab <- utils::read.delim(
-    file,
-    sep = "\t",
-    header = TRUE,
-    check.names = FALSE,
-    stringsAsFactors = FALSE
+  tab <- tryCatch(
+    utils::read.delim(
+      file,
+      sep = "\t",
+      header = TRUE,
+      check.names = FALSE,
+      stringsAsFactors = FALSE
+    ),
+    error = function(e) {
+      msuiter_abort(
+        "io",
+        "cannot read the import file as a cosmic-format TSV",
+        i = "ms_import() parses the file as a tab-delimited table with a header",
+        j = paste0(
+          "file: ",
+          file,
+          "; read error: ",
+          conditionMessage(e)
+        ),
+        c = "fix the file permissions or export it with ms_export()"
+      )
+    }
   )
   want_hdr <- .ms_io_header_col[[format]]
   if (ncol(tab) < 2L || !identical(names(tab)[1L], want_hdr)) {
@@ -336,6 +371,8 @@ ms_import <- function(
     mat <- matrix(num, nrow = nrow(mat), dimnames = dimnames(mat))
   }
   rownames(mat) <- labels
+  # the import provenance digest: the sha256 of the exact file bytes.
+  file_hash <- .ms_io_file_sha256(file)
   if (kind == "catalog") {
     if (!all(is.finite(mat)) || any(mat < 0L) || any(mat != floor(mat))) {
       msuiter_abort(
@@ -357,14 +394,19 @@ ms_import <- function(
       counts = mat,
       channels = list(name = table_nm, labels = labels),
       samples = samples,
-      provenance = list(genome = "imported", format = format, file = file)
+      provenance = list(
+        genome = "imported",
+        format = format,
+        file = file,
+        sha256 = file_hash
+      )
     ))
   }
   # signatures: the probability face. The legal empty exposure (k x 0,
   # rownames = signature labels) rides along; the catalog summary carries
-  # the import provenance (memo section 2): file path + the sha256 of the exact
-  # file bytes, in the declared build field alongside the label-set hash.
-  file_hash <- .ms_io_file_sha256(file)
+  # the import provenance (memo section 2): the sha256 of the exact file
+  # bytes, in the declared build field alongside the label-set hash; the
+  # file path and digest also ride in engine_meta.
   sig_cols <- colnames(mat)
   if (is.null(sig_cols)) {
     sig_cols <- paste0("signature", seq_len(ncol(mat)))
@@ -387,12 +429,12 @@ ms_import <- function(
       n_channels = nrow(mat),
       n_samples = 0L,
       channel_name = table_nm,
-      channel_hash = msuiter_hash_labels(as.character(labels)),
-      build = if (is.null(file_hash)) {
-        "imported"
-      } else {
-        paste0("imported:sha256=", file_hash)
-      }
-    )
+      channel_hash = msuiter_hash_channel_table(
+        table_nm,
+        as.character(labels)
+      ),
+      build = paste0("imported:sha256=", file_hash)
+    ),
+    engine_meta = list(file = file, sha256 = file_hash)
   )
 }

@@ -33,5 +33,5 @@ file-na	ms_import	msuiter_error_input	full	file must be a path to an existing fi
 file-vec	ms_import	msuiter_error_input	stable3	file must be a path to an existing file | ms_import() reads a catalog/signature TSV from disk | pass the TSV path returned by ms_export()
 file-num	ms_import	msuiter_error_input	full	file must be a path to an existing file | ms_import() reads a catalog/signature TSV from disk | received: '42' | pass the TSV path returned by ms_export()
 kind-junk	ms_import	simpleError	class-only	[locale-variable base message; class-committed only]
-file-emptyfile	ms_import	simpleError	class-only	[locale-variable base message; class-committed only]
-file-dir	ms_import	simpleError	class-only	[locale-variable base message; class-committed only]
+file-emptyfile	ms_import	msuiter_error_io	class-only	[locale-variable base message; class-committed only]
+file-dir	ms_import	msuiter_error_io	class-only	[locale-variable base message; class-committed only]

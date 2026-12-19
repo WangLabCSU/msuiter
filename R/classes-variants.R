@@ -105,12 +105,19 @@ msuiter_validate_variants <- function(self) {
     )
   }
 
-  bad_coord <- which(table$start < 1L | table$end < table$start)
+  bad_coord <- which(
+    !is.finite(table$start) |
+      !is.finite(table$end) |
+      table$start != floor(table$start) |
+      table$end != floor(table$end) |
+      table$start < 1L |
+      table$end < table$start
+  )
   if (length(bad_coord) > 0L) {
     msuiter_abort(
       "variants",
       "variant coordinates are illegal",
-      i = "coordinates must satisfy start >= 1 and end >= start",
+      i = "coordinates must be finite whole numbers with start >= 1 and end >= start",
       j = paste0("offending rows: ", msuiter_quote_trunc(bad_coord)),
       c = "fix the coordinate system at the io layer"
     )

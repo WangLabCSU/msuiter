@@ -297,7 +297,7 @@ test_that("BEDPE-like data.frames run the same pipeline directly", {
   expect_identical(sv$size_bp, 499900L)
   expect_false(sv$clustered)
   prov <- attr(sv, "provenance")
-  expect_false("source" %in% names(prov))
+  expect_identical(prov$source, "data.frame")
   expect_identical(prov$format, "bedpe")
 
   # ... including the kat annotation.
