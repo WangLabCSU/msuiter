@@ -8,7 +8,7 @@
 | The component | The requirement | The notes |
 |---|---|---|
 | R | **≥ 4.3** | the DESCRIPTION `Depends` floor (D8) |
-| Rust | rustup-managed, **MSRV 1.71** | DESCRIPTION `SystemRequirements: cargo, rustc (>= 1.71)`; validation must pass `cargo +1.71.0 build/test` (ADR 0002 §4) |
+| Rust | rustup-managed, **MSRV 1.71** | DESCRIPTION `SystemRequirements: cargo, rustc (>= 1.71), GNU make`; validation must pass `cargo +1.71.0 build/test` (ADR 0002 §4) |
 | The R toolchain | rextendr (the workflow), devtools, testthat ≥ 3 (edition 3) | the rextendr hard convention: the FFI crate manifest sits at `src/rust/Cargo.toml` (the root-package + members shape, fixed by the U-M0-01 live measurement) |
 | cargo-deny | `cargo install cargo-deny` | the four sections: the ban rules / license / advisory / sources |
 | Python3 | pure stdlib | needed only by `tools/rng-kat.py` |

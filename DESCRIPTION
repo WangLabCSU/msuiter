@@ -98,7 +98,7 @@ Collate:
     'sitrep.R'
     'zzz.R'
 Config/testthat/edition: 3
-SystemRequirements: cargo, rustc (>= 1.71)
+SystemRequirements: cargo, rustc (>= 1.71), GNU make
 Config/rextendr/version: 0.5.0
 Config/roxygen2/version: 8.1.2
 Config/roxygen2/markdown: TRUE

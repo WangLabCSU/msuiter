@@ -288,4 +288,4 @@ The concept bridge is [msu-map.html](msu-map.html) (one row per export:
 concept, pillar, peer counterpart). The narrative tour continues in
 [tour.html](tour.html); the whole docs corpus is navigated from
 [docs-bridge.html](docs-bridge.html); every exported face is documented in
-the [reference index](../reference/index.html).
+the [reference index](https://wanglabcsu.github.io/msuiter/reference/index.html).
