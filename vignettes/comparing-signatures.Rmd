@@ -109,7 +109,10 @@ The metrics table carries the cosine per matched pair plus the `p_null`
 and `q_bh` columns; the protocol field names the match protocol family
 applied. `metric` selects the similarity measure (cosine by default), and
 `protocol` switches between the Hungarian assignment, the Islam greedy
-threshold sweep, and the Jiang activity protocol. The Jiang activity
+threshold sweep, and the Jiang activity protocol. The Jiang reconstruction flag compares
+per-sample reconstruction cosines against `reconstruction_cosine` (default
+`0.969`, the documented upstream line; pass a proportion in (0, 1) to
+override). The Jiang activity
 face is only defined when **both exposure matrices** are supplied: when
 `protocol` is left at its default (`NULL`), the call resolves to the full
 protocol family when both exposure matrices are present and drops Jiang
@@ -128,8 +131,14 @@ The null faces: a **signature-uniform** null (channel-count-only, with
 closed-form anchors; unconditional on catalog shape) and a **catalog** null (the
 truth reconstructed at burden N, controlled by `null_n`, `null_n_draws`, and the
 `seed`; the seed is gated to the same bounded range as every other FFI face).
-Comparing two *extracted* sets — not one against a reference — uses the same call
-with the second matrix in the `reference` position.
+The per-pair `p_null` and `q_bh` columns are empirical tail annotations against
+the channel-count-only uniform Dirichlet(1, ..., 1) **signature-uniform** null
+(two independent signatures, independent of burden); for a burden-conditioned
+null see the **catalog** null in `cmp@null$catalog`. The Rust kernel null faces
+use the canonical PCG64 stream layout v1, while the pairwise `p_null`/`q_bh`
+draws use base R's pinned Mersenne-Twister stream and restore the caller's RNG
+state. Comparing two *extracted* sets — not one against a reference — uses the
+same call with the second matrix in the `reference` position.
 
 ## Group differences in exposure
 

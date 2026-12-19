@@ -174,6 +174,32 @@ test_that("the grid is deterministic and thread-invariant through the R face", {
     n_threads = 1
   )
   expect_false(identical(one, other)) # a different seed moves the grid
+
+  # The R face normalizes truth columns to unit channel mass: an unnormalized
+  # dictionary (raw kernel total 63.125, not a near-integer) is accepted and
+  # gives bitwise the same grid as the unit-mass dictionary. Scale 0.25 is
+  # exact in binary floating point, so (column * 0.25) / 0.25 is identity.
+  unnorm <- sigs
+  unnorm[, 2] <- unnorm[, 2] * 0.25
+  ref <- ms_calibration_grid(
+    sigs,
+    n_grid = c(101),
+    shares = 0.5,
+    m = 2,
+    n_boot = 20,
+    seed = 5,
+    n_threads = 1
+  )
+  got <- ms_calibration_grid(
+    unnorm,
+    n_grid = c(101),
+    shares = 0.5,
+    m = 2,
+    n_boot = 20,
+    seed = 5,
+    n_threads = 1
+  )
+  expect_identical(got, ref)
 })
 
 test_that("bca = TRUE selects the BCa face and echoes the arm protocol", {
@@ -211,7 +237,7 @@ test_that("bca = TRUE selects the BCa face and echoes the arm protocol", {
     seed = 3,
     n_threads = 1
   )
-  expect_identical(attr(nb, "arm"), "nb")
+  expect_identical(attr(nb, "arm"), "nb:8")
 })
 
 test_that("each generative arm (BCa, Poisson, NB) has fixed-input numerical oracles", {
@@ -825,6 +851,9 @@ test_that("grid error paths are structured msuiter_error_* conditions", {
   zero_col <- sigs
   zero_col[, 1] <- 0
   expect_ms_error(ms_calibration_grid(zero_col, 100, 0.5, m = 2), "input")
+  inf_sigs <- sigs
+  inf_sigs[1, 1] <- Inf
+  expect_ms_error(ms_calibration_grid(inf_sigs, 100, 0.5, m = 2), "input")
   expect_ms_error(
     ms_calibration_grid(sigs, n_grid = 0, shares = 0.5, m = 2),
     "input"

@@ -112,17 +112,16 @@ pub enum GenerativeArm {
 
 impl GenerativeArm {
     /// Parse the wire name from the R side: `"multinomial"`, `"poisson"`
-    /// (the exact NB limit), `"nb"` (κ = the FFI `nb_size`) or `"nb:<κ>"`
-    /// with a positive finite (or `inf`) κ. Errors list the legal names
-    /// (contract 4: errors not panics).
+    /// (the exact NB limit), or `"nb:<κ>"` with a positive finite (or `inf`)
+    /// κ. Errors list the legal names (contract 4: errors not panics).
     pub fn parse(name: &str) -> Result<Self, MsError> {
-        let legal = "\"multinomial\", \"poisson\", \"nb\" or \"nb:<size>\"";
+        let legal = "\"multinomial\", \"poisson\" or \"nb:<size>\"";
         match name {
             "multinomial" => Ok(GenerativeArm::Multinomial),
             "poisson" => Ok(GenerativeArm::NegativeBinomial(f64::INFINITY)),
             "nb" => Err(MsError::new(
                 "argument",
-                format!("arm \"nb\" needs an explicit size: use nb:<size> or one of {legal}"),
+                "arm \"nb\" needs an explicit size: use nb:<size>".to_string(),
             )),
             other => {
                 if let Some(size) = other.strip_prefix("nb:") {
@@ -159,12 +158,13 @@ impl GenerativeArm {
         }
     }
 
-    /// Canonical wire name (echoed back in the result list).
-    pub fn as_str(self) -> &'static str {
+    /// Canonical wire name (echoed back in the result list). Names the exact
+    /// generative arm and round-trips through [`GenerativeArm::parse`].
+    pub fn as_str(self) -> String {
         match self {
-            GenerativeArm::Multinomial => "multinomial",
-            GenerativeArm::NegativeBinomial(s) if s.is_infinite() => "poisson",
-            GenerativeArm::NegativeBinomial(_) => "nb",
+            GenerativeArm::Multinomial => "multinomial".to_string(),
+            GenerativeArm::NegativeBinomial(s) if s.is_infinite() => "poisson".to_string(),
+            GenerativeArm::NegativeBinomial(s) => format!("nb:{s}"),
         }
     }
 }
@@ -1384,7 +1384,13 @@ mod tests {
             GenerativeArm::parse("nb:8").unwrap(),
             GenerativeArm::NegativeBinomial(8.0)
         );
-        assert_eq!(GenerativeArm::NegativeBinomial(8.0).as_str(), "nb");
+        assert_eq!(GenerativeArm::NegativeBinomial(8.0).as_str(), "nb:8");
+        // The NB wire name echoes kappa and round-trips through parse.
+        for wire in ["nb:8", "nb:2.5"] {
+            let arm = GenerativeArm::parse(wire).unwrap();
+            assert_eq!(arm.as_str(), wire);
+            assert_eq!(GenerativeArm::parse(&arm.as_str()).unwrap(), arm);
+        }
     }
 
     // ------------------------------------------------------------------

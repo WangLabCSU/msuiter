@@ -247,9 +247,13 @@
 #'
 #' @param sigs Numeric matrix (channels x signatures): the truth dictionary
 #'   of ONE entropy arm of the memo's N x H* x share grid (the entropy axis
-#'   is a separate call per truth dictionary). Columns must be non-negative
-#'   with positive mass; the channel count is arbitrary (the kernel
-#'   normalizes the truth spectrum internally, memo section 2.1).
+#'   is a separate call per truth dictionary). Entries must be finite and
+#'   non-negative with every column carrying positive finite mass. The R face
+#'   normalizes each column to unit channel mass before calling the kernel
+#'   (the catalog convention: the kernel treats columns as channel-fraction
+#'   profiles and builds the channel expectation from the count-scale truth
+#'   spectrum, memo section 2.1), so rescaling a column leaves the result
+#'   unchanged.
 #' @param n_grid Increasing vector of positive whole numbers: the swept
 #'   catalog-size (mutation burden N) axis, e.g. the memo's 11 log points
 #'   `c(50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000)`.
@@ -373,21 +377,39 @@ ms_calibration_grid <- function(
       c = "pass a non-negative truth dictionary"
     )
   }
-  col_mass <- colSums(sigs)
-  if (any(col_mass <= 0)) {
-    bad_col <- which(col_mass <= 0)[1L]
+  if (!all(is.finite(sigs))) {
+    bad <- which(!is.finite(sigs))[1L]
     msuiter_abort(
       "input",
-      "sigs columns must have positive mass",
-      i = "every truth signature must carry positive channel mass for the kernel to normalize it",
+      "sigs must be finite",
+      i = "signature profiles are channel mass fractions",
+      j = sprintf(
+        "first non-finite entry at row %d, column %d",
+        (bad - 1L) %% nrow(sigs) + 1L,
+        (bad - 1L) %/% nrow(sigs) + 1L
+      ),
+      c = "replace infinite entries with finite non-negative channel masses"
+    )
+  }
+  col_mass <- colSums(sigs)
+  if (any(!is.finite(col_mass) | col_mass <= 0)) {
+    bad_col <- which(!is.finite(col_mass) | col_mass <= 0)[1L]
+    msuiter_abort(
+      "input",
+      "sigs columns must have positive finite mass",
+      i = "every truth signature is normalized to unit channel mass on the R face before the kernel call",
       j = sprintf(
         "column %d sums to %s",
         bad_col,
         format(col_mass[bad_col], digits = 6)
       ),
-      c = "drop zero-mass columns or pass profiles with positive total mass"
+      c = "drop zero-mass columns or pass profiles with positive finite total mass"
     )
   }
+  # The kernel reads a channel-fraction dictionary (`mu = W %*% h*` with the
+  # count-scale truth spectrum `h*` summing to N), so normalize each column to
+  # unit mass here, mirroring the fit face's display normalization.
+  sigs <- sweep(sigs, 2L, col_mass, "/")
   .ms_calibration_gate_n_grid(n_grid)
   .ms_calibration_gate_shares(shares)
   .ms_calibration_gate_m(m)
@@ -523,6 +545,8 @@ ms_calibration_verdict <- function(calibration, window = NULL) {
 # FFI wrapper over ms_calibration_grid_rust (U-M3b-03 kernel face). Layout
 # contract (lib.rs module docs): R passes t(sigs) -- the k x m column-major
 # flat buffer IS the row-major m x k truth dictionary the kernel reads.
+# Callers pass a channel-fraction dictionary (columns summing to 1): the
+# exported ms_calibration_grid() face normalizes before delegating here.
 # The kernel re-validates every scalar domain (contract 4).
 # ---------------------------------------------------------------------------
 

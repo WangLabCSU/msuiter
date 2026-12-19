@@ -33,11 +33,14 @@
 #     names them here.
 
 # Frozen hyper-parameters of this unit (design memo §2/§5):
-#   mc_se_tol      : the null mean's batch-means MC standard error cap;
+#   mc_se_tol      : cap on the batch-means MC standard error of the
+#                    REPORTED null quantiles (the max over the requested
+#                    probabilities; 20 batches);
 #   null_n         : the default draw count (20000 -- memo §5 floor 200);
 #   null_quantiles : the reported quantile set (type-7, R-parity tested);
 #   reconstruction_cosine : the bbaf042 "reasonable reconstruction" line
-#                    (cited upstream value 0.969 -- never an anchor).
+#                    (cited upstream value 0.969 -- never an anchor; the
+#                    ms_compare() default, overridable per call).
 .ms_compare_defaults <- list(
   mc_se_tol = 0.01,
   null_n = 20000L,
@@ -193,13 +196,13 @@
   if (res$mc_se > .ms_compare_defaults$mc_se_tol) {
     msuiter_abort(
       "calibration",
-      "the null Monte Carlo standard error exceeds the frozen tolerance",
+      "the null quantile Monte Carlo standard error exceeds the frozen tolerance",
       i = sprintf("family: %s; mc_se = %.4g", res$family, res$mc_se),
       j = sprintf(
-        "tolerance: %.4g (ms_compare_defaults$mc_se_tol)",
+        "tolerance: %.4g (ms_compare_defaults$mc_se_tol); mc_se is the batch-means SE of the reported type-7 quantiles (max over requested probabilities)",
         .ms_compare_defaults$mc_se_tol
       ),
-      c = "raise null_n or reduce the requested channel count"
+      c = "raise null_n, relax the requested tail probability, or reduce the requested channel count"
     )
   }
   res
@@ -209,7 +212,8 @@
 # arm): conditioned on a reference profile u and a burden N -- the
 # memo's "entropy-matched" semantics materialized (shape through u,
 # noise scale through alpha_total = N). The MC-SE tolerance is the same
-# frozen 0.01 as the other null faces.
+# frozen 0.01 as the other null faces, and gates the same statistic: the
+# batch-means SE of the reported type-7 quantiles.
 .ms_compare_shape_null <- function(profile, burden, n_draws, quantiles, seed) {
   burden <- .ms_compare_whole_burden(burden, "the shape null")
   res <- .msffi_check(ms_compare_shape_null_rust(
@@ -225,10 +229,10 @@
       "the shape-null Monte Carlo standard error exceeds the frozen tolerance",
       i = sprintf("mc_se = %.4g", res$mc_se),
       j = sprintf(
-        "tolerance: %.4g (ms_compare_defaults$mc_se_tol)",
+        "tolerance: %.4g (ms_compare_defaults$mc_se_tol); mc_se is the batch-means SE of the reported type-7 quantiles (max over requested probabilities)",
         .ms_compare_defaults$mc_se_tol
       ),
-      c = "raise n_draws"
+      c = "raise n_draws or relax the requested tail probability"
     )
   }
   res
@@ -544,7 +548,8 @@
   exposures_est,
   exposures_ref,
   catalogs,
-  signatures_est
+  signatures_est,
+  reconstruction_cosine = .ms_compare_defaults$reconstruction_cosine
 ) {
   exposures_est <- .ms_compare_jiang_input(exposures_est, "exposures_est")
   exposures_ref <- .ms_compare_jiang_input(exposures_ref, "exposures_ref")
@@ -690,10 +695,10 @@
       )
     }
     reconstruction <- list(
-      cosine_line = .ms_compare_defaults$reconstruction_cosine,
+      cosine_line = reconstruction_cosine,
       median_cosine = stats::median(per_sample, na.rm = TRUE),
       share_reasonable = mean(
-        per_sample > .ms_compare_defaults$reconstruction_cosine,
+        per_sample > reconstruction_cosine,
         na.rm = TRUE
       ),
       per_sample = per_sample
@@ -787,12 +792,20 @@
 #' the pairwise similarity metrics on share-normalized columns, the
 #' matching protocols (Hungarian one-to-one primary, Islam greedy, and
 #' Jiang activity when both exposure matrices are supplied) and the
-#' null-distribution evaluations that calibrate the cosine
-#' ("zero-calibration": better than chance at this channel count and
-#' burden). With `protocol = NULL` the full family runs when both exposure
-#' matrices are given and Hungarian + Islam otherwise. The Jiang protocol
-#' additionally needs the exposure matrices (activity > 0 matching has no
-#' cosine face).
+#' null-distribution evaluations that calibrate the cosine. The Rust kernel
+#' null faces (`null$signature`, and `null$catalog` when a burden is
+#' available) report type-7 quantiles with a batch-means Monte Carlo
+#' standard error `mc_se` (the 20-batch batch-means SE of the reported
+#' quantiles, maximum over the requested probabilities); the frozen
+#' tolerance `mc_se_tol = 0.01` is enforced on that statistic at the R
+#' boundary. The `p_null`/`q_bh` metric matrices are separate pairwise
+#' empirical tail annotations against the channel-count-only uniform
+#' Dirichlet(1,...,1) signature null (independent of burden); use the
+#' burden-conditioned `null$catalog` evaluation for burden-aware
+#' calibration. With `protocol = NULL` the full family runs when both
+#' exposure matrices are given and Hungarian + Islam otherwise. The Jiang
+#' protocol additionally needs the exposure matrices (activity > 0 matching
+#' has no cosine face).
 #'
 #' @param estimated m x k_est numeric matrix of signatures (columns sum to
 #'   1 after normalization; zero columns never match any protocol
@@ -842,12 +855,33 @@
 #'   (minimum 1), and the catalog null is skipped when neither is
 #'   available. The reported `meta$burden` is that same integer N.
 #' @param null_n draws per null family (>= 200; default 20000).
-#' @param null_quantiles quantiles reported for each null, in (0, 1).
-#' @param seed master seed of the null Monte Carlo (PCG64 layout v1;
-#'   identical seeds are bitwise-reproducible).
+#' @param null_quantiles quantiles reported for each null, in (0, 1)
+#'   (default `c(0.95, 0.99, 0.999)`; type-7 empirical quantiles, R parity).
+#'   The `mc_se` tolerance gates the batch-means SE of these reported
+#'   quantiles, taking the maximum across the requested probabilities.
+#' @param seed master seed of the null Monte Carlo (`[0, 2^31 - 1]`).
+#'   Identical seeds are bitwise-reproducible within each mechanism. The
+#'   Rust kernel null faces (`null$signature`, `null$catalog`, and the shape
+#'   null) draw from the canonical PCG64 stream layout v1 (SeedSequence +
+#'   `StreamId` bands). The R-side empirical p-value draws behind
+#'   `p_null`/`q_bh` (`.ms_null_emp_cosines`: `stats::rgamma` Dirichlet
+#'   draws) and the conditional p twin (`stats::rmultinom`) use base R's
+#'   Mersenne-Twister generator pinned by `.ms_rng_pin_default()` and
+#'   `set.seed(seed)`, restoring the caller's RNG state on exit.
 #' @param null_n_draws Draws per pairwise empirical null p (>= 200;
-#'   default 2000) -- the add-one tail estimate reported in the
-#'   `p_null`/`q_bh` metric matrices.
+#'   default 2000). `p_null` is the add-one tail estimate
+#'   `(1 + #{null cosine >= observed}) / (null_n_draws + 1)` under the
+#'   channel-count-only uniform Dirichlet(1,...,1) signature null (two
+#'   independent signatures, independent of burden and exposures), and
+#'   `q_bh` is the BH adjustment of those p-values across all finite pairs.
+#'   For a burden-conditioned null see `null$catalog` in the returned
+#'   [MsComparison].
+#' @param reconstruction_cosine The Jiang reconstruction "reasonable
+#'   reconstruction" cosine line used for `jiang$reconstruction$cosine_line`
+#'   and `jiang$reconstruction$share_reasonable` (the fraction of finite
+#'   sample reconstruct cosines strictly above the line). A single finite
+#'   number in (0, 1); default `0.969` (the cited upstream bbaf042 median,
+#'   not an anchor).
 #'
 #' @return An [MsComparison].
 #'
@@ -888,7 +922,8 @@ ms_compare <- S7::new_generic(
     null_n = .ms_compare_defaults$null_n,
     null_quantiles = .ms_compare_defaults$null_quantiles,
     seed = 1L,
-    null_n_draws = 2000L
+    null_n_draws = 2000L,
+    reconstruction_cosine = .ms_compare_defaults$reconstruction_cosine
   ) {
     S7::S7_dispatch()
   }
@@ -910,8 +945,25 @@ ms_compare <- S7::new_generic(
   null_n,
   null_quantiles,
   seed,
-  null_n_draws = 2000L
+  null_n_draws = 2000L,
+  reconstruction_cosine = .ms_compare_defaults$reconstruction_cosine
 ) {
+  if (
+    !is.numeric(reconstruction_cosine) ||
+      length(reconstruction_cosine) != 1L ||
+      is.na(reconstruction_cosine) ||
+      !is.finite(reconstruction_cosine) ||
+      reconstruction_cosine <= 0 ||
+      reconstruction_cosine >= 1
+  ) {
+    msuiter_abort(
+      "input",
+      "reconstruction_cosine must be a single finite number in (0, 1)",
+      i = paste0("received: ", msuiter_quote_trunc(reconstruction_cosine)),
+      j = "the reconstruction flag compares sample cosines against this line",
+      c = "pass a proportion in (0, 1), e.g. the default 0.969"
+    )
+  }
   # --- input gates (structured, before any null draws burn work) ----------
   for (nm in c("estimated", "reference")) {
     x <- if (nm == "estimated") P else Q
@@ -1144,7 +1196,8 @@ ms_compare <- S7::new_generic(
       exposures_est,
       exposures_ref,
       catalogs,
-      signatures_est
+      signatures_est,
+      reconstruction_cosine = reconstruction_cosine
     )
   } else {
     jiang <- NULL
@@ -1244,7 +1297,8 @@ ms_compare <- S7::new_generic(
       null_n = null_n,
       null_n_draws = null_n_draws,
       null_quantiles = null_quantiles,
-      seed = seed
+      seed = seed,
+      reconstruction_cosine = reconstruction_cosine
     )
   )
 }
@@ -1271,7 +1325,8 @@ S7::`method<-`(
     null_n = .ms_compare_defaults$null_n,
     null_quantiles = .ms_compare_defaults$null_quantiles,
     seed = 1L,
-    null_n_draws = 2000L
+    null_n_draws = 2000L,
+    reconstruction_cosine = .ms_compare_defaults$reconstruction_cosine
   ) {
     est <- if (S7::S7_inherits(estimated, MsSignature)) {
       estimated@signatures
@@ -1297,7 +1352,8 @@ S7::`method<-`(
       null_n,
       null_quantiles,
       seed,
-      null_n_draws
+      null_n_draws,
+      reconstruction_cosine
     )
   }
 )

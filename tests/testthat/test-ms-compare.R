@@ -1155,20 +1155,159 @@ test_that("F4: the Jiang protocol validates values and refuses all-NA reconstruc
   )
 })
 
-test_that("the mc_se tolerance aborts through the direct null face", {
+test_that("reconstruction_cosine is a validated, echoed argument (CAL-3)", {
+  # Two-sample fixture: sample 1 reconstructs at cosine 0.8
+  # (c(80, 60) vs c(100, 0)), sample 2 at cosine 1.
+  sig <- rbind(diag(2), 0, 0)
+  expo <- diag(2) * 100
+  cats <- cbind(c(80, 60, 0, 0), c(0, 100, 0, 0))
+  # Default keeps the frozen 0.969 line and the frozen flag.
+  expect_identical(.ms_compare_defaults$reconstruction_cosine, 0.969)
+  jf <- msuiter:::.ms_compare_jiang(expo, expo, cats, sig)
+  expect_identical(jf$reconstruction$cosine_line, 0.969)
+  expect_equal(jf$reconstruction$median_cosine, 0.9)
+  expect_identical(jf$reconstruction$share_reasonable, 0.5)
+  # Lowering the line below 0.8 flips both samples to "reasonable".
+  jf_lo <- msuiter:::.ms_compare_jiang(
+    expo,
+    expo,
+    cats,
+    sig,
+    reconstruction_cosine = 0.6
+  )
+  expect_identical(jf_lo$reconstruction$cosine_line, 0.6)
+  expect_identical(jf_lo$reconstruction$share_reasonable, 1)
+  # Public face threads the argument and echoes it in meta.
+  comp <- ms_compare(
+    sig,
+    sig,
+    protocol = "jiang",
+    exposures_est = expo,
+    exposures_ref = expo,
+    catalogs = cats,
+    signatures_est = sig,
+    null_n = 2000L,
+    seed = 5,
+    reconstruction_cosine = 0.6
+  )
+  expect_identical(comp@jiang$reconstruction$cosine_line, 0.6)
+  expect_identical(comp@jiang$reconstruction$share_reasonable, 1)
+  expect_identical(comp@meta$reconstruction_cosine, 0.6)
+  comp_def <- ms_compare(
+    sig,
+    sig,
+    protocol = "jiang",
+    exposures_est = expo,
+    exposures_ref = expo,
+    catalogs = cats,
+    signatures_est = sig,
+    null_n = 2000L,
+    seed = 5
+  )
+  expect_identical(comp_def@jiang$reconstruction$cosine_line, 0.969)
+  expect_identical(comp_def@jiang$reconstruction$share_reasonable, 0.5)
+  expect_identical(
+    comp_def@meta$reconstruction_cosine,
+    .ms_compare_defaults$reconstruction_cosine
+  )
+  # Invalid lines are refused structurally before any work runs.
+  for (bad in list(
+    0,
+    1,
+    -0.5,
+    1.5,
+    NA_real_,
+    NaN,
+    Inf,
+    "0.969",
+    c(0.9, 0.95),
+    NULL
+  )) {
+    expect_ms_error(
+      ms_compare(
+        sig,
+        sig,
+        protocol = "jiang",
+        exposures_est = expo,
+        exposures_ref = expo,
+        catalogs = cats,
+        signatures_est = sig,
+        null_n = 2000L,
+        reconstruction_cosine = bad
+      ),
+      "input",
+      regexp = "reconstruction_cosine"
+    )
+  }
+})
+
+test_that("the mc_se tolerance gates the reported null quantile", {
   # m = 2 makes the null wide enough that 200 draws breach the frozen
-  # 0.01 batch-means tolerance (the D13 failure condition, end to end).
+  # 0.01 tolerance on the batch-means SE of the REPORTED quantiles (the
+  # D13 failure condition, end to end). The gate follows the requested
+  # quantile, not the mean: the median quantile has a much larger batch SE
+  # than the 0.95 tail at the same draws and seed.
   expect_ms_error(
     msuiter:::.ms_compare_null(
       "signature_uniform",
       m = 2,
       burden = 0,
       n_draws = 200L,
-      quantiles = 0.95,
+      quantiles = 0.5,
       seed = 1
     ),
     "calibration"
   )
+  ok <- msuiter:::.ms_compare_null(
+    "signature_uniform",
+    m = 2,
+    burden = 0,
+    n_draws = 200L,
+    quantiles = c(0.95, 0.99, 0.999),
+    seed = 1
+  )
+  expect_true(is.finite(ok$mc_se))
+  expect_lt(ok$mc_se, msuiter:::.ms_compare_defaults$mc_se_tol)
+  # A multi-quantile request takes the maximum across the reported
+  # probabilities: adding 0.5 to the passing tail set trips the gate.
+  expect_ms_error(
+    msuiter:::.ms_compare_null(
+      "signature_uniform",
+      m = 2,
+      burden = 0,
+      n_draws = 200L,
+      quantiles = c(0.5, 0.95),
+      seed = 1
+    ),
+    "calibration"
+  )
+})
+
+test_that("mc_se on the shape null also tracks the reported quantile", {
+  # Same mechanism on the shape-conditional face: with a steep SBS96
+  # profile at burden 5 and 200 draws, the 0.5 quantile has a heavy right
+  # tail across batches and breaches the 0.01 tolerance, while the 0.9
+  # tail quantile settles well inside it.
+  u <- c(0.6, rep(0.4 / 95, 95))
+  expect_ms_error(
+    msuiter:::.ms_compare_shape_null(
+      u,
+      burden = 5,
+      n_draws = 200L,
+      quantiles = 0.5,
+      seed = 1
+    ),
+    "calibration"
+  )
+  ok <- msuiter:::.ms_compare_shape_null(
+    u,
+    burden = 5,
+    n_draws = 200L,
+    quantiles = 0.9,
+    seed = 1
+  )
+  expect_true(is.finite(ok$mc_se))
+  expect_lt(ok$mc_se, msuiter:::.ms_compare_defaults$mc_se_tol)
 })
 
 test_that("default protocol resolves by input and echoes null_n_draws", {

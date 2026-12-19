@@ -18,7 +18,8 @@ ms_compare(
   null_n = .ms_compare_defaults$null_n,
   null_quantiles = .ms_compare_defaults$null_quantiles,
   seed = 1L,
-  null_n_draws = 2000L
+  null_n_draws = 2000L,
+  reconstruction_cosine = .ms_compare_defaults$reconstruction_cosine
 )
 }
 \arguments{
@@ -80,14 +81,36 @@ available. The reported \code{meta$burden} is that same integer N.}
 
 \item{null_n}{draws per null family (>= 200; default 20000).}
 
-\item{null_quantiles}{quantiles reported for each null, in (0, 1).}
+\item{null_quantiles}{quantiles reported for each null, in (0, 1)
+(default \code{c(0.95, 0.99, 0.999)}; type-7 empirical quantiles, R parity).
+The \code{mc_se} tolerance gates the batch-means SE of these reported
+quantiles, taking the maximum across the requested probabilities.}
 
-\item{seed}{master seed of the null Monte Carlo (PCG64 layout v1;
-identical seeds are bitwise-reproducible).}
+\item{seed}{master seed of the null Monte Carlo (\verb{[0, 2^31 - 1]}).
+Identical seeds are bitwise-reproducible within each mechanism. The
+Rust kernel null faces (\code{null$signature}, \code{null$catalog}, and the shape
+null) draw from the canonical PCG64 stream layout v1 (SeedSequence +
+\code{StreamId} bands). The R-side empirical p-value draws behind
+\code{p_null}/\code{q_bh} (\code{.ms_null_emp_cosines}: \code{stats::rgamma} Dirichlet
+draws) and the conditional p twin (\code{stats::rmultinom}) use base R's
+Mersenne-Twister generator pinned by \code{.ms_rng_pin_default()} and
+\code{set.seed(seed)}, restoring the caller's RNG state on exit.}
 
 \item{null_n_draws}{Draws per pairwise empirical null p (>= 200;
-default 2000) -- the add-one tail estimate reported in the
-\code{p_null}/\code{q_bh} metric matrices.}
+default 2000). \code{p_null} is the add-one tail estimate
+\verb{(1 + #\{null cosine >= observed\}) / (null_n_draws + 1)} under the
+channel-count-only uniform Dirichlet(1,...,1) signature null (two
+independent signatures, independent of burden and exposures), and
+\code{q_bh} is the BH adjustment of those p-values across all finite pairs.
+For a burden-conditioned null see \code{null$catalog} in the returned
+\link{MsComparison}.}
+
+\item{reconstruction_cosine}{The Jiang reconstruction "reasonable
+reconstruction" cosine line used for \code{jiang$reconstruction$cosine_line}
+and \code{jiang$reconstruction$share_reasonable} (the fraction of finite
+sample reconstruct cosines strictly above the line). A single finite
+number in (0, 1); default \code{0.969} (the cited upstream bbaf042 median,
+not an anchor).}
 }
 \value{
 An \link{MsComparison}.
@@ -97,12 +120,20 @@ An \link{MsComparison}.
 the pairwise similarity metrics on share-normalized columns, the
 matching protocols (Hungarian one-to-one primary, Islam greedy, and
 Jiang activity when both exposure matrices are supplied) and the
-null-distribution evaluations that calibrate the cosine
-("zero-calibration": better than chance at this channel count and
-burden). With \code{protocol = NULL} the full family runs when both exposure
-matrices are given and Hungarian + Islam otherwise. The Jiang protocol
-additionally needs the exposure matrices (activity > 0 matching has no
-cosine face).
+null-distribution evaluations that calibrate the cosine. The Rust kernel
+null faces (\code{null$signature}, and \code{null$catalog} when a burden is
+available) report type-7 quantiles with a batch-means Monte Carlo
+standard error \code{mc_se} (the 20-batch batch-means SE of the reported
+quantiles, maximum over the requested probabilities); the frozen
+tolerance \code{mc_se_tol = 0.01} is enforced on that statistic at the R
+boundary. The \code{p_null}/\code{q_bh} metric matrices are separate pairwise
+empirical tail annotations against the channel-count-only uniform
+Dirichlet(1,...,1) signature null (independent of burden); use the
+burden-conditioned \code{null$catalog} evaluation for burden-aware
+calibration. With \code{protocol = NULL} the full family runs when both
+exposure matrices are given and Hungarian + Islam otherwise. The Jiang
+protocol additionally needs the exposure matrices (activity > 0 matching
+has no cosine face).
 }
 \examples{
 # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
