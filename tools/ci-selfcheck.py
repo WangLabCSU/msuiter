@@ -1401,8 +1401,10 @@ def main():
         ("scheduled.yml", "cran-shape-check"),
         ("pkgdown.yaml", "build-deploy"),
     }
-    bioc_docs = {"ci.yml": ci, "scheduled.yml": sched,
-                 "pkgdown.yaml": pkgy, "release.yml": load_yaml(REL)}
+    bioc_docs = {wf.name: load_yaml(wf)
+                 for wf in sorted((REPO / ".github/workflows").glob("*.y*ml"))}
+    if "ci.yml" not in bioc_docs or "scheduled.yml" not in bioc_docs:
+        bioc_docs.update({"ci.yml": ci, "scheduled.yml": sched})
 
     def bioc_pin_problems(docs):
         probs = []
@@ -1444,6 +1446,22 @@ def main():
                         else:
                             probs.append(
                                 f"{dn}:{job} srd step lacks an R-arm guard")
+                    # Any other step that invokes pak (e.g. the S7/ggplot2
+                    # pin) on the release arm must see the same Bioc pin, or
+                    # its pak call falls back to the R-mapped Bioc 3.23.
+                    for s in steps:
+                        if not isinstance(s, dict):
+                            continue
+                        run = str(s.get("run", ""))
+                        if "setup-r-dependencies" in str(s.get("uses", "")):
+                            continue
+                        if "pak::" not in run:
+                            continue
+                        senv = (s.get("env") or {}).get("R_BIOC_VERSION")
+                        if senv != BIOC_COND:
+                            probs.append(
+                                f"{dn}:{job} pak step {s.get('name', '')!r} "
+                                "lacks the release-arm R_BIOC_VERSION")
                 else:
                     probs.append(
                         f"{dn}:{job} unclassified setup-r-dependencies job")
@@ -1466,7 +1484,9 @@ def main():
              "if": "matrix.config.r != '4.3'",
              "env": {"R_BIOC_VERSION": BIOC_COND}},
             {"uses": "r-lib/actions/setup-r-dependencies@x",
-             "if": "matrix.config.r == '4.3'"}]}
+             "if": "matrix.config.r == '4.3'"},
+            {"name": "Pin S7", "run": "pak::pkg_install('S7@0.2.2')",
+             "env": {"R_BIOC_VERSION": BIOC_COND}}]}
         if over == "unpinned":
             del d["ci.yml"]["jobs"]["guards-shards"]["env"]
         elif over == "joblevel":
@@ -1475,6 +1495,8 @@ def main():
         elif over == "43pinned":
             fan["R-CMD-check-version-fanout"]["steps"][1]["env"] = {
                 "R_BIOC_VERSION": BIOC_PIN}
+        elif over == "pakunpinned":
+            fan["R-CMD-check-version-fanout"]["steps"][2]["env"] = {}
         return d
 
     bioc_probs = bioc_pin_problems(bioc_docs)
@@ -1494,6 +1516,10 @@ def main():
           "refused",
           any("4.3 hard-only arm carries a pin" in p
               for p in bioc_pin_problems(_bioc_fake("43pinned"))))
+    check("Bioc pin-law firing control: an unpinned pak step on the mixed "
+          "roster is refused",
+          any("lacks the release-arm R_BIOC_VERSION" in p
+              for p in bioc_pin_problems(_bioc_fake("pakunpinned"))))
 
     # ---- referenced paths exist -------------------------------------------
     # Sanctioned build-output allowance (issue #32, controller law change

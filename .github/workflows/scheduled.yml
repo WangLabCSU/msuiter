@@ -531,6 +531,10 @@ jobs:
       # that stops serving 4.0.4 reddens this step at once, never hiding
       # downstream in the vignette build.
       - name: Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)
+        # Same release-arm Bioc pin as the setup-r-dependencies step above:
+        # this pak call must not fall back to the R-mapped Bioc 3.23.
+        env:
+          R_BIOC_VERSION: ${{ matrix.config.r == 'release' && '3.24' || '' }}
         shell: Rscript {0}
         run: |
           pak::pkg_install(c("S7@0.2.2", "ggplot2@4.0.4"), ask = FALSE)
