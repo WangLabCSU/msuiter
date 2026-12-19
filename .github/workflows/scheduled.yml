@@ -116,6 +116,19 @@ jobs:
         with:
           needs: check
 
+      # Dependency-float hardening (same attested pair as ci.yml fanout and
+      # scheduled.yml version-fanout): the valgrind leg builds the tests'
+      # Suggests surface (ggplot2 among them), so it pins S7 0.2.2 +
+      # ggplot2 4.0.4 post-setup with fail-closed assertions.
+      - name: Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)
+        shell: Rscript {0}
+        run: |
+          pak::pkg_install(c("S7@0.2.2", "ggplot2@4.0.4"), ask = FALSE)
+          s7 <- as.character(utils::packageVersion("S7"))
+          if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
+          gg <- as.character(utils::packageVersion("ggplot2"))
+          if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
+
       - name: Valgrind leg (issue #32): native sentry + loudness-law canaries
         run: sh tools/deep-checks/run_valgrind_leg.sh leg
 
@@ -197,6 +210,19 @@ jobs:
         with:
           needs: check          # Suggests ride in: knitr renders the article
           extra-packages: any::pkgdown
+
+      # Dependency-float hardening (same attested pair as ci.yml fanout and
+      # scheduled.yml version-fanout): the site job renders every vignette
+      # guide on the attested pair S7 0.2.2 + ggplot2 4.0.4; pin post-setup
+      # with fail-closed assertions.
+      - name: Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)
+        shell: Rscript {0}
+        run: |
+          pak::pkg_install(c("S7@0.2.2", "ggplot2@4.0.4"), ask = FALSE)
+          s7 <- as.character(utils::packageVersion("S7"))
+          if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
+          gg <- as.character(utils::packageVersion("ggplot2"))
+          if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
 
       - name: Build pkgdown site (_pkgdown.yml -> docs/)
         shell: Rscript {0}

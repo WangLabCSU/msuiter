@@ -60,6 +60,22 @@ jobs:
           needs: check          # Suggests ride in: the guides render ggplot faces
           extra-packages: any::pkgdown, any::pkgload, any::quarto, local::.
 
+      # Dependency-float hardening (same attested pair as ci.yml fanout and
+      # scheduled.yml version-fanout): the RSPM-latest feed floated S7 1.0.0
+      # (2026-11-20) and ggplot2 4.0.5 (2026-12-03); the site renders the
+      # vignette guides on the attested pair S7 0.2.2 + ggplot2 4.0.4.
+      # Post-setup on purpose: setup may have resolved the floated versions
+      # while installing local::.; pak downgrades them and the fail-closed
+      # assertions redden this step if the pin is not in effect.
+      - name: Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)
+        shell: Rscript {0}
+        run: |
+          pak::pkg_install(c("S7@0.2.2", "ggplot2@4.0.4"), ask = FALSE)
+          s7 <- as.character(utils::packageVersion("S7"))
+          if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
+          gg <- as.character(utils::packageVersion("ggplot2"))
+          if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
+
       - name: Build site (release face, lands at the docs/ root)
         run: |
           pkgdown::build_site(override = list(development = list(mode = "release")),

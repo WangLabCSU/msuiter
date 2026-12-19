@@ -1370,6 +1370,105 @@ def main():
     check("dependabot ignore: sha2 >=0.11 (ADR 0002 §4.4)",
           any("0.11" in v for v in ignores.get("sha2", [])), str(ignores))
 
+    # ---- S7/ggplot2 float-pin law (every Suggests-resolving job) ----------
+    # The attested pair is S7 0.2.2 + ggplot2 4.0.4 (ci.yml fanout forensics,
+    # 2026-11-20 / 2026-12-03). The feed floats S7 1.0.0 and ggplot2 4.0.5
+    # break vignette setup chunks and S7 props<- respectively. House law:
+    # EVERY job whose setup-r-dependencies resolves Suggests (`needs:` check
+    # or soft) must carry, AFTER setup-r-dependencies, the pak pin + both
+    # fail-closed assertions. release.yml has no pak/ggplot2 and pins S7 by
+    # archive URL + assertion instead.
+    PIN_STEP = "Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)"
+
+    def steps_after_setup(steps):
+        """Steps following the LAST setup-r-dependencies step."""
+        idx = -1
+        for i, s in enumerate(steps or []):
+            if isinstance(s, dict) and "setup-r-dependencies" in str(s.get("uses", "")):
+                idx = i
+        return list(steps[idx + 1:]) if idx >= 0 else []
+
+    def setup_resolves_suggests(s):
+        """r-lib setup-r-dependencies resolves Suggests unless dependencies
+        is hard-only (its default dependencies is '"all"')."""
+        deps = str((s.get("with") or {}).get("dependencies", "")).lower()
+        return not ("hard" in deps and "all" not in deps and "soft" not in deps)
+
+    def s7_gg_pinned_after_setup(doc, job):
+        steps = doc.get("jobs", {}).get(job, {}).get("steps", []) or []
+        tail = steps_after_setup(steps)
+        body = "\n".join(
+            s.get("run", "") for s in tail
+            if isinstance(s, dict) and s.get("name") == PIN_STEP
+        )
+        return (
+            "pak::pkg_install(c(\"S7@0.2.2\", \"ggplot2@4.0.4\"), ask = FALSE)" in body
+            and 'stop("S7 pin not in effect: got ", s7)' in body
+            and 'stop("ggplot2 pin not in effect: got ", gg)' in body
+        )
+
+    docs = {"ci.yml": ci, "scheduled.yml": sched, "pkgdown.yaml": pkgy}
+    # Glob any other workflow too, so a new Suggests-resolving workflow
+    # cannot be fail-open.
+    for _wf in sorted((REPO / ".github/workflows").glob("*.y*ml")):
+        if _wf.name not in docs:
+            docs[_wf.name] = load_yaml(_wf)
+    s7_gg_targets = []
+    for doc_name, doc in docs.items():
+        if not doc:
+            continue
+        for job, spec in (doc.get("jobs") or {}).items():
+            for s in spec.get("steps", []) or []:
+                if not isinstance(s, dict):
+                    continue
+                if "setup-r-dependencies" not in str(s.get("uses", "")):
+                    continue
+                needs = str((s.get("with") or {}).get("needs", "")).strip()
+                # r-lib action: default dependencies resolves Suggests;
+                # `needs: soft|check|coverage` also does. Hard-only skips it.
+                if needs in ("soft", "check", "coverage") or setup_resolves_suggests(s):
+                    s7_gg_targets.append((doc_name, job))
+    s7_gg_unpinned = [f"{d}:{j}" for d, j in s7_gg_targets
+                      if not s7_gg_pinned_after_setup(docs[d], j)]
+    check("every Suggests-resolving job pins S7 0.2.2 + ggplot2 4.0.4 "
+          "post-setup with fail-closed assertions",
+          bool(s7_gg_targets) and not s7_gg_unpinned,
+          f"unpinned: {s7_gg_unpinned}; targets: {sorted(set(s7_gg_targets))}")
+    # Firing control: a job whose pin step sits BEFORE setup-r-dependencies
+    # (or is absent) must be caught by the ordering predicate.
+    fake_doc = {"jobs": {"j": {"steps": [
+        {"name": PIN_STEP, "run": (
+            'pak::pkg_install(c("S7@0.2.2", "ggplot2@4.0.4"), ask = FALSE)\n'
+            's7 <- as.character(utils::packageVersion("S7"))\n'
+            'if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)\n'
+            'gg <- as.character(utils::packageVersion("ggplot2"))\n'
+            'if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)')},
+        {"uses": "r-lib/actions/setup-r-dependencies@x", "with": {"needs": "check"}},
+    ]}}}
+    check("S7/ggplot2 pin-law firing control: a pre-setup pin is refused",
+          not s7_gg_pinned_after_setup(fake_doc, "j"))
+    # release.yml: no pak / ggplot2; S7 pinned by archive URL + assertion,
+    # INSIDE the build-binaries job and before rlang is installed.
+    rel_doc = load_yaml(REL)
+    rel_steps = rel_doc.get("jobs", {}).get("build-binaries", {}).get("steps", []) or []
+    rel_runs = [str(s.get("run", "")) for s in rel_steps if isinstance(s, dict)]
+    rel_join = "\n".join(rel_runs)
+    s7_pos = rel_join.find("Archive/S7/S7_0.2.2.tar.gz")
+    rlang_pos = rel_join.find('install.packages("rlang"')
+    check("release.yml build-binaries pins S7 0.2.2 by archive URL and asserts it",
+          'repos = NULL, type = "source"' in rel_join
+          and 'stop("S7 pin not in effect: got ", s7)' in rel_join
+          and 'install.packages(c("S7", "rlang")' not in rel_join
+          and s7_pos >= 0 and rlang_pos > s7_pos)
+    # DESCRIPTION must NOT carry upper bounds: pkgdepends/pak on RSPM only see
+    # the current feed version, so `S7 (<= 0.2.2)` makes setup-r-dependencies
+    # unsolvable (observed red on PR #225) and blocks downstream installs once
+    # the feed moves past the bound. The pin lives in the post-setup steps.
+    # Only CEILINGS are forbidden: a lower bound (>=) is still allowed.
+    desc_text = txt(REPO / "DESCRIPTION")
+    check("DESCRIPTION carries no upper-bound S7/ggplot2 pin (setup must solve)",
+          not re.search(r"(?:S7|ggplot2) \(<=", desc_text))
+
     # ---- Cargo.lock pins (same assertion the CI step makes) ----------------
     lock = txt(LOCK)
     check("Cargo.lock stays version 3 (reads under cargo 1.71)",

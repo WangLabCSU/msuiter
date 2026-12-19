@@ -455,6 +455,19 @@ jobs:
           needs: soft # Suggests; kept verbatim with the unchanged INSTALL
                       # (issue #76 retired this lane's shard wave, not its build face)
 
+      # Dependency-float hardening (house law #118: every Suggests-consuming
+      # job pins the attested pair): guards-shards resolves Suggests, so it
+      # carries the same post-setup pin + fail-closed assertions as the
+      # fanout arms.
+      - name: Pin S7 0.2.2 and ggplot2 4.0.4 against feed floats (fail-closed)
+        shell: Rscript {0}
+        run: |
+          pak::pkg_install(c("S7@0.2.2", "ggplot2@4.0.4"), ask = FALSE)
+          s7 <- as.character(utils::packageVersion("S7"))
+          if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
+          gg <- as.character(utils::packageVersion("ggplot2"))
+          if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
+
       # The shared INSTALL of the tree under test: after issue #76 this is
       # what the lane exists to produce. The K-shard testthat wave it served
       # -- the PR gate's SECOND full-roster pass -- retired with the tiering
