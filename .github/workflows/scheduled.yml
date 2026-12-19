@@ -87,6 +87,12 @@ jobs:
     runs-on: ubuntu-24.04
     # Hard gate: the archived leg carried continue-on-error (D1 class).
     timeout-minutes: 120
+    # Bioconductor release pin (2026-12-19): R release (4.6.x) maps to Bioc
+    # 3.23 in pak, whose BiocParallel 1.46.0 fails to compile against BH
+    # 1.93 (segment_manager.hpp:737; forensics in ci.yml guards-shards).
+    # Pin the current Bioc release 3.24, whose BiocParallel 1.48.1 builds.
+    env:
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -167,6 +173,11 @@ jobs:
     # docs-sync pkgdown-index half only reads _pkgdown.yml, this job proves
     # the site really builds (Rd resolution, article render, citation parse).
     runs-on: ubuntu-latest
+    # Bioconductor release pin (2026-12-19): R release -> Bioc 3.23 default;
+    # BiocParallel 1.46.0 fails against BH 1.93 (ci.yml guards-shards).
+    # Current Bioc release 3.24 serves BiocParallel 1.48.1.
+    env:
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -457,6 +468,13 @@ jobs:
       # Bioc Suggests chain, round-3 audit).
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         if: matrix.config.r != '4.3'
+        # Bioconductor release pin, release arm only (2026-12-19): R 4.6.x
+        # maps to Bioc 3.23 default whose BiocParallel 1.46.0 fails against
+        # BH 1.93 (ci.yml guards-shards); Bioc 3.24 serves BiocParallel
+        # 1.48.1. Step-level so 4.3/devel/oldrel-1 arms keep their mapped
+        # feeds: the empty string is falsy for pak's nzchar() check.
+        env:
+          R_BIOC_VERSION: ${{ matrix.config.r == 'release' && '3.24' || '' }}
         with:
           needs: check
           extra-packages: any::rcmdcheck
@@ -690,6 +708,11 @@ jobs:
     # (>=118m witnessed) with one runner-slowness class of headroom.
     timeout-minutes: 180
     runs-on: ubuntu-latest
+    # Bioconductor release pin (2026-12-19): R release -> Bioc 3.23 default;
+    # BiocParallel 1.46.0 fails against BH 1.93 (ci.yml guards-shards).
+    # Current Bioc release 3.24 serves BiocParallel 1.48.1.
+    env:
+      R_BIOC_VERSION: "3.24"
     steps:
       # fetch-depth: 0 -- audit #74 P1-6: the covr wave instruments and runs the
       # same T0 roster, so the P10-A era gate resolves history here too.
@@ -914,6 +937,11 @@ jobs:
     timeout-minutes: 180
     needs: [vendor-prep]
     runs-on: ubuntu-latest
+    # Bioconductor release pin (2026-12-19): R release -> Bioc 3.23 default;
+    # BiocParallel 1.46.0 fails against BH 1.93 (ci.yml guards-shards).
+    # Current Bioc release 3.24 serves BiocParallel 1.48.1.
+    env:
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -973,6 +1001,12 @@ jobs:
   cran-shape-check:
     needs: [vendor-prep]
     runs-on: ${{ matrix.config.os }}
+    # Bioconductor release pin (2026-12-19): the matrix is release-R only
+    # (ubuntu + windows, both R 4.6.x -> Bioc 3.23 default whose BiocParallel
+    # 1.46.0 fails against BH 1.93; ci.yml guards-shards). Bioc 3.24 serves
+    # BiocParallel 1.48.1 and ships Windows binaries.
+    env:
+      R_BIOC_VERSION: "3.24"
     # 90 -> 120 ratchet (review-06 5b, dated 2026-11-28). Drift witness,
     # read off the run ledger, not lore: the last-green night (run
     # 43590958442, 2026-11-14) carried the ubuntu leg in 64m00s and the
