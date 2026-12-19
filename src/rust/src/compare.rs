@@ -70,7 +70,7 @@ const COMPARE_NULL_REPLICATE: u64 = u64::MAX - 4;
 /// streams / thread probe / consensus restarts).
 const SHAPE_NULL_BAND: u64 = 4;
 
-// The MC-SE tolerance for the null mean is frozen at the R face
+// The MC-SE tolerance for the null quantiles is frozen at the R face
 // (`ms_compare_defaults$mc_se_tol` = 0.01): the kernel reports the
 // number, policy lives at the boundary (design memo §5).
 
@@ -135,13 +135,20 @@ impl NullFamily {
 }
 
 /// One null evaluation: the mean/sd over all draws, the batch-means MC
-/// standard error of the mean, and the empirical (type-7) quantiles in
-/// caller order. The draws themselves are not returned (the quantiles are
-/// the estimation object; echoing 20k draws across the FFI buys nothing).
+/// standard error of the reported quantiles, and the empirical (type-7)
+/// quantiles in caller order. The draws themselves are not returned (the
+/// quantiles are the estimation object; echoing 20k draws across the FFI
+/// buys nothing).
 #[derive(Clone, Debug)]
 pub struct NullDraw {
     pub mean: f64,
     pub sd: f64,
+    /// Batch-means MC standard error of the REPORTED quantiles: over
+    /// [`MC_BATCHES`] consecutive near-equal batches, each batch's type-7
+    /// quantile is computed for every requested probability, the
+    /// batch-to-batch SE for each probability is `sd(batch quantiles)/√B`,
+    /// and this scalar is the maximum across the requested quantiles (so
+    /// the gate covers every reported product, not the un-reported mean).
     pub mc_se: f64,
     /// Caller-order empirical type-7 quantiles (bitwise `quantile(type=7)`
     /// semantics of R).
@@ -327,27 +334,10 @@ pub fn compare_null(
     let var = draws.iter().map(|&c| (c - mean) * (c - mean)).sum::<f64>() / (n - 1.0);
     let sd = var.sqrt();
 
-    // Batch means over MC_BATCHES consecutive, near-equal batches (the
-    // first `n_draws % MC_BATCHES` batches take one extra draw): the draws
-    // are i.i.d., so the batch means are too, and se = sd(batches)/√B.
-    let per = n_draws / MC_BATCHES;
-    let rem = n_draws % MC_BATCHES;
-    let mut batch_means = Vec::with_capacity(MC_BATCHES);
-    let mut start = 0usize;
-    for b in 0..MC_BATCHES {
-        let len = per + if b < rem { 1 } else { 0 };
-        let slice = &draws[start..start + len];
-        batch_means.push(slice.iter().sum::<f64>() / len as f64);
-        start += len;
-    }
-    let b = MC_BATCHES as f64;
-    let bm_mean = batch_means.iter().sum::<f64>() / b;
-    let bm_var = batch_means
-        .iter()
-        .map(|&x| (x - bm_mean) * (x - bm_mean))
-        .sum::<f64>()
-        / (b - 1.0);
-    let mc_se = (bm_var / b).sqrt();
+    // The reported products are the type-7 quantiles, so the convergence
+    // gate is the batch-means SE of those quantiles (max over requested
+    // probabilities), not of the un-reported mean.
+    let mc_se = quantile_batch_mc_se(&draws, quantiles);
 
     draws.sort_by(|a, b| a.total_cmp(b));
     let quantile_values = quantiles
@@ -482,23 +472,7 @@ pub fn shape_null(
     let mean = draws.iter().sum::<f64>() / n;
     let var = draws.iter().map(|&c| (c - mean) * (c - mean)).sum::<f64>() / (n - 1.0);
     let sd = var.sqrt();
-    let per = n_draws / MC_BATCHES;
-    let rem = n_draws % MC_BATCHES;
-    let mut batch_means = Vec::with_capacity(MC_BATCHES);
-    let mut start = 0usize;
-    for b in 0..MC_BATCHES {
-        let len = per + if b < rem { 1 } else { 0 };
-        batch_means.push(draws[start..start + len].iter().sum::<f64>() / len as f64);
-        start += len;
-    }
-    let b = MC_BATCHES as f64;
-    let bm_mean = batch_means.iter().sum::<f64>() / b;
-    let bm_var = batch_means
-        .iter()
-        .map(|&x| (x - bm_mean) * (x - bm_mean))
-        .sum::<f64>()
-        / (b - 1.0);
-    let mc_se = (bm_var / b).sqrt();
+    let mc_se = quantile_batch_mc_se(&draws, quantiles);
     draws.sort_by(|a, b| a.total_cmp(b));
     let quantile_values = quantiles.iter().map(|&q| quantile_type7(&draws, q)).collect();
     Ok(NullDraw { mean, sd, mc_se, quantiles: quantile_values })
@@ -512,6 +486,46 @@ fn cosine(x: &[f64], y: &[f64]) -> f64 {
     let nx: f64 = x.iter().map(|&a| a * a).sum::<f64>().sqrt();
     let ny: f64 = y.iter().map(|&a| a * a).sum::<f64>().sqrt();
     dot / (nx * ny)
+}
+
+/// Batch-means MC standard error of the reported type-7 quantiles: over
+/// [`MC_BATCHES`] consecutive near-equal batches, each batch's type-7
+/// quantile is computed for every requested probability, the batch-to-batch
+/// SE for each probability is `sd(batch quantiles)/√B`, and the result is
+/// the maximum across the requested probabilities.
+fn quantile_batch_mc_se(draws: &[f64], quantiles: &[f64]) -> f64 {
+    let n_draws = draws.len();
+    let per = n_draws / MC_BATCHES;
+    let rem = n_draws % MC_BATCHES;
+    let mut batches: Vec<Vec<f64>> = Vec::with_capacity(MC_BATCHES);
+    let mut start = 0usize;
+    for b in 0..MC_BATCHES {
+        let len = per + if b < rem { 1 } else { 0 };
+        let mut batch = draws[start..start + len].to_vec();
+        batch.sort_by(|a, b| a.total_cmp(b));
+        batches.push(batch);
+        start += len;
+    }
+    let b = MC_BATCHES as f64;
+    let mut worst = 0.0_f64;
+    let mut batch_values = Vec::with_capacity(MC_BATCHES);
+    for &q in quantiles {
+        batch_values.clear();
+        for batch in &batches {
+            batch_values.push(quantile_type7(batch, q));
+        }
+        let mean = batch_values.iter().sum::<f64>() / b;
+        let var = batch_values
+            .iter()
+            .map(|&x| (x - mean) * (x - mean))
+            .sum::<f64>()
+            / (b - 1.0);
+        let se = (var / b).sqrt();
+        if se > worst {
+            worst = se;
+        }
+    }
+    worst
 }
 
 /// R's `quantile(type = 7)` on an ascending slice: index `h = (n−1)·q`
@@ -824,12 +838,39 @@ mod tests {
     fn deterministic_and_quantile_convention_matches_r_type7() {
         let a = compare_null(NullFamily::SignatureUniform, 24, 0.0, 2_000, &[0.95], 5).unwrap();
         let b = compare_null(NullFamily::SignatureUniform, 24, 0.0, 2_000, &[0.95], 5).unwrap();
+        assert!(a.mc_se > 0.0 && a.mc_se.is_finite());
         assert_eq!(a.mean, b.mean);
         assert_eq!(a.quantiles, b.quantiles);
-        // type-7 semantics on a hand-built order-statistic grid (tolerance
-        // assert: the hand value takes a different arithmetic path than
-        // the function; the bitwise R parity is pinned at the R layer by
-        // feeding identical order statistics to quantile(type=7)).
+        assert_eq!(a.mc_se, b.mc_se);
+        // The convergence statistic tracks the REPORTED quantile: the
+        // extreme 0.999 tail is noisier than the median, and requesting
+        // only the median reports a smaller batch-quantile SE than
+        // requesting only the 0.999 tail.
+        let med = compare_null(NullFamily::SignatureUniform, 24, 0.0, 4_000, &[0.5], 5).unwrap();
+        let tail = compare_null(NullFamily::SignatureUniform, 24, 0.0, 4_000, &[0.999], 5).unwrap();
+        assert!(
+            med.mc_se < tail.mc_se,
+            "median batch SE {} should be below the 0.999 tail SE {}",
+            med.mc_se,
+            tail.mc_se
+        );
+        // The scalar is the maximum over the requested probabilities.
+        let both =
+            compare_null(NullFamily::SignatureUniform, 24, 0.0, 4_000, &[0.5, 0.999], 5).unwrap();
+        assert_eq!(both.mc_se, tail.mc_se);
+        // Shape null carries the same quantile-appropriate statistic.
+        let u = vec![1.0f64; 24];
+        let shape_med = shape_null(&u, 1000.0, 4_000, &[0.5], 5).unwrap();
+        let shape_tail = shape_null(&u, 1000.0, 4_000, &[0.999], 5).unwrap();
+        assert!(
+            shape_med.mc_se < shape_tail.mc_se,
+            "shape median batch SE {} should be below the 0.999 tail SE {}",
+            shape_med.mc_se,
+            shape_tail.mc_se
+        );
+        // The hand value takes a different arithmetic path than the function;
+        // the bitwise R parity is pinned at the R layer by feeding identical
+        // order statistics to quantile(type=7).
         let grid: Vec<f64> = (1..=10).map(|i| i as f64).collect();
         let got = quantile_type7(&grid, 0.95);
         assert!((got - 9.55).abs() < 1e-12, "type-7 quantile {got}");

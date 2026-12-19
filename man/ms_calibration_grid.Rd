@@ -22,9 +22,13 @@ ms_calibration_grid(
 \arguments{
 \item{sigs}{Numeric matrix (channels x signatures): the truth dictionary
 of ONE entropy arm of the memo's N x H* x share grid (the entropy axis
-is a separate call per truth dictionary). Columns must be non-negative
-with positive mass; the channel count is arbitrary (the kernel
-normalizes the truth spectrum internally, memo section 2.1).}
+is a separate call per truth dictionary). Entries must be finite and
+non-negative with every column carrying positive finite mass. The R face
+normalizes each column to unit channel mass before calling the kernel
+(the catalog convention: the kernel treats columns as channel-fraction
+profiles and builds the channel expectation from the count-scale truth
+spectrum, memo section 2.1), so rescaling a column leaves the result
+unchanged.}
 
 \item{n_grid}{Increasing vector of positive whole numbers: the swept
 catalog-size (mutation burden N) axis, e.g. the memo's 11 log points
