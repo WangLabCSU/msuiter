@@ -120,8 +120,10 @@ test_that("a REAL ms_select_k run renders through both faces", {
     dimnames = list(labels, c("A", "B", "C"))
   )
   sigs <- sweep(sigs, 2, colSums(sigs), "/")
-  counts <- sigs %*%
-    matrix(c(300, 200, 100, 250, 250, 100, 200, 150, 350), nrow = 3)
+  counts <- round(
+    sigs %*%
+      matrix(c(300, 200, 100, 250, 250, 100, 200, 150, 350), nrow = 3)
+  )
   colnames(counts) <- paste0("T", 1:3)
   cat1 <- ms_catalog(
     counts,
