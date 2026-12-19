@@ -185,6 +185,17 @@ msuiter_validate_catalog <- function(self) {
       c = "pass the canonical labels from the channel registry"
     )
   }
+  if (
+    any(grepl("\n", labels, fixed = TRUE) | grepl("\r", labels, fixed = TRUE))
+  ) {
+    msuiter_abort(
+      "catalog",
+      "channel labels in the snapshot must not contain newline characters",
+      i = "the channel-table digest joins labels as newline-delimited lines",
+      j = "received: a label containing a newline or carriage return",
+      c = "pass the canonical labels from the channel registry"
+    )
+  }
   if (anyDuplicated(labels) != 0L) {
     msuiter_abort(
       "catalog",

@@ -240,8 +240,14 @@ ms_export <- function(x, format = "cosmic", file = NULL) {
 #' signature set carries `catalog_summary$build = "imported:sha256=<hex>"`
 #' (the same digest alongside the channel-table hash, derived from
 #' the resolved table name and its labels) and the `engine_meta`
-#' fields `file` and `sha256`. An unreadable input, or one that is not a
-#' valid tab-delimited table, raises `msuiter_error_io`.
+#' fields `file` and `sha256`.
+#'
+#' Error topics are split by boundary: a path that is missing, non-existent,
+#' non-character, `NA` or empty raises `msuiter_error_input`, while a path
+#' that exists but cannot be read or parsed as a tab-delimited table raises
+#' `msuiter_error_io` (as does an unreadable input byte digest). A table that
+#' parses but violates the header, label, cell or whole-number laws raises
+#' `msuiter_error_input`.
 #'
 #' @return An [MsCatalog] or an [MsSignature].
 #'
@@ -405,7 +411,8 @@ ms_import <- function(
   # signatures: the probability face. The legal empty exposure (k x 0,
   # rownames = signature labels) rides along; the catalog summary carries
   # the import provenance (memo section 2): the sha256 of the exact file
-  # bytes, in the declared build field alongside the label-set hash; the
+  # bytes, in the declared build field alongside the name-bound
+  # channel-table hash; the
   # file path and digest also ride in engine_meta.
   sig_cols <- colnames(mat)
   if (is.null(sig_cols)) {

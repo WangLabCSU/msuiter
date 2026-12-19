@@ -162,6 +162,24 @@ test_that("catalog_summary structure is validated", {
   )
 })
 
+test_that("legacy label-only summary channel_hash is accepted by shape-only validation", {
+  # DF-4: the catalog now stores a name-bound digest, but a serialized
+  # MsSignature summary is validated by SHAPE only (32 lowercase hex digits),
+  # so pre-DF-4 summaries carrying the retired label-only digest still load.
+  legacy <- msuiter_catalog_summary(.make_catalog())
+  legacy$channel_hash <- msuiter_hash_labels(.make_catalog_labels())
+  expect_match(legacy$channel_hash, "^[0-9a-f]{32}$")
+  sig <- ms_signature(
+    .make_signatures(),
+    .make_exposures(),
+    legacy,
+    "synthetic-engine",
+    1
+  )
+  expect_is_ms(sig, "MsSignature")
+  expect_identical(sig@catalog_summary$channel_hash, legacy$channel_hash)
+})
+
 test_that("engine and seed are validated", {
   expect_ms_error(
     ms_signature(

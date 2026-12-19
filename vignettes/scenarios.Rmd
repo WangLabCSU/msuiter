@@ -1078,7 +1078,7 @@ if (dir.exists(out)) {
     nrow(lw) == 42L && all(lw$mode == "reject")
   roster_ok <- grepl("object properties are invalid",
                      lw$msg[lw$arm == "G1-channels-nonlist"], fixed = TRUE) &&
-    grepl("hashes must be derived, not asserted",
+    grepl("hashes must be derived from both the table name and its labels",
           lw$msg[lw$arm == "V14-hash-foreign"], fixed = TRUE) &&
     grepl("must be unique", lw$msg[lw$arm == "V9-snap-labels-dup"],
           fixed = TRUE) &&

@@ -1638,9 +1638,11 @@ S7::`method<-`(
 }
 
 # Canonical-labels digest of the fitted dictionary: the same
-# length-prefixed UTF-8 payload construction as msuiter_hash_labels
+# newline-delimited UTF-8 payload construction as msuiter_hash_labels
 # (classes-utils.R), digested with SHA-256 (the MsFit snapshot contract
-# requires a 64-hex digest).
+# requires a 64-hex digest). Labels are joined raw; msuiter_hash_labels
+# additionally rejects newline-bearing labels, while here the labels come
+# from a validated dictionary's column names.
 .ms_fit_sha256_labels <- function(labels) {
   if (!is.character(labels) || anyNA(labels)) {
     msuiter_abort(

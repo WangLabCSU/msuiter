@@ -51,9 +51,10 @@ test_that("channel-table hash binds the table name to its labels", {
   expect_type(h, "character")
   expect_length(h, 1)
   expect_match(h, "^[0-9a-f]{32}$")
-  # Independent golden: md5 of the length-prefixed payload
-  # "name:4:SYN4\n2\nCH1\nCH2\n" computed outside R (printf ... | md5),
-  # so a framing or algorithm change cannot pass by self-agreement.
+  # Independent golden: md5 of the canonical payload
+  # "name:4:SYN4\n2\nCH1\nCH2\n" (name byte-length prefixed, label lines
+  # newline-joined) computed outside R (printf ... | md5), so a framing or
+  # algorithm change cannot pass by self-agreement.
   expect_identical(h, "462ae32f9440c8147e68d84894a82a99")
   # Same labels under another name carry a different digest.
   expect_false(identical(
@@ -79,6 +80,42 @@ test_that("channel-table hash binds the table name to its labels", {
     h,
     msuiter_hash_labels(c("CH1", "CH2"))
   ))
+  # Non-ASCII UTF-8 labels hash deterministically on the byte-length-prefixed
+  # name and the UTF-8 label lines.
+  greek <- enc2utf8(c("Σήμα1", "Σήμα2"))
+  expect_identical(
+    msuiter_hash_channel_table("ΣYN", greek),
+    msuiter_hash_channel_table("ΣYN", greek)
+  )
+  expect_match(msuiter_hash_channel_table("ΣYN", greek), "^[0-9a-f]{32}$")
+})
+
+test_that("label and channel-table hashes reject newline-bearing labels", {
+  nl <- "a\nb"
+  cr <- "a\rb"
+  # Without rejection this pair would share one digest: labels are joined as
+  # newline-delimited lines, so c("a\nb", "c") and c("a", "b\nc") serialize
+  # to the same bytes.
+  expect_ms_error(
+    msuiter_hash_channel_table("TEST", c(nl, "c")),
+    "input",
+    regexp = "newline"
+  )
+  expect_ms_error(
+    msuiter_hash_channel_table("TEST", c("a", paste0("b", nl, "c"))),
+    "input",
+    regexp = "newline"
+  )
+  expect_ms_error(
+    msuiter_hash_channel_table("TEST", c(cr, "c")),
+    "input",
+    regexp = "newline"
+  )
+  expect_ms_error(
+    msuiter_hash_labels(c(nl, "c")),
+    "input",
+    regexp = "newline"
+  )
 })
 
 test_that("channel-table hash rejects malformed name and labels", {

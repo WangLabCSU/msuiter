@@ -678,7 +678,8 @@ the real typed NA survives `as.character`, rides the factory's auto-hash
 path, and the shared label digest refuses it as the SECOND error class
 `msuiter_error_input` (both twins committed). The snapshot law (fields
 `name`/`labels`/`hash`, extras and absences each named), the derived-hash
-law ("snapshot hashes must be derived, not asserted"), the
+law ("snapshot hashes must be derived from both the table name and its
+labels"), the
 labels-vs-rownames and samples-vs-colnames identity laws, and the finiteness
 laws each commit their clauses verbatim; ten precedence discriminators each
 pinned fires-anchor-present/anti-anchor-absent (one ordering committed

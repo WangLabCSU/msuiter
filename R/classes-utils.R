@@ -103,10 +103,12 @@ msuiter_quote_trunc <- function(x, max_n = 10L) {
 # Deterministic digest of a channel label vector.
 #
 # Implementation note: base R has no raw-vector digest, so the canonical form
-# (length-prefixed UTF-8 lines) is written to a temp file and digested with
-# tools::md5sum. This is deterministic across sessions and platforms, and
-# cheap: validators run at the API boundary only, never in hot loops. The
-# length prefix makes {"a", "b"} and {"a\nb"} collide-proof.
+# (the label count and the UTF-8 labels, joined as newline-delimited lines) is
+# written to a temp file and digested with tools::md5sum. This is deterministic
+# across sessions and platforms, and cheap: validators run at the API boundary
+# only, never in hot loops. Because labels are joined raw, labels containing
+# newline or carriage-return characters are rejected so a label boundary can
+# never be forged ({"a\nb", "c"} and {"a", "b\nc"} would otherwise collide).
 msuiter_hash_labels <- function(labels) {
   if (!is.character(labels) || anyNA(labels)) {
     msuiter_abort(
@@ -120,6 +122,17 @@ msuiter_hash_labels <- function(labels) {
         anyNA(labels)
       ),
       c = "pass the canonical channel labels (character, NA free)"
+    )
+  }
+  if (
+    any(grepl("\n", labels, fixed = TRUE) | grepl("\r", labels, fixed = TRUE))
+  ) {
+    msuiter_abort(
+      "input",
+      "channel labels to hash must not contain newline characters",
+      i = "labels are joined as newline-delimited lines, so newlines would erase label boundaries",
+      j = "received: a label containing a newline or carriage return",
+      c = "pass labels without embedded newline characters"
     )
   }
   payload <- paste0(
@@ -144,13 +157,15 @@ msuiter_hash_labels <- function(labels) {
 # Deterministic digest of a channel-table snapshot: the table name bound
 # to its label vector.
 #
-# The payload is two length-prefixed parts, so no (name, labels) pair can
-# collide with another: "name:" followed by the name's UTF-8 byte length
-# and the name, then the label count and the label lines (the same
-# canonical form as msuiter_hash_labels). Two snapshots with identical
-# labels but different names therefore hash differently; the name is not
-# validated against the registry, so custom names stay legal. This is the
-# digest stored in MsCatalog@channels$hash and MsSignature
+# The payload binds the name to its labels: "name:" followed by the name's
+# UTF-8 byte length and the name, then the label count and the label lines
+# (the same canonical form as msuiter_hash_labels). The name is
+# length-prefixed, so a name cannot bleed into the label block, and labels
+# containing newline or carriage-return characters are rejected before the
+# payload is built, so no two (name, labels) pairs collide. Two snapshots
+# with identical labels but different names therefore hash differently; the
+# name is not validated against the registry, so custom names stay legal.
+# This is the digest stored in MsCatalog@channels$hash and MsSignature
 # catalog_summary$channel_hash.
 msuiter_hash_channel_table <- function(name, labels) {
   if (
@@ -179,6 +194,17 @@ msuiter_hash_channel_table <- function(name, labels) {
         anyNA(labels)
       ),
       c = "pass the canonical channel labels (character, NA free)"
+    )
+  }
+  if (
+    any(grepl("\n", labels, fixed = TRUE) | grepl("\r", labels, fixed = TRUE))
+  ) {
+    msuiter_abort(
+      "input",
+      "channel labels to hash must not contain newline characters",
+      i = "labels are joined as newline-delimited lines, so newlines would erase label boundaries",
+      j = "received: a label containing a newline or carriage return",
+      c = "pass labels without embedded newline characters"
     )
   }
   name_utf8 <- enc2utf8(name)

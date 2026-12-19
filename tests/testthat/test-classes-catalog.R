@@ -64,6 +64,38 @@ test_that("the snapshot hash binds the table name to its labels", {
   )
 })
 
+test_that("snapshot labels carrying newlines are rejected", {
+  # Labels are joined as newline-delimited lines by the channel-table hash, so
+  # a newline would erase a label boundary; both construction paths reject it.
+  nl <- intToUtf8(10L)
+  labels_nl <- .make_catalog_labels()
+  labels_nl[1] <- paste0("CH", nl, "X")
+  expect_ms_error(
+    ms_catalog(
+      counts = .make_counts(labels_nl),
+      channels = .make_catalog_channels(labels = labels_nl),
+      samples = c("S1", "S2", "S3"),
+      provenance = list(genome = "GRCh38")
+    ),
+    "input",
+    regexp = "newline"
+  )
+  # Direct construction reaches the MsCatalog validator first and reports the
+  # catalog topic; the label check precedes the hash equality check.
+  ch <- .make_catalog_channels(labels = labels_nl)
+  ch$hash <- paste0(rep("0", 32), collapse = "")
+  expect_ms_error(
+    MsCatalog(
+      counts = .make_counts(labels_nl),
+      channels = ch,
+      samples = c("S1", "S2", "S3"),
+      provenance = list(genome = "GRCh38")
+    ),
+    "catalog",
+    regexp = "newline"
+  )
+})
+
 test_that("dimension mismatches are rejected", {
   # channel count != nrow(counts)
   expect_ms_error(

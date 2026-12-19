@@ -650,6 +650,32 @@ test_that("runner speaks the exported-face rails", {
   }
 })
 
+test_that("frozen and shared blocks are byte-identical across test and runner", {
+  if (is.na(.ms_root)) skip("repository checkout not locatable (R CMD check context)")
+  law <- readLines(
+    file.path(.ms_root, "tests", "testthat",
+              "test-scenario-catalog-witness.R"),
+    warn = FALSE
+  )
+  runner <- readLines(
+    file.path(.ms_root, "bench", "scenarios", "run_catalog_witness.R"),
+    warn = FALSE
+  )
+  .cs17_block <- function(lines, tag) {
+    beg <- grep(paste0("^## <<CS17-", tag, "-BEGIN"), lines)
+    end <- grep(paste0("^## <<CS17-", tag, "-END"), lines)
+    expect_identical(length(beg), 1L, info = tag)
+    expect_identical(length(end), 1L, info = tag)
+    expect_lt(beg, end)
+    lines[beg:end]
+  }
+  for (tag in c("FROZEN", "SHARED")) {
+    a <- .cs17_block(law, tag)
+    b <- .cs17_block(runner, tag)
+    expect_identical(a, b, info = tag)
+  }
+})
+
 # ===========================================================================
 # U2 -- witness existence and shape: five committed TSVs, non-zero, with
 # hard row-count gates and an all-character no-NA census (no vacuous green).

@@ -76,8 +76,8 @@ witness and a 4-token fidelity drill commit the discriminators below.
   `build` is `"imported:sha256=<64 hex>"`, its `n_samples` is the integer
   `0L` and its `exposures` matrix is the `k x 0` companion -- committed as
   one locked trio, plus the channel-hash chain: the 64-hex
-  `channel_hash`, the recomputed `msuiter_hash_labels` byte, the
-  `hashes-agree` bit and the `build-carries-filehash` bit.
+  `channel_hash`, the recomputed `msuiter_hash_channel_table` digest
+  (name-bound), the `hashes-agree` bit and the `build-carries-filehash` bit.
 - **The dual-kernel SHA-256 agreement.** The canonical pure-R deriver
   (`.ms_fit_sha256`, the very helper the face itself uses) and the
   `digest` accelerator agree on the plant bytes -- both hex strings and the
