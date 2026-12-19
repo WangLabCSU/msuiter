@@ -638,6 +638,7 @@
   }
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
+  .ms_rng_pin_default()
   set.seed(seed)
   # 2 draws per replicate: one pair per row.
   x <- matrix(

@@ -159,6 +159,7 @@ ms_embed <- function(
     }
     saved <- .ms_rng_snapshot()
     on.exit(.ms_rng_restore(saved), add = TRUE)
+    .ms_rng_pin_default()
     set.seed(seed)
     km <- stats::kmeans(X, centers = clusters, nstart = 10L)
     centers_order <- order(km$centers[, 1L])

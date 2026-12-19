@@ -306,6 +306,7 @@ ms_run_benchmark <- function(grid, engines = NULL, seed = 1L) {
   }
   saved <- .ms_rng_snapshot()
   on.exit(.ms_rng_restore(saved), add = TRUE)
+  .ms_rng_pin_default()
   for (sc_name in names(grid)) {
     sc <- grid[[sc_name]]
     k <- sc$k_active
