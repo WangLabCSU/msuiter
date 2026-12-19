@@ -63,7 +63,6 @@
   "ms|engines|ms_ard",
   "ms|engines|ms_nmf",
   "ms|engines|ms_sparse",
-  "ms|fit|.ms_fit_sha256",
   "ms|io|.ms_io_channel_tables",
   "ms|refdb|ms_refdb_bundled",
   "ms|refdb|ms_refdb_manifest",

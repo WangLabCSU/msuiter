@@ -30,59 +30,6 @@
 #     exempted here so the numeric-preservation census names the deliberate
 #     example refresh; the 24 count is retained once by the grouped example.
 
-# Canonical SHA-256 of a numeric matrix (dictionary or exposures).
-#
-# Domain-separated, unambiguous payload: every field is length-prefixed in
-# UTF-8 bytes as "<n>:<content>" and the fields are concatenated without
-# separators (prefix-free, so no combination of names or values can collide
-# with another matrix's encoding). Dims and name presence are explicit; the
-# values are the exact big-endian IEEE-754 bit patterns, which is hermetic
-# to OutDec/scipen/locale options.
-.ms_sim_matrix_digest <- function(x, frame) {
-  if (!is.matrix(x) || !is.numeric(x)) {
-    rlang::abort(
-      ".ms_sim_matrix_digest requires a numeric matrix",
-      class = "msuiter_error_internal"
-    )
-  }
-  rn <- rownames(x)
-  cn <- colnames(x)
-  if (
-    (!is.null(rn) && length(rn) != nrow(x)) ||
-      (!is.null(cn) && length(cn) != ncol(x))
-  ) {
-    rlang::abort(
-      ".ms_sim_matrix_digest: dimnames must match the matrix dims",
-      class = "msuiter_error_internal"
-    )
-  }
-  field <- function(s) {
-    s <- enc2utf8(as.character(s))
-    paste0(nchar(s, type = "bytes"), ":", s)
-  }
-  names_field <- function(nm) {
-    if (is.null(nm)) {
-      field(0L)
-    } else {
-      c(field(1L), field(length(nm)), field(nm))
-    }
-  }
-  bytes <- writeBin(as.double(as.vector(x)), raw(), size = 8L, endian = "big")
-  payload <- paste(
-    c(
-      field(frame),
-      field(nrow(x)),
-      field(ncol(x)),
-      names_field(rn),
-      names_field(cn),
-      field(length(bytes)),
-      sprintf("%02x", as.integer(bytes))
-    ),
-    collapse = ""
-  )
-  .ms_fit_sha256(charToRaw(payload))
-}
-
 #' Simulate a catalog from a signature dictionary
 #'
 #' Draws synthetic mutation counts from a dictionary and an exposure
