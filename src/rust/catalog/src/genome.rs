@@ -129,21 +129,21 @@ impl<'a> TwoBitGenome<'a> {
     ) -> Result<Vec<u8>, MsError> {
         let size = self.chrom_size(chrom)?;
         if pos0 >= size {
-            let pos1 = coord1(pos0).saturating_add(1);
+            let pos1 = sat_i64(pos0).saturating_add(1);
             return Err(bounds_error(
                 pos1,
-                coord1(size),
+                sat_i64(size),
                 format!("position {pos1} outside chromosome \"{chrom}\" of length {size}"),
             ));
         }
         // Position is interior from here on; `pos0 + 1` cannot overflow
         // until `size` approaches `usize::MAX` (saturated rendering below).
-        let pos1 = coord1(pos0).saturating_add(1);
+        let pos1 = sat_i64(pos0).saturating_add(1);
         // Head check first, then tail; both report the offending 1-based
         // window coordinate in `j` (documented above). i128 arithmetic in
         // the error paths keeps extreme flank values panic-free.
         let Some(start) = pos0.checked_sub(flank5) else {
-            let first1 = (i128::from(coord1(pos0)) - i128::from(coord1(flank5)) + 1) as i64;
+            let first1 = (i128::from(sat_i64(pos0)) - i128::from(sat_i64(flank5)) + 1) as i64;
             return Err(bounds_error(
                 pos1,
                 first1,
@@ -164,7 +164,7 @@ impl<'a> TwoBitGenome<'a> {
         if end0 >= size {
             // `end0` may equal `usize::MAX` (e.g. `flank3 = usize::MAX` at
             // position 0), so the 1-based rendering saturates.
-            let last1 = coord1(end0).saturating_add(1);
+            let last1 = sat_i64(end0).saturating_add(1);
             return Err(bounds_error(
                 pos1,
                 last1,
@@ -202,11 +202,11 @@ impl<'a> TwoBitGenome<'a> {
             .with_i(0));
         }
         let size = self.chrom_size(chrom)?;
-        let start1 = coord1(start0).saturating_add(1);
+        let start1 = sat_i64(start0).saturating_add(1);
         if start0 >= size {
             return Err(bounds_error(
                 start1,
-                coord1(size),
+                sat_i64(size),
                 format!("position {start1} outside chromosome \"{chrom}\" of length {size}"),
             ));
         }
@@ -222,7 +222,7 @@ impl<'a> TwoBitGenome<'a> {
         };
         if end0 > size {
             // Requested 1-based last base = `end0` (0-based exclusive end).
-            let last1 = coord1(end0);
+            let last1 = sat_i64(end0);
             return Err(bounds_error(
                 start1,
                 last1,
@@ -243,9 +243,11 @@ impl<'a> TwoBitGenome<'a> {
     }
 }
 
-/// 1-based rendering of a 0-based coordinate, saturating at `i64::MAX`
-/// (error payloads must never panic on extreme flank values).
-fn coord1(v: usize) -> i64 {
+/// Saturating cast of a `usize` coordinate to `i64` for error payloads
+/// (must never panic on extreme flank values). This is a raw cast, not a
+/// 1-based rendering: callers add the 1-based offset themselves where the
+/// contract is 1-based (e.g. `pos1`, `last1` from an exclusive 0-based end).
+fn sat_i64(v: usize) -> i64 {
     i64::try_from(v).unwrap_or(i64::MAX)
 }
 
