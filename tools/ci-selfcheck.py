@@ -1408,6 +1408,11 @@ def main():
         )
 
     docs = {"ci.yml": ci, "scheduled.yml": sched, "pkgdown.yaml": pkgy}
+    # Glob any other workflow too, so a new Suggests-resolving workflow
+    # cannot be fail-open.
+    for _wf in sorted((REPO / ".github/workflows").glob("*.y*ml")):
+        if _wf.name not in docs:
+            docs[_wf.name] = load_yaml(_wf)
     s7_gg_targets = []
     for doc_name, doc in docs.items():
         if not doc:
