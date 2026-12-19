@@ -488,10 +488,6 @@ fn cosine(x: &[f64], y: &[f64]) -> f64 {
     dot / (nx * ny)
 }
 
-// The duplicated batch-means-of-the-mean
-// loop (its `{ 1 }` batch split and `f64` arithmetic) was replaced by the
-// quantile batch-means helper below; the numeric claims it carried moved,
-// not vanished.
 /// Batch-means MC standard error of the reported type-7 quantiles: over
 /// [`MC_BATCHES`] consecutive near-equal batches, each batch's type-7
 /// quantile is computed for every requested probability, the batch-to-batch
