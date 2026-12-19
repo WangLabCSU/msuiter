@@ -18,6 +18,8 @@
 ^CODE_OF_CONDUCT\.md$
 ^air\.toml$
 ^jarl\.toml$
+^in\.toml$
+^out\.toml$
 ^bench$
 ^tools/kl-crosscheck/driver/target$
 ^paper$
