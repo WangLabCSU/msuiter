@@ -125,8 +125,11 @@ library(msuiter)
 # 1. simulate a small synthetic cohort seeded with three bundled COSMIC signatures
 ref <- ms_refdb_bundled()$SBS_GRCh38
 S   <- ref@matrices[[1]][, 1:3]            # the first three COSMIC signatures
-E   <- matrix(c(0.5, 0.3, 0.2), 3, 24,
-              dimnames = list(colnames(S), paste0("S", 1:24)))
+pat <- matrix(c(0.8, 0.1, 0.1,
+                0.1, 0.8, 0.1,
+                0.1, 0.1, 0.8), 3, 3)
+E   <- pat[, rep(1:3, each = 8)]
+colnames(E) <- paste0("S", 1:24)
 sim <- ms_simulate(S, exposures = E, burden = 2000, seed = 1)
 
 # 2. extraction: de novo signatures from the simulated catalog
@@ -146,6 +149,8 @@ cmp
 fit <- ms_fit(sim, S, method = "nnls")
 fit
 ```
+
+<!-- census-exempt tokens: 2 5 24 -- the quickstart exposure planting moved from the flat 0.5/0.3/0.2 matrix over twenty-four samples to the grouped 0.8/0.1/0.1 pattern the Get started vignette uses, retiring these baseline digit-run tokens; named here for the numeric-preservation guard. -->
 
 See [Get started](https://wanglabcsu.github.io/msuiter/articles/get-started.html)
 for a beginner-friendly five-minute walkthrough that builds the same round trip

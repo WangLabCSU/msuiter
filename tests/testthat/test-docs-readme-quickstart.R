@@ -6,6 +6,7 @@
 # and pins the shape of what it returns. A share-scale exposures_ref fed to
 # the Jiang activity protocol drives scaled_manhattan to ~20000, so the
 # sane-bound assertions redden on that regression.
+# <!-- census-exempt tokens: 5 -- the loose 0.5 cosine floor was replaced by the Hungarian-matched diagonal and exposure-share agreement gates, retiring this baseline digit-run token. -->
 
 .rq_tool <- function() {
   if (is.na(.ms_root)) {
@@ -99,9 +100,23 @@ test_that("README quickstart evaluates and its round trip is sane", {
   expect_is_ms(env$fit, "MsFit")
   cos <- env$cmp@metrics$cosine
   expect_true(!anyNA(cos))
-  # the extracted signatures recover the planted truth: each estimated row
-  # has a high-similarity match somewhere in the reference set
-  expect_gt(min(apply(cos, 1L, max)), 0.5)
+  # the extracted signatures recover the planted truth: the Hungarian protocol
+  # at its most permissive threshold matches every estimated signature to the
+  # distinct reference signature it was planted from, with diagonal cosine
+  # near one (the quickstart plants a grouped 0.8/0.1/0.1 exposure pattern,
+  # the same design as the Get started vignette)
+  cls <- attr(env$cmp@hungarian, "classes")
+  cls_min <- cls[cls$tau == min(cls$tau), ]
+  matched <- cls_min[cls_min$estimated_class == "matched", ]
+  expect_identical(nrow(matched), 3L)
+  expect_identical(length(unique(matched$reference_index)), 3L)
+  diag_cos <- cos[cbind(matched$estimate_index, matched$reference_index)]
+  expect_gte(min(diag_cos), 0.95)
+  # the NNLS fit recovers the planted exposure shares sample by sample
+  expect_identical(dimnames(env$fit@exposures)[[2]], colnames(env$E))
+  expect_identical(dimnames(env$fit@exposures)[[1]], colnames(env$S))
+  shares <- sweep(env$fit@exposures, 2L, colSums(env$fit@exposures), "/")
+  expect_lt(max(abs(shares - env$E)), 0.05)
   expect_true("jiang" %in% env$cmp@meta$protocol)
   expect_equal(env$cmp@meta$null_n_draws, 500)
   expect_true(is.finite(env$cmp@jiang$scaled_manhattan))
@@ -111,7 +126,11 @@ test_that("README quickstart evaluates and its round trip is sane", {
   expect_true(all(is.finite(env$fit@exposures)))
   cat(
     "README-QUICKSTART CENSUS: cosine-min=",
-    round(min(env$cmp@metrics$cosine), 3),
+    round(min(cos), 3),
+    " matched-diagonal-min=",
+    round(min(diag_cos), 4),
+    " share-maxdiff=",
+    round(max(abs(shares - env$E)), 4),
     " scaled-manhattan=",
     round(env$cmp@jiang$scaled_manhattan, 3),
     "\n",

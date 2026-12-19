@@ -63,6 +63,44 @@ test_that("multinomial arm conserves the burden and is seed-bitwise", {
   expect_identical(cat1@provenance$exposure_scale, "share")
 })
 
+test_that("an unnormalized dictionary is normalized before forming mu", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(
+    abs(rnorm(96 * 3)) + 0.01,
+    96,
+    3,
+    dimnames = list(labels, c("S1", "S2", "S3"))
+  )
+  sig_unit <- sweep(sig, 2, colSums(sig), "/")
+  expo <- matrix(rep(1 / 3, 6), 3, 2)
+  colnames(expo) <- c("A", "B")
+  # Scaling by a power of two is bitwise exact, so the normalized dictionary
+  # equals sig_unit exactly while its columns sum to 4.
+  cat_scaled <- ms_simulate(
+    sig * 4,
+    expo,
+    arm = "multinomial",
+    burden = 1000,
+    seed = 11
+  )
+  cat_unit <- ms_simulate(
+    sig_unit,
+    expo,
+    arm = "multinomial",
+    burden = 1000,
+    seed = 11
+  )
+  expect_identical(as.numeric(colSums(cat_scaled@counts)), c(1000, 1000))
+  expect_identical(cat_scaled@counts, cat_unit@counts)
+  expect_true(cat_scaled@provenance$signature_normalized)
+  expect_false(cat_unit@provenance$signature_normalized)
+  # the input digest still identifies the caller's matrix
+  expect_false(identical(
+    cat_scaled@provenance$dictionary_sha256,
+    cat_unit@provenance$dictionary_sha256
+  ))
+})
+
 test_that("the NB arm obeys the per-channel variance law", {
   # Uniform dictionary => every channel has mu_c = burden/96; the NB
   # law gives var/mean = 1 + mu_c/kappa per channel. 400 replicate
@@ -109,7 +147,8 @@ test_that("DBS78 space works and error paths are structured", {
   shuffled <- sig[sample(96), , drop = FALSE]
   expect_ms_error(ms_simulate(shuffled, expo), "input")
   expect_ms_error(ms_simulate(sig, matrix(1, 2, 1)), "input")
-  expect_ms_error(ms_simulate(sig, expo, arm = "warp"), "option")
+  expo_f <- matrix(1, 1, 1, dimnames = list("F", "T1"))
+  expect_ms_error(ms_simulate(sig, expo_f, arm = "warp"), "option")
   expect_ms_error(ms_simulate(sig, expo, arm = "nb", size = 0), "input")
   expect_ms_error(ms_simulate(sig, expo, burden = 10.5), "input")
   expect_ms_error(ms_simulate(sig, expo, seed = -2), "input")
@@ -268,6 +307,61 @@ test_that("provenance records the pinned RNG tuple and input digests", {
     prov$exposures_sha256
   ))
   expect_identical(cat3@provenance$dictionary_sha256, prov$dictionary_sha256)
+})
+
+test_that("labelled exposures rows align by label, not position", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(
+    abs(rnorm(96 * 3)) + 0.01,
+    96,
+    3,
+    dimnames = list(labels, c("S1", "S2", "S3"))
+  )
+  sig <- sweep(sig, 2, colSums(sig), "/")
+  expo <- matrix(
+    c(0.6, 0.3, 0.1, 0.2, 0.5, 0.3),
+    3,
+    2,
+    dimnames = list(c("S1", "S2", "S3"), c("A", "B"))
+  )
+  cat_ord <- ms_simulate(sig, expo, burden = 1000, seed = 5)
+  swapped <- expo[c("S3", "S1", "S2"), , drop = FALSE]
+  cat_swap <- ms_simulate(sig, swapped, burden = 1000, seed = 5)
+  expect_identical(cat_swap@counts, cat_ord@counts)
+  expect_identical(colnames(cat_swap@counts), c("A", "B"))
+
+  wrong <- expo
+  rownames(wrong) <- c("S1", "S2", "S9")
+  expect_ms_error(ms_simulate(sig, wrong, burden = 1000, seed = 5), "input")
+  dup <- expo
+  rownames(dup) <- c("S1", "S1", "S2")
+  expect_ms_error(ms_simulate(sig, dup, burden = 1000, seed = 5), "input")
+})
+
+test_that("provenance records the resolved per-sample scale and target", {
+  labels <- .ms_sim_labels()
+  sig <- matrix(1 / 96, 96, 1, dimnames = list(labels, "F"))
+  # under auto, a column totaling 1 is read as share; a column totaling 3
+  # is count-scale. Record both per-sample resolutions in provenance.
+  expo <- matrix(c(1, 3), 1, 2, dimnames = list("F", c("A", "B")))
+  cat1 <- ms_simulate(sig, expo, arm = "poisson", seed = 9)
+  expect_identical(cat1@provenance$exposure_scale, "mixed")
+  expect_identical(
+    cat1@provenance$exposure_sample_scale,
+    c("share", "count")
+  )
+  expect_identical(cat1@provenance$exposure_target_total, c(1000, 3))
+  # explicit count makes the total-1 sample's effective total unambiguous
+  cat2 <- ms_simulate(
+    sig,
+    expo,
+    arm = "poisson",
+    seed = 9,
+    exposure_scale = "count"
+  )
+  expect_identical(cat2@provenance$exposure_scale, "count")
+  expect_identical(cat2@provenance$exposure_sample_scale, c("count", "count"))
+  expect_identical(cat2@provenance$exposure_target_total, c(1, 3))
 })
 
 test_that(".ms_sim_matrix_digest is length-prefixed and option-hermetic", {
