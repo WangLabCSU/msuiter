@@ -39,29 +39,27 @@ similarity \code{metrics}, the matched-protocol tables (\code{hungarian}, \code{
 zero-calibration of the cosine. Violations raise
 \code{msuiter_error_comparison}.
 }
-
 \details{
-The \code{islam} sweep is the Islam 2022 greedy max-cosine protocol (one row
-per threshold \code{tau}). Its columns are:
+The \code{islam} sweep is the Islam 2022 greedy max-cosine protocol (one row per
+threshold \code{tau}). Its columns are:
 \describe{
 \item{\code{tau}}{the cosine threshold for the row.}
-\item{\code{tp},\code{fp},\code{fn}}{counts under the greedy, non-exclusive
-rule: each \emph{estimated} signature whose best cosine against any truth
-reaches \code{tau} is a TP, the rest are FP; a truth with no estimated
-signature reaching \code{tau} is an FN.}
+\item{\code{tp},\code{fp},\code{fn}}{counts under the greedy, non-exclusive rule: each
+\emph{estimated} signature whose best cosine against any truth reaches \code{tau}
+is a TP, the rest are FP; a truth with no estimated signature reaching
+\code{tau} is an FN.}
 \item{\code{precision}}{\code{tp / (tp + fp)}.}
-\item{\code{truth_coverage}}{\code{tp / k_ref}. This is \strong{not recall}:
-the classification is greedy and non-exclusive, so one truth may be reached by
-several estimated signatures and this ratio \strong{can exceed 1} when
+\item{\code{truth_coverage}}{\code{tp / k_ref}. This is \strong{not recall}: the
+classification is greedy and non-exclusive, so one truth may be reached
+by several estimated signatures and this ratio \strong{can exceed 1} when
 \code{k_est > k_ref}. It is named \code{truth_coverage} -- deliberately not
-\code{sensitivity} -- so it is not read as the \code{hungarian} face's
-\code{recall} (\code{tp / (tp + fn)}, bounded by 1).}
-\item{\code{f1}}{the generalized harmonic mean
-\code{2 * precision * truth_coverage / (precision + truth_coverage)}. Because
-\code{truth_coverage} may exceed 1, this generalized \code{f1} is \strong{not
-bounded by 1}.}
+\code{sensitivity} -- so it is not read as the \code{hungarian} face's \code{recall}
+(\code{tp / (tp + fn)}, bounded by 1).}
+\item{\code{f1}}{the generalized harmonic mean \code{2 * precision * truth_coverage / (precision + truth_coverage)}. Because \code{truth_coverage} may exceed 1,
+this generalized \code{f1} is \strong{not bounded by 1}.}
 }
 }
 \examples{
 MsComparison(metrics = list(cosine = diag(3)))
+
 }

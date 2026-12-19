@@ -32,7 +32,8 @@ Benjamini-Hochberg correction across the signature family (the same
 \code{p.adjust} semantics as ms_test_presence). More than two groups are
 rejected -- pairwise splits are the caller's design decision, not an
 implicit default.
-
+}
+\details{
 The test runs on the exposure columns as supplied (raw shares or
 count-scale activities): exposures are compositional, so a difference
 in one signature is not independent of the others' shares, and a
@@ -50,6 +51,7 @@ exposures <- matrix(
   dimnames = list(c("SIG1", "SIG2", "SIG3"), paste0("S", 1:6))
 )
 ms_exposure_test(exposures, groups = rep(c("A", "B"), each = 3L))
+
 }
 \references{
 musicatk (Bioconductor) exposure-differentiation

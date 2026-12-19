@@ -21,6 +21,10 @@
 #'   element is computed automatically and must not be forged.
 #' @param samples character vector of sample ids.
 #' @param provenance named list; must carry `genome` (the build label).
+#'   Otherwise free-form. Three optional simulation fields are validated
+#'   when present: `signature_normalized` (single non-NA logical),
+#'   `exposure_sample_scale` (non-NA character vector of `"share"`/
+#'   `"count"`), and `exposure_target_total` (finite numeric vector).
 #'
 #' @return An object of class `MsCatalog` (an S7 object) whose validated
 #'   properties are `counts`, `channels`, `samples` and `provenance`.
@@ -292,6 +296,49 @@ msuiter_validate_catalog <- function(self) {
       j = paste0("received: ", msuiter_quote_trunc(genome)),
       c = 'record the build, e.g. provenance = list(genome = "GRCh38")'
     )
+  }
+  # Optional ms_simulate() fields, validated by type/names only when present:
+  # catalog provenance carries no sample-count context, so lengths are not
+  # cross-checked against the counts matrix.
+  if (!is.null(provenance$signature_normalized)) {
+    sn <- provenance$signature_normalized
+    if (!is.logical(sn) || length(sn) != 1L || is.na(sn)) {
+      msuiter_abort(
+        "catalog",
+        "provenance$signature_normalized must be a single non-NA logical",
+        i = "it records whether dictionary columns were rescaled to unit sum",
+        j = paste0("received: ", msuiter_quote_trunc(sn)),
+        c = "pass TRUE or FALSE"
+      )
+    }
+  }
+  if (!is.null(provenance$exposure_sample_scale)) {
+    sc <- provenance$exposure_sample_scale
+    if (
+      !is.character(sc) ||
+        anyNA(sc) ||
+        !all(sc %in% c("share", "count"))
+    ) {
+      msuiter_abort(
+        "catalog",
+        "provenance$exposure_sample_scale must be a character vector of share/count",
+        i = "it records the resolved per-sample exposure scale",
+        j = paste0("received: ", msuiter_quote_trunc(sc)),
+        c = 'use values from c("share", "count")'
+      )
+    }
+  }
+  if (!is.null(provenance$exposure_target_total)) {
+    tt <- provenance$exposure_target_total
+    if (!is.numeric(tt) || length(tt) < 1L || !all(is.finite(tt))) {
+      msuiter_abort(
+        "catalog",
+        "provenance$exposure_target_total must be a finite numeric vector",
+        i = "it records the resolved per-sample effective total",
+        j = paste0("received: ", msuiter_quote_trunc(tt)),
+        c = "pass finite numeric totals (one per sample)"
+      )
+    }
   }
   NULL
 }

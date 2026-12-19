@@ -39,4 +39,5 @@ variants <- data.frame(
 )
 MsVariants(table = variants, genome = "GRCh38",
   provenance = list(caller = "synthetic", matched_normal = "none"))
+
 }

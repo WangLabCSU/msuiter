@@ -132,6 +132,7 @@ E <- matrix(
 )
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 ms_fit_bootstrap(sim, S, n_boot = 20L, seed = 1L)
+
 }
 \seealso{
 \code{\link[=ms_fit]{ms_fit()}} for the point fit, \code{\link[=ms_test_presence]{ms_test_presence()}} for the

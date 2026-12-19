@@ -329,6 +329,16 @@ test_that("labelled exposures rows align by label, not position", {
   cat_swap <- ms_simulate(sig, swapped, burden = 1000, seed = 5)
   expect_identical(cat_swap@counts, cat_ord@counts)
   expect_identical(colnames(cat_swap@counts), c("A", "B"))
+  # The exposure digest hashes the label-aligned matrix used for the draw,
+  # so row order in the caller's matrix does not change it.
+  expect_identical(
+    cat_swap@provenance$exposures_sha256,
+    cat_ord@provenance$exposures_sha256
+  )
+  expect_identical(
+    cat_ord@provenance$exposures_sha256,
+    msuiter:::.ms_sim_matrix_digest(expo, "msuiter-simulate-exposures-v1")
+  )
 
   wrong <- expo
   rownames(wrong) <- c("S1", "S2", "S9")

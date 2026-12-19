@@ -55,6 +55,7 @@ anything; the returned report is a plain named list carrying class
 \examples{
 report <- ms_catalog_currency(cache = tempfile("ms-cc"))
 report$verdict
+
 }
 \seealso{
 \code{\link[=ms_catalog_currency_update]{ms_catalog_currency_update()}} to (re-)derive the cache,

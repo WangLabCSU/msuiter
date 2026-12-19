@@ -24,4 +24,5 @@ per session per engine.
 \examples{
 match_ms_engine("nmf")
 match_ms_engine(ms_ard())
+
 }

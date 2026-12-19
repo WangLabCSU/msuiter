@@ -58,4 +58,5 @@ counts[1, 4] <- 9500 # a hypermutated sample
 cat1 <- ms_catalog(counts, list(name = "SYN3", labels = labels),
   colnames(counts), provenance = list(genome = "GRCh38"))
 ms_stratify_hypermutants(cat1, seed = 1)
+
 }

@@ -811,21 +811,30 @@
 #'   Hungarian/Islam sweeps (default seq(0.80, 0.90, by = 0.01), the
 #'   robustness appendix convention).
 #' @param exposures_est,exposures_ref optional k x n count-scale activity
-#'   matrices (Jiang protocol; required when it is requested). Labelled
-#'   sample columns and signature rows are matched by name against
-#'   `exposures_est` and reordered; mismatched or duplicated labels abort.
-#'   Unlabelled matrices stay positional.
+#'   matrices (Jiang protocol; required when it is requested). Under the
+#'   Jiang protocol, label alignment applies only to shared labelled axes on
+#'   the reference/catalog side: the sample columns of `exposures_ref` and
+#'   `catalogs`, and the signature rows of `exposures_ref`, are matched by
+#'   name against `exposures_est`'s column and row names and reordered to its
+#'   order; mismatched or duplicated labels abort. Unlabelled matrices stay
+#'   positional (one-sided labels cannot be aligned). `exposures_est` rows
+#'   are deliberately taken positionally, never reordered: the CS-7
+#'   rotated-dictionary reconstruction contract requires the positional
+#'   product `signatures_est %*% exposures_est` to expose a rotation.
 #' @param catalogs optional m x n count matrix (Jiang reconstruction flag;
-#'   also the default burden source for the catalog null). Labelled sample
-#'   columns and channel rows are matched by name against `exposures_est`
-#'   and `signatures_est` respectively.
+#'   also the default burden source for the catalog null). Under the Jiang
+#'   protocol, labelled sample columns and channel rows are matched by name
+#'   against `exposures_est`'s sample columns and `signatures_est`'s channel
+#'   rows respectively and reordered to that order; unlabelled stays
+#'   positional.
 #' @param signatures_est optional m x k_est signature dictionary for the
 #'   Jiang reconstruction flag (columns are share-normalized internally
 #'   before the product when they do not already sum to 1; the
 #'   reconstructed catalogs are `signatures_est %*% exposures_est`, so the
 #'   columns must be the dictionary the count-scale exposures were fitted
-#'   against, in that positional order). Labelled rows are matched by name
-#'   to `catalogs`'s channel rows when both are labelled.
+#'   against, in that positional order -- columns are deliberately never
+#'   aligned). Labelled rows are matched by name to `catalogs`'s channel
+#'   rows when both are labelled.
 #' @param burden positive whole burden (one integer rule: finite whole
 #'   number >= 1, enough to index `N` in Multinomial(N, u)/N) for the
 #'   catalog and shape nulls; default = the mean truth burden (colSums of

@@ -67,4 +67,5 @@ summary1 <- list(n_channels = 4L, n_samples = 2L,
   build = "GRCh38")
 MsSignature(signatures = sigs, exposures = exp1, catalog_summary = summary1,
   engine = "synthetic", seed = 1, k_evidence = data.frame())
+
 }

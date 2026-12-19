@@ -26,4 +26,5 @@ results <- data.frame(
   .engine = "nmf", .scenario = "s", .metric = "precision", .estimate = 0.9
 )
 MsBenchmark(results = results)
+
 }

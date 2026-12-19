@@ -134,6 +134,7 @@ cat0 <- ms_catalog(
 )
 ms_calibration_sanity(cat0, w, n_boot = 20L, dilution_sizes = c(50, 200),
   n_dilutions = 3L, seed = 11L, n_threads = 1L)$pass
+
 }
 \seealso{
 \code{\link[=ms_calibration_grid]{ms_calibration_grid()}} for the synthetic comparison curve,

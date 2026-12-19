@@ -48,4 +48,5 @@ Violations raise \code{msuiter_error_engine}.
 \examples{
 S7::S7_inherits(ms_nmf(), MsEngine)
 S7::S7_inherits(ms_ard(), MsEngine)
+
 }

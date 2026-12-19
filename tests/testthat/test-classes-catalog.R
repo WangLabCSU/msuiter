@@ -182,6 +182,35 @@ test_that("provenance must carry the genome build", {
   )
 })
 
+test_that("optional simulation provenance fields are type-checked when present", {
+  mk <- function(extra) {
+    ms_catalog(
+      .make_counts(),
+      .make_catalog_channels(),
+      c("S1", "S2", "S3"),
+      provenance = c(list(genome = "GRCh38"), extra)
+    )
+  }
+  expect_ms_error(mk(list(signature_normalized = "yes")), "catalog")
+  expect_ms_error(mk(list(signature_normalized = NA)), "catalog")
+  expect_ms_error(mk(list(signature_normalized = c(TRUE, FALSE))), "catalog")
+  expect_ms_error(mk(list(exposure_sample_scale = 1)), "catalog")
+  expect_ms_error(mk(list(exposure_sample_scale = c("share", NA))), "catalog")
+  expect_ms_error(mk(list(exposure_sample_scale = "bogus")), "catalog")
+  expect_ms_error(mk(list(exposure_target_total = "3")), "catalog")
+  expect_ms_error(mk(list(exposure_target_total = Inf)), "catalog")
+  expect_ms_error(mk(list(exposure_target_total = numeric(0))), "catalog")
+  # Valid optional fields pass; lengths are not cross-checked against counts
+  # (catalog provenance carries no sample-count context).
+  ok <- mk(list(
+    signature_normalized = FALSE,
+    exposure_sample_scale = c("share", "count", "share"),
+    exposure_target_total = c(1000, 3, 1000)
+  ))
+  expect_no_error(S7::validate(ok))
+  expect_identical(ok@provenance$exposure_sample_scale[2], "count")
+})
+
 test_that("RDS round trip preserves dispatch and validity", {
   cat1 <- .make_catalog()
   cat2 <- .roundtrip(cat1)

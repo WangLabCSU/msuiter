@@ -16,7 +16,10 @@ ms_comparison(
 \arguments{
 \item{metrics}{named list of numeric matrices (k_est x k_ref).}
 
-\item{hungarian, islam}{data.frame protocol sweeps, or NULL.}
+\item{hungarian, islam}{data.frame protocol sweeps, or NULL. The \code{hungarian}
+sweep carries \code{recall} in its per-threshold table; its \code{attr(,"classes")}
+sub-table carries the per-signature classes. The \code{islam} sweep carries
+\code{truth_coverage} instead -- see Details.}
 
 \item{jiang}{named list of Jiang-protocol results, or NULL.}
 

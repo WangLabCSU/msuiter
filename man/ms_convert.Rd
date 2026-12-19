@@ -35,6 +35,7 @@ ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
 converted <- ms_convert(sigs)
 dim(converted)
+
 }
 \references{
 \itemize{

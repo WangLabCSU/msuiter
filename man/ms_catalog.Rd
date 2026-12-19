@@ -16,7 +16,11 @@ element is computed automatically and must not be forged.}
 
 \item{samples}{character vector of sample ids.}
 
-\item{provenance}{named list; must carry \code{genome} (the build label).}
+\item{provenance}{named list; must carry \code{genome} (the build label).
+Otherwise free-form. Three optional simulation fields are validated
+when present: \code{signature_normalized} (single non-NA logical),
+\code{exposure_sample_scale} (non-NA character vector of \code{"share"}/
+\code{"count"}), and \code{exposure_target_total} (finite numeric vector).}
 }
 \value{
 An \link{MsCatalog} object.

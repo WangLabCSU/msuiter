@@ -1267,6 +1267,76 @@ test_that("share-scale exposure columns are refused by the Jiang protocol", {
   expect_identical(ok@jiang$n_samples_zero_total, 1L)
 })
 
+test_that("public ms_compare aligns labelled Jiang inputs by name (SU-5)", {
+  truth <- matrix(c(100, 20, 50, 80, 10, 60), nrow = 2)
+  dimnames(truth) <- list(c("SIGa", "SIGb"), c("S1", "S2", "S3"))
+  est_exp <- truth
+  est_exp[2, 1] <- 30
+  sigs <- matrix(
+    c(1, 0, 0.5, 0, 1, 0.5),
+    nrow = 3,
+    dimnames = list(c("CH1", "CH2", "CH3"), c("SIGa", "SIGb"))
+  )
+  cats <- sigs %*% truth
+  canonical <- ms_compare(
+    sigs,
+    sigs,
+    protocol = "jiang",
+    exposures_est = est_exp,
+    exposures_ref = truth,
+    catalogs = cats,
+    signatures_est = sigs,
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 5
+  )
+  # Permute reference/catalog sample columns, exposure signature rows, and
+  # estimated-dictionary channel rows: ms_compare() restores by name.
+  perm <- ms_compare(
+    sigs,
+    sigs,
+    protocol = "jiang",
+    exposures_est = est_exp,
+    exposures_ref = truth[c("SIGb", "SIGa"), c("S2", "S3", "S1")],
+    catalogs = cats[, c("S2", "S3", "S1")],
+    signatures_est = sigs[c("CH2", "CH3", "CH1"), ],
+    null_n = 2000L,
+    null_n_draws = 500L,
+    seed = 5
+  )
+  for (f in c(
+    "tp",
+    "fp",
+    "fn",
+    "specificity",
+    "precision",
+    "recall",
+    "combined_score",
+    "n_samples_zero_total"
+  )) {
+    expect_identical(perm@jiang[[f]], canonical@jiang[[f]])
+  }
+  expect_equal(
+    perm@jiang$scaled_manhattan,
+    canonical@jiang$scaled_manhattan,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    perm@jiang$reconstruction$per_sample,
+    canonical@jiang$reconstruction$per_sample,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    perm@jiang$reconstruction$median_cosine,
+    canonical@jiang$reconstruction$median_cosine,
+    tolerance = 1e-12
+  )
+  expect_identical(
+    perm@jiang$reconstruction$share_reasonable,
+    canonical@jiang$reconstruction$share_reasonable
+  )
+})
+
 test_that("q_bh leaves non-finite cosine pairs NA and BH sizes on finite ones", {
   fx <- .ms_cmp_islam_fixture()
   E0 <- cbind(fx$est, zero = 0)

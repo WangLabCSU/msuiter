@@ -37,8 +37,7 @@ refused unless \code{experimental = TRUE}.}
 \code{msuiter_error_input}.}
 
 \item{...}{Reference-geometry injections: \code{chr_size} (single finite
-positive pLOH denominator), \code{arms} (\code{data.frame(chrom, location,
-arm_start, arm_end)}; non-empty, one p and one non-overlapping q arm per
+positive pLOH denominator), \code{arms} (\code{data.frame(chrom, location, arm_start, arm_end)}; non-empty, one p and one non-overlapping q arm per
 chromosome, \code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_start}),
 \code{ploidy} (numeric with a finite first element; \code{ploidy[1]} is subtracted
 by the aneuploidy flag) and \code{rm_black_arms} (single non-NA logical,
@@ -61,7 +60,7 @@ as \code{attr(rep, "aneuploidy_detail")}.
 \code{ms_hrd_report()} scores each sample of an allele-specific segment table
 with the two published genomic-scar scores -- the fraction of partial
 loss of heterozygosity (\code{pLOH}, \code{hrd_ploh_score()}) and the autosome-level
-\code{aneuploidy} count (\code{hrd_aneuploidy()}) -- and combines them into the
+aneuploidy count (\code{hrd_aneuploidy()}) -- and combines them into the
 composite HRD call. The verbatim scoring expressions are anchored on the
 cran/SigMiner reference (\code{R/hrd-reference.R}: the \code{.HRD_PLOH_CUTOFF} /
 \code{.HRD_ANEU_CUTOFF} kernels) and are replayed digit-for-digit against an
@@ -99,5 +98,6 @@ rep1 <- ms_hrd_report(seg, genome = "GRCh37", caller = "ascat", assay = "wgs",
 as.data.frame(rep1)
 }
 \seealso{
-\code{hrd_ploh_score()} and \code{hrd_aneuploidy()} for the verbatim scorers.
+\code{hrd_ploh_score()} and \code{hrd_aneuploidy()} (internal, defined in
+\code{R/hrd-reference.R}) for the verbatim scorers.
 }

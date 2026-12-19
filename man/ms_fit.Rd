@@ -34,8 +34,8 @@ negative-binomial size of every likelihood-based column (mSigAct
 \code{nbinom.size}; default 8, the SBS96 anchor; larger = closer to
 Poisson). The default resolves the modality anchor from the catalog's
 channel table (SBS96 = 8, SBS192 = 8, SBS384 = 8, SBS1536 = 8;
-DBS78 = 50; ID83 = 100; unknown tables = 8). Pass an explicit number to
-override.}
+DBS78 = 50; ID83 = 100; unknown tables = 8). Pass an explicit number
+to override.}
 
 \item{zero_threshold}{Single number in \eqn{[0, 1]}: the compositional
 share below which an exposure is zeroed (decision rule, sigfit
@@ -114,8 +114,11 @@ presence LRT statistic, raw p-value and interior-support Fisher standard
 error under the negative-binomial expected information
 (\code{Var(mu) = mu * (1 + mu / nb_size)}; NA at the boundary and for a
 singular interior support); an adhoc \code{reference_summary} snapshot
-derived from the signature labels hash (sha256, FIPS 180-4); and
-\code{engine} = the method string.
+derived from the signature labels hash (\code{sha256}, FIPS 180-4) and the
+normalized dictionary matrix digest (\code{dictionary_sha256}, a
+length-prefixed SHA-256 over the normalized channel-by-signature matrix,
+so identically labelled dictionaries with different values carry
+different provenance); and \code{engine} = the method string.
 }
 \examples{
 # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)

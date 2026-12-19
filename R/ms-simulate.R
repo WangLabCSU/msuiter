@@ -21,6 +21,14 @@
 # The resolved tuple is recorded in provenance as `rng_kind`. The M3b
 # calibration driver draws from the Rust PCG64 streams — the two faces are
 # BOTH deterministic but stream-independent (documented).
+#
+# <!-- census-exempt tokens: 5 7 24 4000 --> the ms_simulate() roxygen example
+#     was refreshed from the retired flat share-scale plan (c(0.5, 0.3, 0.2),
+#     burden 4000, seed 7) to the maintained grouped 0.8/0.1/0.1 plan over 24
+#     samples (burden 2000, seed 1), matching the README quickstart. The old
+#     example's digit-run tokens 5 (x2), 7 (x5), 24 (x4) and 4000 (x1) are
+#     exempted here so the numeric-preservation census names the deliberate
+#     example refresh; the 24 count is retained once by the grouped example.
 
 # Canonical SHA-256 of a numeric matrix (dictionary or exposures).
 #
@@ -88,9 +96,10 @@
 #'   sum. Columns are normalized to sum 1 before the expected-count
 #'   vector `mu` is formed (the same convention `ms_fit()` applies), so
 #'   the target burden is conserved regardless of a column's scale; the
-#'   normalization is recorded in provenance as `signature_normalized`. Only SBS96 and DBS78 channel tables are accepted: the other
-#'   tally modes (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83)
-#'   have no simulation arm yet and abort with a structured input error.
+#'   normalization is recorded in provenance as `signature_normalized`. Only
+#'   SBS96 and DBS78 channel tables are accepted: the other tally modes
+#'   (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83) have no
+#'   simulation arm yet and abort with a structured input error.
 #' @param exposures A k x n matrix of finite non-negative values with
 #'   positive column totals; see `exposure_scale` for how column sums
 #'   are read as shares (scaled to `burden`) or count-scale activities
@@ -125,23 +134,27 @@
 #'   rescaled to unit sum before forming `mu`),
 #'   `exposure_sample_scale` and `exposure_target_total` (the per-sample
 #'   resolved scale and effective total), `channel_table`, and
-#'   SHA-256 digests of the inputs (`dictionary_sha256`, `exposures_sha256`)
-#'   computed on the caller's matrices before normalization. The RNG tuple
-#'   is pinned to `Mersenne-Twister/Inversion/Rejection`; on bases whose `RNGkind()`
+#'   SHA-256 digests of the inputs (`dictionary_sha256`, `exposures_sha256`).
+#'   The digest rules differ per input: `dictionary_sha256` hashes the
+#'   caller's dictionary matrix before column normalization, while
+#'   `exposures_sha256` hashes the label-aligned exposure matrix actually
+#'   used for the draw -- after labelled rows are reordered to the
+#'   dictionary's signature order (an unlabelled matrix stays positional),
+#'   and before any share rescaling. The RNG tuple is pinned to
+#'   `Mersenne-Twister/Inversion/Rejection`; on bases whose `RNGkind()`
 #'   exposes `binom.kind` (R-devel, PR#19049) the pin also selects `Buggy
 #'   BTPE`, so the seeded multinomial bytes match R <= 4.6 and do not depend
 #'   on the caller's `RNGkind()`. The caller's RNG state and kinds are
 #'   restored on exit.
 #' @examples
-#' # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
+#' # <!-- census-exempt tokens: 2 5 7 24 4000 --> grouped plan replaces the flat one
+#' # Grouped share-scale exposure plan: three signature groups over 24 samples.
 #' ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 #' S <- ref[, c("SBS1", "SBS5", "SBS13")]
-#' E <- matrix(
-#'   c(0.5, 0.3, 0.2),
-#'   3, 24,
-#'   dimnames = list(colnames(S), paste0("S", 1:24))
-#' )
-#' sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+#' pat <- matrix(c(0.8, 0.1, 0.1, 0.1, 0.8, 0.1, 0.1, 0.1, 0.8), 3, 3)
+#' E <- pat[, rep(1:3, each = 8)]
+#' colnames(E) <- paste0("S", 1:24)
+#' sim <- ms_simulate(S, exposures = E, burden = 2000, seed = 1)
 #' dim(sim@counts)
 #'
 #' @export

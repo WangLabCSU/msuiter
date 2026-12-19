@@ -74,6 +74,7 @@ trt <- data.frame(
   treatment = rep(c("temozolomide", NA), each = 12)
 )
 ms_treatment_report(sim, trt, n_boot = 20L, seed = 1L)
+
 }
 \seealso{
 \code{\link[=ms_fit]{ms_fit()}} and \code{\link[=ms_fit_bootstrap]{ms_fit_bootstrap()}} for the delegated fit faces.

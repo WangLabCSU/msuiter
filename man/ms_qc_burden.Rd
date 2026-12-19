@@ -35,6 +35,7 @@ E <- matrix(
 )
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 ms_qc_burden(sim)
+
 }
 \references{
 Design memo \verb{paper/devlog-2026-10-04-M4-02b-qc-memo.qmd} section 3

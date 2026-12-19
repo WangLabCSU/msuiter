@@ -10,8 +10,7 @@ ms_cluster_signatures(signatures, threshold = 0.9)
 \item{signatures}{An m x k numeric matrix (columns sum to 1 after
 normalization; rownames must equal one of the registry channel
 tables -- SBS96, SBS192, SBS384, SBS1536, DBS78 -- in canonical
-order), or an
-\link{MsSignature}.}
+order), or an \link{MsSignature}.}
 
 \item{threshold}{Single number in (0, 1]: the cosine join threshold
 (default 0.90, the Islam TP line).}
@@ -28,7 +27,8 @@ Groups a signature set into cosine-threshold connected components:
 signatures with pairwise cosine >= \code{threshold} share a cluster. Each
 cluster reports its size and its medoid (the member with the highest
 mean within-cluster cosine). Deterministic.
-
+}
+\details{
 The components are single-linkage: a chain of pairwise joins merges
 transitively, so two dissimilar signatures can land in one cluster
 through a corridor of near-threshold neighbours (classic chaining).
@@ -39,4 +39,5 @@ treating a large cluster as one mutational process.
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 sigs <- ref[, c("SBS1", "SBS5", "SBS13")]
 ms_cluster_signatures(sigs)
+
 }

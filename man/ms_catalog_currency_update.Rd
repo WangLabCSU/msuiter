@@ -73,6 +73,7 @@ if (requireNamespace("jsonlite", quietly = TRUE)) {
   ms_catalog_currency_update(source = src, cache = cache, offline = TRUE)
   unlink(c(src, cache), recursive = TRUE)
 }
+
 }
 \seealso{
 \code{\link[=ms_catalog_currency]{ms_catalog_currency()}} for the verdict semantics.

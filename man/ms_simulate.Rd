@@ -18,14 +18,22 @@ ms_simulate(
 \item{signatures}{An m x k numeric matrix in a supported canonical
 channel order (SBS96 or DBS78), or an \link{MsSignature}. Entries must
 be finite and non-negative, and every column must have a positive
-sum. Only SBS96 and DBS78 channel tables are accepted: the other
-tally modes (SBS192/SBS384/SBS1536 strand-aware catalogs and ID83)
-have no simulation arm yet and abort with a structured input error.}
+sum. Columns are normalized to sum 1 before the expected-count
+vector \code{mu} is formed (the same convention \code{ms_fit()} applies), so
+the target burden is conserved regardless of a column's scale; the
+normalization is recorded in provenance as \code{signature_normalized}. Only
+SBS96 and DBS78 channel tables are accepted: the other tally modes
+(SBS192/SBS384/SBS1536 strand-aware catalogs and ID83) have no
+simulation arm yet and abort with a structured input error.}
 
 \item{exposures}{A k x n matrix of finite non-negative values with
 positive column totals; see \code{exposure_scale} for how column sums
 are read as shares (scaled to \code{burden}) or count-scale activities
-(the target is then the column sums).}
+(the target is then the column sums). When \code{exposures} carries row
+names they are matched by label against \code{colnames(signatures)} and
+the rows are reordered to the dictionary's signature order; missing,
+unexpected, or duplicate labels abort with a structured input error.
+A matrix without row names is matched positionally.}
 
 \item{arm}{"multinomial" (exactly N per sample), "poisson", or "nb".}
 
@@ -44,17 +52,30 @@ to 1 and scaled to \code{burden}; "count" uses the column total as-is.
 A genuine count-scale column whose total is 1 must pass "count".
 The provenance field \code{exposure_scale} records the resolution per
 call: "share" when every column was scaled, "count" when none was,
-and "mixed" when both occur (only possible under "auto").}
+and "mixed" when both occur (only possible under "auto"). The
+per-sample resolution is also recorded as
+\code{exposure_sample_scale} ("share"/"count" per sample) and
+\code{exposure_target_total} (the resolved effective total: \code{burden} for a
+share sample, the column total for a count sample).}
 }
 \value{
 An \link{MsCatalog} with the draw recorded in provenance: the \code{arm},
 \code{seed}, \code{rng_kind} (the resolved base-R RNG tuple), \code{burden},
-\code{exposure_scale}, \code{channel_table}, and SHA-256 digests of the inputs
-(\code{dictionary_sha256}, \code{exposures_sha256}). The RNG tuple is pinned
-to \code{Mersenne-Twister/Inversion/Rejection}; on bases whose \code{RNGkind()}
-exposes \code{binom.kind} (R-devel, PR#19049) the pin also selects
-\code{Buggy BTPE}, so the seeded multinomial bytes match R <= 4.6 and do not
-depend on the caller's \code{RNGkind()}. The caller's RNG state and kinds are
+\code{exposure_scale}, \code{signature_normalized} (TRUE when a dictionary
+column's sum deviated from 1 by more than 1e-12 and columns were
+rescaled to unit sum before forming \code{mu}),
+\code{exposure_sample_scale} and \code{exposure_target_total} (the per-sample
+resolved scale and effective total), \code{channel_table}, and
+SHA-256 digests of the inputs (\code{dictionary_sha256}, \code{exposures_sha256}).
+The digest rules differ per input: \code{dictionary_sha256} hashes the
+caller's dictionary matrix before column normalization, while
+\code{exposures_sha256} hashes the label-aligned exposure matrix actually
+used for the draw -- after labelled rows are reordered to the
+dictionary's signature order (an unlabelled matrix stays positional),
+and before any share rescaling. The RNG tuple is pinned to
+\code{Mersenne-Twister/Inversion/Rejection}; on bases whose \code{RNGkind()}
+exposes \code{binom.kind} (R-devel, PR#19049) the pin also selects \verb{Buggy BTPE}, so the seeded multinomial bytes match R <= 4.6 and do not depend
+on the caller's \code{RNGkind()}. The caller's RNG state and kinds are
 restored on exit.
 }
 \description{
@@ -64,14 +85,14 @@ sample; the poisson/nb arms draw per channel (the NB arm introduces
 Jiang-style overdispersion, Var = mu + mu^2/kappa).
 }
 \examples{
-# <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
+# <!-- census-exempt tokens: 2 5 7 24 4000 --> grouped plan replaces the flat one
+# Grouped share-scale exposure plan: three signature groups over 24 samples.
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S <- ref[, c("SBS1", "SBS5", "SBS13")]
-E <- matrix(
-  c(0.5, 0.3, 0.2),
-  3, 24,
-  dimnames = list(colnames(S), paste0("S", 1:24))
-)
-sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
+pat <- matrix(c(0.8, 0.1, 0.1, 0.1, 0.8, 0.1, 0.1, 0.1, 0.8), 3, 3)
+E <- pat[, rep(1:3, each = 8)]
+colnames(E) <- paste0("S", 1:24)
+sim <- ms_simulate(S, exposures = E, burden = 2000, seed = 1)
 dim(sim@counts)
+
 }

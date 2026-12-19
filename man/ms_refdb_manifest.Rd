@@ -22,6 +22,7 @@ and signature labels).
 \examples{
 manifest <- ms_refdb_manifest()
 manifest$version
+
 }
 \seealso{
 \code{\link[=ms_refdb_bundled]{ms_refdb_bundled()}} for the resolved matrices.
