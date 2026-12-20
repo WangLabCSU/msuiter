@@ -76,6 +76,13 @@ jobs:
           gg <- as.character(utils::packageVersion("ggplot2"))
           if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
 
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): this
+      # lane resolved Suggests (needs: check); the guides render ggplot faces
+      # and the site must not be built on a partial Suggests surface.
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
+
       - name: Build site (release face, lands at the docs/ root)
         run: |
           pkgdown::build_site(override = list(development = list(mode = "release")),

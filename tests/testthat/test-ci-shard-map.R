@@ -84,6 +84,7 @@ test_that("the shard instruments are committed next to the manifest", {
     "fanout-configs.tsv",
     "ci-shard-aggregate.py",
     "covmerge.py",
+    "check-required-suggests.R",
     "pr-gate-budget.tsv"
   )) {
     p <- .ms_src(paste0("tools/ci/", name))

@@ -305,6 +305,7 @@ def main():
               REPO / "tools/ci/check-golden-refresh.R",
               REPO / "tools/ci/check-error-discipline.R",
               REPO / "tools/ci/check-r-dep-direction.R",
+              REPO / "tools/ci/check-required-suggests.R",
               REPO / "tools/compat-matrix.R",
               REPO / "src/rust/audit.toml",
               REPO / "tools/ci/shard-manifest.tsv",
@@ -815,6 +816,30 @@ def main():
           "run-covr-shard.R" in cov_job_text)
     check("coverage merges fragments through covmerge (single cobertura contract)",
           "covmerge.py" in cov_job_text and "cobertura.xml" in cov_job_text)
+    # The R-side line floor (ARCHITECTURE §9) is ENFORCED, not advisory:
+    # covmerge exits 1 BELOW the floor after writing both artifacts so the
+    # upload survives as evidence (audit P2-3, 2026-12-20).
+    check("coverage enforces the R >= 85% floor through covmerge --min-coverage 0.85",
+          "--min-coverage 0.85" in cov_job_text)
+
+    def codecov_upload_guarded(doc):
+        steps = doc.get("jobs", {}).get("coverage", {}).get("steps", []) or []
+        for s2 in steps:
+            if isinstance(s2, dict) and "codecov" in str(s2.get("uses", "")):
+                cond = str(s2.get("if", ""))
+                return "always()" in cond
+        return False
+
+    check("Codecov upload runs even when the coverage floor fails (evidence survives)",
+          codecov_upload_guarded(sched))
+    fake_cov_doc = {"jobs": {"coverage": {"steps": [
+        {"name": "Merge coverage fragments (covmerge)",
+         "run": "python3 tools/ci/covmerge.py --min-coverage 0.85"},
+        {"name": "Upload coverage to Codecov",
+         "uses": "codecov/codecov-action@x", "with": {"files": "cobertura.xml"}},
+    ]}}}
+    check("coverage floor law firing control: an unguarded Codecov upload is refused",
+          codecov_upload_guarded(fake_cov_doc) is False)
     coe_steps = [s2 for s2 in sched["jobs"].get("coverage", {}).get("steps", [])
                  if isinstance(s2, dict) and s2.get("continue-on-error") is True]
     # One non-fatal step carries the whole parallel covr wave (test shards +
@@ -933,6 +958,7 @@ def main():
     check("guard-prep runs the warning-zero tool self-tests (firing controls gate)",
           all(f"{t} --selftest" in gp_text
               for t in ("run-covr-extras.R", "check-dep-declaration.R",
+                        "check-required-suggests.R",
                         "attest-r-version.R", "check-output-channel.R",
                         "check-golden-refresh.R", "check-error-discipline.R",
                         "check-r-dep-direction.R")))
@@ -949,10 +975,14 @@ def main():
     check("R dependency-direction gate (ARCHITECTURE 3.1) runs fail-closed over R/",
           "Rscript tools/ci/check-r-dep-direction.R" in gp_lines
           and "Rscript tools/ci/check-r-dep-direction.R --selftest" in gp_lines)
+    check("covmerge floor-gate self-test runs in guard-prep (firing controls gate)",
+          "python3 tools/ci/covmerge.py --self-test" in gp_lines)
     check("coverage extras leg rides the committed attested runner",
           "run-covr-extras.R" in cov_job_text)
     check("dep-declaration census runs fail-closed in the guards lane",
           "check-dep-declaration.R" in gs_text and "--selftest" not in gs_text.split("check-dep-declaration.R")[1][:60])
+    check("required-Suggests census runs fail-closed in the guards lane",
+          "check-required-suggests.R" in gs_text and "--selftest" not in gs_text.split("check-required-suggests.R")[1][:60])
 
     # ---- action pinning (major version) -----------------------------------
     # All four workflows, not just the two the PR gate runs: pkgdown.yaml and
@@ -1468,6 +1498,80 @@ def main():
     desc_text = txt(REPO / "DESCRIPTION")
     check("DESCRIPTION carries no upper-bound S7/ggplot2 pin (setup must solve)",
           not re.search(r"(?:S7|ggplot2) \(<=", desc_text))
+
+    # ---- Required-Suggests installation census law (audit P2-3) -----------
+    # House law: every job that resolves Suggests through setup-r-dependencies
+    # runs the fail-closed census AFTER setup, so a declared Suggests package
+    # that is missing from the library (requireNamespace() FALSE) reddens the
+    # lane instead of silently skipping its tests/vignettes. The one documented
+    # exemption is the version-fanout job: its 4.3 arm is hard-only by
+    # declaration (sigminer/BSgenome excluded there), so the census carries
+    # `if: matrix.config.r != '4.3'`.
+    CENSUS_STEP = "Required-Suggests installation census (fail-closed)"
+    CENSUS_RUN = "Rscript tools/ci/check-required-suggests.R"
+
+    def reqsug_census_step(doc, job):
+        steps = doc.get("jobs", {}).get(job, {}).get("steps", []) or []
+        for s in steps_after_setup(steps):
+            if isinstance(s, dict) and s.get("name") == CENSUS_STEP \
+                    and CENSUS_RUN in str(s.get("run", "")):
+                return s
+        return None
+
+    census_missing = [f"{d}:{j}" for d, j in s7_gg_targets
+                      if reqsug_census_step(docs[d], j) is None]
+    check("every Suggests-resolving job runs the required-Suggests census post-setup",
+          bool(s7_gg_targets) and not census_missing,
+          f"missing: {census_missing}; targets: {sorted(set(s7_gg_targets))}")
+    VF_JOB = "R-CMD-check-version-fanout"
+    vf_step = reqsug_census_step(docs.get("scheduled.yml") or {}, VF_JOB)
+    check("version-fanout census exempts the hard-only 4.3 arm by condition",
+          vf_step is not None
+          and str(vf_step.get("if", "")).strip() == "matrix.config.r != '4.3'")
+    vf_setup = [s for s in (docs.get("scheduled.yml") or {}).get("jobs", {})
+                .get(VF_JOB, {}).get("steps", []) or []
+                if isinstance(s, dict)
+                and "setup-r-dependencies" in str(s.get("uses", ""))]
+    vf_43 = [s for s in vf_setup
+             if str(s.get("if", "")).strip() == "matrix.config.r == '4.3'"]
+    vf_43_with = vf_43[0].get("with", {}) if vf_43 else {}
+    vf_43_extras = str(vf_43_with.get("extra-packages", ""))
+    vf_43_text = str(vf_43)
+    vf_other = [s for s in vf_setup if s not in vf_43]
+    check("version-fanout 4.3 arm stays hard-only, other arms resolve Suggests",
+          bool(vf_43)
+          and vf_43_with.get("dependencies") in ('"hard"', 'hard')
+          and "sigminer" not in vf_43_text
+          and "BSgenome" not in vf_43_text
+          and "sigminer" not in vf_43_extras
+          and "BSgenome" not in vf_43_extras
+          and bool(vf_other)
+          and any(str(s.get("with", {}).get("needs", "")) == "check"
+                  for s in vf_other))
+    uncond_missing = [
+        f"{d}:{j}" for d, j in set(s7_gg_targets)
+        if (d, j) != ("scheduled.yml", VF_JOB)
+        and "if" in (reqsug_census_step(docs[d], j) or {})
+    ]
+    check("required-Suggests census is unconditional outside the 4.3-arm exemption",
+          not uncond_missing, str(uncond_missing))
+    fake_census_doc = {"jobs": {"j": {"steps": [
+        {"name": CENSUS_STEP, "run": CENSUS_RUN},
+        {"uses": "r-lib/actions/setup-r-dependencies@x", "with": {"needs": "check"}},
+    ]}}}
+    fake_absent_doc = {"jobs": {"j": {"steps": [
+        {"uses": "r-lib/actions/setup-r-dependencies@x", "with": {"needs": "check"}},
+    ]}}}
+    check("required-Suggests census law firing controls: pre-setup and absent steps refused",
+          reqsug_census_step(fake_census_doc, "j") is None
+          and reqsug_census_step(fake_absent_doc, "j") is None)
+    reqsug_text = txt(REPO / "tools/ci/check-required-suggests.R")
+    check("check-required-suggests.R carries the selftest (missing fires, constraint strips)",
+          "--selftest" in reqsug_text and "REQSUG SELF-TEST OK" in reqsug_text)
+    covmerge_text = txt(REPO / "tools/ci/covmerge.py")
+    check("covmerge.py carries the --min-coverage floor and its firing-control self-test",
+          "--min-coverage" in covmerge_text and "--self-test" in covmerge_text
+          and "COVERAGE FLOOR FAILED" in covmerge_text)
 
     # ---- Cargo.lock pins (same assertion the CI step makes) ----------------
     lock = txt(LOCK)
