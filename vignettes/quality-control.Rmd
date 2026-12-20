@@ -152,11 +152,11 @@ head(ms_qc_roster_share(sim27, S27, fit27@exposures))
 ```
 
 Every sample carries its SBS27 load in `artifact_sigs`, the share sits
-far above the declared `artifact_share_flag` (0.05), and the verdict
+far above the declared `artifact_share_flag` (0.05), and the `artifact_flag`
 column reads `hit` — exactly what `qc_flag` would surface in the report.
 The label key cuts both ways: rebuild the same fit with columns renamed
 to the `CS1`/`CS2`/`CS3` idiom of the report section above and the share
-drops to zero with verdict `ok`, because the roster counts what the
+drops to zero with `artifact_flag` `ok`, because the roster counts what the
 signature labels name, never column positions.
 
 ## The provenance checklist

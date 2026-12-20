@@ -37,8 +37,8 @@ A matrix without row names is matched positionally.}
 
 \item{arm}{"multinomial" (exactly N per sample), "poisson", or "nb".}
 
-\item{size}{The NB size kappa (validated always, used and recorded
-only for arm = "nb").}
+\item{size}{The NB size kappa (validated always, recorded as
+\code{provenance$size} only for arm = "nb"; NULL in provenance otherwise).}
 
 \item{burden}{Target per-sample mutation total for share exposures
 (validated always and recorded in provenance).}
@@ -61,6 +61,8 @@ share sample, the column total for a count sample).}
 \value{
 An \link{MsCatalog} with the draw recorded in provenance: the \code{arm},
 \code{seed}, \code{rng_kind} (the resolved base-R RNG tuple), \code{burden},
+\code{size} (the NB kappa when \code{arm = "nb"}, NULL otherwise; the
+overdispersion parameter documented as kappa),
 \code{exposure_scale}, \code{signature_normalized} (TRUE when a dictionary
 column's sum deviated from 1 by more than 1e-12 and columns were
 rescaled to unit sum before forming \code{mu}),
