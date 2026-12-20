@@ -212,11 +212,13 @@ jobs:
       # (push-run 39864490318 adjudication). Every scanner ships controls that
       # must fire; a scanner without a firing control is refused -- so the
       # proof runs pre-flight here, where a silent vacuity reddens cheaply.
-      - name: CI tool self-tests (covr extras, dep-declaration, R-version attest, output-channel, golden-refresh, error-discipline)
+      - name: CI tool self-tests (covr extras, dep-declaration, required-suggests, R-version attest, output-channel, golden-refresh, error-discipline)
         shell: bash
         run: |
+          python3 tools/ci/covmerge.py --self-test
           Rscript tools/ci/run-covr-extras.R --selftest
           Rscript tools/ci/check-dep-declaration.R --selftest
+          Rscript tools/ci/check-required-suggests.R --selftest
           Rscript tools/ci/attest-r-version.R --selftest
           Rscript tools/ci/check-output-channel.R --selftest
           Rscript tools/ci/check-golden-refresh.R --selftest
@@ -484,6 +486,9 @@ jobs:
       - name: Package/namespace declaration census (fail-closed)
         shell: bash
         run: Rscript tools/ci/check-dep-declaration.R
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
 
   # The PR-gate release arms fan out (roster: tools/ci/fanout-configs.tsv,
   # emitted by vendor-prep); the five version arms plus the ubuntu/release
@@ -700,6 +705,10 @@ jobs:
           # flag only ever emitted "Warning: unknown option
           # '--no-build-vignettes'" (push-run 39864490318, every fan-out arm).
           R CMD INSTALL --no-docs .
+
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
 
       - name: Repo-layout testthat fan-out (K shards, attested)
         shell: bash

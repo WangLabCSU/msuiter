@@ -129,6 +129,14 @@ jobs:
           gg <- as.character(utils::packageVersion("ggplot2"))
           if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
 
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): this
+      # lane resolves Suggests via `needs: check`; a missed Suggests package
+      # would silently skip a canary or fail late inside the leg. Fail-closed
+      # before the leg runs.
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
+
       - name: Valgrind leg (issue #32): native sentry + loudness-law canaries
         run: sh tools/deep-checks/run_valgrind_leg.sh leg
 
@@ -223,6 +231,13 @@ jobs:
           if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
           gg <- as.character(utils::packageVersion("ggplot2"))
           if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
+
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): the
+      # site build renders every vignette guide against the Suggests surface
+      # resolved via `needs: check`; fail-closed before pkgdown runs.
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
 
       - name: Build pkgdown site (_pkgdown.yml -> docs/)
         shell: Rscript {0}
@@ -622,6 +637,15 @@ jobs:
           # '--no-build-vignettes'" (push-run 39864490318, every fan-out arm).
           R CMD INSTALL --no-docs .
 
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): the
+      # version arms resolved Suggests (needs: check). The 4.3 arm runs the
+      # hard-only dependency set on purpose (sigminer/BSgenome are excluded
+      # by declaration there), so the census covers the non-4.3 arms only.
+      - name: Required-Suggests installation census (fail-closed)
+        if: matrix.config.r != '4.3'
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
+
       - name: Repo-layout testthat fan-out (K shards, attested)
         # The version arms are scheduled, not per-push: they carry the
         # T1 deep battery beside the T0 PR-gate battery (issue #76).
@@ -707,10 +731,12 @@ jobs:
     # Moved verbatim from ci.yml by issue #76 (2026-11-05): the
     # coverage leg instruments the committed suite, does not gate
     # the pull request, and earns its keep nightly.
-    # R-side coverage upload only; no percentage gate here (R >= 85% is a
-    # later target, ARCHITECTURE §9). Rust coverage is not gated (also
-    # ARCHITECTURE §9). The attestation census, however, gates (law of
-    # 2026-10-24): the aggregator's --advisory printed defects and exited
+    # R-side coverage: the covmerge floor gate enforces the R >= 85% line
+    # floor of ARCHITECTURE §9 (--min-coverage 0.85 exits 1 BELOW, after both
+    # artifacts are written so the upload still stands as evidence). Rust
+    # coverage is not gated (also ARCHITECTURE §9). The attestation census,
+    # however, gates (law of 2026-10-24): the aggregator's --advisory printed
+    # defects and exited
     # green for a year -- a vacuous green in the gate itself. Shards must
     # attest executed work; the installed-copy context's structural absences
     # (checkout-locating files skip there) are sanctioned byte-exactly by
@@ -806,6 +832,15 @@ jobs:
           pak::pkg_install("covr@3.6.5", ask = FALSE)
           pin <- as.character(utils::packageVersion("covr"))
           if (!identical(pin, "3.6.5")) stop("covr pin not in effect: got ", pin)
+
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): the
+      # covr wave executes the suite whose Suggests (testthat, withr, ...)
+      # this job resolved via `needs: coverage`; a miss here would surface
+      # as a silent skip or a late failure inside a continue-on-error shard.
+      # Fail-closed before the wave runs.
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
 
       # Test-phase coverage, sharded: one instrumented package_coverage
       # (type="tests") per manifest shard, in parallel. covr's
@@ -920,9 +955,14 @@ jobs:
           test -n "$fragments" || { echo "::error::no coverage fragments produced -- coverage lane vacuous"; exit 1; }
           # shellcheck-disable-next-line SC2086: fragment paths are CI-owned
           python3 tools/ci/covmerge.py --fragments $fragments \
-            --out-srt /tmp/msuiter-merged.srt --cobertura cobertura.xml
+            --out-srt /tmp/msuiter-merged.srt --cobertura cobertura.xml \
+            --min-coverage 0.85
 
       - name: Upload coverage to Codecov
+        # P2-3 review fix: covmerge writes both artifacts before exiting 1 on
+        # a floor breach, so the upload must still run on failure -- otherwise
+        # the evidence of what failed evaporates with the runner.
+        if: ${{ always() && hashFiles('cobertura.xml') != '' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           files: cobertura.xml
@@ -1022,6 +1062,13 @@ jobs:
       - name: R CMD INSTALL (the tree under test)
         shell: bash
         run: R CMD INSTALL --no-docs .
+
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): the
+      # heavy battery resolves Suggests via `needs: soft`; fail-closed before
+      # any tier runs.
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
 
       - name: Tier-T2 heavy battery through the committed face
         # The face is its own gate: zero-executed deaths and loud failures
@@ -1141,6 +1188,13 @@ jobs:
           if (!identical(s7, "0.2.2")) stop("S7 pin not in effect: got ", s7)
           gg <- as.character(utils::packageVersion("ggplot2"))
           if (!identical(gg, "4.0.4")) stop("ggplot2 pin not in effect: got ", gg)
+
+      # Required-Suggests installation census (audit P2-3, 2026-12-20): the
+      # CRAN-shape check runs the full test phase, whose Suggests surface is
+      # resolved via `needs: check`; fail-closed before check-r-package runs.
+      - name: Required-Suggests installation census (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/check-required-suggests.R
 
       # The monolith itself, verbatim from the retired PR-gate leg: the
       # action's build+install+check runs the FULL test phase in one
