@@ -10,13 +10,16 @@
 # (R/sysdata.rda, built by data-raw/build_channels.R), and writes:
 #
 #   inst/reference/refdb/COSMIC_v3.6/<file>.txt   verbatim mirror files
+#   inst/reference/refdb/LICENSE.txt              verbatim upstream BSD-2 text
 #   inst/reference/refdb/refdb_manifest.rds       governance manifest
 #       (schema_version, version, upstream commit, license, per-file
 #        sha256 over the exact shipped bytes, channel/signature labels)
 #
-# At load time R/refdb.R re-verifies every digest (fail-closed) using the
-# SAME SHA-256 implementation (parsed out of R/fit.R below so the builder
-# and the loader can never drift apart).
+# At load time R/refdb.R re-verifies every digest (fail-closed) with the
+# Rust SHA-256 kernel; this builder parses the pure-R reference oracle
+# `.ms_fit_sha256_pure_r` out of R/fit.R instead, so it runs standalone
+# under plain Rscript (no compiled package needed). The two implementations
+# are pinned byte-for-byte equal by tests/testthat/test-refdb-sha256.R.
 #
 # Run:  Rscript data-raw/build_refdb.R
 #
@@ -53,6 +56,11 @@
     sep = "/"
   ),
   license = "BSD-2-Clause",
+  # Upstream license text sits at the repo root, not under url_base. Vendored
+  # verbatim beside the bundle so the redistribution notice travels with the
+  # bytes (BSD-2 condition 2).
+  license_rel = "LICENSE.txt",
+  license_sha256 = "3e18622181b57d2ae7a614c424b32daa147cef96d536120a6a2a0595ec9a15a5",
   # v1 scope (ARCHITECTURE section 6, entry 2): human SBS/DBS GRCh37+GRCh38
   # and GRCh37 ID only; everything else goes through the (future)
   # ms_update_refdb() cache path.
@@ -104,8 +112,9 @@
 )
 
 # ---------------------------------------------------------------------------
-# SHA-256 (FIPS 180-4): parse the implementation OUT of R/fit.R so the
-# manifest digests and the loader's verification share one code path.
+# SHA-256 (FIPS 180-4): parse the pure-R reference oracle OUT of R/fit.R.
+# It needs no compiled kernel, so the builder runs under plain Rscript, and
+# test-refdb-sha256.R pins it equal to the Rust loader kernel.
 # ---------------------------------------------------------------------------
 .sha_env <- local({
   src <- parse(file.path(.repo_root, "R", "fit.R"))
@@ -118,7 +127,7 @@
     ".ms_fit_not32",
     ".ms_fit_rotr32",
     ".ms_fit_add32",
-    ".ms_fit_sha256"
+    ".ms_fit_sha256_pure_r"
   )
   for (e in src) {
     if (
@@ -140,7 +149,7 @@
   }
   ev
 })
-.sha256_raw <- function(bytes) .sha_env$.ms_fit_sha256(bytes)
+.sha256_raw <- function(bytes) .sha_env$.ms_fit_sha256_pure_r(bytes)
 .sha256_file <- function(path) {
   .sha256_raw(readBin(path, "raw", file.info(path)$size))
 }
@@ -190,6 +199,47 @@ for (rel in .pin$files) {
       "\nupstream moved -- update the pin (commit + digests) deliberately, never silently"
     )
   }
+}
+
+# The upstream license text is fetched from the pinned commit's repo root and
+# verified against its own digest, exactly like the matrices.
+.license_url <- paste(
+  "https://raw.githubusercontent.com",
+  .pin$repo,
+  .pin$commit,
+  .pin$license_rel,
+  sep = "/"
+)
+.license_staged <- file.path(.stage_dir, .pin$license_rel)
+if (!file.exists(.license_staged)) {
+  tmp <- paste0(.license_staged, ".part")
+  ok <- tryCatch(
+    {
+      download.file(.license_url, tmp, mode = "wb", quiet = TRUE)
+      TRUE
+    },
+    error = function(e) FALSE,
+    warning = function(w) FALSE
+  )
+  if (!ok || !file.exists(tmp)) {
+    .stop(
+      "download failed for ",
+      .pin$license_rel,
+      " (network is required ONCE for this script)"
+    )
+  }
+  file.rename(tmp, .license_staged)
+}
+.license_got <- .sha256_file(.license_staged)
+if (!identical(.license_got, .pin$license_sha256)) {
+  .stop(
+    "SHA-256 mismatch for ",
+    .pin$license_rel,
+    "\n  pinned: ",
+    .pin$license_sha256,
+    "\n  actual: ",
+    .license_got
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -320,6 +370,27 @@ for (rel in .pin$files) {
   if (!identical(shipped, .pin$sha256[[rel]])) {
     .stop("shipped bytes of ", rel, " do not match the pinned digest")
   }
+}
+
+# Vendor the upstream BSD-2 license text beside the manifest (bundle root,
+# not inside COSMIC_v3.6/): the redistribution notice must travel with the
+# redistributed bytes.
+.bundle_license <- file.path(
+  .repo_root,
+  "inst",
+  "reference",
+  "refdb",
+  .pin$license_rel
+)
+if (!file.copy(.license_staged, .bundle_license, overwrite = TRUE)) {
+  .stop("could not copy ", .pin$license_rel, " into the bundle")
+}
+if (!identical(.sha256_file(.bundle_license), .pin$license_sha256)) {
+  .stop(
+    "shipped bytes of ",
+    .pin$license_rel,
+    " do not match the pinned digest"
+  )
 }
 
 manifest <- list(

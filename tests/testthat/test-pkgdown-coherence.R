@@ -15,8 +15,12 @@
 # what makes it reachable in one click from the homepage; a tier without one is
 # folded behind "More articles...". Every tier therefore defaults to user-facing
 # and must carry the key, and only a declared internal corpus may drop it. The
-# clause is line-based on purpose: no CI job sets MSUITER_DS2_SITE_DIR and /docs/
-# is gitignored, so every built-tree assertion above is skipped in CI.
+# clause is line-based on purpose: ordinary PR CI has no built site and /docs/
+# is gitignored, so every built-tree assertion above is skipped there. The
+# built-tree clauses run in the scheduled site-law lane
+# (tools/ci/run-site-law.R --site=docs/dev), which sets MSUITER_DS2_SITE_DIR
+# and MSUITER_DS2_SITE_REQUIRED=1 and fails closed if the tree is absent or
+# zero site-law tests ran.
 
 # --- parsers (pure line walks, this base's tre quirks) -------------------------
 

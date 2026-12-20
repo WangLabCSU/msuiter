@@ -295,7 +295,7 @@ no version and no gate above it.
 | P2 K arbitration + seed law | sigminer | M2 (the `ms_select_k` arbiter) | K agreement with the msuiter arbiter on the three-tier calibration cells; >= baseline 2.3.3 on Hungarian-matched P/R/F1; byte-identical rerun from one seed |
 | P3 Refit upgrade | sigminer | M3b (the 198-cell calibration protocol) | presence-test null calibration inside the judgment window; no regression on flat-signature cells; the bootstrap speed claim is MEASURED before it is stated |
 | P4 QC sentries | msuiter first (adapter/report PR) | M4 (the `ms_qc_report` surfaces) | injected-artifact fixtures: sentry recall = 1, a documented false-positive ceiling, a provenance checklist on the report |
-| P5 Catalog currency | sigminer | M4 (the refdb updater, `ms_update_refdb`) | every numeric file sha256-pinned against the pinned SigProfilerAssignment mirror rev; zero COSMIC numerics committed (D3); updater fully offline-fixture-tested |
+| P5 Catalog currency | sigminer | M4 (the refdb updater, `ms_update_refdb`) | every numeric file sha256-pinned against the pinned SigProfilerAssignment mirror rev; provenance-pinned bundle/cache split per D3 (refdb governance, architecture section 6 item 2); updater fully offline-fixture-tested |
 | P6 Evidence loop | msuiter (`bench/` PRs only) | M7 (the m7 harness: GO-05 anchor probe, CI-noise anchor gate, floor gate) | 42-cell regeneration all-`ok`, zero cached, `host`/`hw_profile` stamped; sigminer arms <= 2x sigprofiler wall AND no TP-only-judgment regression |
 | P7 Campaign (not a PR) | campaign | G0 (the primary run) plus the RB-10 bootstrap shot | each produces a path:line-sealed devlog entry; operator-gated |
 

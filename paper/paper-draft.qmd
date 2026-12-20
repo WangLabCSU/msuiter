@@ -150,7 +150,9 @@ than re-prosing it]
 - **Platform grammar.** Engine registry as *data, not a class explosion* with
   governance fields (`engine_version`, `contract_version`, `certified`);
   six-modality unified tally with two-tier bit-compat acceptance; refdb
-  governance with the zero-COSMIC-numeric rule (D3) — authority:
+  governance with the D3 bundled-core plus on-demand-cache split (provenance
+  pinned to the Alexandrov-lab BSD-2 mirror; commit-pinned manifest,
+  fail-closed checks) — authority:
   vignettes/articles/architecture.qmd §3.4/§5-§7, vignettes/articles/msu-map.qmd, vignettes/articles/capability-matrix.qmd.
 
 ## 3. Results
@@ -873,9 +875,11 @@ standing doctrine], §3 item 2).
 ### 4.1 Data and simulation regime
 [FILLED] All benchmark and case-study data in this paper are synthetic, produced
 by the frozen G0 simulator under the master seed 20260928 with per-cell seeds
-banked in committed `Seeds.txt` files under `bench/results/*/` (zero-fabrication,
-D3 law: zero COSMIC numeric matrices in any repository artifact —
-vignettes/articles/architecture.qmd §6.2; the bootstrap campaign's seed and shape bytes:
+banked in committed `Seeds.txt` files under `bench/results/*/` (zero-fabrication;
+the bundled COSMIC v3.6 reference matrices are the D3-governed, commit-pinned
+five-matrix BSD-2 mirror bundle of `ms_refdb_bundled()`, sha256-verified
+fail-closed against `inst/reference/refdb/refdb_manifest.rds` —
+vignettes/articles/architecture.qmd §6, item 2; the bootstrap campaign's seed and shape bytes:
 bench/results/bootstrap_vs_sigminer_20261013T175859Z/result.md:8-9).
 The synthetic G0 primary arm has landed (verdict **A**, §3.1, commit `b85a545`); the real-data G0 arm -- real COSMIC cohorts rather than the frozen simulator -- remains gated.
 
@@ -1019,9 +1023,13 @@ submission.
 floor tables, law tests, scenario runners and their outputs are committed
 (`bench/`, `vignettes/articles/`, `src/`, `tests/`); this manuscript's numbers resolve to the
 Appendix A anchor registry; reproduction is the §3.5 one-command path
-(`inst/repro/reproduce.sh`). Zero COSMIC numeric data is in any artifact (D3);
-the reference database reaches users through the governed mirror path only
-(vignettes/articles/architecture.qmd §6.2).
+(`inst/repro/reproduce.sh`). The reference database follows the D3 governance:
+the core human SBS/DBS/ID set ships as the commit-pinned, sha256-manifested,
+fail-closed five-matrix BSD-2 mirror bundle of `ms_refdb_bundled()`
+(`inst/reference/refdb/`, upstream license vendored there as `LICENSE.txt`),
+and all other classes and builds reach users through the planned on-demand
+cache path (`ms_update_refdb()`, roadmap M4)
+(vignettes/articles/architecture.qmd §6, item 2).
 
 ## 8. Figure manifest (bioRxiv co-posting prep; upload itself is out of scope)
 

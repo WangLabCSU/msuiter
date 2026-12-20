@@ -70,7 +70,11 @@ fourth live leg that re-runs the CS-4 faces against the committed bytes.
 
 Methods-demonstration framing per the novelty-scan §4 R6 law: this is
 synthetic planted-truth demonstration (D3: zero COSMIC numeric matrices
-committed), not clinical evidence. The declined Degasperi amber/red
+committed). **[Correction, 2026-12-20: the parenthetical was wrong -- the v1
+refdb bundle ships the five BSD-2 mirror COSMIC v3.6 matrices under D3
+governance (`vignettes/articles/architecture.qmd` line 17; section 6 item 2,
+lines 297-301); this CS-4 witness itself still uses only synthetic inputs.]**
+This is not clinical evidence. The declined Degasperi amber/red
 tiering and diagnostic-grade (MUTYH/MSI) claims remain OUT of scope by
 the declined list at `R/ms-qc-sentries.R:13-20`; the runner's own
 [attest] lines say so on their face.

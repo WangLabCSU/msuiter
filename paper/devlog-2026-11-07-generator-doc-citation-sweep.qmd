@@ -52,7 +52,13 @@ identical — `schema_version`, `name`, `version`, `classes`, `upstream`,
 `license_note` differs. The `BSD-2-Clause` substring that
 `tests/testthat/test-refdb.R` pins survives the rewrite; the manifest's pinned
 upstream commit, SHA-256 digest list, and file roster are untouched, so no
-upstream pin or digest moved.
+upstream pin or digest moved. **[Correction, 2026-12-20: the shipped
+`refdb_manifest.rds` in this change set actually still carried
+`vignettes/articles/research-05-standards-data.qmd` in `license_note`, not
+the `paper/` path this step describes; the stale path and the resulting
+2399-byte size claim were corrected when the manifest was regenerated in
+`paper/devlog-2026-12-20-refdb-license-path.qmd`. The field set and every
+other field are unchanged.]**
 
 ## Verification recipe (auditor, read-only)
 
