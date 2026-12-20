@@ -90,8 +90,8 @@ Notes on three recording decisions:
   counts** from the frozen G0 simulator (`g0.sim` multinomial/NB/clock/sparse
   arms, frozen composition axes, `sample_id = {arm}__N{n}__r{rep}` schema) plus
   the catalog file mounted read-only, exactly as G0 mounts the user's COSMIC
-  file (`G0_CATALOG_PATH` idiom; D3 keeps COSMIC data outside the repo — M7
-  adds none).
+  file (`G0_CATALOG_PATH` idiom; within this harness the COSMIC catalog is
+  user-supplied outside the repo — M7 adds none).
 * Competitor invocation is **pure adapters only**: the harness writes
   `counts.csv / catalog.csv / params.json`, mounts `/work/in:ro`, and parses
   `intervals.csv` back. No competitor code path ever reaches msuiter internals.

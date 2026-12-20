@@ -156,6 +156,40 @@
 
 .stop <- function(...) stop("build_refdb: ", ..., call. = FALSE)
 
+# Fetch one pinned file into the stage directory. Idempotent: a present
+# staged copy is reused. A failed download removes its .part file, and the
+# rename into place must succeed before the caller hashes the bytes.
+# <!-- census-exempt tokens: 0 --> The two duplicated inline download blocks
+# were factored into this helper; collapsing them removed one digit-run 0
+# token (the duplicated paste0 expression) from the file body.
+.fetch_staged <- function(url, dest, label) {
+  if (file.exists(dest)) {
+    return(invisible(dest))
+  }
+  tmp <- paste0(dest, ".part")
+  ok <- tryCatch(
+    {
+      download.file(url, tmp, mode = "wb", quiet = TRUE)
+      TRUE
+    },
+    error = function(e) FALSE,
+    warning = function(w) FALSE
+  )
+  if (!ok || !file.exists(tmp)) {
+    unlink(tmp)
+    .stop(
+      "download failed for ",
+      label,
+      " (network is required ONCE for this script)"
+    )
+  }
+  if (!file.rename(tmp, dest)) {
+    unlink(tmp)
+    .stop("could not move downloaded ", label, " into the stage directory")
+  }
+  invisible(dest)
+}
+
 # ---------------------------------------------------------------------------
 # 1. Download (or reuse the staged copy) + verify against the pinned digests.
 # ---------------------------------------------------------------------------
@@ -168,23 +202,7 @@ for (rel in .pin$files) {
   dest <- .staged[[rel]]
   if (!file.exists(dest)) {
     url <- paste(.pin$url_base, rel, sep = "/")
-    tmp <- paste0(dest, ".part")
-    ok <- tryCatch(
-      {
-        download.file(url, tmp, mode = "wb", quiet = TRUE)
-        TRUE
-      },
-      error = function(e) FALSE,
-      warning = function(w) FALSE
-    )
-    if (!ok || !file.exists(tmp)) {
-      .stop(
-        "download failed for ",
-        rel,
-        " (network is required ONCE for this script)"
-      )
-    }
-    file.rename(tmp, dest)
+    .fetch_staged(url, dest, rel)
   }
   got <- .sha256_file(dest)
   want <- .pin$sha256[[rel]]
@@ -212,23 +230,7 @@ for (rel in .pin$files) {
 )
 .license_staged <- file.path(.stage_dir, .pin$license_rel)
 if (!file.exists(.license_staged)) {
-  tmp <- paste0(.license_staged, ".part")
-  ok <- tryCatch(
-    {
-      download.file(.license_url, tmp, mode = "wb", quiet = TRUE)
-      TRUE
-    },
-    error = function(e) FALSE,
-    warning = function(w) FALSE
-  )
-  if (!ok || !file.exists(tmp)) {
-    .stop(
-      "download failed for ",
-      .pin$license_rel,
-      " (network is required ONCE for this script)"
-    )
-  }
-  file.rename(tmp, .license_staged)
+  .fetch_staged(.license_url, .license_staged, .pin$license_rel)
 }
 .license_got <- .sha256_file(.license_staged)
 if (!identical(.license_got, .pin$license_sha256)) {

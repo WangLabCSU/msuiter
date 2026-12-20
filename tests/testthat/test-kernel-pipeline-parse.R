@@ -8,7 +8,8 @@
 # the certified bytes would silently corrupt every downstream tally. The
 # units below therefore pin the fast route AGAINST the reference readers on
 # (a) real bytes emitted by the certified batch face, (b) seeded synthetic
-# grids at the %.17e round-trip edges (D3: no COSMIC numerics anywhere), and
+# grids at the %.17e round-trip edges (ADR D3: synthetic grids only; no COSMIC
+# numerics involved), and
 # (c) the sharpness control -- a one-digit mutation of a cell must make the
 # two routes' results NOT identical(), proving the predicate is byte-grade
 # rather than tolerance-grade.
