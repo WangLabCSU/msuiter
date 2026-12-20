@@ -30,6 +30,21 @@
 # The tier column is a LOCATION law, enforced by the generator: T2 rows
 # must name files under tests/heavy, T0/T1 rows under tests/testthat.
 # The PR-gate weight budget rides tools/ci/pr-gate-budget.tsv.
+# 2026-12-21 audit P3-9 split: test-kernel-batch-bridge.R (304 s, 346
+# expects; BB1-BB3 ~2 s + BB4 302 s) was split by bootstrap index into
+# the main file (BB1-BB3, 2 s, 214 expects) plus boot1..boot4 (4 files,
+# 76/76/75/75 s and 36+33+33+33 = 135 expects). Weight basis: the
+# pre-split local witness (BB1 3.37, BB2 0.76, BB3 1.35, BB4 678.61 s)
+# scales by the CI/local factor 304/684.09 to main 2 s + BB4 302 s; the
+# 302 s BB4 weight was then split evenly as 76/76/75/75 (rounded to keep
+# the sum). Post-split local witness (separate measurement): 180.05 /
+# 269.59 / 176.61 / 197.25 s for boot1..boot4. Expects: the original BB4
+# 132 expects (128 digest pairs + 3 controls + 1 floor) less its single
+# floor plus one 32-pair floor per file (128 + 3 + 4 = 135; boot1 carries
+# the 3 control expects).
+# Sum preserved: 304 s
+# and 346 + 3 = 349 expects (t0-measured stays 814 s). The largest
+# single T0 file is now test-kernel-bit-identity.R (176 s).
 file	seconds	expects	tier
 # FILETIME census, ubuntu fanout arms (ubuntu-release + ubuntu-oldrel-1, median per file across the two arms) + the heavy face (run 49395257192 heavy job 152030285328: stale 133.478 s, sentry 135.502 s) + the PR-gate ubuntu shard-6 transcript for the post-nightly roster row test-docs-mutation-catalogs.R (run 49468985147, 0.238 s); basis: the 2026-12-14 nightly (post-#193/#201/#202 main) and heavy job 152030285328. Re-seals the 2026-11-29 seal (run 46274424321), which did not reproduce (fresh T0 755 s vs 6615 s 8.8x, T1 10 s vs 1038 s 104x, T2 269 s vs 7486 s 27.8x; e.g. test-treatment-report.R 2173 s -> 2.2 s, test-scenario-reconstruction.R 1292 s -> 1.2 s, test-refdb.R 436 s -> 0.4 s, test-ms-benchmark-driver.R 255 s -> 2.3 s; T2 stale/sentry 3745/3741 s -> 133/136 s); cause unknown, every row re-measured. PR-gate run 49468985147 corroborates the fresh numbers on ubuntu, macos and windows.
 test-calibrate-plot.R	2	53	T0
@@ -125,7 +140,11 @@ test-scenario-qc-artifacts.R	0	53	T0
 test-treatment-report.R	2	87	T0
 test-kernel-trace-shape.R	0	40	T0
 test-kernel-bit-identity.R	176	476	T0
-test-kernel-batch-bridge.R	304	346	T0
+test-kernel-batch-bridge.R	2	214	T0
+test-kernel-batch-bridge-boot1.R	76	36	T0
+test-kernel-batch-bridge-boot2.R	76	33	T0
+test-kernel-batch-bridge-boot3.R	75	33	T0
+test-kernel-batch-bridge-boot4.R	75	33	T0
 test-docs-get-started.R	6	14	T0
 test-docs-bridge.R	0	16	T0
 test-pkgdown-coherence.R	0	14	T0

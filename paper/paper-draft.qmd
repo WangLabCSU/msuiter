@@ -145,7 +145,8 @@ than re-prosing it]
   receipt attestation, all-or-nothing batches, and an endpoints-trace production
   face (`src/rust/engine/src/bin/msuiter-kernel.rs` protocol docs:1-64;
   `R/kernel-pipeline.R` design laws 15-29; law families in
-  tests/testthat/test-kernel-batch-bridge.R, test-kernel-trace-shape.R,
+  tests/testthat/test-kernel-batch-bridge.R (and its boot1..boot4 census
+  split files), test-kernel-trace-shape.R,
   tests/kernel_cli_protocol.rs).
 - **Platform grammar.** Engine registry as *data, not a class explosion* with
   governance fields (`engine_version`, `contract_version`, `certified`);
@@ -208,7 +209,11 @@ Measured spine sentences citable today, all anchored:
 - 822 new law expectations shipped with the batch-bridge/trace-face family
   (476 bit-identity + 346 batch-bridge; commit object 2296f49 message bytes;
   test files tests/testthat/test-kernel-bit-identity.R and
-  test-kernel-batch-bridge.R).
+  test-kernel-batch-bridge.R); the 2026-12-21 census split
+  (test-kernel-batch-bridge-boot1..4.R) keeps the same 128 digest-pair
+  expectations and replaces the single 128-pair floor with four per-file
+  32-pair floors (net +3 expects), for 349 batch-bridge expects and 825
+  total.
 - The whole R-side attestation law set is CI-resident as attested parallel
   shards against one committed manifest (paper/devlog-2026-10-21-ci-shard-parallel.qmd;
   vignettes/articles/architecture.qmd §9 CI row).

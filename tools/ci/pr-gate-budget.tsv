@@ -153,6 +153,18 @@
 # nb=18 failed=0 error=0 skipped=0 warning=0, elapsed 58.5 s (single-threaded
 # macOS arm; chunk 34.2 s + ms_extract 30.9 s + compare/fit 0.4 s), measured
 # manifest sum 814 s; ceiling = measured + one ~30% drift class.
+# 2026-12-21 audit P3-9 shard-balance split at constant 814: the 304 s
+# test-kernel-batch-bridge.R row (346 expects) was apportioned across its
+# BB1-BB3 main file (2 s, 214 expects) and four census boot files
+# (76/76/75/75 s, 36+33+33+33 expects; total 304 s, 349 expects). Weight
+# basis: pre-split local witness (BB1 3.37 s, BB2 0.76 s, BB3 1.35 s,
+# BB4 678.61 s) scaled by the CI/local factor 304/684.09 -> main 2 s +
+# BB4 302 s; the 302 s BB4 weight was then split evenly as 76/76/75/75.
+# Post-split local witness (separate measurement): 180.05 / 269.59 /
+# 176.61 / 197.25 s for boot1..boot4. t0-measured stays 814 s and
+# the ceiling stays 1058 s; repartition makespan drops from 304 s to
+# 183 s, and the largest committed T0 file is now test-kernel-bit-identity.R
+# at 176 s.
 key	value	note
 t0-measured	814	re-sealed 2026-12-19 from the 2026-12-15 FILETIME census base (755 s, run 49395257192) plus the deliberate README quickstart row test-docs-readme-quickstart.R (59 s, local witness 58.5 s nb=18 failed=0 error=0 skipped=0 warning=0); T1 10 s, T2 269 s unchanged. T0 sum 814 s, ceiling 1058 s = measured + one ~30% drift class
 t0-ceiling	1058	t0-measured + one drift class (~30%); re-seal deliberately with a witness

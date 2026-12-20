@@ -546,7 +546,11 @@ def main():
                   "test-ms-qc-sentries.R", "test-ms-benchmark-driver.R"]))
     check("the bit-identity battery stays in the PR-gate tier",
           all(tiers_of.get(f) == "T0" for f in
-              ("test-kernel-bit-identity.R", "test-kernel-batch-bridge.R")))
+              ("test-kernel-bit-identity.R", "test-kernel-batch-bridge.R",
+               "test-kernel-batch-bridge-boot1.R",
+               "test-kernel-batch-bridge-boot2.R",
+               "test-kernel-batch-bridge-boot3.R",
+               "test-kernel-batch-bridge-boot4.R")))
     m_rows = [ln.split("\t") for ln in txt(REPO / "tools/ci/shard-manifest.tsv").splitlines()
               if ln.strip() and not ln.startswith("#") and not ln.startswith("shard")]
     check("manifest rows are four-column and tier-lockstep with the weights table",

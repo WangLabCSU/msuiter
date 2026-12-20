@@ -1,6 +1,6 @@
 # Shared attestation geometry for the PERF-P10 law files
 # (test-kernel-trace-shape.R / test-kernel-bit-identity.R /
-# test-kernel-batch-bridge.R).
+# test-kernel-batch-bridge.R and its boot1..boot4 census split files).
 #
 # Test-side only: nothing here ships in R/. This helper carries the
 # committed attested-geometry bytes (fixtures/kernel-geometry/fa2/

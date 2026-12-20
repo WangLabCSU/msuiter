@@ -202,10 +202,14 @@ test_that("the weights roster keeps lockstep with the test roster", {
   expect_identical(
     unname(tiers[sort(c(
       "test-kernel-bit-identity.R",
-      "test-kernel-batch-bridge.R"
+      "test-kernel-batch-bridge.R",
+      "test-kernel-batch-bridge-boot1.R",
+      "test-kernel-batch-bridge-boot2.R",
+      "test-kernel-batch-bridge-boot3.R",
+      "test-kernel-batch-bridge-boot4.R"
     ))]),
-    c("T0", "T0"),
-    info = "the bit-identity battery may not leave the PR gate"
+    c("T0", "T0", "T0", "T0", "T0", "T0"),
+    info = "the bit-identity battery and its batch-bridge split may not leave the PR gate"
   )
   # The weights tier and the manifest tier are one committed fact, file
   # by file -- a hand-edit on one side alone is a defect.
