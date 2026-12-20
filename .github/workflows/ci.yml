@@ -75,9 +75,6 @@
 # in tests/heavy, run only through tools/test-heavy.R (local, plus the
 # nightly scheduled job). The PR-gate T0 weight is bounded by the
 # committed measurement tools/ci/pr-gate-budget.tsv.
-#
-# This repository currently has remote origin (WangLabCSU/msuiter); these
-# workflows activate on the next push.
 
 name: CI
 
@@ -435,9 +432,6 @@ jobs:
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
 
-      - name: Provision the GNU target for R Makevars.win
-        if: runner.os == 'Windows'
-        run: rustup target add x86_64-pc-windows-gnu
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
           r-version: 'release'

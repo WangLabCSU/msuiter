@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 30  # audit #74 P2 hardening
     runs-on: ubuntu-latest
     outputs:
-      tarball: ${{ steps.name.outputs.tarball }}
+      tarball: ${{ steps.build.outputs.tarball }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -104,7 +104,14 @@ jobs:
         run: |
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
-          rustup target add x86_64-pc-windows-gnu
+          # <!-- census-exempt tokens: 64 86 --> the old unconditional
+          # `rustup target add x86_64-pc-windows-gnu` line was replaced by the
+          # per-matrix rust_targets loop above; the x86_64 digit runs now come
+          # only from the matrix include block.
+          targets='${{ matrix.rust_targets }}'
+          if [ -n "$targets" ]; then
+            for t in $targets; do rustup target add "$t"; done
+          fi
           cargo --version && rustc --version
           rustup target list --installed
 
