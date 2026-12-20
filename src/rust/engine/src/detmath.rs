@@ -487,7 +487,8 @@ pub fn det_cos(x: f64) -> f64 {
 /// finite or infinite base returns NaN; a `+INFINITY` base returns
 /// `+INFINITY` for `y > 0` and `+0.0` for `y < 0`; NaN propagates. The
 /// signed-zero and negative-base parity rules of libm `pow` are not
-/// modelled, and no committed call site reaches them. Documented accuracy:
+/// modelled, and no committed call site reaches the signed-zero or
+/// negative-base cases. Documented accuracy:
 /// the composition of two committed faces carries the ln ulps through
 /// the exponent -- relative error <= |y*ln x|*2^-52 + 2 ulps, never on
 /// an attested-bytes face.
