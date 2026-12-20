@@ -210,10 +210,11 @@ pub fn delta_denom(xhat: &[f64]) -> Option<f64> {
 /// Masked Poisson deviance (generalized KL) with the floored log argument:
 /// `Σ_mask [x·(ln x − ln(max(x̂, delta_denom))) − x + x̂]`, where `x = 0`
 /// contributes exactly `x̂` with no log term (source.R:160-175; C
-/// source.c:386-413). This is the standalone kernel; the ECM driver's
-/// reported test error uses the upstream full-matrix linear correction (see
-/// [`ecm_fit`]) — the two shapes are both pinned by goldens and deliberately
-/// distinct.
+/// source.c:386-413). The ECM driver reports its per-fold held-out error as
+/// this same masked deviance on the held-out cells: [`ecm_fit`] calls this
+/// function on the final reconstruction, and [`EcmFit::test_deviance`]
+/// carries the result. Both the standalone face and the ECM driver are
+/// pinned by goldens.
 ///
 /// Errors: `"argument"` for length mismatches, negative entries, or a
 /// non-positive/non-finite `delta_denom`; `"na"` for non-finite entries.
