@@ -1,7 +1,7 @@
 # Lane PERF-P10, P10-B batch-bridge law -- census boot 3 of 4.
 #
 # Split from test-kernel-batch-bridge.R (commit c1bdac0; audit P3-9: the
-# single 304 s / 346-expects BB4 test dominated shard 1's critical path).
+# file's 304 s / 346-expects BB4 census dominated shard 1's critical path).
 # The original BB4 loop `for (b in 1:4L)` ran the 128 cross-route digest
 # pairs across the 16-task bootstrapped true-geometry grid; each boot n of
 # 4 now lives in test-kernel-batch-bridge-boot<n>.R with b fixed to n and

@@ -6,11 +6,12 @@
 # per-run route across the 16-task bootstrapped true-geometry grid.
 #
 # Units BB1-BB3 are committed procedure (synthetic fixture, seed on the
-# record -- they run wherever the kernel builds). BB4 is the attested
+# record -- they run wherever the kernel builds). BB4, the attested
 # cross-route census over the committed evidence bank
 # (helper-kernel-geometry.R; audit #74 P1-6: the bank lives in the
-# repository and a missing or drifted byte is a stop, never a skip).
-# Every census reports its inspected-row count; zero is red.
+# repository and a missing or drifted byte is a stop, never a skip),
+# now lives in test-kernel-batch-bridge-boot1.R .. -boot4.R. Every
+# census reports its inspected-row count; zero is red.
 #
 # 2026-12-21 split (audit P3-9): the BB4 16-task census (original
 # 304 s file weight, 346 expects) was split by bootstrap index into

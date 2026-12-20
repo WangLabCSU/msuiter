@@ -211,8 +211,9 @@ Measured spine sentences citable today, all anchored:
   test files tests/testthat/test-kernel-bit-identity.R and
   test-kernel-batch-bridge.R); the 2026-12-21 census split
   (test-kernel-batch-bridge-boot1..4.R) keeps the same 128 digest-pair
-  expectations and adds three per-file 32-pair floor expects, for 349
-  batch-bridge expects and 825 total.
+  expectations and replaces the single 128-pair floor with four per-file
+  32-pair floors (net +3 expects), for 349 batch-bridge expects and 825
+  total.
 - The whole R-side attestation law set is CI-resident as attested parallel
   shards against one committed manifest (paper/devlog-2026-10-21-ci-shard-parallel.qmd;
   vignettes/articles/architecture.qmd §9 CI row).
