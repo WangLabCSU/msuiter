@@ -56,8 +56,8 @@
 #'   unexpected, or duplicate labels abort with a structured input error.
 #'   A matrix without row names is matched positionally.
 #' @param arm "multinomial" (exactly N per sample), "poisson", or "nb".
-#' @param size The NB size kappa (validated always, used and recorded
-#'   only for arm = "nb").
+#' @param size The NB size kappa (validated always, recorded as
+#'   `provenance$size` only for arm = "nb"; NULL in provenance otherwise).
 #' @param burden Target per-sample mutation total for share exposures
 #'   (validated always and recorded in provenance).
 #' @param seed Single whole number in \eqn{[0, 2^31 - 1]}.
@@ -76,6 +76,8 @@
 #'
 #' @return An [MsCatalog] with the draw recorded in provenance: the `arm`,
 #'   `seed`, `rng_kind` (the resolved base-R RNG tuple), `burden`,
+#'   `size` (the NB kappa when `arm = "nb"`, NULL otherwise; the
+#'   overdispersion parameter documented as kappa),
 #'   `exposure_scale`, `signature_normalized` (TRUE when a dictionary
 #'   column's sum deviated from 1 by more than 1e-12 and columns were
 #'   rescaled to unit sum before forming `mu`),

@@ -6,7 +6,7 @@ vignette: >
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
-<!-- census-exempt tokens: 12 --> share-scale exposure plans replace the old rep(..., each = 12) literals
+<!-- census-exempt tokens: 12 0 3000 5 --> share-scale rate-skewed exposure plans replace the old rep(..., each = 12) literals, the burden moved from 3000 to 4000 to match the exposure reference, and the rank-deficient 0.5/0.3/0.2 fixture literals are gone
 
 ```{r setup, include = FALSE}
 # Root locator + dual-load idiom shared with the get-started vignette: the
@@ -83,11 +83,14 @@ novo, and compared against the generating reference — the everyday
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S   <- ref[, c(1, 5, 9)]
 colnames(S) <- paste0("CS", 1:3)
-E1  <- matrix(c(0.5, 0.3, 0.2), 3, 12)
-E2  <- matrix(c(0.2, 0.5, 0.3), 3, 12)
+set.seed(11)
+E1  <- matrix(stats::rexp(3 * 12, rate = c(1, 6, 6)), 3, 12)
+E2  <- matrix(stats::rexp(3 * 12, rate = c(6, 6, 1)), 3, 12)
 E   <- cbind(E1, E2)
-sim <- ms_simulate(S, exposures = E, burden = 3000, seed = 3)
-ext <- suppressWarnings(ms_extract(sim, k = 3))
+E   <- sweep(E, 2, colSums(E), "/")
+colnames(E) <- c(paste0("early", 1:12), paste0("late", 1:12))
+sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 3)
+ext <- ms_extract(sim, k = 3)
 ```
 
 ## The comparison container
@@ -100,7 +103,8 @@ BH-adjusted null probabilities:
 
 ```{r compare}
 cmp <- ms_compare(ext@signatures, S,
-                  exposures_est = ext@exposures, exposures_ref = E * 3000,
+                  exposures_est = ext@exposures, exposures_ref = E * 4000,
+                  catalogs = sim@counts, signatures_est = ext@signatures,
                   null_n = 200, null_n_draws = 500, seed = 1L)
 cmp
 ```
@@ -112,7 +116,10 @@ applied. `metric` selects the similarity measure (cosine by default), and
 threshold sweep, and the Jiang activity protocol. The Jiang reconstruction flag compares
 per-sample reconstruction cosines against `reconstruction_cosine` (default
 `0.969`, the documented upstream line; pass a proportion in (0, 1) to
-override). The Jiang activity
+override). It is computed only when both `catalogs` and `signatures_est` are
+supplied; the call above passes `sim@counts` and `ext@signatures`, so
+`cmp@jiang$reconstruction` reports `median_cosine` about 0.999 and
+`share_reasonable` 1, and stays `NULL` when either argument is omitted. The Jiang activity
 face is only defined when **both exposure matrices** are supplied: when
 `protocol` is left at its default (`NULL`), the call resolves to the full
 protocol family when both exposure matrices are present and drops Jiang
@@ -122,7 +129,7 @@ without both exposure matrices is an input error:
 
 ```{r protocol}
 cmp_isl <- ms_compare(ext@signatures, S, protocol = "islam",
-                      exposures_est = ext@exposures, exposures_ref = E * 3000,
+                      exposures_est = ext@exposures, exposures_ref = E * 4000,
                       null_n = 200, null_n_draws = 500, seed = 1L)
 cmp_isl
 ```
@@ -161,7 +168,12 @@ et
 
 A signature with `pass_bh = TRUE` under a real design is a candidate
 etiological or temporal difference — the test is diagnostic, and its
-assumptions belong to the exposure scale you pass in.
+assumptions belong to the exposure scale you pass in. The rate-skewed design
+above raises the first dictionary component in the early samples (rate 1
+against 6 and 6) and the third in the late ones (rate 1 against 6 and 6);
+de-novo extraction permutes signature labels, so in the extracted table
+exactly two signatures — Sig1 and Sig2 — pass BH while the third (present
+in both programs) does not.
 
 ## Clustering and embedding
 

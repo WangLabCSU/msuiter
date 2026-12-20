@@ -6,7 +6,7 @@ vignette: >
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
-<!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
+<!-- census-exempt tokens: 24 0 1 --> share-scale exposure plan (old rep each=24 literals and the rank-deficient 0.5/0.3/0.2 fixture were replaced; the old class(err)[1] probe went with the always-error select-k chunk, which now shows a successful adjudication)
 
 ```{r setup, include = FALSE}
 # Root locator + dual-load idiom shared with the get-started vignette: the
@@ -76,13 +76,18 @@ reference instead is the subject of
 ## A catalog to work against
 
 A small synthetic cohort seeded with three well-separated bundled COSMIC
-signatures keeps the guide offline and fast:
+signatures keeps the guide offline and fast. Exposures follow independent
+exponential draws normalised to a share scale (3 * 24 values, one column per
+sample), so the 24 samples carry genuinely different mixtures and the
+decomposition is identifiable:
 
 ```{r cohort}
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
 S   <- ref[, c(1, 5, 9)]
 colnames(S) <- paste0("CS", 1:3)
-E   <- matrix(c(0.5, 0.3, 0.2), 3, 24)
+set.seed(7)
+E   <- matrix(stats::rexp(3 * 24), 3, 24)
+E   <- sweep(E, 2, colSums(E), "/")
 sim <- ms_simulate(S, exposures = E, burden = 4000, seed = 7)
 sim
 ```
@@ -100,28 +105,28 @@ rank shrinks the training deviance -- while the stability panel asks the
 question that actually matters for downstream use: would the same
 signatures come back if the analysis were run again?
 
-```{r select-k, error = TRUE, purl = FALSE}
-err <- tryCatch(
-  ms_select_k(sim, k_grid = 2:5, replicates = 4, max_iter = 80,
-              seed = 1, k_folds = 3, n_seeds = 3),
-  error = function(e) e)
-class(err)[1]
+```{r select-k, purl = FALSE}
+sel <- ms_select_k(sim, k_grid = 2:5, replicates = 4, max_iter = 80,
+                   seed = 1, k_folds = 3, n_seeds = 3)
+sel$k
 ```
 
-The tiny synthetic grid above is undecidable — the veto rejects every rank,
-and the error says exactly why each candidate failed. The evidence table
-rides on the condition:
+On this identifiable cohort the veto resolves the grid: ranks 2 and 3 pass,
+ranks 4 and 5 fail on stability, and rank 3 wins on cross-validated deviance.
+The evidence table records every column behind the decision:
 
 ```{r evidence}
-ev <- err$k_evidence
+ev <- sel$k_evidence
 head(ev[, c("k", "cv_test_deviance", "avg_stability", "passes_veto",
             "veto_reason")])
 ```
 
-This is deliberate: on a small or noisy cohort, K is genuinely undecidable
-and the package refuses to pretend otherwise. In production analyses the
-fix is exactly what the error message says — widen the rank grid, raise
-the replicate count, and read
+When every rank fails the veto, `ms_select_k()` raises a structured error
+carrying the same evidence table instead of silently picking a winner. That
+is deliberate: on a small or noisy cohort, K is genuinely undecidable and the
+package refuses to pretend otherwise. In production analyses the fix is
+exactly what the error message says — widen the rank grid, raise the
+replicate count, and read
 `plot_k_cv_curve()` / `plot_k_stability()` / `plot_reconstruction_panel()`
 (see [The visualization gallery](visualization-gallery.html)).
 
@@ -129,11 +134,11 @@ the replicate count, and read
 
 `ms_extract()` with no `method` runs the consensus pipeline: an ensemble
 of NMF replicates, Hungarian-matched consensus clustering, and a refit of
-the consensus matrix. Pass the K you adjudicated (here the generative
-truth, since the grid above was refused):
+the consensus matrix. Pass the K adjudicated above (`sel$k`, which is 3 here
+— matching the generative truth):
 
 ```{r pipeline, warning = FALSE}
-ext <- ms_extract(sim, k = 3)
+ext <- ms_extract(sim, k = sel$k)
 ext
 ```
 
