@@ -169,9 +169,11 @@ et
 A signature with `pass_bh = TRUE` under a real design is a candidate
 etiological or temporal difference — the test is diagnostic, and its
 assumptions belong to the exposure scale you pass in. The rate-skewed design
-above raises signature 1 in the early samples and signature 2 in the late
-ones, so exactly those two signatures pass BH while the third (shared by
-both programs) does not.
+above raises the first dictionary component in the early samples (rate 1
+against 6 and 6) and the third in the late ones (rate 1 against 6 and 6);
+de-novo extraction permutes signature labels, so in the extracted table
+exactly two signatures — Sig1 and Sig2 — pass BH while the third (present
+in both programs) does not.
 
 ## Clustering and embedding
 

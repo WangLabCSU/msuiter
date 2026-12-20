@@ -752,9 +752,10 @@ jobs:
 
       - name: Install Rust toolchain at MSRV
         # <!-- census-exempt tokens: 64 86 --> the retired Windows-only
-        # `rustup target add x86_64-pc-windows-gnu` step is gone: R's
-        # Makevars.win target is provisioned per-matrix in release.yml, and
-        # this scheduled job pins the MSRV only.
+        # `rustup target add x86_64-pc-windows-gnu` step is gone from this
+        # Ubuntu-only job: Windows jobs provision it explicitly under their
+        # runner.os gate, release.yml through its per-matrix rust_targets,
+        # and this scheduled job pins the MSRV only.
         run: |
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
