@@ -11,6 +11,18 @@
 # (helper-kernel-geometry.R; audit #74 P1-6: the bank lives in the
 # repository and a missing or drifted byte is a stop, never a skip).
 # Every census reports its inspected-row count; zero is red.
+#
+# 2026-12-21 split (audit P3-9): the BB4 16-task census (original
+# 304 s file weight, 346 expects) was split by bootstrap index into
+# test-kernel-batch-bridge-boot1.R .. test-kernel-batch-bridge-boot4.R
+# (b fixed per file; the census controls live in boot1; each file keeps
+# its own 32-pair floor; the union is the original 128 pairs).
+#
+# <!-- census-exempt tokens: 0 1 123 16 2 2000 4 5 999 -->
+# Reason: the BB4 body moved verbatim to test-kernel-batch-bridge-boot1.R
+# .. boot4.R on 2026-12-21 (audit P3-9), so its digit-run tokens (loop
+# bounds, seeds, iters) are no longer in this file; the boot files carry
+# them unchanged.
 
 test_that("BB1 the 50-run unit issues exactly one handshake and one batch
            invocation, and returns 50 attested receipts", {
@@ -217,107 +229,4 @@ test_that("BB3 every case receipt echoes the frozen per-case seed law
     USE.NAMES = FALSE
   )
   expect_identical(unname(echo2), c("8", "9"))
-})
-
-test_that("BB4 the batch route is bit-identical to the per-run route
-           across the 16-task bootstrapped grid, with the census controls
-           firing", {
-  ev <- .kbg_ev() # stops on absence/drift
-  bin <- .kpp_bin()
-  inspected <- 0L
-  for (b in 1:4L) {
-    V <- .kbg_boot(ev, b)
-    seed.base <- 123L + b - 1L
-    for (k in 2:5L) {
-      unit.b <- kp_serve_unit(
-        bin = bin,
-        V = V,
-        k = as.integer(k),
-        seed = seed.base,
-        nrun = 4L,
-        iters = 2000L,
-        init = "nndsvd",
-        tag = paste0("bb4b-", b, "-", k)
-      )
-      for (i in seq_along(unit.b$cases)) {
-        unit.p <- kp_serve_unit(
-          bin = bin,
-          V = V,
-          k = as.integer(k),
-          seed = seed.base + as.integer(i) - 1L,
-          nrun = 1L,
-          iters = 2000L,
-          init = "nndsvd",
-          tag = paste0("bb4p-", b, "-", k, "-", i)
-        )
-        dir.b <- file.path(unit.b$out.root, unit.b$cases[[i]], "out")
-        dir.p <- file.path(unit.p$out.root, unit.p$cases[[1L]], "out")
-        for (f in c("W.csv", "H.csv")) {
-          expect_identical(
-            .kbg_sha(file.path(dir.b, f)),
-            .kbg_sha(file.path(dir.p, f)),
-            info = paste0("boot", b, " k", k, " run", i, " ", f)
-          )
-          inspected <- inspected + 1L
-        }
-      }
-    }
-  }
-  cat(
-    "BB4 CENSUS: cross-route digest pairs inspected=",
-    inspected,
-    " (16 tasks x 4 runs x 2 factors)\n",
-    sep = ""
-  )
-  expect_gte(inspected, 128L)
-  # ---- census controls ------------------------------------------------
-  # Constructed perfect: a faithful rerun of one batch unit reproduces
-  # every digest (the census speaks true on faithful bytes).
-  V1 <- .kbg_boot(ev, 1L)
-  again <- kp_serve_unit(
-    bin = bin,
-    V = V1,
-    k = 2L,
-    seed = 123L,
-    nrun = 1L,
-    iters = 2000L,
-    init = "nndsvd",
-    tag = "bb4-ctl"
-  )
-  dir.a <- file.path(again$out.root, again$cases[[1L]], "out")
-  first <- kp_serve_unit(
-    bin = bin,
-    V = V1,
-    k = 2L,
-    seed = 123L,
-    nrun = 1L,
-    iters = 2000L,
-    init = "nndsvd",
-    tag = "bb4-ctl2"
-  )
-  dir.b <- file.path(first$out.root, first$cases[[1L]], "out")
-  for (f in c("W.csv", "H.csv")) {
-    expect_identical(
-      .kbg_sha(file.path(dir.a, f)),
-      .kbg_sha(file.path(dir.b, f))
-    )
-  }
-  # Constructed broken: a seed OUTSIDE the frozen law (the law only ever
-  # issues seed + i - 1 for the unit's own i) must land outside the
-  # attested digest set -- a census blind to this is a dead metric.
-  rogue <- kp_serve_unit(
-    bin = bin,
-    V = V1,
-    k = 2L,
-    seed = 999L,
-    nrun = 1L,
-    iters = 2000L,
-    init = "nndsvd",
-    tag = "bb4-brk"
-  )
-  dir.r <- file.path(rogue$out.root, rogue$cases[[1L]], "out")
-  expect_false(identical(
-    .kbg_sha(file.path(dir.r, "W.csv")),
-    .kbg_sha(file.path(dir.b, "W.csv"))
-  ))
 })

@@ -123,7 +123,7 @@ if (is.na(PKG)) {
     l1 <- .must(.grep_fixed(b, "per-run before"), "A0 before figure")
     l2 <- .must(.grep_fixed(b, "landing ratio"), "landing ratio figure")
     .say(unique(c(l1, l2)))
-    cat("(witness: commit 2296f49 body; laws in tests/testthat/test-kernel-batch-bridge.R)\n")
+    cat("(witness: commit 2296f49 body; laws in tests/testthat/test-kernel-batch-bridge.R and its boot1..boot4 census split files)\n")
   }
 }
 ```

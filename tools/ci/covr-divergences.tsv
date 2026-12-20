@@ -3,34 +3,22 @@
 # Row: shard<TAB>files-csv<TAB>why-or-dash<TAB>witness
 # The covr lane tests the INSTALLED copy; files that locate the checkout
 # observe structural skips there (the repo-mode arms run them in full).
+# Empty ledger is lawful (see test-ci-shard-map.R, issue #76).
 #
-# Active 2026-12-18 (scheduled run 50278202908): commit b20b0c1 re-sealed the
-# FILETIME shard weights, leaving test-kernel-batch-bridge.R (304 s) alone on
-# shard 1 and test-kernel-bit-identity.R (176 s) alone on shard 2, both at
-# tier T0 and therefore inside the covr --tier=T0,T1 roster (before the
-# re-seal both shards were T2-only and outside it). These two files locate
-# the source checkout by descending from test_path(); the covr lane runs the
-# INSTALLED copy (Built: in DESCRIPTION), so .ms_root / .kbg_git_root resolve
-# to NA and every test skips structurally -- attestations read
-# shard=1 files=1 tests=4 executed=0 pass=0 fail=0 error=0 skip=4 warn=0
-# status=vacuous and shard=2 files=1 tests=2 executed=0 pass=3 fail=0 error=0
-# skip=2 warn=0 status=vacuous (pass counts expectations, so it may exceed
-# tests). The child census reporter's attestation carries no why= field
-# (tests/testthat/helper-ci-shard-census.R); the runner-side vacuous path
-# (tools/ci/run-covr-shard.R) does write why=, but these rows are the child
-# attestations, hence the dash column. The repo-mode arms run both files in
-# full; the rows sanction only the installed-copy vacuity.
+# 2026-12-21 (audit P3-9): the two active rows were retired. The
+# 2026-12-18 scheduled run 50278202908 (commit b20b0c1) had sanctioned
+# shard 1 (test-kernel-batch-bridge.R, 304 s) and shard 2
+# (test-kernel-bit-identity.R, 176 s) as vacuous because each shard held
+# only kernel files, whose checkout-locating .ms_root/.kbg_git_root gates
+# observe NA in the installed copy (child attestations carry no why=,
+# hence the dash). The 2026-12-21 split of the batch-bridge census (BB4
+# 1 -> 4 boot files plus the BB1-BB3 main file) and the regenerated
+# manifest redistribute kernel files across shards that now also execute
+# non-kernel files: no shard is all-kernel, so no shard is vacuous and no
+# divergence row can sanction anything. Both rows are removed; the
+# installed-copy skip of the kernel files remains structural and both
+# repo-mode arms still run them in full.
 #
-# Retired 2026-11-05 (issue #76, vignettes/articles/
-# devlog-2026-11-05-ci-pr-gate-tiering-ruling.qmd): the two rows sanctioning
-# test-check-layout-sim-sentry.R (shard 1) and test-check-layout-sim-stale.R
-# (shard 2) as covr-vacuous were deleted with the T2 re-classification, not
-# left to rot -- the reverse audit makes a row that sanctions no live
-# divergence a defect. Both files now sit in tests/heavy at manifest tier
-# T2; the covr lane's mandatory --tier flag (T0/T1 only) keeps them out of
-# the coverage roster by construction, so there is nothing to sanction. A
-# ledger row is lawful only while its roster and vacuity attestation hold;
-# reviving either file into a covr-instrumented tier without a fresh witness
-# row reddens the census (covr-stale-row / covr-masquerade controls).
-1	test-kernel-batch-bridge.R	-	scheduled run 50278202908 attestation: shard=1 files=1 tests=4 executed=0 pass=0 fail=0 error=0 skip=4 warn=0 status=vacuous
-2	test-kernel-bit-identity.R	-	scheduled run 50278202908 attestation: shard=2 files=1 tests=2 executed=0 pass=3 fail=0 error=0 skip=2 warn=0 status=vacuous
+# 2026-11-05 (issue #76): two T2 layout-sim rows were deleted with the T2
+# reclassification; the covr-stale-row and covr-masquerade controls in the
+# aggregator's self-tests keep a stale or over-broad row red.
