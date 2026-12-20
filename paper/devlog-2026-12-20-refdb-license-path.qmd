@@ -1,0 +1,78 @@
+---
+title: "2026-12-20 -- refdb license path fix, vendored upstream BSD-2 text, and standalone builder"
+---
+
+# refdb license path fix, vendored upstream BSD-2 text, and standalone builder
+
+Date: 2026-12-20. This record explains the regeneration of
+`inst/reference/refdb/refdb_manifest.rds` (a golden artifact under
+`tools/ci/check-golden-refresh.R`) and the accompanying bundle/generator
+changes.
+
+## What moved
+
+1. **Stale `license_note` path.** The shipped manifest still named
+   `vignettes/articles/research-05-standards-data.qmd` -- a path that has
+   never existed; the canonical file is
+   `paper/research-05-standards-data.qmd`. The 2026-11-07 generator sweep
+   devlog claimed the regeneration had fixed the citation, but the shipped
+   bytes in that change set still carried the `vignettes/` path. The
+   generator (`data-raw/build_refdb.R`) now emits the `paper/` path and the
+   manifest was regenerated from it.
+2. **Vendored upstream license text.** `inst/reference/refdb/LICENSE.txt`
+   is the verbatim BSD-2-Clause text from the pinned upstream commit
+   (`SigProfilerSuite/SigProfilerAssignment` commit
+   `ff61b0f56d43c916582b7c505ce72364c883dfbd`, tag `v1.1.5`, file
+   `LICENSE.txt` at the repo root), sha256
+   `3e18622181b57d2ae7a614c424b32daa147cef96d536120a6a2a0595ec9a15a5`
+   (1342 bytes). BSD-2 clause 2 requires the redistribution notice to
+   accompany redistributed binaries/data; the five bundled COSMIC v3.6
+   human SBS/DBS/ID matrices are redistributed from that mirror, so their
+   license travels beside them.
+3. **Generator extends the pin.** `data-raw/build_refdb.R` now records
+   `license_rel` and `license_sha256` in `.pin` (alongside the five matrix
+   paths and digests), downloads the license from the pinned commit's repo
+   root, verifies its SHA-256 fail-closed exactly like the matrices, and
+   copies it into `inst/reference/refdb/LICENSE.txt`, re-verifying the
+   shipped bytes.
+4. **Standalone builder fixed.** `Rscript data-raw/build_refdb.R` failed
+   after the loader's SHA-256 moved to the Rust kernel, because the builder
+   parsed `.ms_fit_sha256` out of `R/fit.R` and that wrapper calls the
+   compiled `ms_fit_sha256_rust()`. The builder now parses the pure-R
+   reference oracle `.ms_fit_sha256_pure_r` (and its helpers) instead, so
+   it runs under plain `Rscript` with no compiled package. The pure-R and
+   Rust kernels remain pinned byte-for-byte equal by
+   `tests/testthat/test-refdb-sha256.R`.
+
+## What did not move
+
+Comparing `HEAD:inst/reference/refdb/refdb_manifest.rds` with the
+regenerated manifest gives `identical(names)` TRUE and every field
+identical except `license_note`: `schema_version`, `name`, `version`,
+`classes`, `upstream` (repo, commit, tag, url_base), `license`, `citations`
+and `files` (per-file sha256, bytes, channels, signatures) are all
+`identical = TRUE`. No upstream pin, digest, or file roster moved; the
+`BSD-2-Clause` substring pinned by `tests/testthat/test-refdb.R` is intact.
+The manifest schema is unchanged (no new top-level fields); the license
+file is not a manifest-listed matrix, so the loader (`R/refdb.R`) and the
+governance/manifest consumers are unaffected. `.gitattributes` already pins
+`inst/reference/**` to `-text`, so `LICENSE.txt` is covered by the
+byte-pinning guard.
+
+## Verification recipe (auditor, read-only)
+
+1. `Rscript data-raw/build_refdb.R` -- runs standalone (no `pkgload`),
+   verifies all five matrices and `LICENSE.txt` against pinned digests, and
+   prints `build_refdb: bundled COSMIC v3.6 at commit ff61b0f56d43 -- 5
+   files, 376234 bytes, digests verified`.
+2. `readRDS("inst/reference/refdb/refdb_manifest.rds")$license_note` --
+   names `paper/research-05-standards-data.qmd` and has no
+   `vignettes/articles` substring.
+3. `sha256sum inst/reference/refdb/LICENSE.txt` (or
+   `shasum -a 256`) -- equals
+   `3e18622181b57d2ae7a614c424b32daa147cef96d536120a6a2a0595ec9a15a5`.
+4. `git check-attr text -- inst/reference/refdb/LICENSE.txt` -- reports
+   `text: unset`.
+5. `Rscript -e 'testthat::test_file("tests/testthat/test-refdb.R")'` --
+   governance contract and byte-pin guard stay green (includes the new
+   `LICENSE.txt` in the listed `*.txt` files).

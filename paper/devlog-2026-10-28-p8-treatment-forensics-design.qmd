@@ -46,8 +46,10 @@ thiopurine SBS32 PMID 31697823):
    (default map or caller-supplied `exposure_map`) is resolved against the
    sealed `ms_refdb_bundled()` SBS96 roster; an unresolvable label or a
    build with no SBS set fails closed with an `msuiter_error_refdb`
-   condition. No COSMIC numeric is committed anywhere (law D3): the served
-   dictionary bytes come from the digests-verified bundle at runtime.
+   condition. No COSMIC numeric is committed outside the governed ADR D3
+   bundle (`inst/reference/refdb/COSMIC_v3.6/`, the sole committed COSMIC
+   numerics): the served dictionary bytes come from the
+   digests-verified bundle at runtime.
 
 2. **Delegation, never duplication.** Point estimates come from the public
    fit face and interval estimates from `ms_fit_bootstrap(return_draws =

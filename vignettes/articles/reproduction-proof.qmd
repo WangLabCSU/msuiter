@@ -11,8 +11,10 @@ is printed (never executed) by `--full`.
 
 Governing house laws restated where they bind this face:
 
-* Synthetic-only law — no artifact here touches a real-data cohort; the D3
-  law keeps COSMIC numerics out of the repo entirely.
+* Synthetic-only law — no artifact here touches a real-data cohort; under
+  ADR D3 the repository's only COSMIC numerics are the five digest-verified
+  bundle matrices in `inst/reference/refdb/COSMIC_v3.6/`, shipped with the
+  vendored BSD-2 `LICENSE.txt`, and no COSMIC numeric exists elsewhere.
 * SIM-provisioning trust law — the R-side scenario faces must run against a
   build OF THIS TREE, never an ambient stale install. Hence `MSUITER_REPRO_LIB`.
 * Post-cap witness law — timing rows speak the floor-table epoch

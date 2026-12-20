@@ -42,7 +42,7 @@ the prefix property (the T=200 checkpoint at t=50 equals the T=50 run
 file-for-file), and batch-mode equality (the `--cases` manifest path
 reproduces the single-case invocation byte for byte).
 
-## Inputs (committed, SYNTHETIC -- D3: no COSMIC numerics anywhere)
+## Inputs (committed, SYNTHETIC -- ADR D3: no COSMIC numerics among these inputs)
 
 The three 96x20, k=3 cases of `tools/kl-crosscheck/data/inputs`
 (construction seeds V: 20260928/29/30, init seeds 401/402/403, input

@@ -33,10 +33,20 @@ committed campaigns attests its host and hardware profile.
   (`bench/g0/`) from committed seeds; per-campaign seed banks are
   committed as `Seeds.txt` under each
   `bench/results/<campaign>/` directory.
-- The bundled reference database (`ms_refdb_bundled()`, COSMIC v3.6) is
-  licensed data distributed through the governed mirror path
-  (`vignettes/articles/architecture.qmd` §6.2); its numerics are never
-  committed to this repository.
+- The bundled reference database (`ms_refdb_bundled()`, COSMIC v3.6) ships
+  five numeric signature matrices (SBS GRCh37/GRCh38, DBS GRCh37/GRCh38,
+  ID GRCh37) verbatim from the Alexandrov-lab BSD-2-Clause mirror
+  `SigProfilerSuite/SigProfilerAssignment` at pinned commit
+  `ff61b0f56d43c916582b7c505ce72364c883dfbd` (tag v1.1.5), each verified
+  fail-closed against a sha256 manifest (`inst/reference/refdb/`). The
+  upstream BSD-2-Clause license text is vendored beside the files
+  (`inst/reference/refdb/LICENSE.txt`). COSMIC terms formally prohibit
+  redistribution; the redistributed numerics are the field-wide BSD-2
+  mirror copies, and the residual legal ambiguity is flagged in
+  `paper/research-05-standards-data.qmd` §1. Other classes and builds
+  (CN, SV, RNA-SBS, mouse) belong to the planned on-demand cache path
+  (`ms_update_refdb()`, roadmap M4; `vignettes/articles/architecture.qmd`
+  section 6, item 2), not to the v1 bundle.
 
 ## Campaign artifacts
 

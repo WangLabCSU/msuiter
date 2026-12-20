@@ -19,7 +19,7 @@
 | The falsifiable proposition | the competitors' 95% exposure intervals have their empirical coverage rate significantly below the nominal 0.95 (worse on the low-TMB and the flat-signature grid points); if basically calibrated → accept the Framing B | the judgment semantics in `g0/coverage.py::judge` |
 | The F1 judgment thresholds | supporting the A: ① any Tier-1 tool's any cell with ĉ≤0.85 and the CP 95% upper bound <0.90, or ② the flat layer (SBS5/40) N≥300 all cells ĉ≤0.90; kill→B: both tools' every N≥300 cell with ĉ≥0.90 and no monotone worsening along N; gray → double the reps of the borderline cells to 400 and re-judge, still gray then default to the B | `g0/coverage.py` (`judge`, `clopper_pearson`); the threshold constants in `g0/grid.py` |
 | The F2 tool pair | Tier-1 = sigfit v2.2.0 (the HPD + the default zeroing lower<0.01⇒0, with the raw column additionally reported) + signature.tools.lib v2.5.2 (the bootstrap nboot=200 + the default filtering); Tier-0 (MuSiCal/SPA/mSigAct) does not enter the coverage matrix | `adapters/` (the runners + the Dockerfiles locked by tag) |
-| The F3 ground truth and catalog | the 5 ground-truth signatures SBS1/2/13/5/40 @ 15/15/15/30/25% (= the composition-axis master, the inventory ② "+APOBEC"); the fitting catalog = the COSMIC v3.6 SBS96 GRCh37 all the 101 signatures (a user-supplied file, never checked into the repository) | `g0/grid.py::MASTER_TRUTH_COMPOSITION`; `g0/providers.py::CosmicFileProvider` |
+| The F3 ground truth and catalog | the 5 ground-truth signatures SBS1/2/13/5/40 @ 15/15/15/30/25% (= the composition-axis master, the inventory ② "+APOBEC"); the fitting catalog = the COSMIC v3.6 SBS96 GRCh37 all the 101 signatures (a user-supplied harness input mounted at run time; the repository's only committed COSMIC numerics are the governed ADR D3 bundle matrices in `inst/reference/refdb/COSMIC_v3.6/`, which this harness does not read) | `g0/grid.py::MASTER_TRUTH_COMPOSITION`; `g0/providers.py::CosmicFileProvider` |
 | The grid | the geometric grid 30→10⁶, 19 points in all (raised by the adjudication's clause 3); the 10²–10⁴ cliff region 9 points (the ≥6 densification meets the bar) | `g0/grid.py::PRIMARY_GRID` |
 | The ground-truth composition axis | ≥6 groups (the adjudication's clause 3): the master / the clock-only / the +MMR group / the POLE hypermutator (the high-N tier) / the flat triplet of small exposures / the strong signature + flat background; the shares take realistic anchors (Alexandrov 2020; Campbell 2017), the literature basis annotated entry by entry inline | `g0/grid.py::COMPOSITIONS` |
 | The repetition count | 200/tool/signature/grid point (the statistical power: −10pp ≈6σ, −5pp ≈3.3σ); the degraded tier's 3 points {100,1000,10000} × 100 reps (the adjudication explicitly kept them) | `g0/grid.py::REPS_*`, `arms_for_profile` |
@@ -60,10 +60,12 @@ bench/g0/
 
 ## 3. The licensing declaration (a constitutional-grade red line)
 
-- **The COSMIC signature matrices are never checked into the repository** (the D3 conservative stance, the same handling logic as the
-  `tools/channel-reference`). No COSMIC value exists, is embedded or is derived inside the repository.
+- **Within the G0 harness the COSMIC signature matrices are never checked into the repository** (the D3 conservative stance, the same handling logic as the
+  `tools/channel-reference`). No COSMIC value is embedded or derived by the G0 harness code itself.
   > Preserved red-line original (authoritative, verbatim): "COSMIC signature matrices are never checked into the repository (the D3 conservative stance, the same
   > handling logic as the `tools/channel-reference`). No COSMIC value exists, is embedded or is derived inside the repository."
+  >
+  > **[Correction, 2026-12-20: the repository-scope sentence of the preserved original is no longer literally true. Under ADR D3 the repository's only committed COSMIC numerics are the five governed matrices in `inst/reference/refdb/COSMIC_v3.6/` (digest-verified, with the upstream BSD-2 `LICENSE.txt` vendored beside them; see `vignettes/articles/architecture.qmd` line 17 and `paper/devlog-2026-12-20-refdb-license-path.qmd`). The G0 harness neither reads nor copies them: this section's red line binds the harness inputs and outputs.]**
 - The dual-provider design:
   - `synthetic` (the default): the Dirichlet synthetic signatures (the construction formula documented in
     `g0/providers.py`, the slot labels keep using SBS1/2/13/5/40 but the values are non-COSMIC),
