@@ -1,6 +1,7 @@
 //! msuiter FFI shell.
 //!
-//! The only crate allowed to contain `unsafe` and the only one depending
+//! The only library/product crate allowed to contain `unsafe` (the catalog
+//! integration test crate's mmap is test-only) and the only one depending
 //! on `extendr-api` (`vignettes/articles/architecture.qmd` §2). Stateless per D12: no
 //! handles, no `.state`, one call in/out.
 //!
@@ -121,10 +122,11 @@ fn msffi_interrupt_probe(n_chunks: i32, n_threads: i32) -> Robj {
             let cancelled = AtomicBool::new(false);
             let pool = probes::build_call_pool(n_threads as usize)?;
             // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
             let mut worker = |c: usize| -> Result<(), MsError> {
                 // Worker-side view (contract 7): the only cross-thread
@@ -233,10 +235,11 @@ fn msffi_nmf_replicates_probe(
         // Contract 7: main-thread boundary poll only; workers see the
         // AtomicBool inside `replicates::nmf_replicates_objectives`.
         // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
         replicates::nmf_replicates_objectives(
             &v,
@@ -494,10 +497,11 @@ fn ms_tally_rust(
         // (see tally.rs, Concurrency + Interrupt protocol).
         let cancelled = AtomicBool::new(false);
         // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
         let result = tally::tally(
             &mmap[..],
@@ -849,10 +853,11 @@ fn ms_fit_bootstrap_rust(
         // see only the in-call cancellation flag (fit::bootstrap docs).
         let cancelled = AtomicBool::new(false);
         // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
         let out = fit::bootstrap(
             &counts_data,
@@ -984,10 +989,11 @@ fn ms_bootstrap_draws_rust(
         }
         let cancelled = AtomicBool::new(false);
         // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
         let out = fit::bootstrap(
             &counts_data,
@@ -1177,10 +1183,11 @@ fn ms_calibration_grid_rust(
         // see only the in-call cancellation flag (calibrate.rs module docs).
         let cancelled = AtomicBool::new(false);
         // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
         let agg = calibrate::calibration_grid(
             &sigs_data,
@@ -1389,10 +1396,11 @@ fn ms_pipeline_rust(
         // only the AtomicBool.
         let cancelled = AtomicBool::new(false);
         // SAFETY: contract 7 — polled only on the R main thread at
-        // chunk boundaries; `R_CheckUserInterrupt` is a non-throwing R
-        // API that longjmps back into R on interrupt (Rust destructors
-        // in this frame are skipped; see the module-level contract 7
-        // note and the per-call buffer scoping notes above).
+        // chunk boundaries; `R_CheckUserInterrupt` returns normally when
+        // no interrupt is pending and longjmps back into R on interrupt;
+        // it does not unwind the Rust stack, so destructors in this frame
+        // are skipped (see the module-level contract 7 note and the
+        // per-call buffer scoping notes above).
         let mut boundary = || unsafe { R_CheckUserInterrupt() };
         let fit = pipeline::run_pipeline(
             &v,

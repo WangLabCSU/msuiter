@@ -20,12 +20,17 @@ adversarial tests and drift guards.
    non-finite. New tests pin the invalid budget/tolerance errors and the
    iteration-cap branch (converged = false, no error).
 2. **sparse.rs validation and monotonicity.** `normalize_wh` now pins the
-   W-column unit-sum / H-row rescaling identity in a unit test, and both the
-   volume (KL + lambda logdet Gram) and L1 (KL + lambda sum H + mu sum W)
-   fits are fuzz-style swept over a seeded separable grid: objective trace
-   monotone (within a small relative tolerance), non-negative factors, W
-   column sums unit. Tuning validation (`tol >= 0` finite, `lambda >= 0`
-   finite, `delta > 0` finite) stays fail-closed with structured errors.
+   W-column unit-sum / H-row rescaling identity in a unit test. The volume
+   (KL + lambda logdet Gram) and L1 (KL + lambda sum H + mu sum W) fits are
+   swept over seeded random-count inputs across tuning grids: objective
+   trace monotone (within a small relative tolerance), finite non-negative
+   factors, and W column sums unit for the volume fit. The volume W
+   proposal now evaluates the quadratic root in its cancellation-free
+   rationalized form (pinned by a `K = 1e8` fixture where the naive form
+   loses every digit) and refuses a non-finite discriminant or numerator
+   as a structured `"na"` error with 1-based `i`/`j`. Tuning validation
+   (`tol >= 0` finite, `lambda >= 0` finite, `delta > 0` finite) stays
+   fail-closed with structured errors.
 3. **bca.rs adversarial sweep.** NaN stability, non-finite nominal levels and
    degenerate bootstrap samples (all one side of the point estimate, empty,
    NaN/Inf entries) are explicitly gated: every call either flags a fallback
@@ -33,23 +38,32 @@ adversarial tests and drift guards.
    pair strictly inside `(0, 1)`. An analytic-acceleration permutation test
    asserts invariance to channel-row permutation of the signatures/counts and
    that a perturbed shared Gram stays finite.
-4. **cv.rs fold grid and exact-fit deviance.** The poisson deviance test now
+4. **cv.rs numerics guards and fold grid.** `delta_denom` skips non-finite
+   terms; `ecm_fit` rejects `max_iter == 0` with an `"argument"` error and
+   returns an `"na"` error (1-based `i`/`j`) on a non-finite reconstruction
+   or training deviance; `aggregate` takes the first-occurrence argmin (a
+   `+inf` rank is selectable, never skipped). The poisson deviance test now
    includes an exact-fit zero assertion, and the fold partition test pins
-   that every column appears in exactly one held-out fold across the grid and
-   that the folds rotate identically.
+   that every cell is held out exactly once across the folds and that the
+   fold masks rotate identically per column.
 5. **genome.rs `Range` error sentinel.** A zero-length range request carries
    `i = 0` in the structured `"argument"` error (documented and asserted in
    `src/rust/catalog/tests/indel83.rs`).
-6. **Jiang compare edge cases (R/ms-compare.R).** `precision`, `recall` and
-   `specificity` return `NA_real_` on their empty-denominator branches, and
-   `combined_score` now requires all three terms plus scaled Manhattan to be
-   finite, keeping missingness explicit. A regression test pins the
-   empty-fit specificity/combined-score behaviour, and the count-scale
-   all-single-signature heuristic limitation is documented at the guard.
+6. **Jiang compare edge cases (R/ms-compare.R).** `combined_score` now
+   requires `scaled_manhattan`, `precision` and `recall` to be finite
+   (the NA branches for empty-denominator precision/recall/specificity
+   are pre-existing), keeping missingness explicit. A regression test
+   pins the empty-fit specificity/combined-score behaviour, and the
+   count-scale all-single-signature heuristic limitation is documented
+   at the guard.
 7. **R GMM twin canonicalization (R/stratify.R).** `msuiter_gmm_fit_1d` now
    reverses components to ascending means BEFORE labelling (mirroring the
    Rust `canonical_model_and_labels`), fixing the exact 0.5-tie boundary rule
-   that the old label-then-flip form broke. A twin parity test pins it.
+   that the old label-then-flip form broke. A test pins the helper's
+   canonicalization and tie rule. The `msuiter_gmm_fit_1d` EM loop does
+   not mirror two Rust-only guards (`max_iter == 0` rejection and the
+   non-finite-model `"na"` check); these divergences are documented at
+   the R function.
 8. **FFI surface drift guard.** `tests/testthat/test-ffi-surface-drift.R`
    parses the `msuiter-ffi-surface` manifest block in
    `vignettes/articles/ffi-surface.qmd`, the generated `wrap__*` exports in
@@ -58,8 +72,9 @@ adversarial tests and drift guards.
    or parameter drift.
 9. **Unsafe-site and interrupt documentation.** All seven
    `R_CheckUserInterrupt` closures in `src/rust/src/lib.rs` carry SAFETY
-   comments; `tally.rs` notes `lib.rs` as the only crate with `unsafe`
-   blocks; the `ms_tally_rust` row in `vignettes/articles/ffi-surface.qmd`
+   comments; `tally.rs` notes `lib.rs` as the only library/product crate
+   with `unsafe` blocks (the catalog integration test crate's mmap is
+   test-only); the `ms_tally_rust` row in `vignettes/articles/ffi-surface.qmd`
    states that any still-live Rust heap allocations and the call's rayon pool
    are held until process exit (page-cache-backed mapping, chunk-scoped heap
    residue, D12 statelessness unaffected).

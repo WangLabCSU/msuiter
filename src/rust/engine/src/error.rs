@@ -11,6 +11,9 @@
 //! triple: `topic` names the failure family, `i` / `j` carry 1-based
 //! positional context (row / column, element index, chunk number — the two
 //! axes of the failing lookup), and `message` is the human-readable context.
+//! Exception: the catalog zero-length `Range` request carries `i = 0` as the
+//! no-index sentinel (no single position is at fault; see
+//! `src/rust/catalog/src/genome.rs`), all other errors use 1-based `i`/`j`.
 //! The FFI boundary pins the R condition *class* to `msuiter_error_rust`
 //! for the whole Rust layer and ships `topic` inside the condition payload
 //! (see `src/rust/src/condition.rs`).

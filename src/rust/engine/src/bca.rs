@@ -931,10 +931,15 @@ mod tests {
         // either flag a fallback (returning the caller's nominal pair
         // verbatim) or return a finite ordered pair strictly inside (0, 1).
         let boot_clean: Vec<f64> = (0..30).map(|i| 1.0 + (i as f64) * 0.2).collect();
-        let mut boot_nan = boot_clean.clone();
-        boot_nan[5] = f64::NAN;
-        boot_nan[17] = f64::INFINITY;
-        let boots: [&[f64]; 3] = [&boot_clean, &boot_nan, &[]];
+        // Contract-conforming non-finite bootstrap: production sorts with
+        // f64::total_cmp (negative NaN first, positive NaN/Inf last), so the
+        // adversarial sample must arrive in that ascending order too.
+        let mut boot_contract = boot_clean.clone();
+        boot_contract[0] = -f64::NAN;
+        boot_contract[5] = f64::NAN;
+        boot_contract[17] = f64::INFINITY;
+        boot_contract.sort_by(|a, b| a.total_cmp(b));
+        let boots: [&[f64]; 3] = [&boot_clean, &boot_contract, &[]];
         let points = [0.0, 3.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
         let accels = [0.0, 0.08, -0.08, 0.21, -0.21, f64::NAN, f64::INFINITY];
         let stabilities = [0.0, 0.5, 0.89, 0.9, 1.0, f64::NAN, f64::INFINITY];

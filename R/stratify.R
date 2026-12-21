@@ -519,6 +519,10 @@ msuiter_gmm_canonical_model_and_labels <- function(x, means, vars, weights) {
 
 # 1-D two-component EM, seeded via the MsRng stream. Mirrors
 # stats::fit_gmm1d_with_rng (canonical components 1 = low, 2 = high).
+# Known divergences from the Rust kernel (kept for golden stability):
+# - no max_iter == 0 rejection (Rust raises an "argument" error);
+# - no post-fit finite-model "na" check (Rust's ensure_finite_model);
+# - base log/exp in the E step vs Rust det_ln/det_exp.
 msuiter_gmm_fit_1d <- function(
   x,
   rng,

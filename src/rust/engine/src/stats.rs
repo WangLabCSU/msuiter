@@ -870,7 +870,13 @@ mod tests {
         // The returned model is still finite and canonical.
         assert!(fit.model.means[0] <= fit.model.means[1]);
         assert!(fit.mean_loglik.is_finite());
-        assert!(fit.labels.iter().all(|&l| l <= 1));
+        assert_eq!(fit.labels.len(), x.len());
+        assert!(fit.labels.iter().all(|&l| l == 0 || l == 1));
+        assert_eq!(
+            fit.labels,
+            canonical_model_and_labels(&x, fit.model.means, fit.model.vars, fit.model.weights).1,
+            "labels must match canonical assignments for the returned model"
+        );
         // With the default cap the same data converges.
         let full = fit_gmm1d(&x, 1, GMM_MAX_ITER, GMM_TOL).unwrap();
         assert!(full.converged);

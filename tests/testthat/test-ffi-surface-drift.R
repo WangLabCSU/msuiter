@@ -79,7 +79,12 @@
     skip("src/rust/src/lib.rs not available (R CMD check context)")
   }
   lines <- readLines(path, warn = FALSE)
-  starts <- grep("#[extendr]", lines, fixed = TRUE)
+  # Anchored to the attribute line so a prose comment mentioning
+  # `#[extendr]` does not start a bogus signature block.
+  starts <- which(startsWith(trimws(lines), "#[extendr]"))
+  if (!length(starts)) {
+    stop("src/rust/src/lib.rs: no #[extendr] fn annotations found")
+  }
   sigs <- list()
   for (s in starts) {
     block <- paste(lines[s:min(length(lines), s + 40L)], collapse = "\n")
@@ -90,7 +95,10 @@
     )
     g <- regmatches(block, m)[[1]]
     if (length(g) < 3L) {
-      next
+      stop(sprintf(
+        "src/rust/src/lib.rs:%d: could not parse #[extendr] fn signature",
+        s
+      ))
     }
     params <- .ms_split_rust_params(g[3L])
     params <- params[nzchar(trimws(params))]
@@ -132,6 +140,35 @@
   args
 }
 
+.ms_ffi_surface_module_exports <- function() {
+  path <- testthat::test_path("../../src/rust/src/lib.rs")
+  if (!file.exists(path)) {
+    skip("src/rust/src/lib.rs not available (R CMD check context)")
+  }
+  lines <- readLines(path, warn = FALSE)
+  starts <- grep("^\\s*extendr_module!\\s*\\{", lines, perl = TRUE)
+  if (length(starts) != 1L) {
+    stop("src/rust/src/lib.rs: expected exactly one extendr_module! block")
+  }
+  names <- character(0)
+  closed <- FALSE
+  for (ln in lines[(starts + 1L):length(lines)]) {
+    if (grepl("^\\s*\\}\\s*$", ln, perl = TRUE)) {
+      closed <- TRUE
+      break
+    }
+    m <- regexec("^\\s*fn\\s+([A-Za-z0-9_]+)\\s*;", ln, perl = TRUE)
+    g <- regmatches(ln, m)[[1]]
+    if (length(g) >= 2L) {
+      names <- c(names, g[2L])
+    }
+  }
+  if (!closed) {
+    stop("src/rust/src/lib.rs: extendr_module! block not closed")
+  }
+  names
+}
+
 test_that("ffi-surface.md manifest matches the generated Rust exports", {
   documented <- .ms_ffi_surface_manifest()
   actual <- .ms_ffi_surface_actual_exports()
@@ -140,6 +177,7 @@ test_that("ffi-surface.md manifest matches the generated Rust exports", {
   expect_false(anyDuplicated(documented) > 0L)
   # The frozen contract: no export outside the reviewed surface, none missing.
   expect_setequal(actual, documented)
+  expect_setequal(.ms_ffi_surface_module_exports(), documented)
 })
 
 test_that("generated R wrappers carry the Rust exports' parameter names in order", {
@@ -147,6 +185,8 @@ test_that("generated R wrappers carry the Rust exports' parameter names in order
   wrappers <- .ms_ffi_surface_wrapper_args()
 
   expect_true(length(rust) > 0L)
+  expect_true(length(rust) == length(unique(names(rust))))
+  expect_setequal(names(rust), .ms_ffi_surface_module_exports())
   expect_setequal(names(rust), names(wrappers))
   for (nm in names(rust)) {
     expect_identical(
