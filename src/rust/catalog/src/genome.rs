@@ -187,7 +187,9 @@ impl<'a> TwoBitGenome<'a> {
     ///
     /// # Errors
     ///
-    /// * topic `"argument"`: `chrom` not in the file, or `len == 0`;
+    /// * topic `"argument"`: `chrom` not in the file, or `len == 0`
+    ///   (the `len == 0` error carries `i = 0`, the no-index sentinel —
+    ///   no single position is at fault; all other errors use 1-based `i`/`j`);
     /// * topic `"bounds"` with 1-based `i`/`j` (R convention): `i` is the
     ///   1-based requested start (`start0 + 1`); `j` is `chrom_size` when
     ///   the start itself is out of range, otherwise the requested 1-based

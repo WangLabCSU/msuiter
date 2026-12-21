@@ -97,7 +97,7 @@ test_that("the committed partition adjudicates the planted truth at 1", {
   # the frozen strict rule: every hyper total strictly above the cutoff,
   # every bulk total at or below it
   cut <- as.numeric(scal$cutoff)
-  expect_true(all(part$total[hits == part$sample] > cut))
+  expect_true(all(part$total[part$sample %in% hits] > cut))
   expect_true(all(part$total[!(part$sample %in% hits)] <= cut))
 })
 

@@ -1,0 +1,111 @@
+---
+title: "2026-12-21 -- audit-hardening: kernel validation, adversarial tests, FFI drift guard, unsafe-site docs"
+---
+
+# audit-hardening: kernel validation, adversarial tests, FFI drift guard, unsafe-site docs
+
+Date: 2026-12-21. This record closes the "Standing coverage gaps (NOT audited)"
+list from the merged audit ledger: the pure-Rust kernel numerics surfaces
+(`stats.rs`, `sparse.rs`, `bca.rs`, `cv.rs`), the Jiang compare protocol
+edge cases, the R-side GMM twin, catalog range errors, and the unsafe-site
+documentation are now covered by explicit validation, structured errors,
+adversarial tests and drift guards.
+
+## What moved
+
+1. **stats.rs (`fit_gmm1d_with_rng`) validation.** `max_iter == 0` and a
+   non-finite or `<= 0` tolerance now raise a structured `"argument"` error
+   instead of silently returning a zero-iteration fit. `ensure_finite_model`
+   returns an `"na"` error when the model or mean log-likelihood is
+   non-finite. New tests pin the invalid budget/tolerance errors and the
+   iteration-cap branch (converged = false, no error).
+2. **sparse.rs validation and monotonicity.** `normalize_wh` now pins the
+   W-column unit-sum / H-row rescaling identity in a unit test. The volume
+   (KL + lambda logdet Gram) and L1 (KL + lambda sum H + mu sum W) fits are
+   swept over seeded random-count inputs across tuning grids: objective
+   trace monotone (within a small relative tolerance), finite non-negative
+   factors, and W column sums unit for the volume fit. The volume W
+   proposal now evaluates the quadratic root in its cancellation-free
+   rationalized form (pinned by a `K = 1e8` fixture where the naive form
+   loses every digit) and refuses a non-finite discriminant or numerator
+   as a structured `"na"` error with 1-based `i`/`j`. Tuning validation
+   (`tol >= 0` finite, `lambda >= 0` finite, `delta > 0` finite) stays
+   fail-closed with structured errors.
+3. **bca.rs adversarial sweep.** NaN stability, non-finite nominal levels and
+   degenerate bootstrap samples (all one side of the point estimate, empty,
+   NaN/Inf entries) are explicitly gated: every call either flags a fallback
+   returning the caller's nominal pair bit-for-bit or returns a finite ordered
+   pair strictly inside `(0, 1)`. An analytic-acceleration permutation test
+   asserts invariance to channel-row permutation of the signatures/counts and
+   that a perturbed shared Gram stays finite.
+4. **cv.rs numerics guards and fold grid.** `delta_denom` skips non-finite
+   terms; `ecm_fit` rejects `max_iter == 0` with an `"argument"` error and
+   returns an `"na"` error (1-based `i`/`j`) on a non-finite reconstruction
+   or training deviance; `aggregate` takes the first-occurrence argmin (a
+   `+inf` rank is selectable, never skipped). The poisson deviance test now
+   includes an exact-fit zero assertion, and the fold partition test pins
+   that every cell is held out exactly once across the folds and that the
+   fold masks rotate identically per column.
+5. **genome.rs `Range` error sentinel.** A zero-length range request carries
+   `i = 0` in the structured `"argument"` error (documented and asserted in
+   `src/rust/catalog/tests/indel83.rs`).
+6. **Jiang compare edge cases (R/ms-compare.R).** `combined_score` now
+   requires `scaled_manhattan`, `precision` and `recall` to be finite
+   (the NA branches for empty-denominator precision/recall/specificity
+   are pre-existing), keeping missingness explicit. A regression test
+   pins the empty-fit specificity/combined-score behaviour, and the
+   count-scale all-single-signature heuristic limitation is documented
+   at the guard.
+7. **R GMM twin canonicalization (R/stratify.R).** `msuiter_gmm_fit_1d` now
+   reverses components to ascending means BEFORE labelling (mirroring the
+   Rust `canonical_model_and_labels`), fixing the exact 0.5-tie boundary rule
+   that the old label-then-flip form broke. A test pins the helper's
+   canonicalization and tie rule. The `msuiter_gmm_fit_1d` EM loop does
+   not mirror two Rust-only guards (`max_iter == 0` rejection and the
+   non-finite-model `"na"` check); these divergences are documented at
+   the R function.
+8. **FFI surface drift guard.** `tests/testthat/test-ffi-surface-drift.R`
+   parses the `msuiter-ffi-surface` manifest block in
+   `vignettes/articles/ffi-surface.qmd`, the generated `wrap__*` exports in
+   `R/extendr-wrappers.R`, the `#[extendr]` Rust signatures and the generated
+   R wrapper argument names, and fails on any new, removed or renamed export
+   or parameter drift.
+9. **Unsafe-site and interrupt documentation.** All seven
+   `R_CheckUserInterrupt` closures in `src/rust/src/lib.rs` carry SAFETY
+   comments; `tally.rs` notes `lib.rs` as the only library/product crate
+   with `unsafe` blocks (the catalog integration test crate's mmap is
+   test-only); the `ms_tally_rust` row in `vignettes/articles/ffi-surface.qmd`
+   states that any still-live Rust heap allocations and the call's rayon pool
+   are held until process exit (page-cache-backed mapping, chunk-scoped heap
+   residue, D12 statelessness unaffected).
+10. **Scenario test hygiene.** `tests/testthat/test-scenario-stratify.R`
+    line 100 used `hits == part$sample` (length recycle warning); fixed to
+    `part$sample %in% hits` for the strict-boundary assertion.
+
+## What did not move
+
+No algorithmic result changes: the golden scenario outputs under
+`bench/scenarios/out/` are untouched, the CS-10 tie-stable plant legs and
+all previously certified cutoffs/verdicts are unchanged. No new FFI exports
+(surface remains the frozen 22). No new dependencies; the workspace still
+builds offline (`cargo test --workspace --offline`). The bundled COSMIC v3.6
+matrices and their BSD-2 license text are unchanged. There are no Miri,
+TSan or cargo-fuzz CI lanes: Miri is not viable for the engine unit suite
+(killed after more than 600 s), and cargo-fuzz is not installed; the
+in-repo seeded adversarial sweeps above serve as the regression net.
+
+## Verification recipe (auditor, read-only)
+
+1. `cargo test --workspace --offline` -- workspace unit and integration
+   tests green (320 library unit tests plus the engine/catalog/refdb
+   integration suites).
+2. `Rscript -e 'testthat::test_file("tests/testthat/test-ffi-surface-drift.R")'`
+   -- manifest/export/parameter drift guard green.
+3. `Rscript -e 'testthat::test_file("tests/testthat/test-stratify.R"); testthat::test_file("tests/testthat/test-ms-compare.R")'`
+   -- twin canonicalization and combined-score NA regressions green.
+4. `Rscript -e 'testthat::test_file("tests/testthat/test-scenario-stratify.R")'`
+   -- no length-recycle warning; strict-boundary assertions green.
+5. `R CMD check --no-manual` -- 0 errors, 0 warnings, 2 notes (installed
+   size; GNU make extensions in Makefiles).
+6. `air format --check` and `jarl check` on the touched R files;
+   `Rscript tools/cjk-census.R --baseline=HEAD --quiet`.
