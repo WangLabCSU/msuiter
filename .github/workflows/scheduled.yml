@@ -514,11 +514,27 @@ jobs:
         # BH 1.93 (ci.yml guards-shards); Bioc 3.24 serves BiocParallel
         # 1.48.1. Step-level so 4.3/devel/oldrel-1 arms keep their mapped
         # feeds: the empty string is falsy for pak's nzchar() check.
+        # BH pin, oldrel-1 arms (2026-12-22): scheduled run 50796757872
+        # (ubuntu-latest / R oldrel-1 = R 4.5.3, Bioc 3.22 default) source-
+        # compiled BiocParallel 1.44.0 and died in its bundled
+        # boost_patch_1_87/interprocess/segment_manager.hpp (:737, :1112) --
+        # its 2-arg CtorArgN::construct_n call no longer matches BH 1.93.0-1's
+        # 3-arg named_proxy.hpp:80. Reproduced locally; BiocParallel 1.44.0
+        # compiles clean against BH 1.87.0-1 (its declared LinkingTo floor,
+        # header-only, NeedsCompilation: no). macOS/Windows oldrel-1 got
+        # pre-built BiocParallel binaries so stayed green, but the pin rides
+        # every oldrel-1 arm to keep the version-arm lockfile identical across
+        # OS; Bioc 3.24 needs R >= 4.6 so it cannot serve oldrel-1, and BH is
+        # only BiocParallel's LinkingTo in that closure. Fed via
+        # extra-packages into the action's pak::lockfile_create so
+        # BiocParallel compiles against it -- a post-setup pak install would
+        # run after the compile. Bare BH@1.87.0-1 ref on purpose: an `any::`
+        # prefix silently floats the pinned version to BH 1.90.0-1.
         env:
           R_BIOC_VERSION: ${{ matrix.config.r == 'release' && '3.24' || '' }}
         with:
           needs: check
-          extra-packages: any::rcmdcheck
+          extra-packages: any::rcmdcheck${{ matrix.config.r == 'oldrel-1' && ', BH@1.87.0-1' || '' }}
 
       # install-pandoc must be explicit on the floor arm: the action's auto
       # probe calls pkg_deps(".", dependencies = list(direct = "all")) --
