@@ -74,13 +74,18 @@
 //! * boundary cell (point `support = 0` — no interior, no influence map;
 //!   the "boundary parameters get tests, not intervals" discipline);
 //! * `G_A` singular, an empty active set, or a zero-count sample;
-//! * non-finite inputs or a non-increasing corrected level pair (ordering
-//!   guard, possible when the denominator `1 − a(z₀+z_α)` turns small).
+//! * non-finite inputs (`accel`, `point`, `stability`, or either level) or
+//!   a non-increasing corrected level pair (ordering guard, possible when
+//!   the denominator `1 − a(z₀+z_α)` turns small);
+//! * `boot` all on ONE side of `point` (`n_less == 0` or `n_less == B`):
+//!   `z₀ = ±∞`, so the cell falls back (audited P1, PI-frozen criterion row
+//!   3) instead of pinning a degenerate interval at the boot extremes.
 //!
-//! `h₀` is clamped to `[`H0_GUARD`, 1 − `H0_GUARD`]` so `z₀` is always
-//! finite (`boot` all on one side gives `|z₀| ≤ 5.62`, not `±∞`). The
-//! clamp replaces the sketch "add 1e-8" (which breaks at `h₀ = 1` —
-//! `Φ⁻¹(1 + 1e-8)` is NaN); both express the same interior guard.
+//! `h₀` (when `0 < n_less < B`) is clamped to `[`H0_GUARD`, 1 −
+//! `H0_GUARD`]` so `z₀` is always finite (at the guard, `|z₀| ≤ 5.62`,
+//! not `±∞`). The clamp replaces the sketch
+//! "add 1e-8" (which breaks at `h₀ = 1` — `Φ⁻¹(1 + 1e-8)` is NaN); both
+//! express the same interior guard.
 //!
 //! # Normal special functions (zero new dependencies)
 //!
@@ -263,11 +268,19 @@ pub fn bca_levels(
         fallback: true,
     };
     // Boundary cells, unstable supports, and degenerate boot samples have
-    // no honest BCa: the percentile face IS the answer (flagged).
-    if !supported || boot_sorted.is_empty() || stability < BCA_STABILITY_MIN {
+    // no honest BCa: the percentile face IS the answer (flagged). Written
+    // as a positive comparison so NaN stability also falls back.
+    if !supported
+        || boot_sorted.is_empty()
+        || !stability.is_finite()
+        || !(stability >= BCA_STABILITY_MIN)
+    {
         return fallback();
     }
     if !accel.is_finite() || !point.is_finite() {
+        return fallback();
+    }
+    if !levels.0.is_finite() || !levels.1.is_finite() {
         return fallback();
     }
     // Bias proportion (module docs): boot values are ascending, so the
@@ -618,6 +631,20 @@ mod tests {
         // Non-finite accel: defensive fallback, never NaN propagation.
         let lv = bca_levels(10.0, &boot, f64::NAN, (0.025, 0.975), 1.0, true);
         assert!(lv.fallback);
+        // NaN stability must NOT sneak past the `stability < MIN` gate
+        // (NaN comparisons are false): explicit finite gate -> fallback.
+        let lv = bca_levels(10.0, &boot, 0.15, (0.025, 0.975), f64::NAN, true);
+        assert!(lv.fallback);
+        assert_eq!(lv.alpha_lower.to_bits(), 0.025f64.to_bits());
+        assert_eq!(lv.alpha_upper.to_bits(), 0.975f64.to_bits());
+        // +inf stability is not a valid ratio either: fallback.
+        let lv = bca_levels(10.0, &boot, 0.15, (0.025, 0.975), f64::INFINITY, true);
+        assert!(lv.fallback);
+        // Non-finite nominal levels: fallback preserving the caller's pair.
+        let lv = bca_levels(10.0, &boot, 0.15, (f64::NAN, 0.975), 1.0, true);
+        assert!(lv.fallback);
+        let lv = bca_levels(10.0, &boot, 0.15, (0.025, f64::NAN), 1.0, true);
+        assert!(lv.fallback);
         // Empty boot sample: defensive fallback.
         let lv = bca_levels(10.0, &[], 0.15, (0.025, 0.975), 1.0, true);
         assert!(lv.fallback);
@@ -854,6 +881,88 @@ mod tests {
                 .topic,
             "singular"
         );
+    }
+
+    #[test]
+    fn analytic_acceleration_is_invariant_to_channel_row_permutation() {
+        // The acceleration is a function of the channel multiset only:
+        // permuting channel rows of sigs/counts and rebuilding SᵀS must
+        // leave every active signature's acceleration bit-comparable
+        // (differences at f64 summation-order noise only).
+        let (_, sigs, counts, m, k) = influence_fixture();
+        let perm = [3usize, 5, 0, 2, 4, 1];
+        let mut p_sigs = vec![0.0f64; m * k];
+        let mut p_counts = vec![0.0f64; m];
+        for (dst, &src) in perm.iter().enumerate() {
+            p_sigs[dst * k..(dst + 1) * k].copy_from_slice(&sigs[src * k..(src + 1) * k]);
+            p_counts[dst] = counts[src];
+        }
+        let build_gram = |s: &[f64]| {
+            let mut g = vec![0.0f64; k * k];
+            for i in 0..m {
+                for p in 0..k {
+                    for q in 0..k {
+                        g[p * k + q] += s[i * k + p] * s[i * k + q];
+                    }
+                }
+            }
+            g
+        };
+        let active = [0usize, 1usize];
+        let base = analytic_acceleration(&build_gram(&sigs), &sigs, &counts, m, k, &active).unwrap();
+        let permuted =
+            analytic_acceleration(&build_gram(&p_sigs), &p_sigs, &p_counts, m, k, &active).unwrap();
+        for (a, b) in base.iter().zip(permuted.iter()) {
+            assert_close(*b, *a, 1e-12, "permutation invariance");
+        }
+        // The Gram is consumed as given (the shared bootstrap matrix): a
+        // perturbed Gram stays finite and is not silently pre-flighted
+        // against sigs.
+        let mut bad_gram = build_gram(&sigs);
+        bad_gram[0] += 1.0;
+        let a = analytic_acceleration(&bad_gram, &sigs, &counts, m, k, &active).unwrap();
+        assert!(a.iter().all(|x| x.is_finite()));
+    }
+
+    #[test]
+    fn bca_levels_adversarial_sweep_never_returns_nan_when_supported() {
+        // Structured fuzz sweep over hostile scalar inputs: every call must
+        // either flag a fallback (returning the caller's nominal pair
+        // verbatim) or return a finite ordered pair strictly inside (0, 1).
+        let boot_clean: Vec<f64> = (0..30).map(|i| 1.0 + (i as f64) * 0.2).collect();
+        let mut boot_nan = boot_clean.clone();
+        boot_nan[5] = f64::NAN;
+        boot_nan[17] = f64::INFINITY;
+        let boots: [&[f64]; 3] = [&boot_clean, &boot_nan, &[]];
+        let points = [0.0, 3.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+        let accels = [0.0, 0.08, -0.08, 0.21, -0.21, f64::NAN, f64::INFINITY];
+        let stabilities = [0.0, 0.5, 0.89, 0.9, 1.0, f64::NAN, f64::INFINITY];
+        let levels = [(0.025, 0.975), (-0.1, 0.975), (0.025, 1.1), (f64::NAN, 0.975), (0.6, 0.4)];
+        let mut checked = 0usize;
+        for boot in boots {
+            for &point in &points {
+                for &accel in &accels {
+                    for &stab in &stabilities {
+                        for &lv_in in &levels {
+                            for &supported in &[true, false] {
+                                let lv = bca_levels(point, boot, accel, lv_in, stab, supported);
+                                checked += 1;
+                                if lv.fallback {
+                                    assert_eq!(lv.alpha_lower.to_bits(), lv_in.0.to_bits());
+                                    assert_eq!(lv.alpha_upper.to_bits(), lv_in.1.to_bits());
+                                } else {
+                                    assert!(lv.alpha_lower.is_finite());
+                                    assert!(lv.alpha_upper.is_finite());
+                                    assert!(lv.alpha_lower > 0.0 && lv.alpha_upper < 1.0);
+                                    assert!(lv.alpha_lower <= lv.alpha_upper);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(checked, 3 * 5 * 7 * 7 * 5 * 2);
     }
 }
 

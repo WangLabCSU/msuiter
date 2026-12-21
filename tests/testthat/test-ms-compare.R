@@ -419,6 +419,60 @@ test_that("Jiang scaled_manhattan uses the truth-exposure burden, not catalog to
   )
 })
 
+test_that("Jiang combined_score is NA when precision, recall or scale is undefined", {
+  truth <- matrix(c(100, 20, 50, 80), nrow = 2)
+  # All-zero estimate: precision has no claims (NA) while recall is 0, so
+  # the combined score is undefined rather than NA from arithmetic leakage.
+  zero_est <- matrix(0, nrow = 2, ncol = 2)
+  jf_zero_est <- msuiter:::.ms_compare_jiang(
+    zero_est,
+    truth,
+    catalogs = NULL,
+    signatures_est = NULL
+  )
+  expect_identical(jf_zero_est$precision, NA_real_)
+  expect_identical(jf_zero_est$recall, 0)
+  expect_identical(jf_zero_est$combined_score, NA_real_)
+
+  # Truth with no active signature: recall has no positives (NA); every
+  # estimate row is a false positive, so precision is 0.
+  zero_truth <- matrix(0, nrow = 2, ncol = 2)
+  est_fp <- matrix(c(10, 0, 0, 0), nrow = 2)
+  jf_zero_truth <- msuiter:::.ms_compare_jiang(
+    est_fp,
+    zero_truth,
+    catalogs = NULL,
+    signatures_est = NULL
+  )
+  expect_identical(jf_zero_truth$precision, 0)
+  expect_identical(jf_zero_truth$recall, NA_real_)
+  expect_identical(jf_zero_truth$combined_score, NA_real_)
+
+  # Both sides empty: scaled Manhattan is NA (no positive burden sample),
+  # while specificity is 1 (both truth rows are absent and none was claimed),
+  # so the combined score is NA through the precision/recall lane.
+  jf_empty <- msuiter:::.ms_compare_jiang(
+    zero_truth,
+    zero_truth,
+    catalogs = NULL,
+    signatures_est = NULL
+  )
+  expect_identical(jf_empty$scaled_manhattan, NA_real_)
+  expect_identical(jf_empty$specificity, 1)
+  expect_identical(jf_empty$combined_score, NA_real_)
+
+  # A finite estimate and truth with one active signature on each side
+  # still yields a finite combined score.
+  one <- matrix(c(100, 0, 50, 0), nrow = 2)
+  jf_one <- msuiter:::.ms_compare_jiang(
+    one,
+    one,
+    catalogs = NULL,
+    signatures_est = NULL
+  )
+  expect_identical(jf_one$combined_score, 3)
+})
+
 test_that("mixed share-scale and zero-total columns still trip the share guard", {
   set.seed(13)
   truth <- matrix(rexp(2 * 4), nrow = 2)

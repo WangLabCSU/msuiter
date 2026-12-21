@@ -195,12 +195,13 @@ pub fn initial_impute(v: &[f64], m: usize, n: usize, mask: &[bool]) -> Result<Ve
 
 /// `min(positive x̂)/2` over the entries strictly above [`NUMERIC_ZERO`] (the
 /// C positivity threshold, source.c:18; `get_delta_denom`, source.R:177-187).
-/// `None` when no entry qualifies (all structural zeros). NaN entries are
-/// skipped by the positivity test.
+/// `None` when no entry qualifies (all structural zeros). Non-finite entries
+/// (NaN and +/-inf) are skipped: only a finite positive minimum can define
+/// the log floor.
 pub fn delta_denom(xhat: &[f64]) -> Option<f64> {
     let mut best: Option<f64> = None;
     for &x in xhat {
-        if x > NUMERIC_ZERO && best.map_or(true, |b| x < b) {
+        if x.is_finite() && x > NUMERIC_ZERO && best.map_or(true, |b| x < b) {
             best = Some(x);
         }
     }
@@ -303,7 +304,10 @@ pub struct CvResult {
 /// error recorded; a (rank, fold) with no finite seed is `None` on both
 /// errors. Rank totals are `Σ_folds` over the finite entries (`na.rm`
 /// semantics); an all-`None` rank is `None`. `argmin_rank` is the first
-/// minimum of the rank totals (lowest rank on ties, source.R:682-688).
+/// minimum of the rank totals (lowest rank on ties, source.R:682-688); a
+/// finite rank total always beats an overflowed `+inf` total, and when every
+/// rank total is `+inf` the first one wins (`which.min` first-occurrence
+/// semantics).
 pub fn aggregate(
     units: &[UnitError],
     ranks: &[usize],
@@ -364,11 +368,15 @@ pub fn aggregate(
         per_rank_cv.push(if any_te { Some(sum_te) } else { None });
         per_rank_cv_tr.push(if any_tr { Some(sum_tr) } else { None });
     }
+    // `which.min` semantics: the first `Some` rank total is the initial best
+    // (even when it overflowed to +inf) and only a strictly smaller total
+    // replaces it; the R-side consumer re-derives the same first minimum with
+    // `order(curve, seq_along(curve), na.last = NA)`.
     let mut argmin: Option<usize> = None;
     let mut best_val = f64::INFINITY;
     for (i, c) in per_rank_cv.iter().enumerate() {
         if let Some(x) = c {
-            if *x < best_val {
+            if argmin.is_none() || *x < best_val {
                 best_val = *x;
                 argmin = Some(i);
             }
@@ -495,8 +503,8 @@ pub fn cv_error(
 /// reconstruction, monitors and the iteration bookkeeping of the run.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EcmFit {
-    /// Rounds actually executed (`1..=max_iter`; `0` only for the degenerate
-    /// `max_iter = 0` call).
+    /// Rounds actually executed (`1..=max_iter`; `max_iter = 0` is rejected as
+    /// an argument error).
     pub iterations: usize,
     /// True when the `em.eps` relative-change monitor stopped the loop.
     pub converged: bool,
@@ -604,8 +612,10 @@ fn ln_of_counts(v: &[f64]) -> Vec<f64> {
 /// reconstruction (source.R:311).
 ///
 /// Errors: `"argument"` for degenerate dimensions, storage mismatches,
-/// negative entries, a mask with no training cell, or a reconstruction
-/// without a single positive entry; `"na"` for non-finite entries.
+/// negative entries, `max_iter == 0`, a mask with no training cell, or a
+/// reconstruction without a single positive entry; `"na"` for non-finite
+/// entries, a non-finite reconstruction produced during the run, or a
+/// non-finite training deviance.
 #[allow(clippy::too_many_arguments)]
 pub fn ecm_fit(
     v: &[f64],
@@ -620,6 +630,12 @@ pub fn ecm_fit(
 ) -> Result<EcmFit, MsError> {
     if m == 0 || n == 0 || rank == 0 {
         return Err(MsError::new("argument", "matrix dimensions must be positive"));
+    }
+    if max_iter == 0 {
+        return Err(MsError::new(
+            "argument",
+            "max_iter must be at least 1 for the ECM fit",
+        ));
     }
     if v.len() != m * n {
         return Err(
@@ -702,6 +718,14 @@ pub fn ecm_fit(
         kl_h_step_scratch(&working, &w, &mut h, m, n, rank, &mut scratch);
         kl_w_step_scratch(&working, &mut w, &h, m, n, rank, &mut scratch);
         xhat = matmul(&w, &h, m, n, rank);
+        if let Some(idx) = xhat.iter().position(|x| !x.is_finite()) {
+            return Err(MsError::new(
+                "na",
+                "non-finite entry in the reconstruction; counts or factors overflow",
+            )
+            .with_i((idx / n + 1) as i64)
+            .with_j((idx % n + 1) as i64));
+        }
         delta = match delta_denom(&xhat) {
             Some(d) => d,
             None => {
@@ -712,6 +736,12 @@ pub fn ecm_fit(
             }
         };
         let train = train_monitor(v, &lnv, &xhat, mask, delta);
+        if !train.is_finite() {
+            return Err(MsError::new(
+                "na",
+                "training deviance is not finite; counts overflow the certifiable range",
+            ));
+        }
         // Upstream monitor transform (source.R:316); the deviance is a sum of
         // non-negative terms, so the max(0) only absorbs rounding noise.
         let lik = (train / train_adj).max(0.0).sqrt();
@@ -903,6 +933,11 @@ mod tests {
         assert_eq!(delta_denom(&[2.0, 3.0, 0.5, 0.0, 1e-250]), Some(0.25));
         assert_eq!(delta_denom(&[0.0, 0.0]), None);
         assert_eq!(delta_denom(&[1.0]), Some(0.5));
+        // Non-finite entries never define or undercut the floor: +inf is not
+        // a finite minimum and NaN is skipped by the positivity test.
+        assert_eq!(delta_denom(&[f64::INFINITY, 2.0]), Some(1.0));
+        assert_eq!(delta_denom(&[f64::INFINITY]), None);
+        assert_eq!(delta_denom(&[f64::NAN, 0.0]), None);
     }
 
     // ------------------------------------------------------------------
@@ -992,6 +1027,52 @@ mod tests {
         for (g, e) in many.xhat.iter().zip(fixed_point) {
             assert!((g - e).abs() < 1e-6, "converged xhat vs fixed point: {g} vs {e}");
         }
+
+        // Two rounds: no convergence yet (the monitor first passes at round
+        // 22) so the loop runs exactly max_iter rounds, and the state still
+        // moves toward the fixed point.
+        let two = ecm_fit(
+            &v, &input_k0, &mask, 2, 3, 1, &[2.0, 1.0], &[1.0, 1.0, 1.0], 2,
+        )
+        .unwrap();
+        assert_eq!(two.iterations, 2);
+        assert!(!two.converged);
+        assert!(two.xhat.iter().all(|x| x.is_finite()));
+        assert_ne!(two.xhat, one.xhat);
+    }
+
+    #[test]
+    fn ecm_fit_rejects_zero_iterations_and_non_finite_states() {
+        let v = [4.0, 1.0, 9.0, 1.0, 3.0, 2.0];
+        let mask = fold_mask(2, 3, 2, 1);
+        let input_k0 = initial_impute(&v, 2, 3, &mask).unwrap();
+        // max_iter == 0 is an argument error, never a silent empty fit (the
+        // EcmFit.iterations doc used to carry a degenerate 0 case).
+        let err = ecm_fit(
+            &v, &input_k0, &mask, 2, 3, 1, &[2.0, 1.0], &[1.0, 1.0, 1.0], 0,
+        )
+        .unwrap_err();
+        assert_eq!(err.topic(), "argument");
+
+        // Finite but enormous counts overflow the reconstruction/updates: the
+        // loop surfaces a structured "na" error at the offending cell instead
+        // of running to max_iter with a NaN monitor.
+        let huge_v = [1e308f64; 6];
+        let no_mask = [false; 6];
+        let huge = ecm_fit(
+            &huge_v,
+            &huge_v,
+            &no_mask,
+            2,
+            3,
+            1,
+            &[1.0, 1.0],
+            &[1.0, 1.0, 1.0],
+            2,
+        )
+        .unwrap_err();
+        assert_eq!(huge.topic(), "na");
+        assert!(huge.i.is_some() && huge.j.is_some());
     }
 
     // ------------------------------------------------------------------
@@ -1067,6 +1148,45 @@ mod tests {
         assert_eq!(res.per_rank_fold_te[1], Some(120.0));
         assert_eq!(res.per_rank_cv, vec![Some(120.0), Some(120.0)]);
         assert_eq!(res.argmin_rank, Some(1));
+    }
+
+    #[test]
+    fn aggregate_edge_shapes_and_overflow_total() {
+        // Empty grid: no ranks and/or no folds → empty vectors, no argmin.
+        let empty = aggregate(&[], &[], &[], 3, 2);
+        assert!(empty.per_rank_fold_te.is_empty());
+        assert!(empty.per_rank_fold_tr.is_empty());
+        assert!(empty.per_rank_cv.is_empty());
+        assert!(empty.per_rank_cv_tr.is_empty());
+        assert_eq!(empty.argmin_rank, None);
+
+        // Rank with no folds → None totals; no bounds panic.
+        let no_folds = aggregate(&[], &[1, 2], &[], 3, 2);
+        assert_eq!(no_folds.per_rank_cv, vec![None, None]);
+        assert_eq!(no_folds.argmin_rank, None);
+
+        // Fold-only units: a rank listed in `ranks` without matching units is
+        // None and skipped by argmin.
+        let units = vec![
+            UnitError { rank: 2, fold: 0, seed: 0, train: 1.0, test: 4.0 },
+            // rank 1's total overflows to +inf while rank 2 stays finite:
+            // the finite rank wins (not the first rank).
+            UnitError { rank: 1, fold: 0, seed: 0, train: 1.0, test: f64::MAX },
+            UnitError { rank: 1, fold: 1, seed: 0, train: 1.0, test: f64::MAX },
+        ];
+        let res = aggregate(&units, &[1, 2, 3], &[0, 1], 3, 2);
+        assert_eq!(res.per_rank_cv, vec![Some(f64::INFINITY), Some(4.0), None]);
+        assert_eq!(res.argmin_rank, Some(2));
+
+        // Every rank total +inf: `which.min` first occurrence keeps the first.
+        let all_inf = vec![
+            UnitError { rank: 1, fold: 0, seed: 0, train: 1.0, test: f64::MAX },
+            UnitError { rank: 1, fold: 1, seed: 0, train: 1.0, test: f64::MAX },
+            UnitError { rank: 2, fold: 0, seed: 0, train: 1.0, test: f64::MAX },
+            UnitError { rank: 2, fold: 1, seed: 0, train: 1.0, test: f64::MAX },
+        ];
+        let inf = aggregate(&all_inf, &[1, 2], &[0, 1], 3, 2);
+        assert_eq!(inf.argmin_rank, Some(1));
     }
 
     // ------------------------------------------------------------------
@@ -1196,5 +1316,81 @@ mod tests {
         let res = cv_error(&v, m, n, 2, 2, 3, 40, 42).unwrap();
         assert_eq!(res.per_rank_cv.len(), 2);
         assert!(res.per_rank_cv.iter().all(|c| matches!(c, Some(x) if x.is_finite())));
+    }
+
+    #[test]
+    fn poisson_deviance_is_nonnegative_and_vanishes_at_exact_fit() {
+        for (m, n) in [(5usize, 4usize), (7usize, 3usize)] {
+            let mut state = 123_456_789u64 ^ ((m as u64) << 32) ^ (n as u64);
+            let mut next = || {
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                ((state >> 11) as f64) / ((1u64 << 53) as f64)
+            };
+            let v: Vec<f64> = (0..m * n).map(|_| 0.05 + next() * 20.0).collect();
+            let mask: Vec<bool> = (0..m * n).map(|_| next() < 0.25).collect();
+            let xhat: Vec<f64> = (0..m * n).map(|_| 1e-3 + next() * 3.0).collect();
+            let den = delta_denom(&xhat).unwrap();
+            assert!(den > 0.0 && den.is_finite());
+            let dev = poisson_deviance(&v, &xhat, &mask, den).unwrap();
+            assert!(dev.is_finite() && dev >= 0.0, "deviance {dev}");
+            // Zero counts on held cells contribute the reconstruction only.
+            let v0 = vec![0.0; m * n];
+            let zero_dev = poisson_deviance(&v0, &xhat, &mask, den).unwrap();
+            let expect: f64 = mask
+                .iter()
+                .zip(&xhat)
+                .filter(|&(held, _)| *held)
+                .map(|(_, &x)| x)
+                .sum();
+            assert!(zero_dev >= 0.0);
+            assert!((zero_dev - expect).abs() <= 1e-12 * expect.max(1.0));
+            // Exact fit: held cells have v == xhat (and unheld cells are
+            // ignored), so the deviance vanishes.
+            let v_exact: Vec<f64> = xhat
+                .iter()
+                .zip(&mask)
+                .map(|(&x, &held)| if held { x } else { 1e6 })
+                .collect();
+            let exact = poisson_deviance(&v_exact, &xhat, &mask, den).unwrap();
+            assert!(exact.abs() <= 1e-12 * (m * n) as f64, "exact fit dev {exact}");
+        }
+    }
+
+    #[test]
+    fn fold_grid_partitions_every_column_and_rotates_identically() {
+        for (n_rows, n_cols) in [(10usize, 5usize), (7usize, 4usize), (11usize, 3usize)] {
+            for k_fold in 2..=5usize {
+                // Every cell is held exactly once across the k_fold folds.
+                let mut hits = vec![0u32; n_rows * n_cols];
+                for fold in 0..k_fold {
+                    let mask = fold_mask(n_rows, n_cols, k_fold, fold);
+                    for (cell, &held) in mask.iter().enumerate() {
+                        if held {
+                            hits[cell] += 1;
+                            // Held-out cells of a fold follow the residue
+                            // rule r ≡ (col + fold) mod k_fold.
+                            let (r, c) = (cell / n_cols, cell % n_cols);
+                            assert_eq!(r % k_fold, (c + fold) % k_fold);
+                        }
+                    }
+                }
+                assert!(
+                    hits.iter().all(|&h| h == 1),
+                    "n_rows={n_rows} n_cols={n_cols} k_fold={k_fold}"
+                );
+                // Rotation identity: fold f on column c is fold 0 on
+                // column c + f (mod k_fold at the residue level).
+                for fold in 0..k_fold {
+                    for col in 0..n_cols {
+                        let a = fold_members(n_rows, k_fold, fold, col);
+                        let b = fold_members(n_rows, k_fold, 0, col + fold);
+                        assert_eq!(a, b);
+                        assert!(a.windows(2).all(|w| w[0] < w[1]));
+                    }
+                }
+            }
+        }
     }
 }

@@ -1151,9 +1151,12 @@ fn range_bounds_discipline() {
     assert_eq!(err.i, Some(17));
     assert_eq!(err.j, Some(18));
 
-    // Zero-length windows are a caller bug: argument error, never Ok.
+    // Zero-length windows are a caller bug: argument error, never Ok,
+    // with the documented no-index sentinel i = 0 (no single position is
+    // at fault; all other errors use 1-based i/j).
     let err = g.range("chrM", 0, 0).unwrap_err();
     assert_eq!(err.topic, "argument");
+    assert_eq!(err.i, Some(0));
 
     // Extreme lengths fail via bounds, never overflow-panic.
     let err = g.range("chrM", 0, usize::MAX).unwrap_err();

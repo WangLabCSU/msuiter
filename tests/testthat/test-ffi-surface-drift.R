@@ -47,6 +47,91 @@
   unique(sub("^wrap__", "", all))
 }
 
+# Split a Rust parameter list on top-level commas (commas inside `<...>`,
+# e.g. `Option<Vec<i32>>` nesting, do not split).
+.ms_split_rust_params <- function(params) {
+  if (!nzchar(trimws(params))) {
+    return(character(0))
+  }
+  depth <- 0L
+  out <- character(0)
+  cur <- ""
+  for (ch in strsplit(params, "")[[1]]) {
+    if (ch == "<") {
+      depth <- depth + 1L
+    }
+    if (ch == ">") {
+      depth <- max(0L, depth - 1L)
+    }
+    if (ch == "," && depth == 0L) {
+      out <- c(out, cur)
+      cur <- ""
+    } else {
+      cur <- paste0(cur, ch)
+    }
+  }
+  c(out, cur)
+}
+
+.ms_ffi_surface_rust_signatures <- function() {
+  path <- testthat::test_path("../../src/rust/src/lib.rs")
+  if (!file.exists(path)) {
+    skip("src/rust/src/lib.rs not available (R CMD check context)")
+  }
+  lines <- readLines(path, warn = FALSE)
+  starts <- grep("#[extendr]", lines, fixed = TRUE)
+  sigs <- list()
+  for (s in starts) {
+    block <- paste(lines[s:min(length(lines), s + 40L)], collapse = "\n")
+    m <- regexec(
+      "(?s)\\bfn\\s+([A-Za-z0-9_]+)\\s*\\(([^)]*)\\)",
+      block,
+      perl = TRUE
+    )
+    g <- regmatches(block, m)[[1]]
+    if (length(g) < 3L) {
+      next
+    }
+    params <- .ms_split_rust_params(g[3L])
+    params <- params[nzchar(trimws(params))]
+    pnames <- vapply(
+      params,
+      function(p) trimws(strsplit(p, ":", fixed = TRUE)[[1]][1L]),
+      character(1L),
+      USE.NAMES = FALSE
+    )
+    sigs[[g[2L]]] <- pnames
+  }
+  sigs
+}
+
+.ms_ffi_surface_wrapper_args <- function() {
+  path <- testthat::test_path("../../R/extendr-wrappers.R")
+  if (!file.exists(path)) {
+    skip("R/extendr-wrappers.R not available (R CMD check context)")
+  }
+  lines <- readLines(path, warn = FALSE)
+  hits <- grep("^[A-Za-z0-9_]+ <- function\\(", lines, perl = TRUE)
+  args <- list()
+  for (h in hits) {
+    txt <- lines[h]
+    name <- sub(" <- function\\(.*$", "", txt)
+    inner <- sub("^[^(]*\\(([^)]*)\\).*$", "\\1", txt)
+    a <- trimws(strsplit(inner, ",", fixed = TRUE)[[1]])
+    if (!length(a) || (length(a) == 1L && !nzchar(a))) {
+      a <- character(0)
+    }
+    a <- vapply(
+      a,
+      function(x) trimws(strsplit(x, "=", fixed = TRUE)[[1]][1L]),
+      character(1L),
+      USE.NAMES = FALSE
+    )
+    args[[name]] <- a
+  }
+  args
+}
+
 test_that("ffi-surface.md manifest matches the generated Rust exports", {
   documented <- .ms_ffi_surface_manifest()
   actual <- .ms_ffi_surface_actual_exports()
@@ -55,4 +140,19 @@ test_that("ffi-surface.md manifest matches the generated Rust exports", {
   expect_false(anyDuplicated(documented) > 0L)
   # The frozen contract: no export outside the reviewed surface, none missing.
   expect_setequal(actual, documented)
+})
+
+test_that("generated R wrappers carry the Rust exports' parameter names in order", {
+  rust <- .ms_ffi_surface_rust_signatures()
+  wrappers <- .ms_ffi_surface_wrapper_args()
+
+  expect_true(length(rust) > 0L)
+  expect_setequal(names(rust), names(wrappers))
+  for (nm in names(rust)) {
+    expect_identical(
+      wrappers[[nm]],
+      rust[[nm]],
+      info = sprintf("parameter drift in %s", nm)
+    )
+  }
 })

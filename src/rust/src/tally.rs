@@ -5,7 +5,7 @@
 //! borrows an already-mapped 2bit reference byte buffer and a batch of
 //! [`TallyVariant`]s, and produces the count matrices plus the provenance
 //! ledger. File I/O and mmap ownership stay in the FFI shell
-//! (`lib.rs`, the only `unsafe` site, FFI contract 1 / D12: the mapping is
+//! (`lib.rs`, the only crate with `unsafe` blocks, FFI contract 1 / D12: the mapping is
 //! built per call and dropped with it).
 //!
 //! # Pipeline (per call)

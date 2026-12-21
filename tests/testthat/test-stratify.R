@@ -291,6 +291,29 @@ test_that("kernel-side second-layer guards surface msuiter_error_rust", {
   expect_match(err$message, "seed")
 })
 
+test_that("R twin canonicalizes before labeling: exact tie goes to low component", {
+  # Mirror of stats::tests::exact_tie_after_canonical_swap_labels_lower_component:
+  # raw components are descending (means 10, 0); after canonicalization the
+  # midpoint 5 is an exact posterior tie and must take the canonical low
+  # component (1 in R), not be flipped by a post-labeling swap.
+  x <- c(0, 5, 10)
+  model <- msuiter_gmm_canonical_model_and_labels(
+    x,
+    means = c(10, 0),
+    vars = c(1, 1),
+    weights = c(0.5, 0.5)
+  )
+  expect_identical(model$means, c(0, 10))
+  expect_identical(model$labels, c(1L, 1L, 2L))
+  ascending <- msuiter_gmm_canonical_model_and_labels(
+    x,
+    means = c(0, 10),
+    vars = c(1, 1),
+    weights = c(0.5, 0.5)
+  )
+  expect_identical(ascending$labels, model$labels)
+})
+
 test_that("empty totals vectors are rejected as input errors", {
   expect_ms_error(
     ms_stratify_hypermutants(setNames(numeric(0), character(0)), seed = 1),

@@ -484,6 +484,39 @@ msuiter_population_mean_sd <- function(values) {
   c(mean, sqrt(var))
 }
 
+# Canonicalize a fitted mixture to ascending means and compute hard labels
+# and the mean log-likelihood under that canonical model. Mirror of
+# stats::canonical_model_and_labels: labels use the posterior argmax with
+# exact ties (>= 0.5) assigned to canonical component 1 (the lower-mean
+# component), so canonicalization must run BEFORE labeling (the earlier
+# form labeled first and then flipped labels via `3L - labels`, which broke
+# the exact-tie rule at the 0.5 boundary).
+msuiter_gmm_canonical_model_and_labels <- function(x, means, vars, weights) {
+  if (means[1L] > means[2L]) {
+    means <- rev(means)
+    vars <- rev(vars)
+    weights <- rev(weights)
+  }
+  n <- length(x)
+  labels <- integer(n)
+  ll_sum <- 0L
+  for (k in seq_len(n)) {
+    l0 <- msuiter_log_normal_pdf(x[k], means[1L], vars[1L])
+    l1 <- msuiter_log_normal_pdf(x[k], means[2L], vars[2L])
+    top <- max(l0, l1)
+    mix <- top + log(weights[1L] * exp(l0 - top) + weights[2L] * exp(l1 - top))
+    ll_sum <- ll_sum + mix
+    labels[k] <- if (weights[1L] * exp(l0 - mix) >= 0.5) 1L else 2L
+  }
+  list(
+    means = means,
+    vars = vars,
+    weights = weights,
+    labels = labels,
+    mean_loglik = ll_sum / n
+  )
+}
+
 # 1-D two-component EM, seeded via the MsRng stream. Mirrors
 # stats::fit_gmm1d_with_rng (canonical components 1 = low, 2 = high).
 msuiter_gmm_fit_1d <- function(
@@ -575,30 +608,14 @@ msuiter_gmm_fit_1d <- function(
     n_iter <- it
   }
 
-  labels <- integer(n)
-  ll_sum <- 0L
-  for (k in seq_len(n)) {
-    l0 <- msuiter_log_normal_pdf(x[k], means[1L], vars[1L])
-    l1 <- msuiter_log_normal_pdf(x[k], means[2L], vars[2L])
-    top <- max(l0, l1)
-    mix <- top + log(weights[1L] * exp(l0 - top) + weights[2L] * exp(l1 - top))
-    ll_sum <- ll_sum + mix
-    labels[k] <- if (weights[1L] * exp(l0 - mix) >= 0.5) 1L else 2L
-  }
-  mean_loglik <- ll_sum / n
+  model <- msuiter_gmm_canonical_model_and_labels(x, means, vars, weights)
 
-  if (means[1L] > means[2L]) {
-    means <- rev(means)
-    vars <- rev(vars)
-    weights <- rev(weights)
-    labels <- 3L - labels
-  }
   list(
-    means = means,
-    vars = vars,
-    weights = weights,
-    labels = labels,
-    mean_loglik = mean_loglik,
+    means = model$means,
+    vars = model$vars,
+    weights = model$weights,
+    labels = model$labels,
+    mean_loglik = model$mean_loglik,
     converged = converged,
     n_iter = n_iter
   )

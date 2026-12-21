@@ -404,10 +404,18 @@ fn l1_w_step(v: &[f64], w: &mut [f64], h: &[f64], m: usize, n: usize, k: usize, 
     }
 }
 
-/// The volume-mode W proposal (Sonata mvnmf.py:38–66, verbatim port): the
-/// per-entry positive root of the MM quadratic for the log-det-penalized KL
-/// objective (module docs). `λ = 0` falls back to the plain KL W step —
-/// the exact λ → 0 limit of the objective.
+/// The volume-mode W proposal (Sonata mvnmf.py:38–66, ported with a stable
+/// quadratic root): the per-entry positive root of the MM quadratic for the
+/// log-det-penalized KL objective (module docs). `λ = 0` falls back to the
+/// plain KL W step — the exact λ → 0 limit of the objective.
+///
+/// With `b = rh − 4λ·wm` and `disc = b² + 8λ·wa·ks`, the root numerator is
+/// `√disc − b`. Upstream evaluates that difference directly; for `b > 0`
+/// large relative to `√(8λ·wa·ks)` it cancels catastrophically, so the
+/// algebraically identical `8λ·wa·ks / (√disc + b)` is used instead (no
+/// cancellation). A non-finite `disc` or numerator (extreme λ) leaves the
+/// certifiable domain and is refused as a structured "na" error, matching
+/// the objective-overflow policy.
 #[allow(clippy::too_many_arguments)]
 fn volume_w_proposal(
     v: &[f64],
@@ -468,9 +476,34 @@ fn volume_w_proposal(
             let wm = wy_minus[i * k + s];
             let wa = wy_abs[i * k + s];
             let ks = k_num[i * k + s];
-            let disc = (rh - 4.0 * lambda * wm) * (rh - 4.0 * lambda * wm)
-                + 8.0 * lambda * wa * ks;
-            let num = disc.sqrt() + (-rh + 4.0 * lambda * wm);
+            let b = rh - 4.0 * lambda * wm;
+            let cross = 8.0 * lambda * wa * ks;
+            let disc = b * b + cross;
+            if !disc.is_finite() || !cross.is_finite() {
+                return Err(MsError::new(
+                    "na",
+                    "volume W proposal left the finite domain; lambda or the counts overflow the certifiable range",
+                )
+                .with_i((i + 1) as i64)
+                .with_j((s + 1) as i64));
+            }
+            // Numerator √disc − b in its cancellation-free form: for b > 0,
+            // rationalizing gives (disc − b²)/(√disc + b) = cross/(√disc + b),
+            // avoiding the subtraction of two nearly equal large numbers;
+            // for b ≤ 0 the two terms already add.
+            let num = if b > 0.0 {
+                cross / (disc.sqrt() + b)
+            } else {
+                disc.sqrt() - b
+            };
+            if !num.is_finite() {
+                return Err(MsError::new(
+                    "na",
+                    "volume W proposal left the finite domain; lambda or the counts overflow the certifiable range",
+                )
+                .with_i((i + 1) as i64)
+                .with_j((s + 1) as i64));
+            }
             // Floor guards the degenerate all-zero W row (crate ε policy;
             // upstream's EPSILON clip keeps this away by construction).
             let den = (4.0 * lambda * wa).max(KL_EPS);
@@ -995,6 +1028,64 @@ mod tests {
     }
 
     // ------------------------------------------------------------------
+    // Stable-quadratic-root regression: with b = rh − 4λ·wm large and
+    // positive and cross = 8λ·wa·ks tiny (below b²·2⁻⁵³), the naive
+    // √(b²+cross) − b rounds to exactly 0 while the rationalized
+    // cross/(√disc+b) stays exact. Constructed for k = 1: H row sum
+    // rh = 1e8, W = [[1]], δ = 1 ⇒ Y = 1/2; wm = 0 (Y > 0); wa = 1/2;
+    // K = (V⊘WH)·H = 1e8 (V = WH); λ = 1e-12 ⇒ b = 1e8, cross = 4e-4.
+    // ------------------------------------------------------------------
+    #[test]
+    fn volume_w_proposal_stable_root_avoids_cancellation() {
+        let v = [1e8];
+        let w = [1.0];
+        let h = [1e8];
+        let (m, n, k) = (1usize, 1usize, 1usize);
+        let lambda = 1e-12;
+        let got = volume_w_proposal(&v, &w, &h, m, n, k, lambda, 1.0).unwrap();
+        let rh = 1e8f64;
+        let wa = 0.5f64;
+        let ks = 1e8f64;
+        let cross = 8.0 * lambda * wa * ks;
+        let b = rh;
+        let want = (w[0] * (cross / ((b * b + cross).sqrt() + b))
+            / (4.0 * lambda * wa).max(KL_EPS))
+            .max(KL_EPS);
+        assert!(got[0].is_finite());
+        assert!(
+            (got[0] - want).abs() / want < 1e-14,
+            "stable root = {}, want = {}",
+            got[0],
+            want
+        );
+        // The naive form loses every significant digit here (for reference).
+        let naive_num = (b * b + cross).sqrt() - b;
+        let exact_num = cross / ((b * b + cross).sqrt() + b);
+        assert_eq!(naive_num, 0.0, "fixture does not exercise cancellation");
+        assert!(exact_num > 1e-13, "exact numerator vanished: {exact_num}");
+    }
+
+    // ------------------------------------------------------------------
+    // Overflow guard: a finite but extreme λ with nonzero off-diagonal
+    // coupling drives disc = b² + cross past f64::MAX; the proposal must
+    // refuse with topic "na" (and 1-based i/j), not return NaN/inf.
+    // k = 2 with W = [[1,1]] (m = 1, δ = 1) makes Y's off-diagonal
+    // negative-offset terms nonzero so wa > 0, and λ = f64::MAX/8 makes
+    // 8λ·wa·ks overflow or disc overflow.
+    // ------------------------------------------------------------------
+    #[test]
+    fn volume_w_proposal_refuses_non_finite_discriminant() {
+        let v = [1.0, 1.0];
+        let w = [1.0, 0.5];
+        let h = [1.0, 0.0, 0.0, 1.0];
+        let (m, n, k) = (1usize, 2usize, 2usize);
+        let err = volume_w_proposal(&v, &w, &h, m, n, k, f64::MAX / 8.0, 1.0).unwrap_err();
+        assert_eq!(err.topic(), "na");
+        assert_eq!(err.i, Some(1));
+        assert_eq!(err.j, Some(1));
+    }
+
+    // ------------------------------------------------------------------
     // Regression anchor: the L1L1 mode at λ = μ = 0 IS the audited KL
     // kernel — bit-identical fit, including the objective trace (tol = 0
     // disables early stopping, matching fit_kl's fixed-iteration
@@ -1322,6 +1413,63 @@ mod tests {
                     "objective rows {:?} non-finite with converged = true",
                     nan_rows
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn normalize_wh_preserves_product_and_unit_sums_columns() {
+        let (m, n, k) = (12usize, 9usize, 3usize);
+        let mut rng = MsRng::from_stream(0x11A5, StreamId { replicate: 2, rank: 5, fold: 9 });
+        let w: Vec<f64> = (0..m * k).map(|_| 0.2 + 3.0 * uniform(&mut rng)).collect();
+        let h: Vec<f64> = (0..k * n).map(|_| 0.2 + 3.0 * uniform(&mut rng)).collect();
+        let (wn, hn) = normalize_wh(&w, &h, m, n, k);
+        let before = matmul(&w, &h, m, n, k);
+        let after = matmul(&wn, &hn, m, n, k);
+        for (a, b) in before.iter().zip(after.iter()) {
+            assert!((a - b).abs() <= 1e-12 * (1.0 + a.abs()), "{a} vs {b}");
+        }
+        for s in 0..k {
+            let sum: f64 = (0..m).map(|i| wn[i * k + s]).sum();
+            assert!((sum - 1.0).abs() < 1e-12, "column {s} sum {sum}");
+        }
+    }
+
+    #[test]
+    fn l1_fit_trace_is_monotone_and_factors_nonnegative_across_grid() {
+        let mut rng = MsRng::from_stream(0x51A7, StreamId { replicate: 3, rank: 1, fold: 4 });
+        let (m, n, k) = (10usize, 8usize, 2usize);
+        let v: Vec<f64> = (0..m * n).map(|_| 12.0 * uniform(&mut rng)).collect();
+        for &lambda in &[0.0f64, 0.5, 2.0, 10.0] {
+            for &mu in &[0.0f64, 0.25, 1.0] {
+                for &seed in &[1u64, 7, 99] {
+                    let fit = fit_sparse_l1(&v, m, n, k, lambda, mu, 120, 1e-10, seed).unwrap();
+                    assert_monotone(&fit.objective);
+                    assert!(fit.w.iter().all(|&x| x.is_finite() && x >= 0.0));
+                    assert!(fit.h.iter().all(|&x| x.is_finite() && x >= 0.0));
+                    assert_eq!(fit.objective.len(), fit.iterations + 1);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn volume_fit_trace_is_monotone_and_w_columns_unit_sum_across_grid() {
+        let mut rng = MsRng::from_stream(0x7010, StreamId { replicate: 4, rank: 2, fold: 8 });
+        let (m, n, k) = (9usize, 7usize, 2usize);
+        let v: Vec<f64> = (0..m * n).map(|_| 9.0 * uniform(&mut rng)).collect();
+        for &lambda in &[0.0f64, 0.5, 3.0] {
+            for &delta in &[0.05f64, 0.5, 2.0] {
+                for &seed in &[2u64, 11] {
+                    let fit = fit_volume(&v, m, n, k, lambda, delta, 80, 1e-10, seed).unwrap();
+                    assert_monotone(&fit.objective);
+                    for s in 0..k {
+                        let sum: f64 = (0..m).map(|i| fit.w[i * k + s]).sum();
+                        assert!((sum - 1.0).abs() < 1e-9, "lambda {lambda} col {s}: {sum}");
+                    }
+                    assert!(fit.w.iter().all(|&x| x.is_finite() && x > 0.0));
+                    assert!(fit.h.iter().all(|&x| x.is_finite() && x > 0.0));
+                }
             }
         }
     }

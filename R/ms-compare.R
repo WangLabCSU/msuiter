@@ -401,7 +401,10 @@
 # (no cosine), scaled Manhattan in mutation units, Combined Score =
 # (1 - scaled Manhattan) + Precision + Recall, specificity over the absent
 # truth signatures, and the optional per-sample "reasonable reconstruction"
-# flag (cited 0.969 line). Exposures are count-scale k x n matrices; the
+# flag (cited 0.969 line). Combined Score is NA when any of its three terms
+# is undefined: truth or estimate with no active signature (precision/recall
+# NA) or no sample with a positive truth burden (scaled Manhattan NA).
+# Exposures are count-scale k x n matrices; the
 # burden axis of scaled Manhattan is colSums(exposures_ref) (the truth
 # exposures are the generating counts), in the same exposure units as the
 # numerator |exposures_est - exposures_ref|. Catalogs are the reconstruction
@@ -568,6 +571,10 @@
   # combined_score far below zero. Zero-total columns are not share-valued
   # and are left to the zero-total lane below; the guard reads the non-zero
   # columns so one zero-total column cannot defeat it.
+  #
+  # Known heuristic limitation: on the count scale a sample with only one
+  # active signature has column sum 1, so an all-single-signature cohort
+  # true-trips the guard. The guard errs toward refusing a scale confusion.
   for (pair in list(
     list(x = exposures_est, what = "exposures_est"),
     list(x = exposures_ref, what = "exposures_ref")
@@ -646,7 +653,16 @@
   } else {
     NA_real_
   }
-  combined_score <- if (is.finite(scaled_manhattan)) {
+  # Combined Score is defined only when scale error, precision and recall are
+  # all finite: a fit that claims no signatures (tp + fp == 0 -> precision
+  # NA) or a truth with no active signature (tp + fn == 0 -> recall NA) has
+  # no defined score, and returning NA_real_ keeps that missingness explicit
+  # instead of propagating a bare NA through arithmetic.
+  combined_score <- if (
+    is.finite(scaled_manhattan) &&
+      is.finite(precision) &&
+      is.finite(recall)
+  ) {
     (1L - scaled_manhattan) + precision + recall
   } else {
     NA_real_

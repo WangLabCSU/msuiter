@@ -195,8 +195,10 @@ fn validate_totals(totals: &[f64]) -> Result<usize, MsError> {
 /// bit-identical results (single thread, fixed reduction order).
 ///
 /// Errors ([`MsError`] topic `"argument"`): empty input, non-finite values,
-/// or fewer than two points (a two-component fit is undefined). Topic `"na"`
-/// when population moments overflow the finite domain.
+/// fewer than two points (a two-component fit is undefined), or an invalid
+/// iteration budget/tolerance (`max_iter == 0`, non-finite `tol`, or
+/// `tol <= 0`). Topic `"na"` when population moments overflow the finite
+/// domain or the EM model leaves the finite domain.
 pub fn fit_gmm1d(
     x: &[f64],
     master_seed: u64,
@@ -212,8 +214,10 @@ pub fn fit_gmm1d(
 /// keep one deterministic stream across successive fits.
 ///
 /// Errors ([`MsError`] topic `"argument"`): empty input, non-finite values,
-/// or fewer than two points (a two-component fit is undefined). Topic `"na"`
-/// when population moments overflow the finite domain.
+/// fewer than two points (a two-component fit is undefined), or an invalid
+/// iteration budget/tolerance (`max_iter == 0`, non-finite `tol`, or
+/// `tol <= 0`). Topic `"na"` when population moments overflow the finite
+/// domain or the EM model leaves the finite domain.
 pub fn fit_gmm1d_with_rng(
     x: &[f64],
     rng: &mut MsRng,
@@ -225,6 +229,18 @@ pub fn fit_gmm1d_with_rng(
         return Err(MsError::new(
             "argument",
             "a two-component mixture needs at least two samples",
+        ));
+    }
+    if max_iter == 0 {
+        return Err(MsError::new(
+            "argument",
+            "max_iter must be at least 1 for the mixture fit",
+        ));
+    }
+    if !tol.is_finite() || tol <= 0.0 {
+        return Err(MsError::new(
+            "argument",
+            format!("tol must be finite and > 0, got {tol}"),
         ));
     }
 
@@ -345,6 +361,7 @@ pub fn fit_gmm1d_with_rng(
     // `Gmm1DFit::labels`. Swapping components leaves the mixture likelihood
     // unchanged (addition is commutative in IEEE arithmetic).
     let (model, labels, mean_loglik) = canonical_model_and_labels(x, means, vars, weights);
+    ensure_finite_model(&model, mean_loglik)?;
 
     Ok(Gmm1DFit {
         model,
@@ -394,6 +411,25 @@ fn canonical_model_and_labels(
         labels,
         ll_sum / n as f64,
     )
+}
+
+/// A dead component whose weight underflows to `0`, paired with an
+/// underflowed mixture density, can make `0 * exp(inf)` a NaN in the
+/// responsibility/log-likelihood terms. Refuse a non-finite model with a
+/// structured `"na"` error rather than returning NaN parameters or a NaN
+/// log-likelihood that downstream casts would propagate silently.
+fn ensure_finite_model(model: &Gmm1D, mean_loglik: f64) -> Result<(), MsError> {
+    if !model.means.iter().all(|v| v.is_finite())
+        || !model.vars.iter().all(|v| v.is_finite())
+        || !model.weights.iter().all(|v| v.is_finite())
+        || !mean_loglik.is_finite()
+    {
+        return Err(MsError::new(
+            "na",
+            "mixture fit left the finite domain; totals overflow or the EM model is degenerate",
+        ));
+    }
+    Ok(())
 }
 
 /// Apply the frozen SigProfiler hypermutant normalization-cutoff rule
@@ -805,5 +841,114 @@ mod tests {
         assert_eq!(err.i, Some(2));
         let err = fit_gmm1d(&[f64::INFINITY, 2.0], 1, GMM_MAX_ITER, GMM_TOL).unwrap_err();
         assert_eq!(err.topic, "argument");
+    }
+
+    #[test]
+    fn invalid_iteration_budget_and_tolerance_are_argument_errors() {
+        let x = [1.0, 2.0, 10.0, 11.0];
+        // max_iter = 0: an EM run with no iterations is not a fit.
+        let err = fit_gmm1d(&x, 1, 0, GMM_TOL).unwrap_err();
+        assert_eq!(err.topic(), "argument");
+        assert!(err.message.contains("max_iter"));
+        // Non-finite or non-positive tolerance would make convergence
+        // undefined or immediately vacuous.
+        for bad_tol in [0.0, -1e-8, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let err = fit_gmm1d(&x, 1, GMM_MAX_ITER, bad_tol).unwrap_err();
+            assert_eq!(err.topic(), "argument", "tol = {bad_tol}");
+            assert!(err.message.contains("tol"), "tol = {bad_tol}");
+        }
+    }
+
+    #[test]
+    fn iteration_cap_reports_not_converged_without_erroring() {
+        let x = bimodal_cohort();
+        // One EM iteration cannot satisfy the `it > 0` convergence rule
+        // (the E step runs once, then the budget is exhausted).
+        let fit = fit_gmm1d(&x, 1, 1, GMM_TOL).unwrap();
+        assert!(!fit.converged);
+        assert_eq!(fit.n_iter, 1);
+        // The returned model is still finite and canonical.
+        assert!(fit.model.means[0] <= fit.model.means[1]);
+        assert!(fit.mean_loglik.is_finite());
+        assert!(fit.labels.iter().all(|&l| l <= 1));
+        // With the default cap the same data converges.
+        let full = fit_gmm1d(&x, 1, GMM_MAX_ITER, GMM_TOL).unwrap();
+        assert!(full.converged);
+        assert_eq!(full.labels.iter().filter(|&&l| l == 1).count(), 6);
+    }
+
+    #[test]
+    fn converged_fit_is_self_consistent_and_canonical() {
+        for x in [bimodal_cohort(), ramp_with_outlier()] {
+            for seed in 1..=6u64 {
+                let fit = fit_gmm1d(&x, seed, GMM_MAX_ITER, GMM_TOL).unwrap();
+                assert!(fit.converged, "seed {seed}");
+                assert!(fit.model.means[0] <= fit.model.means[1]);
+                assert!(fit
+                    .model
+                    .vars
+                    .iter()
+                    .all(|&v| v.is_finite() && v >= GMM_VAR_REG));
+                assert!(fit
+                    .model
+                    .weights
+                    .iter()
+                    .all(|&w| (0.0..=1.0).contains(&w)));
+                assert!((fit.model.weights[0] + fit.model.weights[1] - 1.0).abs() < 1e-12);
+                // The returned labels and log-likelihood are exactly the
+                // posterior quantities of the returned canonical model.
+                let (m2, labels2, ll2) = canonical_model_and_labels(
+                    &x,
+                    fit.model.means,
+                    fit.model.vars,
+                    fit.model.weights,
+                );
+                assert_eq!(m2, fit.model);
+                assert_eq!(labels2, fit.labels);
+                assert_eq!(ll2.to_bits(), fit.mean_loglik.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn normalization_cutoff_floor_is_monotone_and_exact() {
+        let x = bimodal_cohort();
+        let derived = normalization_cutoff(&x, 0, 1).unwrap().cutoff;
+        assert_eq!(derived, 13_804);
+        for floor in [0u64, 1, 5_000, derived - 1, derived, derived + 1, 1_000_000] {
+            let c = normalization_cutoff(&x, floor, 1).unwrap();
+            assert_eq!(c.cutoff, derived.max(floor), "floor {floor}");
+            // The floor never changes the retained sample statistics.
+            assert_eq!(c.retained_n, 44);
+            assert!((c.retained_mean - 8_496.0).abs() < 1.0);
+        }
+    }
+
+    #[test]
+    fn normalization_cutoff_is_invariant_to_input_order_modulo_seed() {
+        // With a fixed seed the anchor index lands on a different sample
+        // after a permutation, but on a well-separated cohort the EM result
+        // must still recover the same retained subset and cutoff.
+        let x = bimodal_cohort();
+        let mut rev = x.clone();
+        rev.reverse();
+        let mut rot = x.clone();
+        rot.rotate_left(17);
+        for (label, y) in [("reversed", rev), ("rotated", rot)] {
+            let c = normalization_cutoff(&y, 0, 1).unwrap();
+            assert_eq!(c.cutoff, 13_804, "{label}");
+            assert_eq!(c.retained_n, 44, "{label}");
+            assert!(c.converged, "{label}");
+        }
+    }
+
+    #[test]
+    fn classify_hypermutants_is_strict_and_order_preserving() {
+        let x = bimodal_cohort();
+        let cutoff = normalization_cutoff(&x, 0, 1).unwrap().cutoff;
+        let flags = classify_hypermutants(&x, cutoff);
+        assert_eq!(flags.len(), x.len());
+        assert!(flags.iter().take(44).all(|&b| !b));
+        assert!(flags.iter().skip(44).all(|&b| b));
     }
 }
