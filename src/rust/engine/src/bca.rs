@@ -268,12 +268,13 @@ pub fn bca_levels(
         fallback: true,
     };
     // Boundary cells, unstable supports, and degenerate boot samples have
-    // no honest BCa: the percentile face IS the answer (flagged). Written
-    // as a positive comparison so NaN stability also falls back.
+    // no honest BCa: the percentile face IS the answer (flagged). The
+    // finiteness gate runs first so NaN stability also falls back, leaving
+    // a plain ordered comparison below.
     if !supported
         || boot_sorted.is_empty()
         || !stability.is_finite()
-        || !(stability >= BCA_STABILITY_MIN)
+        || stability < BCA_STABILITY_MIN
     {
         return fallback();
     }
