@@ -56,13 +56,23 @@ a whole-chromosome-covered autosome carries `fraction = 0.5` (summing to 1.0
 per chromosome), so
 `flag = as.integer(round(sum(state * fraction) - ploidy[1]))` is computed
 over the two half-weight arms. This matches the memo §1 replay; the 0.5
-per-arm convention is ratified.
+per-arm convention is ratified. **Amendment (2026-12-22):** the split
+distributes the chromosome's total fraction 1.0 over the arms that are
+actually scored, not over a fixed two: both arms scored still receive 0.5
+each, and when the opt-in p-arm blacklist of §7 removes one arm the surviving
+arm carries the full 1.0, so a whole-chromosome segment is always counted once
+(SigMiner removes the blacklisted p row before the per-arm sum).
 
 ## 7. Blacklist scope — p-arms only, skip-not-scored
 Blacklist {13, 14, 15, 21, 22} applies to their **p-arms** only (memo §1
 verbatim; the task's looser "chromosome" wording is superseded). An autosome
 whose only covered arm is a blacklisted p-arm contributes **nothing** (is
 skipped), rather than scoring `round(0 - ploidy)`. RED encodes exactly this.
+**Amendment (2026-12-22):** under the opt-in, a whole-chromosome segment on a
+listed autosome distributes its fraction 1.0 over the surviving scored arms,
+so the remaining q arm carries the full 1.0 instead of the 0.5 used when both
+arms are scored; the chromosome's copy burden is unchanged by the blacklist,
+matching SigMiner's drop-the-blacklisted-p-row order of operations.
 
 ## 8. Diagnostic columns — GREEN defines, RED pins shape only
 `n_windows_scored` (count over injected geometry's window binning),

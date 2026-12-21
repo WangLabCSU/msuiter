@@ -342,6 +342,68 @@ test_that("rm_black_arms drops a blacklisted 13p gain from the aneuploidy count"
   expect_identical(.hrd_row(rep_yes, "B", "aneuploidy_count"), 0L)
 })
 
+test_that("a whole-chromosome acrocentric segment keeps full weight under rm_black_arms", {
+  # Arrange -- whole-chromosome chr13 (arms p=1..200000, q=200001..800000)
+  # at diploid, gain, and higher gain states. Under rm_black_arms = TRUE the
+  # p-arm is skipped and the q-arm must carry the full fraction 1.0, so the
+  # chromosome's copy burden is the segment state -- the same as when both
+  # arms split it 0.5/0.5 -- and never half-weighted (which would turn a
+  # diploid segment state 2 into round(1 - 2) = -1, a false aneuploid call).
+  w13 <- function(state, sample) {
+    .make_hrd_segments(
+      sample = sample,
+      chromosome = "chr13",
+      start = 1,
+      end = 800000,
+      state = state,
+      minor_cn = 0
+    )
+  }
+  segs <- rbind(
+    w13(2, "WDIP"),
+    w13(3, "WGAIN"),
+    w13(4, "WGAIN2")
+  )
+  arms <- .hrd_arms_chr13()
+
+  # Act
+  rep_no <- as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = arms,
+    ploidy = 2,
+    rm_black_arms = FALSE
+  ))
+  rep_yes <- as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = arms,
+    ploidy = 2,
+    rm_black_arms = TRUE
+  ))
+
+  # Assert -- oracle first, then the report contract; the blacklist opt-in
+  # must not change the whole-chromosome call for these states.
+  expect_identical(
+    .hrd_ref_aneuploidy_count(segs, arms, 2, FALSE),
+    c(0L, 1L, 1L)
+  )
+  expect_identical(
+    .hrd_ref_aneuploidy_count(segs, arms, 2, TRUE),
+    c(0L, 1L, 1L)
+  )
+  expect_identical(.hrd_row(rep_no, "WDIP", "aneuploidy_count"), 0L)
+  expect_identical(.hrd_row(rep_no, "WGAIN", "aneuploidy_count"), 1L)
+  expect_identical(.hrd_row(rep_no, "WGAIN2", "aneuploidy_count"), 1L)
+  expect_identical(.hrd_row(rep_yes, "WDIP", "aneuploidy_count"), 0L)
+  expect_identical(.hrd_row(rep_yes, "WGAIN", "aneuploidy_count"), 1L)
+  expect_identical(.hrd_row(rep_yes, "WGAIN2", "aneuploidy_count"), 1L)
+})
+
 test_that("aneuploidy consumes ploidy[1] and reports it as caller-provided", {
   # Arrange -- caller-supplied ploidy drives the verbatim flag directly
   seg <- .make_hrd_whole_chrom(state = 3)

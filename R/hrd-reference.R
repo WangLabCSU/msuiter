@@ -113,9 +113,11 @@ hrd_ploh_score <- function(segments, chr_size) {
 
 # --- kernel: aneuploidy (verbatim cran/SigMiner R/get_Aneuploidy_score.R) ------
 # Upstream arm-level flag, replayed per (segment x arm) overlap:
-#   whole-chromosome split: a segment spanning both arms end-to-end gives each
-#     arm fraction = 0.5 (adjudication section 6: the two half-weight arms
-#     reunit to 1.0 per chromosome);
+#   whole-chromosome split: a segment spanning both arms end-to-end distributes
+#     fraction 1.0 across the scored arms -- 0.5 per arm when both arms are
+#     scored (adjudication section 6: the two half-weight arms reunite to 1.0
+#     per chromosome), and the surviving arm carries the full 1.0 when
+#     rm_black_arms skips a blacklisted p-arm (adjudication section 7);
 #   else fraction = overlap / arm_length;
 #   flag = as.integer(round(sum(segVal * fraction) - ploidy[1]))  per arm;
 #   autosome counts once when its flag != 0;
@@ -161,32 +163,35 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
       if (nrow(ca) == 0L) {
         next
       }
+      # scored arms after the optional acrocentric p-arm blacklist; a
+      # whole-chromosome segment distributes fraction 1.0 across them
+      # (0.5 per arm when both arms are scored).
+      blacklisted <- (rm_black_arms &&
+        as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS) &
+        ca$location == "p"
+      scored <- ca[!blacklisted, , drop = FALSE]
+      if (nrow(scored) == 0L) {
+        next
+      }
       p_start <- min(ca$arm_start[ca$location == "p"])
       q_end <- max(ca$arm_end[ca$location == "q"])
       is_whole <- any(cs$start <= p_start & cs$end >= q_end)
+      whole_fraction <- 1 / nrow(scored)
       total <- 0L
       covered <- character(0L)
       for (i in seq_len(nrow(cs))) {
-        for (j in seq_len(nrow(ca))) {
-          loc <- ca$location[[j]]
-          if (
-            rm_black_arms &&
-              as.integer(sub("chr", "", chrom)) %in%
-                .HRD_BLACKLIST_PARMS &&
-              loc == "p"
-          ) {
-            next
-          }
-          ov <- min(cs$end[[i]], ca$arm_end[[j]]) -
-            max(cs$start[[i]], ca$arm_start[[j]]) +
+        for (j in seq_len(nrow(scored))) {
+          loc <- scored$location[[j]]
+          ov <- min(cs$end[[i]], scored$arm_end[[j]]) -
+            max(cs$start[[i]], scored$arm_start[[j]]) +
             1L
           if (ov <= 0L) {
             next
           }
           fr <- if (is_whole) {
-            0.5
+            whole_fraction
           } else {
-            ov / (ca$arm_end[[j]] - ca$arm_start[[j]] + 1L)
+            ov / (scored$arm_end[[j]] - scored$arm_start[[j]] + 1L)
           }
           total <- total + cs$state[[i]] * fr
           covered <- c(covered, loc)

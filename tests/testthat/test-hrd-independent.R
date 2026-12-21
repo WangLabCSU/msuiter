@@ -183,6 +183,43 @@ test_that("the blacklist p-arm-only skip is adjudicated identically", {
   }
 })
 
+test_that("the whole-chromosome acrocentric blacklist reading is adjudicated identically", {
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
+  # A whole-chromosome segment on a blacklisted acrocentric autosome (chr13):
+  # under the opt-in blacklist the p-arm is skipped and the surviving q-arm
+  # must carry the full fraction 1.0, so both derivations score the segment
+  # at full copy burden (never a half-weighted 0.5 * state).
+  whole13 <- list(
+    .hi_seg("W2", "chr13", 1, .hi_chr_size, 2, 0),
+    .hi_seg("W3", "chr13", 1, .hi_chr_size, 3, 0),
+    .hi_seg("W4", "chr13", 1, .hi_chr_size, 4, 0)
+  )
+  for (w in whole13) {
+    for (rm_b in c(FALSE, TRUE)) {
+      expect_identical(
+        .hrd_ind_aneuploidy_count(w, .hi_arms(), 2, rm_b),
+        .hrd_ref_aneuploidy_count(w, .hi_arms(), 2, rm_black_arms = rm_b),
+        info = paste0(w$sample, " rm_black_arms=", rm_b)
+      )
+    }
+  }
+  # diploid whole-chromosome stays non-aneuploid under the opt-in; gains count
+  expect_identical(
+    .hrd_ind_aneuploidy_count(whole13[[1]], .hi_arms(), 2, TRUE),
+    0L
+  )
+  expect_identical(
+    .hrd_ind_aneuploidy_count(whole13[[2]], .hi_arms(), 2, TRUE),
+    1L
+  )
+  expect_identical(
+    .hrd_ind_aneuploidy_count(whole13[[3]], .hi_arms(), 2, TRUE),
+    1L
+  )
+})
+
 test_that("the NA-drop scope is adjudicated identically", {
   if (is.na(.ms_root)) {
     skip("repository checkout not locatable (R CMD check context)")

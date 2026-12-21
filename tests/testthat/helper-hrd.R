@@ -239,28 +239,32 @@
         p_start <- min(ca$arm_start[ca$location == "p"])
         q_end <- max(ca$arm_end[ca$location == "q"])
         is_whole <- any(cs$start <= p_start & cs$end >= q_end)
+        # scored arms after the optional acrocentric p-arm blacklist: a
+        # whole-chromosome segment distributes fraction 1.0 across them
+        # (0.5 per arm when both are scored; 1.0 on the surviving arm).
+        blacklisted <- (rm_black_arms &&
+          as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS) &
+          ca$location == "p"
+        scored <- ca[!blacklisted, , drop = FALSE]
+        if (nrow(scored) == 0L) {
+          next
+        }
+        whole_fraction <- 1 / nrow(scored)
         total <- 0
         covered <- character(0)
         for (i in seq_len(nrow(cs))) {
-          for (j in seq_len(nrow(ca))) {
-            loc <- ca$location[j]
-            if (
-              rm_black_arms &&
-                as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS &&
-                loc == "p"
-            ) {
-              next
-            }
-            ov <- min(cs$end[i], ca$arm_end[j]) -
-              max(cs$start[i], ca$arm_start[j]) +
+          for (j in seq_len(nrow(scored))) {
+            loc <- scored$location[j]
+            ov <- min(cs$end[i], scored$arm_end[j]) -
+              max(cs$start[i], scored$arm_start[j]) +
               1L
             if (ov <= 0L) {
               next
             }
             fr <- if (is_whole) {
-              0.5
+              whole_fraction
             } else {
-              ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
+              ov / (scored$arm_end[j] - scored$arm_start[j] + 1L)
             }
             total <- total + cs$state[i] * fr
             covered <- c(covered, loc)

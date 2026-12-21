@@ -20,10 +20,11 @@
 #   (1) segment widths are CLOSED intervals: width = end - start + 1.
 #   (2) the LOH reading folds the minor copy first: minor' = min(total - minor,
 #       minor); a segment is in LOH iff total >= 1 AND minor' == 0.
-#   (3) a segment spanning a chromosome's arm table end to end contributes
-#       half its copy number to each arm (0.5/0.5 split), not full weight per
-#       arm; otherwise the arm fraction is the closed overlap over the closed
-#       arm length.
+#   (3) a segment spanning a chromosome's arm table end to end distributes
+#       copy burden weight 1.0 over the arms that are scored -- a 0.5/0.5
+#       split (0.5 per arm) when both arms are scored, and full weight to the
+#       surviving arm when the opt-in blacklist skips the other; otherwise the
+#       arm fraction is the closed overlap over the closed arm length.
 #   (4) the acrocentric p-arm blacklist (13,14,15,21,22) is consulted ONLY
 #       under the explicit opt-in; a chromosome whose only touched arm is a
 #       blacklisted p-arm under the opt-in is skipped, not scored.
@@ -89,28 +90,28 @@
         p_lo <- min(ca$arm_start[ca$location == "p"])
         q_hi <- max(ca$arm_end[ca$location == "q"])
         spans_all <- any(cs$start <= p_lo & cs$end >= q_hi)
+        blacklisted <- (rm_black_arms &&
+          as.integer(sub("chr", "", chrom)) %in% .HI_BLACKLIST_P_ARMS) &
+          ca$location == "p"
+        scored <- ca[!blacklisted, , drop = FALSE]
+        if (nrow(scored) == 0L) {
+          next
+        }
+        whole_fraction <- 1 / nrow(scored)
         total <- 0
         touched <- FALSE
         for (i in seq_len(nrow(cs))) {
-          for (j in seq_len(nrow(ca))) {
-            loc <- ca$location[j]
-            if (
-              rm_black_arms &&
-                as.integer(sub("chr", "", chrom)) %in% .HI_BLACKLIST_P_ARMS &&
-                loc == "p"
-            ) {
-              next
-            }
-            ov <- min(cs$end[i], ca$arm_end[j]) -
-              max(cs$start[i], ca$arm_start[j]) +
+          for (j in seq_len(nrow(scored))) {
+            ov <- min(cs$end[i], scored$arm_end[j]) -
+              max(cs$start[i], scored$arm_start[j]) +
               1L
             if (ov <= 0L) {
               next
             }
             fr <- if (spans_all) {
-              0.5
+              whole_fraction
             } else {
-              ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
+              ov / (scored$arm_end[j] - scored$arm_start[j] + 1L)
             }
             total <- total + cs$state[i] * fr
             touched <- TRUE
