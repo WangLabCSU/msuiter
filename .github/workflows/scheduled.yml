@@ -528,13 +528,21 @@ jobs:
         # only BiocParallel's LinkingTo in that closure. Fed via
         # extra-packages into the action's pak::lockfile_create so
         # BiocParallel compiles against it -- a post-setup pak install would
-        # run after the compile. Bare BH@1.87.0-1 ref on purpose: an `any::`
-        # prefix silently floats the pinned version to BH 1.90.0-1.
+        # run after the compile. Ref form (2026-12-22): the first attempt used
+        # BH@1.87.0-1 and run 50882882889 (main c8970ea) failed before any
+        # compile in "Query dependencies": pak 0.11.2 reports
+        # "BH@1.87.0-1: dependency conflict" for archive pkg@version refs of
+        # BH (other archive pins resolve), while pak 0.8.0 accepted it. A
+        # url:: ref pins the exact tarball identically (lockfile type url,
+        # version 1.87.0-1, same tarball sha256
+        # 59829ae635f42a23289a1c51617f5f972704e1b243b604dad20ef5a812e60393);
+        # no spaces or commas so the action's tokenizer passes it as one ref.
+        # Never add an `any::` prefix: it floats the pin to BH 1.90.0-1.
         env:
           R_BIOC_VERSION: ${{ matrix.config.r == 'release' && '3.24' || '' }}
         with:
           needs: check
-          extra-packages: any::rcmdcheck${{ matrix.config.r == 'oldrel-1' && ', BH@1.87.0-1' || '' }}
+          extra-packages: any::rcmdcheck${{ matrix.config.r == 'oldrel-1' && ', url::https://cloud.r-project.org/src/contrib/Archive/BH/BH_1.87.0-1.tar.gz' || '' }}
 
       # install-pandoc must be explicit on the floor arm: the action's auto
       # probe calls pkg_deps(".", dependencies = list(direct = "all")) --
