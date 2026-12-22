@@ -142,7 +142,11 @@ coordinate. TSV and MAF files are remapped with
 `chrom_col`/`pos_col`/`end_col`/`ref_col`/`alt_col` (TSV defaults to
 `chrom/pos/ref/alt`, MAF to the standard GDC-style names), with `filter_col`
 and `vaf_col` as optional passthroughs, and `format` forces the reader when
-the extension is not decisive. BCF is rejected with an actionable message,
+the extension is not decisive. Those column-mapping arguments are a
+TSV/MAF contract only: the VCF reader takes the fixed header columns
+(`CHROM/POS/REF/ALT`, `FILTER` passed through) by name, so supplying any of
+them with VCF input is a structured `msuiter_error_input` rather than a
+silent no-op. BCF is rejected with an actionable message,
 and so is any stray argument in `...` -- the io functions have no passthrough.
 
 ## Segments and rearrangements: `ms_segments()` and `ms_sv()`

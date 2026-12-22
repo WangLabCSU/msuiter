@@ -41,17 +41,22 @@ floor recorded in provenance.}
 Defaults to the file extension. \code{format = "bcf"} is an error.}
 
 \item{chrom_col, pos_col, end_col, ref_col, alt_col}{Input column names for
-the canonical columns (file input only). Defaults per format: TSV
+the canonical columns (TSV and MAF input only). Defaults per format: TSV
 \code{chrom/pos/ref/alt} plus an optional \code{end} column (when absent, \code{end}
 is derived as \code{pos + nchar(ref) - 1}); MAF standard names
 \code{Chromosome/Start_Position/Reference_Allele/Tumor_Seq_Allele2} with
-optional \code{End_Position}. Applies to TSV and MAF.}
+optional \code{End_Position}. Supplying any mapping argument with VCF input
+is an error (\code{msuiter_error_input}): the VCF reader takes the fixed
+header columns by name.}
 
 \item{filter_col}{Optional name of a FILTER-like column passed through
-untouched into the canonical \code{filter} column (file input only).}
+untouched into the canonical \code{filter} column (TSV and MAF input only;
+an error on VCF input, where the fixed \code{FILTER} column is passed
+through).}
 
 \item{vaf_col}{Optional name of a numeric VAF-like column passed
-through into the canonical \code{vaf} column (file input only).}
+through into the canonical \code{vaf} column (TSV and MAF input only; an
+error on VCF input, where genotype \code{FORMAT} fields are not parsed).}
 
 \item{...}{No passthrough arguments: anything arriving in \code{...} is
 rejected as an argument-spelling error (\code{msuiter_error_input}).}
@@ -75,7 +80,9 @@ the columns, fixed columns \code{CHROM/POS/REF/ALT} are required and
 fields expand to one record per allele; symbolic (\verb{<NON_REF>}),
 breakend, missing (\code{.}) and spanning (\code{*}) alleles are skipped into the
 provenance skip ledger. Sample genotype columns are not parsed in this
-unit. MAF rows whose \code{Variant_Classification} is not SBS-eligible are
+unit; the column-mapping arguments (\code{chrom_col} ... \code{vaf_col}) apply to
+TSV and MAF only and are rejected on VCF input. MAF rows whose
+\code{Variant_Classification} is not SBS-eligible are
 counted into the skip ledger, not routed -- routing arrives with the
 catalog layer. A MAF file without a \code{Variant_Classification} column is
 rejected (\code{msuiter_error_io}): SBS eligibility cannot be decided and

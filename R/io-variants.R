@@ -89,15 +89,20 @@ msuiter_variants_provenance <- function(
 #' @param format Force the input format: `"vcf"`, `"tsv"` or `"maf"`.
 #'   Defaults to the file extension. `format = "bcf"` is an error.
 #' @param chrom_col,pos_col,end_col,ref_col,alt_col Input column names for
-#'   the canonical columns (file input only). Defaults per format: TSV
+#'   the canonical columns (TSV and MAF input only). Defaults per format: TSV
 #'   `chrom/pos/ref/alt` plus an optional `end` column (when absent, `end`
 #'   is derived as `pos + nchar(ref) - 1`); MAF standard names
 #'   `Chromosome/Start_Position/Reference_Allele/Tumor_Seq_Allele2` with
-#'   optional `End_Position`. Applies to TSV and MAF.
+#'   optional `End_Position`. Supplying any mapping argument with VCF input
+#'   is an error (`msuiter_error_input`): the VCF reader takes the fixed
+#'   header columns by name.
 #' @param filter_col Optional name of a FILTER-like column passed through
-#'   untouched into the canonical `filter` column (file input only).
+#'   untouched into the canonical `filter` column (TSV and MAF input only;
+#'   an error on VCF input, where the fixed `FILTER` column is passed
+#'   through).
 #' @param vaf_col Optional name of a numeric VAF-like column passed
-#'   through into the canonical `vaf` column (file input only).
+#'   through into the canonical `vaf` column (TSV and MAF input only; an
+#'   error on VCF input, where genotype `FORMAT` fields are not parsed).
 #' @param ... No passthrough arguments: anything arriving in `...` is
 #'   rejected as an argument-spelling error (`msuiter_error_input`).
 #'
@@ -109,7 +114,9 @@ msuiter_variants_provenance <- function(
 #' fields expand to one record per allele; symbolic (`<NON_REF>`),
 #' breakend, missing (`.`) and spanning (`*`) alleles are skipped into the
 #' provenance skip ledger. Sample genotype columns are not parsed in this
-#' unit. MAF rows whose `Variant_Classification` is not SBS-eligible are
+#' unit; the column-mapping arguments (`chrom_col` ... `vaf_col`) apply to
+#' TSV and MAF only and are rejected on VCF input. MAF rows whose
+#' `Variant_Classification` is not SBS-eligible are
 #' counted into the skip ledger, not routed -- routing arrives with the
 #' catalog layer. A MAF file without a `Variant_Classification` column is
 #' rejected (`msuiter_error_io`): SBS eligibility cannot be decided and
@@ -256,7 +263,10 @@ S7::`method<-`(
     )
     parsed <- switch(
       fmt$format,
-      vcf = msuiter_read_vcf(x, fmt$compressed),
+      vcf = {
+        msuiter_reject_vcf_cols(cols)
+        msuiter_read_vcf(x, fmt$compressed)
+      },
       tsv = msuiter_read_tabular(x, fmt$compressed, "tsv", cols),
       maf = msuiter_read_tabular(x, fmt$compressed, "maf", cols),
       # Unreachable: msuiter_variant_format() rejects everything else.
@@ -432,6 +442,43 @@ msuiter_abort_bcf <- function(path) {
     ),
     j = path,
     c = "convert to VCF with bcftools view and read the .vcf(.gz) output"
+  )
+}
+
+# Column-mapping and passthrough arguments are a TSV/MAF contract: the VCF
+# reader takes the fixed header columns (CHROM/POS/REF/ALT/FILTER) by name.
+# A supplied mapping on VCF input is rejected, never silently ignored.
+msuiter_vcf_col_args <- c(
+  chrom_col = "chrom",
+  pos_col = "pos",
+  end_col = "end",
+  ref_col = "ref",
+  alt_col = "alt",
+  filter_col = "filter",
+  vaf_col = "vaf"
+)
+
+msuiter_reject_vcf_cols <- function(cols) {
+  given <- vapply(
+    names(msuiter_vcf_col_args),
+    function(arg) !is.null(cols[[msuiter_vcf_col_args[[arg]]]]),
+    logical(1L)
+  )
+  if (!any(given)) {
+    return(invisible(NULL))
+  }
+  msuiter_abort(
+    "input",
+    "column-mapping arguments do not apply to VCF input",
+    i = paste0(
+      "the VCF reader takes the fixed header columns ",
+      "CHROM/POS/REF/ALT and passes FILTER through"
+    ),
+    j = paste0(
+      "unexpected arguments: ",
+      paste(names(given)[given], collapse = ", ")
+    ),
+    c = "drop these arguments, or convert the file to TSV and map columns there"
   )
 }
 
