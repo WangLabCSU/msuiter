@@ -377,11 +377,15 @@ the three-in-one cohort choice is exercised with its selection below]
   `bench/scenarios/out/` (counts_sbs/counts_dbs/association/presence/prevalence
   /compare_sweep ...); verdict discipline: "every claim is measured here, the
   final line is OVERALL PASS or OVERALL FAIL" (runner header bytes).
-- **CS-2 HRD, dual-derivation byte-exactness** (`bench/scenarios/run_hrd.R`, #56):
-  planted pLOH/aneuploidy truth adjudicated byte-exact against the verbatim
+- **CS-2 HRD, dual-derivation adjudication** (`bench/scenarios/run_hrd.R`, #56):
+  planted pLOH/aneuploidy truth adjudicated exact against the reference
   SigMiner-lineage oracle (`tests/testthat/helper-hrd.R` as the authority),
   each independently reproduced from the published definitions
-  (`tests/testthat/helper-hrd-independent.R`, novelty-scan §4 R8);
+  (`tests/testthat/helper-hrd-independent.R`, novelty-scan §4 R8); the
+  "verbatim" scope is the published expressions replayed on msuiter's
+  documented API contract, with the structural differences from SigMiner's
+  aneuploidy output shape listed in the adjudication devlog amendment
+  2026-12-22;
   the composite truth row calls HRD on exactly the double-positive sample;
   seeded reruns byte-identical; a missing arm table degrades to attestation,
   never fabrication (runner bytes :88-93).

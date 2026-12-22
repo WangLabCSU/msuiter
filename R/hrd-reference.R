@@ -1,16 +1,20 @@
 # U-M6s-01 -- the HRD reference layer for ms_hrd_report().
 #
-# Verbatim ground-truth copy (design memo
+# Reference ground-truth copy (design memo
 # paper/devlog-2026-10-07-m6s-hrd-report-design.qmd section 1). The single
 # ground truth is cran/SigMiner R/get_pLOH_score.R and
 # R/get_Aneuploidy_score.R -- the pLOH + aneuploidy score implementation
 # carried by the SigProfiler-suite SigMiner tool (there is no *hrd* file;
 # HRD analysis IS these two scores). Each constant and each expression below
-# is a byte-for-byte transcription whose upstream file and function are named
+# replays the published expression whose upstream file and function are named
 # at the point of use, and the fidelity tests (test-hrd-reference.R) replay
-# them against the independent oracle in tests/testthat/helper-hrd.R. When
-# upstream drifts, this file and that oracle must move together -- the same
-# doctrine as test-channels-reference.R for catalog coefficients.
+# them against the independent oracle in tests/testthat/helper-hrd.R. The
+# pLOH kernel follows get_pLOH_score() line for line; the aneuploidy kernel
+# is a re-reading of the per-arm flag rule on msuiter's documented API
+# contract -- the structural differences from SigMiner's output shape are
+# listed in the adjudication devlog (amendment 2026-12-22). When upstream
+# drifts, this file and that oracle must move together -- the same doctrine
+# as test-channels-reference.R for catalog coefficients.
 #
 # This file holds DATA and the two scoring KERNELS only; it never invents a
 # biological constant that the tests have not injected. Reference geometry
@@ -43,7 +47,7 @@
 # experimental opt-in (memo section 2 WGS-only gate).
 .HRD_SUPPORTED_ASSAYS <- c("wgs", "wes")
 
-# The two columns the segment frame must carry for the verbatim scorers
+# The two columns the segment frame must carry for the reference scorers
 # (sample/chromosome/start/end/state/minor_cn plus the caller/assay
 # provenance columns; adjudication section 1 -- seg_median_ratio/tumor_purity/
 # cellularity do NOT feed either score and are neither required nor validated).
@@ -88,7 +92,7 @@
 .HRD_PLOH_CUTOFF <- 0.4
 .HRD_ANEU_CUTOFF <- 4L
 
-# --- kernel: pLOH (verbatim cran/SigMiner R/get_pLOH_score.R) -----------------
+# --- kernel: pLOH (replays cran/SigMiner R/get_pLOH_score.R) ------------------
 # Upstream, over one sample's segments:
 #   autosome-only (rm_chrs chrX,chrY);
 #   minor_cn <- pmin(segVal - minor_cn, minor_cn)   # the LOH fold
@@ -111,8 +115,10 @@ hrd_ploh_score <- function(segments, chr_size) {
   sum(loh$end - loh$start + 1L) / chr_size
 }
 
-# --- kernel: aneuploidy (verbatim cran/SigMiner R/get_Aneuploidy_score.R) ------
-# Upstream arm-level flag, replayed per (segment x arm) overlap:
+# --- kernel: aneuploidy (replays the cran/SigMiner R/get_Aneuploidy_score.R
+# per-arm flag rule on the msuiter API contract; structural differences are
+# listed in the adjudication devlog, amendment 2026-12-22) ---------------------
+# Published arm-level flag, replayed per (segment x arm) overlap:
 #   whole-chromosome split: a segment spanning both arms end-to-end distributes
 #     fraction 1.0 across the scored arms -- 0.5 per arm when both arms are
 #     scored (adjudication section 6: the two half-weight arms reunite to 1.0
@@ -122,7 +128,8 @@ hrd_ploh_score <- function(segments, chr_size) {
 #   flag = as.integer(round(sum(segVal * fraction) - ploidy[1]))  per arm;
 #   autosome counts once when its flag != 0;
 #   blacklisted acrocentric p-arms {13,14,15,21,22} optional via
-#   rm_black_arms -- a skipped p-arm contributes nothing (adjudication section 7).
+#   rm_black_arms -- a skipped p-arm contributes nothing (adjudication section 7);
+#   a chromosome whose arm rows lack a p or q arm is skipped, not scored.
 # `arms` (chrom/location/arm_start/arm_end) and `ploidy` are injected.
 #
 # Returns a per-sample list aligned to unique(segments$sample): the count of
@@ -161,6 +168,13 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
       }
       ca <- arms[arms$chrom == chrom, , drop = FALSE]
       if (nrow(ca) == 0L) {
+        next
+      }
+      # a chromosome whose arm table lacks a p or q arm cannot be scored:
+      # p_start/q_end would collapse to Inf/-Inf and silently score the
+      # chromosome, so the kernel skips it (the public API rejects such a
+      # table before it reaches here).
+      if (!any(ca$location == "p") || !any(ca$location == "q")) {
         next
       }
       # scored arms after the optional acrocentric p-arm blacklist; a

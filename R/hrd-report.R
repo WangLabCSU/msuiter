@@ -1,9 +1,11 @@
 # U-M6s-01 -- ms_hrd_report(): the HRD (homologous-recombination-deficiency)
 # report face. Public API and the two hard gates are the design memo's
-# (paper/devlog-2026-10-07-m6s-hrd-report-design.qmd section 2); the verbatim
+# (paper/devlog-2026-10-07-m6s-hrd-report-design.qmd section 2); the reference
 # scorers and every frozen constant live in R/hrd-reference.R (single
-# ground truth: cran/SigMiner get_pLOH_score.R / get_Aneuploidy_score.R).
-# All violations raise `msuiter_error_*` conditions via msuiter_abort().
+# ground truth: cran/SigMiner get_pLOH_score.R / get_Aneuploidy_score.R; the
+# scope of the replay claim is recorded in the adjudication devlog amendment
+# 2026-12-22). All violations raise `msuiter_error_*` conditions via
+# msuiter_abort().
 
 # --- argument validators -------------------------------------------------------
 
@@ -62,6 +64,179 @@
     j = paste0("observed callers: ", msuiter_quote_trunc(derived)),
     c = "split the segment table by caller, or pass the caller explicitly"
   )
+}
+
+# Fail-closed segment-integrity gate. The scorers apply the published
+# expressions to whatever each sample's segment table carries, so an input
+# that would silently distort a score is refused before scoring instead of
+# being scored as if it were clean:
+#   * chromosome labels must be character and drawn from the canonical
+#     chr-prefixed universe chr1..chr22 + chrX/chrY (non-autosomes are then
+#     simply not scored);
+#   * every non-NA coordinate/state row must be a finite 1-based closed
+#     interval (start >= 1, end >= start, state >= 0, minor_cn >= 0);
+#   * within each (sample, chromosome) the scored intervals must not overlap
+#     or repeat -- overlapping bases double count in pLOH and aneuploidy.
+# The check is order-independent (sorted by start, then a running maximum of
+# the previous end). Rows with an NA start/end/state are the upstream
+# drop-not-error contract (design memo section 3.3) and are left to the
+# scorers: an NA state drops the row from both kernels, while an NA
+# coordinate only from pLOH.
+.hrd_check_integrity <- function(segments) {
+  chrom <- segments$chromosome
+  if (!is.character(chrom)) {
+    msuiter_abort(
+      "input",
+      "the chromosome column must be character labels",
+      i = "the scorers match chromosome labels against the canonical chr-prefixed universe",
+      j = paste0("received: ", class(chrom)[[1L]]),
+      c = "store chromosome labels as character (e.g. \"chr1\"), not factor or numeric"
+    )
+  }
+  universe <- c(.HRD_AUTOSOMES, .HRD_RM_CHRS)
+  bad_chr <- unique(chrom[is.na(chrom) | !chrom %in% universe])
+  if (length(bad_chr)) {
+    msuiter_abort(
+      "input",
+      paste0(
+        "non-canonical chromosome label(s): ",
+        msuiter_quote_trunc(bad_chr)
+      ),
+      i = "unmatched labels are silently unscored by the autosome-only pLOH and aneuploidy kernels",
+      j = paste0("accepted: ", msuiter_quote_trunc(universe)),
+      c = "use chr-prefixed canonical labels such as \"chr1\"; drop or rename other contigs"
+    )
+  }
+  # NaN is is.na()-TRUE in R, so the drop-row filters below would silently
+  # discard it as if it were an ordinary missing value. NaN marks a failed
+  # computation, not an absent measurement, and is refused fail-closed.
+  for (col in c("start", "end", "state", "minor_cn")) {
+    vals <- segments[[col]]
+    if (any(is.nan(vals))) {
+      msuiter_abort(
+        "input",
+        paste0("segment ", col, " contains NaN"),
+        i = "rows with NA are dropped by the scorers, but NaN marks a failed computation and is not a missing-value marker",
+        j = paste0(
+          "offending row(s): ",
+          msuiter_quote_trunc(which(is.nan(vals)))
+        ),
+        c = "replace NaN with NA (dropped) or a valid finite value"
+      )
+    }
+  }
+  coord_rows <- !is.na(segments$start) & !is.na(segments$end)
+  if (any(coord_rows)) {
+    st <- segments$start[coord_rows]
+    en <- segments$end[coord_rows]
+    if (!all(is.finite(st)) || !all(is.finite(en))) {
+      msuiter_abort(
+        "input",
+        "segment coordinates must be finite numbers",
+        i = "start/end are read as 1-based closed genomic coordinates",
+        j = paste0(
+          "offending row(s): ",
+          msuiter_quote_trunc(which(coord_rows)[
+            !is.finite(st) | !is.finite(en)
+          ])
+        ),
+        c = "replace non-finite coordinates with NA (dropped) or a valid interval"
+      )
+    }
+    if (any(st < 1)) {
+      msuiter_abort(
+        "input",
+        "segment start coordinates must be >= 1",
+        i = "start/end are 1-based closed bp (length = end - start + 1)",
+        j = paste0(
+          "offending row(s): ",
+          msuiter_quote_trunc(which(coord_rows)[st < 1])
+        ),
+        c = "convert 0-based half-open intervals to 1-based closed coordinates"
+      )
+    }
+    if (any(en < st)) {
+      msuiter_abort(
+        "input",
+        "segment start must not exceed end",
+        i = "each segment is a closed interval [start, end]",
+        j = paste0(
+          "offending row(s): ",
+          msuiter_quote_trunc(which(coord_rows)[en < st])
+        ),
+        c = "swap or correct the coordinates of the reversed segment(s)"
+      )
+    }
+  }
+  val_rows <- !is.na(segments$state)
+  if (any(val_rows)) {
+    sv <- segments$state[val_rows]
+    if (!all(is.finite(sv)) || any(sv < 0)) {
+      msuiter_abort(
+        "input",
+        "segment state must be a finite non-negative copy number",
+        i = "state is the total (major + minor) integer copy number",
+        j = paste0(
+          "offending row(s): ",
+          msuiter_quote_trunc(which(val_rows)[!is.finite(sv) | sv < 0])
+        ),
+        c = "use NA (dropped) or a non-negative copy-number state"
+      )
+    }
+  }
+  minor_rows <- !is.na(segments$minor_cn)
+  if (any(minor_rows)) {
+    mc <- segments$minor_cn[minor_rows]
+    if (!all(is.finite(mc)) || any(mc < 0)) {
+      msuiter_abort(
+        "input",
+        "segment minor_cn must be a finite non-negative copy number",
+        i = "minor_cn is the allele-specific minor copy number",
+        j = paste0(
+          "offending row(s): ",
+          msuiter_quote_trunc(which(minor_rows)[!is.finite(mc) | mc < 0])
+        ),
+        c = "use NA or a non-negative minor copy number"
+      )
+    }
+  }
+  scored <- !is.na(segments$start) &
+    !is.na(segments$end) &
+    !is.na(segments$state)
+  if (any(scored)) {
+    idx <- which(scored)
+    ord <- order(
+      segments$sample[idx],
+      segments$chromosome[idx],
+      segments$start[idx]
+    )
+    idx <- idx[ord]
+    key <- paste(segments$sample[idx], segments$chromosome[idx], sep = "\r")
+    new_group <- c(TRUE, key[-1L] != key[-length(key)])
+    group_id <- cumsum(new_group)
+    run_end <- ave(segments$end[idx], group_id, FUN = cummax)
+    prev_end <- c(-Inf, run_end[-length(run_end)])
+    overlap <- !new_group & segments$start[idx] <= prev_end
+    if (any(overlap)) {
+      bad <- unique(key[overlap])
+      shown <- vapply(
+        bad,
+        function(k) sub("\r", " @ ", k, fixed = TRUE),
+        character(1L)
+      )
+      msuiter_abort(
+        "input",
+        "segments overlap or repeat within a sample-chromosome",
+        i = "overlapping bases are double counted by the pLOH and aneuploidy scorers",
+        j = paste0(
+          "offending sample @ chromosome: ",
+          msuiter_quote_trunc(shown)
+        ),
+        c = "merge or deduplicate the overlapping segments before scoring"
+      )
+    }
+  }
+  invisible(TRUE)
 }
 
 # The reference-geometry resolution (adjudication section 5). Geometry is
@@ -165,6 +340,22 @@
       )
     }
     chroms <- unique(arms$chrom)
+    bad_arms_chr <- chroms[!chroms %in% c(.HRD_AUTOSOMES, .HRD_RM_CHRS)]
+    if (length(bad_arms_chr)) {
+      msuiter_abort(
+        "input",
+        paste0(
+          "injected 'arms' has non-canonical chromosome label(s): ",
+          msuiter_quote_trunc(bad_arms_chr)
+        ),
+        i = "the aneuploidy kernel matches arm rows against the canonical chr-prefixed autosomes",
+        j = paste0(
+          "accepted: ",
+          msuiter_quote_trunc(c(.HRD_AUTOSOMES, .HRD_RM_CHRS))
+        ),
+        c = "use chr-prefixed canonical labels such as \"chr1\" in the arm table"
+      )
+    }
     locs_ok <- vapply(
       chroms,
       function(ch) {
@@ -341,10 +532,12 @@
 #' with the two published genomic-scar scores -- the fraction of partial
 #' loss of heterozygosity (`pLOH`, `hrd_ploh_score()`) and the autosome-level
 #' aneuploidy count (`hrd_aneuploidy()`) -- and combines them into the
-#' composite HRD call. The verbatim scoring expressions are anchored on the
+#' composite HRD call. The scoring expressions replay the published
 #' cran/SigMiner reference (`R/hrd-reference.R`: the `.HRD_PLOH_CUTOFF` /
-#' `.HRD_ANEU_CUTOFF` kernels) and are replayed digit-for-digit against an
-#' independent oracle by the fidelity suite.
+#' `.HRD_ANEU_CUTOFF` kernels) and are cross-checked against an independent
+#' oracle by the fidelity suite; the structural differences from SigMiner's
+#' aneuploidy output shape are recorded in the adjudication devlog (amendment
+#' 2026-12-22).
 #'
 #' Two hard gates protect the score's provenance (design memo section 2):
 #' a `wes` assay needs `experimental = TRUE` (`msuiter_error_hrd-wes-experimental`);
@@ -360,10 +553,27 @@
 #' fail-closed: unknown, unnamed or duplicated `...` names and malformed
 #' geometry raise `msuiter_error_input`.
 #'
+#' The segment table itself is validated fail-closed before scoring, because
+#' the scorers read the published expressions on a malformed table as if it
+#' were clean. Chromosome labels must be character and
+#' drawn from the canonical chr-prefixed universe (`chr1`..`chr22`, `chrX`,
+#' `chrY`); anything else (e.g. `"1"`, `"chrM"`, a factor, or `NA`) raises
+#' `msuiter_error_input`. Every non-missing coordinate/state row must be a
+#' finite 1-based closed interval (`start >= 1`, `end >= start`, `state >= 0`,
+#' `minor_cn >= 0`), and `NaN` is refused rather than treated as `NA`. Within
+#' each sample-chromosome the scored intervals must be disjoint -- overlapping
+#' or duplicated segments double count bases and raise `msuiter_error_input`.
+#' Rows with an `NA` `start`/`end`/`state` keep the upstream drop-not-error
+#' contract. A `ploh_fraction` above 1 is refused as a mis-specified
+#' denominator (`chr_size` must cover every scored chromosome). Injected
+#' `arms` must use the same canonical chromosome labels.
+#'
 #' @param segments A `data.frame` with columns `sample`, `chromosome`, `start`,
 #'   `end`, `state` (integer major copy number), `minor_cn`, `caller` and
-#'   `assay`. `start`/`end` are 1-based closed bp and together with
-#'   `state`/`minor_cn` must be numeric.
+#'   `assay`. `chromosome` must be a character column of canonical chr-prefixed
+#'   labels (`chr1`..`chr22`, `chrX`, `chrY`). `start`/`end` are 1-based closed
+#'   bp and together with `state`/`minor_cn` must be numeric, finite (or `NA`),
+#'   non-negative and, per sample-chromosome, disjoint (see Details).
 #' @param genome Build label, one of `"GRCh37"` / `"GRCh38"`. Required and
 #'   explicit -- there is no silent default. Anything else raises
 #'   `msuiter_error_genome`.
@@ -380,7 +590,8 @@
 #' @param ... Reference-geometry injections: `chr_size` (single finite
 #'   positive pLOH denominator), `arms` (`data.frame(chrom, location,
 #'   arm_start, arm_end)`; non-empty, one p and one non-overlapping q arm per
-#'   chromosome, `location` in `p`/`q`, finite `arm_end >= arm_start`),
+#'   chromosome, `chrom` drawn from the canonical chr-prefixed labels,
+#'   `location` in `p`/`q`, finite `arm_end >= arm_start`),
 #'   `ploidy` (numeric with a finite first element; `ploidy[1]` is subtracted
 #'   by the aneuploidy flag) and `rm_black_arms` (single non-NA logical,
 #'   default `FALSE`; drops the acrocentric p-arms `13,14,15,21,22` from the
@@ -397,7 +608,7 @@
 #'   `ploidy_source`. A `chrom`-level aneuploidy table is carried on the object
 #'   as `attr(rep, "aneuploidy_detail")`.
 #' @seealso `hrd_ploh_score()` and `hrd_aneuploidy()` (internal, defined in
-#'   `R/hrd-reference.R`) for the verbatim scorers.
+#'   `R/hrd-reference.R`) for the reference scorers.
 #'
 #' @examples
 #' seg <- data.frame(
@@ -441,7 +652,7 @@ ms_hrd_report <- function(
         "segments is missing required column(s): ",
         msuiter_quote_trunc(missing_cols)
       ),
-      i = "the verbatim scorers need the full segment column contract",
+      i = "the reference scorers need the full segment column contract",
       j = paste0("required: ", msuiter_quote_trunc(.HRD_REQUIRED_COLS)),
       c = "add the missing column(s) before calling ms_hrd_report()"
     )
@@ -462,6 +673,9 @@ ms_hrd_report <- function(
       c = "coerce the coordinate/state columns to numeric/integer"
     )
   }
+
+  # -- segment integrity gate (topic: input) -------------------------------
+  .hrd_check_integrity(segments)
 
   # -- genome gate (topic: genome) -----------------------------------------
   if (
@@ -531,6 +745,19 @@ ms_hrd_report <- function(
   # -- per-sample scoring + assembly ---------------------------------------
   scored <- .hrd_score_samples(segments, geom)
   n <- length(scored$sample)
+  over_one <- !is.na(scored$ploh_fraction) & scored$ploh_fraction > 1
+  if (any(over_one)) {
+    msuiter_abort(
+      "input",
+      "pLOH fraction exceeds 1 for at least one sample",
+      i = "pLOH is the fraction of the supplied autosome denominator in LOH, so it cannot exceed 1",
+      j = paste0(
+        "sample(s): ",
+        msuiter_quote_trunc(scored$sample[over_one])
+      ),
+      c = "pass chr_size as the total autosome length (GRCh37/GRCh38) covering every scored chromosome"
+    )
+  }
   evidence_tier <- if (identical(assay, "wes") && experimental) {
     "experimental"
   } else {

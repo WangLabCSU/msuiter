@@ -69,8 +69,9 @@ is the authoritative coverage checklist.
   and exposure-level testing.
 - **Quality control** — `ms_qc_report()` with burden and pseudosignature faces,
   hypermutant stratification, and downsampling tools.
-- **Applications** — `ms_hrd_report()` (HRDetect-coefficient WGS reporting) and
-  `ms_treatment_report()`.
+- **Applications** — `ms_hrd_report()` (pLOH fraction, aneuploidy count and
+  composite HRD score from allele-specific copy-number segments, WGS-oriented)
+  and `ms_treatment_report()`.
 - **Interoperability** — COSMIC and SigProfiler text formats in and out
   (`ms_import()` / `ms_export()`), exome↔genome opportunistic conversion
   (`ms_convert()`), and a provenance-governed bundled COSMIC v3.6 reference

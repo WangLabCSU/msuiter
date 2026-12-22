@@ -101,7 +101,7 @@ runnable snippet of each against the same committed fixture generators the
 drivers use, and cross-checks the live output against the committed evidence
 table whenever that table is on disk. The browsable census of the committed
 evidence is the [scenario gallery](scenarios-gallery.html); this
-page's own [HRD dual-oracle leg](#byte-exact-hrd-adjudication-against-the-dual-oracles)
+page's own [HRD dual-oracle leg](#hrd-adjudication-against-the-dual-reference-oracles)
 pins those tables byte for byte.
 
 ## Atlas mode: the full cohort adjudication
@@ -149,41 +149,47 @@ The headline committed table `counts_sbs.csv` is the 96-channel x 24-sample
 SBS grid — rows and columns re-derived from the witness bytes themselves by
 the gallery census face, each cell adjudicated against planted synthetic truth.
 
-## Byte-exact HRD: adjudication against the dual oracles
+## HRD adjudication against the dual reference oracles
 
 The HRD leg re-implements the two published genomic-scar scores cited by the
 upstream SigMiner reference — the pLOH fraction by segment integration
 [Steele et al., *Nature* 606:984-991 (2022)] <!-- ms-num kind="citation" reason="Steele 2022, doi 10.1038/s41586-022-04738-6: external published reference, not our measurement" -->
-and the autosome aneuploidy count
+and the aneuploidy score
 [Cohen-Sharir et al., *Nature* 590:486-491 (2021)] <!-- ms-num kind="citation" reason="Cohen-Sharir 2021, doi 10.1038/s41586-020-03114-6: external published reference" -->
 [Taylor et al., *Cancer Cell* 33.4:676-689 (2018)] <!-- ms-num kind="citation" reason="Taylor 2018, Cancer Cell 33:676-689: external published reference" -->
-— and every adjudicated
-row must be *byte-identical* to the independent oracle implementation carried
-in `tests/testthat/helper-hrd.R`. The planted geometry encodes the composite
-claim: only the double-positive sample (pLOH-high **and** aneuploid) scores
-HRD.
+— on msuiter's documented API contract. The pLOH kernel follows
+`get_pLOH_score()` line for line; the aneuploidy kernel replays the published
+per-arm flag rule, with the structural differences from SigMiner's output
+shape listed in the adjudication devlog (amendment 2026-12-22). Every
+adjudicated row must be *identical()* to the independent oracle implementation
+carried in `tests/testthat/helper-hrd.R`. The planted geometry encodes the
+composite claim: only the double-positive sample (pLOH-high **and** aneuploid)
+scores HRD.
 
 ```{r hrd, message = FALSE}
 if (is.na(PKG)) {
   cat("rendered outside the package root: the oracle fixtures are not reachable here\n")
 } else {
   source(file.path(PKG, "tests", "testthat", "helper-hrd.R"))
-  chr_size <- .HRD_TEST_CHR_SIZE
+  chrom_len <- .HRD_TEST_CHR_SIZE
+  chr_size <- 5L * chrom_len # the pLOH denominator spans five autosomes
   arms <- do.call(rbind, lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"),
     function(ch) data.frame(chrom = c(ch, ch), location = c("p", "q"),
-      arm_start = c(1L, chr_size %/% 2L + 1L),
-      arm_end = c(chr_size %/% 2L, chr_size), stringsAsFactors = FALSE)))
+      arm_start = c(1L, chrom_len %/% 2L + 1L),
+      arm_end = c(chrom_len %/% 2L, chrom_len), stringsAsFactors = FALSE)))
   whole <- function(sample, chrom, state, minor)
-    .make_hrd_segments(sample, chrom, start = 1L, end = chr_size,
+    .make_hrd_segments(sample, chrom, start = 1L, end = chrom_len,
                        state = state, minor_cn = minor)
   segs <- do.call(rbind, c(
     lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"),
            function(ch) whole("H1", ch, 5L, 0L)),
     lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"),
            function(ch) whole("H3", ch, 3L, 1L)),
-    list(.make_hrd_segments("H2", "chr1", start = 1L, end = 450000L,
-                            state = 2L, minor_cn = 0L),
-         whole("H4", "chr1", 2L, 1L))))
+    lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"),
+           function(ch) .make_hrd_segments("H2", ch, start = 1L,
+                                           end = 450000L, state = 2L,
+                                           minor_cn = 0L)),
+    list(whole("H4", "chr1", 2L, 1L))))
   report <- ms_hrd_report(segs, genome = "GRCh37", caller = "ascat",
                           assay = "wgs", chr_size = chr_size,
                           arms = arms, ploidy = 2)
@@ -199,7 +205,7 @@ if (is.na(PKG)) {
       identical(rows$aneuploidy_count[i],
                 .hrd_ref_aneuploidy_count(sub, arms, 2, rm_black_arms = FALSE))
   }
-  cat("dual-oracle byte-exactness:", oracle_ok, "\n")
+  cat("dual-oracle agreement:", oracle_ok, "\n")
   stopifnot(isTRUE(oracle_ok))
   stopifnot(identical(rows$hrd_score[rows$sample == "H1"], 1L) &&
             all(rows$hrd_score[rows$sample != "H1"] == 0L))

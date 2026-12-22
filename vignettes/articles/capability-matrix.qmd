@@ -146,7 +146,7 @@ semantics + flat cleaning ✅ v0.2.
 | signature timing (the TrackSig-style CCF trajectories) | changepoint + multinomial EM | ⏳ v1.x | trajectory plot |
 | inter-group comparison: the Wilcoxon baseline + the DM mixture model (MSU-Infer) + CoDA | Morrill 2025 reproduction + extension | 🔶 from v1.0 | forest plot / boxline + test annotation |
 | survival/clinical association (uncertainty propagation) | multiple imputation + Cox | ⏳ v1.x | KM/forest plot |
-| the compound determination: the HRD report (the WGS-only contract), PRRDetect, MSI/MMR, tissue of origin | the HRDetect coefficients / Koh 2025 | HRD ✅ v1.0; the rest ⏳ | the HRD report page |
+| the compound determination: the HRD report (the WGS-only contract), PRRDetect, MSI/MMR, tissue of origin | the published pLOH and aneuploidy expressions (cran/SigMiner reference; HRDetect coefficients not shipped at v0.1) / Koh 2025 | HRD ✅ v1.0; the rest ⏳ | the HRD report page |
 | exposure embedding (UMAP/kmeans) ✅ + differential mining ✅ (ms_exposure_test: the two-group Wilcoxon + BH, the all-tied NA face) | the musicatk idea | ✅ M4 | embedding scatter / clustering plot |
 
 ## L-F basic visualization (native ggplot2; the COSMIC style specification: canonical order enforced, the official palette, class-group separation, dual axes, vector output)

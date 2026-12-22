@@ -1,10 +1,15 @@
 # ms_hrd_report() -- CS-2 scenario law units (03-applications section 4)
 # Synthetic cohorts with PLANTED pLOH/aneuploidy ground truth adjudicated
-# byte-exact against the verbatim dual oracles in
+# exact against the dual reference oracles in
 # helper-hrd.R (and through the report, R/hrd-reference.R). The oracles are
 # the authority; these units add no scoring semantics of their own.
 
-.hrd_scenario_chr_size <- .HRD_TEST_CHR_SIZE # 1e6, the injected denominator
+.hrd_scenario_chrom_len <- .HRD_TEST_CHR_SIZE # 1e6 bp per synthetic autosome
+# (the 1-based inclusive arm geometry is 1..500000 / 500001..1000000)
+
+# The pLOH denominator spans every scored autosome (the upstream reference
+# sums the autosome lengths), so it is five synthetic chromosomes long.
+.hrd_scenario_chr_size <- 5L * .hrd_scenario_chrom_len
 
 # Arm geometry over five autosomes (the aneu composite needs count >= 4, so
 # the scenario arm table must cover five callable autosomes).
@@ -15,8 +20,8 @@
       data.frame(
         chrom = c(ch, ch),
         location = c("p", "q"),
-        arm_start = c(1L, .hrd_scenario_chr_size / 2 + 1L),
-        arm_end = c(.hrd_scenario_chr_size / 2, .hrd_scenario_chr_size),
+        arm_start = c(1L, .hrd_scenario_chrom_len / 2 + 1L),
+        arm_end = c(.hrd_scenario_chrom_len / 2, .hrd_scenario_chrom_len),
         stringsAsFactors = FALSE
       )
     })
@@ -28,16 +33,17 @@
     sample,
     chrom,
     start = 1L,
-    end = .hrd_scenario_chr_size,
+    end = .hrd_scenario_chrom_len,
     state = state,
     minor_cn = minor
   )
 }
 
 # Planted truths:
-#   H1  five autosomes whole-chrom state 5, minor 0: pLOH-heavy AND aneuploid
-#       -> composite call (the HRD-positive arm)
-#   H2  chr1 partial LOH only                        -> LOH-rich, aneu-poor
+#   H1  five autosomes whole-chrom state 5, minor 0: pLOH-heavy (1.0) AND
+#       aneuploid -> composite call (the HRD-positive arm)
+#   H2  five autosomes p-arm partial LOH (450000 bp each): LOH-rich (0.45),
+#       aneu-poor
 #   H3  five autosomes whole-chrom state 3, minor 1  -> aneu-rich, LOH-poor
 #   H4  one balanced autosome                        -> clean
 .hrd_scenario_segments <- function() {
@@ -45,15 +51,15 @@
   for (ch in c("chr1", "chr2", "chr13", "chr17", "chr22")) {
     rows[[length(rows) + 1L]] <- .hrd_whole("H1", ch, 5L, 0L)
     rows[[length(rows) + 1L]] <- .hrd_whole("H3", ch, 3L, 1L)
+    rows[[length(rows) + 1L]] <- .make_hrd_segments(
+      "H2",
+      ch,
+      start = 1L,
+      end = 450000L,
+      state = 2L,
+      minor_cn = 0L
+    )
   }
-  rows[[length(rows) + 1L]] <- .make_hrd_segments(
-    "H2",
-    "chr1",
-    start = 1L,
-    end = 450000L,
-    state = 2L,
-    minor_cn = 0L
-  )
   rows[[length(rows) + 1L]] <- .hrd_whole("H4", "chr1", 2L, 1L)
   do.call(rbind, rows)
 }
@@ -75,7 +81,7 @@
   expect_error(expr, class = paste0("msuiter_error_", class))
 }
 
-test_that("planted adjudications match the dual oracles byte-exact", {
+test_that("planted adjudications match the dual reference oracles", {
   segs <- .hrd_scenario_segments()
   rep1 <- .hrd_scenario_report(segs)
   rows <- as.data.frame(rep1)

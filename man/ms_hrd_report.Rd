@@ -16,8 +16,10 @@ ms_hrd_report(
 \arguments{
 \item{segments}{A \code{data.frame} with columns \code{sample}, \code{chromosome}, \code{start},
 \code{end}, \code{state} (integer major copy number), \code{minor_cn}, \code{caller} and
-\code{assay}. \code{start}/\code{end} are 1-based closed bp and together with
-\code{state}/\code{minor_cn} must be numeric.}
+\code{assay}. \code{chromosome} must be a character column of canonical chr-prefixed
+labels (\code{chr1}..\code{chr22}, \code{chrX}, \code{chrY}). \code{start}/\code{end} are 1-based closed
+bp and together with \code{state}/\code{minor_cn} must be numeric, finite (or \code{NA}),
+non-negative and, per sample-chromosome, disjoint (see Details).}
 
 \item{genome}{Build label, one of \code{"GRCh37"} / \code{"GRCh38"}. Required and
 explicit -- there is no silent default. Anything else raises
@@ -38,7 +40,8 @@ refused unless \code{experimental = TRUE}.}
 
 \item{...}{Reference-geometry injections: \code{chr_size} (single finite
 positive pLOH denominator), \code{arms} (\code{data.frame(chrom, location, arm_start, arm_end)}; non-empty, one p and one non-overlapping q arm per
-chromosome, \code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_start}),
+chromosome, \code{chrom} drawn from the canonical chr-prefixed labels,
+\code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_start}),
 \code{ploidy} (numeric with a finite first element; \code{ploidy[1]} is subtracted
 by the aneuploidy flag) and \code{rm_black_arms} (single non-NA logical,
 default \code{FALSE}; drops the acrocentric p-arms \verb{13,14,15,21,22} from the
@@ -61,10 +64,12 @@ as \code{attr(rep, "aneuploidy_detail")}.
 with the two published genomic-scar scores -- the fraction of partial
 loss of heterozygosity (\code{pLOH}, \code{hrd_ploh_score()}) and the autosome-level
 aneuploidy count (\code{hrd_aneuploidy()}) -- and combines them into the
-composite HRD call. The verbatim scoring expressions are anchored on the
+composite HRD call. The scoring expressions replay the published
 cran/SigMiner reference (\code{R/hrd-reference.R}: the \code{.HRD_PLOH_CUTOFF} /
-\code{.HRD_ANEU_CUTOFF} kernels) and are replayed digit-for-digit against an
-independent oracle by the fidelity suite.
+\code{.HRD_ANEU_CUTOFF} kernels) and are cross-checked against an independent
+oracle by the fidelity suite; the structural differences from SigMiner's
+aneuploidy output shape are recorded in the adjudication devlog (amendment
+2026-12-22).
 }
 \details{
 Two hard gates protect the score's provenance (design memo section 2):
@@ -80,6 +85,21 @@ A missing \code{chr_size} yields \code{NA} \code{ploh_fraction}; a missing \code
 sub-score propagates to \code{NA} \code{hrd_score}. Every injected value is validated
 fail-closed: unknown, unnamed or duplicated \code{...} names and malformed
 geometry raise \code{msuiter_error_input}.
+
+The segment table itself is validated fail-closed before scoring, because
+the scorers read the published expressions on a malformed table as if it
+were clean. Chromosome labels must be character and
+drawn from the canonical chr-prefixed universe (\code{chr1}..\code{chr22}, \code{chrX},
+\code{chrY}); anything else (e.g. \code{"1"}, \code{"chrM"}, a factor, or \code{NA}) raises
+\code{msuiter_error_input}. Every non-missing coordinate/state row must be a
+finite 1-based closed interval (\code{start >= 1}, \code{end >= start}, \code{state >= 0},
+\code{minor_cn >= 0}), and \code{NaN} is refused rather than treated as \code{NA}. Within
+each sample-chromosome the scored intervals must be disjoint -- overlapping
+or duplicated segments double count bases and raise \code{msuiter_error_input}.
+Rows with an \code{NA} \code{start}/\code{end}/\code{state} keep the upstream drop-not-error
+contract. A \code{ploh_fraction} above 1 is refused as a mis-specified
+denominator (\code{chr_size} must cover every scored chromosome). Injected
+\code{arms} must use the same canonical chromosome labels.
 }
 \examples{
 seg <- data.frame(
@@ -99,5 +119,5 @@ as.data.frame(rep1)
 }
 \seealso{
 \code{hrd_ploh_score()} and \code{hrd_aneuploidy()} (internal, defined in
-\code{R/hrd-reference.R}) for the verbatim scorers.
+\code{R/hrd-reference.R}) for the reference scorers.
 }

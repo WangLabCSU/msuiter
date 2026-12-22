@@ -660,3 +660,182 @@ test_that("multi-sample scoring applies the first ploidy element uniformly", {
   expect_identical(one$aneuploidy_count, two$aneuploidy_count)
   expect_true(all(one$ploidy_source == "caller"))
 })
+
+# --- fail-closed segment integrity ---------------------------------------------
+
+test_that("non-canonical chromosome labels are rejected fail-closed", {
+  base <- .ms_hrd_ok_segments()
+  for (bad in c("1", "chr23", "", "chrM", NA_character_)) {
+    segs <- base
+    segs$chromosome <- bad
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        segs,
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs"
+      ),
+      "input"
+    )
+  }
+  # a factor chromosome column never matches the autosome universe
+  segs <- base
+  segs$chromosome <- factor(segs$chromosome)
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      segs,
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs"
+    ),
+    "input"
+  )
+  # canonical sex labels remain tolerated and are simply not scored
+  segs <- rbind(base, .make_hrd_segments("S1", "chrX", 1, 1000, 2, 0))
+  expect_no_error(as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    chr_size = .HRD_TEST_CHR_SIZE
+  )))
+})
+
+test_that("injected arms must carry canonical chr-prefixed chromosome labels", {
+  arms <- .hrd_arms_chr1()
+  arms$chrom <- "1"
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      .ms_hrd_ok_segments(),
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      arms = arms,
+      ploidy = 2
+    ),
+    "input"
+  )
+})
+
+test_that("overlapping or duplicated segments in one sample-chromosome are rejected", {
+  overlap <- rbind(
+    .make_hrd_segments("S1", "chr1", 1, 500, 1, 0),
+    .make_hrd_segments("S1", "chr1", 400, 900, 1, 0)
+  )
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      overlap,
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      chr_size = .HRD_TEST_CHR_SIZE
+    ),
+    "input"
+  )
+  # row order does not rescue an overlap
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      overlap[2:1, , drop = FALSE],
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      chr_size = .HRD_TEST_CHR_SIZE
+    ),
+    "input"
+  )
+  # an exact duplicate row is an overlap too
+  dup <- .ms_hrd_ok_segments()
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      rbind(dup, dup),
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      chr_size = .HRD_TEST_CHR_SIZE
+    ),
+    "input"
+  )
+  # identical coordinates in two different samples are not an overlap
+  two_samples <- rbind(.ms_hrd_ok_segments("A"), .ms_hrd_ok_segments("B"))
+  expect_no_error(as.data.frame(msuiter::ms_hrd_report(
+    two_samples,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    chr_size = .HRD_TEST_CHR_SIZE
+  )))
+})
+
+test_that("malformed segment intervals are rejected fail-closed", {
+  base <- .ms_hrd_ok_segments()
+  rejected <- function(mutate) {
+    segs <- base
+    segs <- mutate(segs)
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        segs,
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        chr_size = .HRD_TEST_CHR_SIZE
+      ),
+      "input"
+    )
+  }
+  rejected(function(s) {
+    s$start <- c(600, 1000)
+    s
+  }) # start > end
+  rejected(function(s) {
+    s$start <- c(0, 1000)
+    s
+  }) # 1-based closed coordinates start at 1
+  rejected(function(s) {
+    s$start <- c(-5, 1000)
+    s
+  })
+  rejected(function(s) {
+    s$start <- c(Inf, 1000)
+    s
+  }) # non-finite coordinate
+  rejected(function(s) {
+    s$end <- c(500, -Inf)
+    s
+  })
+  rejected(function(s) {
+    s$state <- c(2, NaN)
+    s
+  }) # non-finite state
+  rejected(function(s) {
+    s$state <- c(2, -1)
+    s
+  }) # negative copy number
+  rejected(function(s) {
+    s$minor_cn <- c(0, -1)
+    s
+  })
+})
+
+test_that("a pLOH fraction above 1 is refused as a mis-specified denominator", {
+  segs <- .make_hrd_segments("S1", "chr1", 1, 200, 1, 0)
+  expect_ms_error(
+    msuiter::ms_hrd_report(
+      segs,
+      genome = "GRCh37",
+      caller = "ascat",
+      assay = "wgs",
+      chr_size = 100
+    ),
+    "input"
+  )
+  # exactly 1 is the boundary and is accepted
+  one <- .make_hrd_segments("S1", "chr1", 1, 100, 1, 0)
+  rep1 <- as.data.frame(msuiter::ms_hrd_report(
+    one,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    chr_size = 100
+  ))
+  expect_identical(rep1$ploh_fraction, 1)
+})
