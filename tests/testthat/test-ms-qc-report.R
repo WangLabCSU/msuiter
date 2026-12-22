@@ -226,6 +226,71 @@ test_that("error paths are structured", {
     "input",
     regexp = "non-empty and NA-free"
   )
+  # Sample column labels: exposure columns are matched to the catalog
+  # samples by label, never by position (audit round 2 L6).
+  expo_perm <- expo_ok
+  colnames(expo_perm) <- rev(colnames(expo_ok))
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_perm),
+    "input",
+    regexp = "equal the catalog sample labels"
+  )
+  expo_nocolnames <- expo_ok
+  colnames(expo_nocolnames) <- NULL
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_nocolnames),
+    "input",
+    regexp = "must carry the catalog sample labels"
+  )
+  expo_coldup <- expo_ok
+  colnames(expo_coldup) <- c("oxoG_like", "oxoG_like", "balanced", "dead")
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_coldup),
+    "input",
+    regexp = "duplicated exposure column labels"
+  )
+  expo_colna <- expo_ok
+  colnames(expo_colna)[2] <- NA_character_
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_colna),
+    "input",
+    regexp = "non-empty and NA-free"
+  )
+  expo_colempty <- expo_ok
+  colnames(expo_colempty)[2] <- ""
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_colempty),
+    "input",
+    regexp = "non-empty and NA-free"
+  )
+  # Entries must be numeric, finite and non-negative counts.
+  expo_neg <- expo_ok
+  expo_neg[1, 1] <- -1
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_neg),
+    "input",
+    regexp = "finite and non-negative"
+  )
+  expo_nan <- expo_ok
+  expo_nan[1, 1] <- NaN
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_nan),
+    "input",
+    regexp = "finite and non-negative"
+  )
+  expo_inf <- expo_ok
+  expo_inf[2, 3] <- Inf
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_inf),
+    "input",
+    regexp = "finite and non-negative"
+  )
+  expo_chr <- matrix("1", 2, 4, dimnames = dimnames(expo_ok))
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_chr),
+    "input",
+    regexp = "numeric"
+  )
   # The strand_bias_p placeholder column is in the contract (memo §3).
   rep1 <- ms_qc_report(cat1)
   expect_true("strand_bias_p" %in% names(rep1))

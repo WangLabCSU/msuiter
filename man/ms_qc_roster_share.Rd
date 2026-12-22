@@ -15,8 +15,9 @@ surface has no NA-only mode -- use \code{\link[=ms_qc_report]{ms_qc_report()}} f
 share block).}
 
 \item{exposures}{A k x n count-scale exposure matrix matching
-\code{signatures} and the catalog's samples, with row labels equal to
-\code{colnames(signatures)}; required.}
+\code{signatures} and the catalog's samples: row labels equal to
+\code{colnames(signatures)}, column labels equal to \code{catalog@samples} in
+order, entries finite and non-negative; required.}
 }
 \value{
 An \code{MsQcRosterShare} data.frame, one row per sample, columns
@@ -32,10 +33,12 @@ share formula), the positively loaded roster names, the shared
 denominator, and the frozen \code{artifact_share_flag} verdict clause
 ("hit" at \code{artifact_share >= artifact_share_flag}, "na" when the
 share is NA). The computation delegates to the same certified block
-\code{\link[=ms_qc_report]{ms_qc_report()}} uses, including the full label-protocol validation
-(exposure row labels must equal the signature column labels -- labels
-are the only legal matching key, never position; missing, empty, NA or
-duplicated labels fail closed).
+\code{\link[=ms_qc_report]{ms_qc_report()}} uses, including the full label-protocol validation:
+exposure row labels must equal the signature column labels, exposure
+column labels must equal the catalog sample labels in order, and every
+entry must be numeric, finite and non-negative (labels are the only
+legal matching key, never position; missing, empty, NA, duplicated or
+mismatched labels fail closed).
 }
 \examples{
 # <!-- census-exempt tokens: 24 --> share-scale exposure plan (old rep each=24)
