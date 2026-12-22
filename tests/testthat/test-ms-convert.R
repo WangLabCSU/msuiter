@@ -125,11 +125,17 @@ test_that("custom opportunity vectors work and error paths are structured", {
   neg[2] <- -1
   names(neg) <- .ms_cv_labels()
   expect_ms_error(ms_convert(sig, from = neg, to = "human-genome"), "input")
-  # Unnamed custom vectors align positionally to the registry labels
-  # (the rownames check pins the matrix order). An all-1 target
-  # re-expresses free of the genome bias — hand-derive.
-  wrong_nm <- rep(1, 96)
-  out2 <- ms_convert(sig, from = "human-genome", to = wrong_nm)
+  # An unnamed custom vector is refused: opportunities are matched by
+  # label, never by position (the documented contract).
+  no_nm <- rep(1, 96)
+  expect_ms_error(
+    ms_convert(sig, from = "human-genome", to = no_nm),
+    "input"
+  )
+  # A named vector in a permuted order is matched back by label and is
+  # then the same all-1 target — hand-derive.
+  named_perm <- stats::setNames(rep(1, 96), rev(.ms_cv_labels()))
+  out2 <- ms_convert(sig, from = "human-genome", to = named_perm)
   o_from <- msuiter:::.ms_convert_opps$`human-genome`
   want2 <- sig[, 1] / o_from
   want2 <- want2 / sum(want2)
@@ -146,12 +152,24 @@ test_that("custom opportunity vectors work and error paths are structured", {
     ms_convert(sig, from = matrix(1, 96, 2), to = "human-exome"),
     "input"
   )
-  # A mixed-signature column is rejected? No: the kernel does not gate
-  # signature negativity (the opportunity vector is the gated input) —
-  # documented at the audit P3 level, asserted here as the honest
-  # contract: finite output for finite input.
+  # Signature entries are gated: negative or non-finite entries are a
+  # structured input error, never silently propagated to the output.
   sig_neg <- sig
   sig_neg[1, 1] <- -0.001
-  out_neg <- ms_convert(sig_neg, from = "human-genome", to = "human-exome")
-  expect_true(all(is.finite(out_neg)))
+  expect_ms_error(
+    ms_convert(sig_neg, from = "human-genome", to = "human-exome"),
+    "input"
+  )
+  sig_na <- sig
+  sig_na[2, 1] <- NA_real_
+  expect_ms_error(
+    ms_convert(sig_na, from = "human-genome", to = "human-exome"),
+    "input"
+  )
+  sig_inf <- sig
+  sig_inf[3, 1] <- Inf
+  expect_ms_error(
+    ms_convert(sig_inf, from = "human-genome", to = "human-exome"),
+    "input"
+  )
 })

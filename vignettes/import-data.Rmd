@@ -236,8 +236,9 @@ different trinucleotide opportunity baselines. `ms_convert()` re-expresses an
 SBS96 signature set between opportunity vectors with the sigfit
 `convert_signatures` semantics: divide by the source opportunities, multiply
 by the target ones, re-normalize each column. The bundled tables are
-`"human-genome"` and `"human-exome"`; a custom named frequency vector is
-accepted for panel targets.
+`"human-genome"` and `"human-exome"`; a custom frequency vector named by
+the SBS96 registry labels is accepted for panel targets (an unnamed vector
+is refused -- opportunities are matched by label, never by position).
 
 ```{r convert}
 exome <- ms_convert(sig, from = "human-genome", to = "human-exome")

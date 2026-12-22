@@ -8,11 +8,12 @@ ms_convert(signatures, from = "human-genome", to = "human-exome")
 }
 \arguments{
 \item{signatures}{A 96 x k numeric matrix with SBS96 registry rownames
-(columns sum to 1 after conversion), or an \link{MsSignature}.}
+and finite non-negative entries (zero columns stay zero; columns sum
+to 1 after conversion), or an \link{MsSignature}.}
 
 \item{from}{Source opportunity: \code{"human-genome"}, \code{"human-exome"}, or
-a numeric vector of 96 positive finite frequencies (named by the
-registry labels, or matching the signature rownames).}
+a named numeric vector of 96 positive finite frequencies whose names
+equal the SBS96 registry labels (matched by label, never by position).}
 
 \item{to}{Target opportunity: same forms as \code{from}.}
 }
@@ -29,6 +30,13 @@ multiply by the target ones, re-normalize each column (the sigfit
 \code{convert_signatures} semantics). The bundled tables come from the
 COSMIC v2/v3 signature database (via sigfit/sigminer); custom
 opportunity vectors are accepted for panel targets.
+}
+\details{
+Both the signature matrix and the opportunity vectors are validated
+before the kernel runs: a non-finite or negative signature entry, an
+unnamed or mislabelled opportunity vector, and a non-positive or
+non-finite opportunity are structured \code{msuiter_error_input} conditions
+(unknown bundled table names are \code{msuiter_error_option}).
 }
 \examples{
 ref <- ms_refdb_bundled()$SBS_GRCh38@matrices[[1]]
