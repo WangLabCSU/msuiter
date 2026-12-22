@@ -255,6 +255,68 @@ test_that("bootstrap error paths are structured msuiter_error_* conditions", {
   expect_ms_error(ms_fit_bootstrap(fx$catalog, fx$sigs, nb_size = 0), "input")
 })
 
+test_that("internal bootstrap wrappers gate n_boot and seed before FFI", {
+  fx <- .ms_boot_fixture()
+  bad_n_boot <- list(2.5, NA, NA_real_, Inf, 0, -1, 3e9)
+  for (bad in bad_n_boot) {
+    expect_ms_error(
+      msuiter:::.ms_bootstrap_draws_rust(
+        fx$catalog@counts,
+        fx$sigs,
+        "nnls",
+        n_boot = bad,
+        nb_size = 8,
+        zero_threshold = 0.01,
+        seed = 1
+      ),
+      "input",
+      regexp = "n_boot must be a single whole number"
+    )
+    expect_ms_error(
+      msuiter:::.ms_fit_bootstrap_rust(
+        fx$catalog@counts,
+        fx$sigs,
+        "nnls",
+        n_boot = bad,
+        nb_size = 8,
+        zero_threshold = 0.01,
+        seed = 1
+      ),
+      "input",
+      regexp = "n_boot must be a single whole number"
+    )
+  }
+  bad_seed <- list(1.5, NA, NA_real_, Inf, -1, 3e9)
+  for (bad in bad_seed) {
+    expect_ms_error(
+      msuiter:::.ms_bootstrap_draws_rust(
+        fx$catalog@counts,
+        fx$sigs,
+        "nnls",
+        n_boot = 2,
+        nb_size = 8,
+        zero_threshold = 0.01,
+        seed = bad
+      ),
+      "input",
+      regexp = "seed must be a single whole number"
+    )
+    expect_ms_error(
+      msuiter:::.ms_fit_bootstrap_rust(
+        fx$catalog@counts,
+        fx$sigs,
+        "nnls",
+        n_boot = 2,
+        nb_size = 8,
+        zero_threshold = 0.01,
+        seed = bad
+      ),
+      "input",
+      regexp = "seed must be a single whole number"
+    )
+  }
+})
+
 # ---------------------------------------------------------------------------
 # U-M3b-02: the BCa face (bca = TRUE). The z0 / level-correction / type-7
 # arithmetic and the fixed-active-set analytic jackknife are pinned
