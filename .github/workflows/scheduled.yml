@@ -1188,10 +1188,29 @@ jobs:
         if: runner.os == 'Windows'
         run: rustup target add x86_64-pc-windows-gnu
 
+      # No Swatinem/rust-cache here, on purpose (round-2 audit L4, 2026-12-23):
+      # check-r-package runs rcmdcheck, which builds a source tarball into the
+      # check dir and checks THAT unpacked copy, so the checkout's
+      # src/rust/target is never populated for a cache to save or restore
+      # (R CMD build drops it via .Rbuildignore, and rust_clean deletes the
+      # release target inside the unpacked copy). If a cargo cache is ever
+      # wired in, it must carry the extendr-ffi invalidation guard the ci.yml
+      # cargo jobs run (cargo clean -p extendr-ffi after setup-r; runner-float
+      # guard, run 40959865870): a restored target/ bakes the old R_HOME -L
+      # path into the extendr-ffi build script, and setup-r floating the
+      # release R would redden the link.
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
+
+      # Fail-closed R-version attestation, the same step the fan-out arm runs
+      # above: the resolved R banner is certified against the DESCRIPTION
+      # floor before the monolith spends its minutes (the numeric-label match
+      # applies only to numeric matrix labels; this matrix is release-only).
+      - name: Attest the R version banner (fail-closed)
+        shell: bash
+        run: Rscript tools/ci/attest-r-version.R --label='${{ matrix.config.r }}'
 
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
