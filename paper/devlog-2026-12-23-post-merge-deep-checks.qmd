@@ -78,17 +78,15 @@ records the three classes under the round-2 section.
 
 ## Verification recipe (auditor, read-only)
 
-1. `Rscript -e 'pkgload::load_all(".", quiet=TRUE);
-   testthat::test_file("tests/testthat/test-ms-qc-sentries.R")'` -- the
-   roster-share sentry unit passes (permutation identity plus both
+1. `Rscript -e 'pkgload::load_all(".", quiet=TRUE); testthat::test_file("tests/testthat/test-ms-qc-sentries.R")'`
+   -- the roster-share sentry unit passes (permutation identity plus both
    structured-error arms; 166 PASS, 0 FAIL). A bare `test_file()` cannot see
    the package and `library(msuiter)` may attach a stale ambient install
    (load the working source with pkgload).
 2. `Rscript -e 'testthat::test_file("tests/testthat/test-check-layout-sim.R")'`
    -- both detritus-law units pass (the isolated `td` list is empty after
    each run; 17 PASS, 0 FAIL).
-3. `mkdir -p /tmp/rlib-fresh && R CMD INSTALL --no-docs --library=/tmp/rlib-fresh .
-   && Rscript tools/check-layout-sim.R --root=$(pwd) --lib=/tmp/rlib-fresh`
+3. `mkdir -p /tmp/rlib-fresh && R CMD INSTALL --no-docs --library=/tmp/rlib-fresh . && Rscript tools/check-layout-sim.R --root=$(pwd) --lib=/tmp/rlib-fresh`
    -- simulated layout verdict `SIM-VERDICT: PASS` (129 files, 0 FAIL) and no
    new `check-layout-sim-*` directory under `dirname(tempdir())`. Pin a fresh
    library: the harness reuses an ambient install whose Version and Collate
@@ -108,7 +106,8 @@ records the three classes under the round-2 section.
 
 An independent reviewer (subagent; deliverables-only inputs: the working-tree
 diff of the seven files, this devlog and the repository's standard docs)
-reviewed the branch diff on 2026-12-23 before the PR was opened.
+reviewed the branch diff on 2026-12-23. The audit ran on the branch ahead
+of opening the PR, so the PR checklist and the CI gate follow this verdict.
 
 **Round 1: REVISE (not mergeable as-is).** No P1/P2 scientific or code
 defect was found -- every fix was judged sound and the permutation identity,
@@ -147,5 +146,24 @@ against the diff. The blocking item was documentation/governance
    corrected.
 
 All six items are addressed in the code commit that carries this devlog and
-in its follow-up docs commit (NEWS tag, this record). Round 2 verdict: see
-the follow-up docs commit.
+in its follow-up docs commit (NEWS tag, this record).
+
+**Round 2: PASS (2026-12-23; nits only, no blocking).** The same
+independent reviewer re-reviewed code commit `82cdeab` against `b0e9f0e`
+plus the follow-up NEWS tag and returned PASS: all six Round-1 findings
+are closed, no P1/P2 item and no code defect was found, and the remaining
+items are nits and observations only -- the NEWS tag wording and list
+placement, this closing record, the per-unit `sim-tmp-*` scratch dirs left
+to session-tempdir cleanup, a recipe command wrapped mid-span, the
+deliberately unchanged ambient-reuse staleness guard, and the `.finish()`
+`--keep` cwd nuance. The reviewer re-ran read-only: the sentry unit (166
+PASS), the layout-sim unit (17 PASS, its TMPDIR witness exercised on a
+second host), docs-sync, air, jarl, cjk-census, the bare-`ave` grep and
+the sibling roster/viz/scenario test files. It did not re-run the full
+harness or `R CMD check` itself; those are the coordinator's measured
+results recorded above (fresh-lib `SIM-VERDICT: PASS`, `R CMD check`
+rc=0 with the two baseline NOTEs and neither the `ave` nor the detritus
+NOTE). The PASS was conditioned on this docs commit recording the verdict
+and tagging the NEWS bullet: both land here, the tag is
+`(P1, 82cdeab, run 51323303453)` and the bullet joins the round-2
+follow-up group.
