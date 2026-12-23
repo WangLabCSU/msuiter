@@ -96,6 +96,46 @@ test_that("snapshot labels carrying newlines are rejected", {
   )
 })
 
+test_that("malformed snapshot argument types are structured catalog errors", {
+  # The exported constructor honors its documented msuiter_error_catalog
+  # contract before S7 property validation or snapshot slicing could leak
+  # base `$` errors and raw S7 property errors.
+  for (ch in list("SYN", 1:6, NULL)) {
+    expect_ms_error(
+      ms_catalog(
+        counts = .make_counts(),
+        channels = ch,
+        samples = c("S1", "S2", "S3"),
+        provenance = list(genome = "GRCh38")
+      ),
+      "catalog",
+      regexp = "channels must be a list"
+    )
+  }
+  expect_ms_error(
+    ms_catalog(
+      counts = .make_counts(),
+      channels = .make_catalog_channels(),
+      samples = 1:3,
+      provenance = list(genome = "GRCh38")
+    ),
+    "catalog",
+    regexp = "samples must be a character vector"
+  )
+  for (prov in list("GRCh38", NULL)) {
+    expect_ms_error(
+      ms_catalog(
+        counts = .make_counts(),
+        channels = .make_catalog_channels(),
+        samples = c("S1", "S2", "S3"),
+        provenance = prov
+      ),
+      "catalog",
+      regexp = "provenance must be a named list"
+    )
+  }
+})
+
 test_that("dimension mismatches are rejected", {
   # channel count != nrow(counts)
   expect_ms_error(
