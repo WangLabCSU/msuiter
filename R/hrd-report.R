@@ -214,7 +214,7 @@
     key <- paste(segments$sample[idx], segments$chromosome[idx], sep = "\r")
     new_group <- c(TRUE, key[-1L] != key[-length(key)])
     group_id <- cumsum(new_group)
-    run_end <- ave(segments$end[idx], group_id, FUN = cummax)
+    run_end <- stats::ave(segments$end[idx], group_id, FUN = cummax)
     prev_end <- c(-Inf, run_end[-length(run_end)])
     overlap <- !new_group & segments$start[idx] <= prev_end
     if (any(overlap)) {

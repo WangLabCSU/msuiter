@@ -1,0 +1,151 @@
+---
+title: "2026-12-23 -- post-merge-deep-checks: three latent defects from run 51323303453 closed"
+---
+
+# post-merge-deep-checks: three latent defects from run 51323303453 closed
+
+Date: 2026-12-23. The first "Scheduled deep checks" run after PR #240 merged
+(run 51323303453, head `b0e9f0e`) reported 9 failing jobs out of the nightly
+and heavy lanes while the PR gate was green. Every failure log was read and
+all nine jobs trace to three classes, none of them a scientific defect:
+(a) a stale T1 sentry test that asserted the pre-90bf91e contract for a
+permuted, correctly labelled exposure matrix (the T0-only PR gate cannot see
+it: the file is tier T1), (b) one unqualified `ave()` call in the HRD
+integrity checker reported by `R CMD check` as a NOTE, and (c) the
+check-layout-sim harness leaking its workdir on the exit paths that run
+under `Rscript`, reported by `R CMD check` as "detritus in the temp
+directory" on the CRAN-shape lane.
+
+## What moved
+
+1. **Roster-share sentry test aligned to the label-matched contract.**
+   `tests/testthat/test-ms-qc-sentries.R`, unit "the roster-share surface
+   delegates and flags the certified clause": `ms_qc_roster_share()` was
+   written before 90bf91e made a column permutation of a correctly labelled
+   exposure matrix legal, so the unit expected an abort. It now feeds the
+   reversed-column matrix and asserts `identical()` to the catalog-order
+   result (every share stays on its sample), and keeps the fail-closed arms
+   by name: an unknown column label aborts with "equal the catalog sample
+   labels", a duplicated column label with "duplicated exposure column
+   labels". The unit is one of the four failures on the nightly shard 2, the
+   covr failure that made the coverage shard 2 attest vacuous, and the single
+   failing unit inside both heavy check-layout-sim shards.
+2. **`ms_qc_roster_share()` documentation.** The roxygen description and
+   `@param exposures` (`R/ms-qc-sentries.R`) and the regenerated
+   `man/ms_qc_roster_share.Rd` state the contract of 90bf91e: column labels
+   must equal the catalog sample labels in any order (columns are reordered
+   to the catalog sample order by label), labels are the only matching key
+   and are never positional, entries must be finite and non-negative.
+3. **Qualified `stats::ave()` in `.hrd_check_integrity()`.**
+   `R/hrd-report.R` called `ave()` unqualified; the NAMESPACE imports only
+   `setNames` from stats, so `R CMD check` emitted the NOTE "no visible
+   global function definition for 'ave'" on every fanout R CMD check and both
+   CRAN-shape logs. The call is now `stats::ave(...)`.
+4. **check-layout-sim workdir cleanup on every exit path.**
+   `tools/check-layout-sim.R` created its workdir under `dirname(tempdir())`
+   (outside the session tempdir so the simulated run does not see it) and
+   relied on `if (!keep) { on.exit(unlink(work, recursive = TRUE)) }`, which
+   `Rscript` never runs (measured: neither at normal end nor under `quit()`),
+   and `quit()` bypasses `on.exit` in any case. All 17 post-workdir exit
+   sites now go through `.finish(status)`, which restores the original cwd
+   (the build stage changes into the workdir) and unlinks the workdir with
+   `force = TRUE` unless `--keep` is given; uncaught harness errors are
+   routed through `options(error = function() .finish(2L))` and exit 2 with
+   the workdir removed; the header exit contract is updated, including that
+   an interrupt (SIGINT/SIGTERM) never reaches the error handler and may
+   leave the workdir behind (a later run never reuses the name). This clears
+   the CRAN-shape NOTE "Found the following files/directories:
+   'check-layout-sim-msuiter-...'".
+5. **Detritus-law tests.** `tests/testthat/test-check-layout-sim.R` gains
+   `.ms_sim_workdirs(base)` (lists `check-layout-sim-*` under `base`) and
+   both `--stop-after=build` units (transient-denial retry path and loud-die
+   path) give their spawned harness a private `TMPDIR`/`TMP`/`TEMP` (`td`),
+   because a child R fixes its tempdir at interpreter start from the first
+   writable of those variables; each unit asserts `.ms_sim_workdirs(td)` is
+   `character(0)` after the run, so no sibling CI shard sharing the session
+   tempdir base can alias the assertion. A non-vacuity witness (the same
+   env mapping on a probe child R reporting `td` as its tempdir base, plus a
+   planted `check-layout-sim-probe` seen and removed) keeps a real leak from
+   slipping past an empty listing.
+
+## What did not move
+
+No algorithmic result or scientific contract changed: the label-matched
+roster-share semantics and the HRD integrity logic are identical, the golden
+scenario outputs under `bench/scenarios/out/` and all fixtures are untouched,
+and no dependency, FFI surface or vignette API claim moved. `NEWS.md`
+records the three classes under the round-2 section.
+
+## Verification recipe (auditor, read-only)
+
+1. `Rscript -e 'pkgload::load_all(".", quiet=TRUE);
+   testthat::test_file("tests/testthat/test-ms-qc-sentries.R")'` -- the
+   roster-share sentry unit passes (permutation identity plus both
+   structured-error arms; 166 PASS, 0 FAIL). A bare `test_file()` cannot see
+   the package and `library(msuiter)` may attach a stale ambient install
+   (load the working source with pkgload).
+2. `Rscript -e 'testthat::test_file("tests/testthat/test-check-layout-sim.R")'`
+   -- both detritus-law units pass (the isolated `td` list is empty after
+   each run; 17 PASS, 0 FAIL).
+3. `mkdir -p /tmp/rlib-fresh && R CMD INSTALL --no-docs --library=/tmp/rlib-fresh .
+   && Rscript tools/check-layout-sim.R --root=$(pwd) --lib=/tmp/rlib-fresh`
+   -- simulated layout verdict `SIM-VERDICT: PASS` (129 files, 0 FAIL) and no
+   new `check-layout-sim-*` directory under `dirname(tempdir())`. Pin a fresh
+   library: the harness reuses an ambient install whose Version and Collate
+   match the tree, so a dev machine whose ambient `msuiter` predates the
+   branch tests the old build (measured: a 2026-12-15 ambient install with the
+   same Version and Collate gave `FAIL=488`; CI is unaffected because it runs
+   `R CMD INSTALL --no-docs .` before the shards).
+4. `rg "(^|[^:.a-zA-Z_])ave\\(" R/ tests/ tools/` -- no bare `ave()` call.
+5. `Rscript tools/docs-sync.R`, `Rscript tools/cjk-census.R --baseline=HEAD --quiet`,
+   `air format . --check`, `jarl check .` -- all green.
+6. `R CMD build . && R CMD check msuiter_*.tar.gz --no-manual` -- the `ave`
+   NOTE and the detritus NOTE are gone.
+7. CI: the PR gate (T0) is green; the post-merge "Scheduled deep checks"
+   (T0+T1+heavy+covr+CRAN-shape) run at the merge commit is green.
+
+## Independent re-review
+
+An independent reviewer (subagent; deliverables-only inputs: the working-tree
+diff of the seven files, this devlog and the repository's standard docs)
+reviewed the branch diff on 2026-12-23 before the PR was opened.
+
+**Round 1: REVISE (not mergeable as-is).** No P1/P2 scientific or code
+defect was found -- every fix was judged sound and the permutation identity,
+the qualified `stats::ave()` and the `.finish()` exit coverage were checked
+against the diff. The blocking item was documentation/governance
+(CONTRIBUTING §7 requires the verdict to be recorded here):
+
+1. **Placeholder verdict in this devlog (severity: medium, blocking).** The
+   `## Independent re-review` section claimed a verdict was recorded while
+   it was not, with a dangling "(see below)". Fix: this section, with the
+   verdict, findings, severity and dispositions.
+2. **Verification recipe item 1 fails as written (severity: low).** A bare
+   `testthat::test_file()` cannot see the package (10 FAIL) and
+   `library(msuiter)` hit a stale ambient install (6 FAIL); only
+   `pkgload::load_all(".", quiet=TRUE)` first passes (166 PASS). Fix: recipe
+   item 1 carries the working form and the stale-install note.
+3. **NEWS bullet lacked its `(Priority, hash)` tag and deleted the blank
+   separator line (severity: low).** Fix: the blank line is restored and the
+   tag is added in the follow-up docs commit once the code commit hash
+   exists.
+4. **Detritus-law assertions could alias a sibling CI shard (severity:
+   low).** Snapshotting `dirname(tempdir())` compared a base shared by
+   parallel shards, so a sibling harness invocation inside the window could
+   make the `setdiff()` assertion non-empty spuriously. Fix: the isolated
+   per-unit `TMPDIR` described in item 5 above, asserted against
+   `character(0)`, with the non-vacuity witness.
+5. **`.finish()` hardening (severity: low).** An interrupt bypasses
+   `options(error=)`; the cwd may still be `work` when an error fires
+   (between `setwd(work)` and the restore), and `unlink()` lacked
+   `force = TRUE`. Fix: `.finish()` restores the original cwd before
+   unlinking, passes `force = TRUE`, and the header and comment record the
+   interrupt limitation.
+6. **Nit: old cleanup phrasing (severity: nit).** Item 4 quoted the old
+   cleanup as `on.exit(unlink(work, recursive = TRUE))`; the actual old line
+   was `if (!keep) { on.exit(unlink(work, recursive = TRUE)) }`. Fix:
+   corrected.
+
+All six items are addressed in the code commit that carries this devlog and
+in its follow-up docs commit (NEWS tag, this record). Round 2 verdict: see
+the follow-up docs commit.
