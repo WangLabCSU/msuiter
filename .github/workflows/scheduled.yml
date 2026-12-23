@@ -1190,9 +1190,9 @@ jobs:
 
       # No Swatinem/rust-cache here, on purpose (round-2 audit L4, 2026-12-23):
       # check-r-package runs rcmdcheck, which builds a source tarball into the
-      # check dir and checks THAT unpacked copy, so the checkout's
-      # src/rust/target is never populated for a cache to save or restore
-      # (R CMD build drops it via .Rbuildignore, and rust_clean deletes the
+      # check dir and checks THAT unpacked copy, so the checkout's Rust target
+      # directory is never populated for a cache to save or restore (R CMD
+      # build drops it via .Rbuildignore, and rust_clean deletes the
       # release target inside the unpacked copy). If a cargo cache is ever
       # wired in, it must carry the extendr-ffi invalidation guard the ci.yml
       # cargo jobs run (cargo clean -p extendr-ffi after setup-r; runner-float
