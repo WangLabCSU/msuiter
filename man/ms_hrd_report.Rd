@@ -40,8 +40,9 @@ refused unless \code{experimental = TRUE}.}
 
 \item{...}{Reference-geometry injections: \code{chr_size} (single finite
 positive pLOH denominator), \code{arms} (\code{data.frame(chrom, location, arm_start, arm_end)}; non-empty, one p and one non-overlapping q arm per
-chromosome, \code{chrom} drawn from the canonical chr-prefixed labels,
-\code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_start}),
+chromosome, \code{chrom} drawn from the canonical chr-prefixed labels with at
+least one autosome (\code{chr1}..\code{chr22}; \code{chrX}/\code{chrY} rows are tolerated but
+not scored), \code{location} in \code{p}/\code{q}, finite \code{arm_end >= arm_start}),
 \code{ploidy} (numeric with a finite first element; \code{ploidy[1]} is subtracted
 by the aneuploidy flag) and \code{rm_black_arms} (single non-NA logical,
 default \code{FALSE}; drops the acrocentric p-arms \verb{13,14,15,21,22} from the
@@ -99,7 +100,10 @@ or duplicated segments double count bases and raise \code{msuiter_error_input}.
 Rows with an \code{NA} \code{start}/\code{end}/\code{state} keep the upstream drop-not-error
 contract. A \code{ploh_fraction} above 1 is refused as a mis-specified
 denominator (\code{chr_size} must cover every scored chromosome). Injected
-\code{arms} must use the same canonical chromosome labels.
+\code{arms} must use the same canonical chromosome labels, must carry at least
+one autosome (\code{chr1}..\code{chr22}), and the aneuploidy kernel scores autosomes
+only -- \code{chrX}/\code{chrY} arm rows are tolerated but never scored, so a
+sex-only arm table is refused as having no autosome rows.
 }
 \examples{
 seg <- data.frame(

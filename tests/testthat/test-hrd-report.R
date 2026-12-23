@@ -314,6 +314,17 @@ test_that("a caller-supplied ploidy is tagged caller, an omitted one tagged deri
     ploidy = 2
   ))
   expect_identical(unique(with_p$ploidy_source), "caller")
+  # the omitted-ploidy branch is exercised: ploidy_source flips to derived
+  without_p <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs"
+  ))
+  expect_identical(unique(without_p$ploidy_source), "derived")
+  expect_true(all(
+    grepl("ploidy-source=derived", without_p$coverage_note, fixed = TRUE)
+  ))
 })
 
 test_that("hrd_score is present and one value per sample (composite threshold left open)", {
@@ -717,6 +728,58 @@ test_that("injected arms must carry canonical chr-prefixed chromosome labels", {
   )
 })
 
+test_that("sex-chromosome arm rows are tolerated unscored; sex-only arm tables are rejected", {
+  chr1 <- .hrd_arms_chr1()
+  sex <- data.frame(
+    chrom = c("chrX", "chrX", "chrY", "chrY"),
+    location = c("p", "q", "p", "q"),
+    arm_start = c(1L, 500001L, 1L, 500001L),
+    arm_end = c(500000L, 1000000L, 500000L, 1000000L),
+    stringsAsFactors = FALSE
+  )
+  base <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = chr1,
+    ploidy = 2
+  ))
+  with_sex <- as.data.frame(msuiter::ms_hrd_report(
+    .ms_hrd_ok_segments(),
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = rbind(chr1, sex),
+    ploidy = 2
+  ))
+  # the kernel scores autosomes only: chrX/chrY rows add no window and no flag
+  expect_identical(with_sex$aneuploidy_count, base$aneuploidy_count)
+  expect_identical(with_sex$n_windows_scored, base$n_windows_scored)
+  expect_identical(with_sex$aneuploidy_count, 1L)
+
+  # chrX-only, chrY-only and chrX+chrY tables describe no scored autosome:
+  # a "scored zero" from such a table would be a fabricated diploid reading
+  for (tb in list(
+    sex[sex$chrom == "chrX", , drop = FALSE],
+    sex[sex$chrom == "chrY", , drop = FALSE],
+    sex
+  )) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        .ms_hrd_ok_segments(),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        arms = tb,
+        ploidy = 2
+      ),
+      "input",
+      regexp = "autosome"
+    )
+  }
+})
+
 test_that("overlapping or duplicated segments in one sample-chromosome are rejected", {
   overlap <- rbind(
     .make_hrd_segments("S1", "chr1", 1, 500, 1, 0),
@@ -802,6 +865,32 @@ test_that("malformed segment intervals are rejected fail-closed", {
     s$end <- c(500, -Inf)
     s
   })
+  # A half-missing coordinate pair must not smuggle a non-finite endpoint past
+  # the finite gate: the NA endpoint drops the row anywhere, but the dangling
+  # Inf is a malformed interval and fails closed.
+  half_inf <- function(s) {
+    s$start <- c(Inf, 1000)
+    s$end <- c(NA_real_, 1500)
+    s
+  }
+  half_neginf <- function(s) {
+    s$start <- c(NA_real_, 1000)
+    s$end <- c(-Inf, 1500)
+    s
+  }
+  for (mutate in list(half_inf, half_neginf)) {
+    expect_ms_error(
+      msuiter::ms_hrd_report(
+        mutate(base),
+        genome = "GRCh37",
+        caller = "ascat",
+        assay = "wgs",
+        chr_size = .HRD_TEST_CHR_SIZE
+      ),
+      "input",
+      regexp = "finite numbers"
+    )
+  }
   rejected(function(s) {
     s$state <- c(2, NaN)
     s

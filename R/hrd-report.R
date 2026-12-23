@@ -125,24 +125,24 @@
       )
     }
   }
+  # Non-finite endpoints fail closed even when the paired endpoint is NA:
+  # such a row would be dropped from scoring, but a dangling Inf is still a
+  # malformed interval and must not slip past the gate.
+  nonfinite <- (!is.na(segments$start) & !is.finite(segments$start)) |
+    (!is.na(segments$end) & !is.finite(segments$end))
+  if (any(nonfinite)) {
+    msuiter_abort(
+      "input",
+      "segment coordinates must be finite numbers",
+      i = "start/end are read as 1-based closed genomic coordinates",
+      j = paste0("offending row(s): ", msuiter_quote_trunc(which(nonfinite))),
+      c = "replace non-finite coordinates with NA (dropped) or a valid interval"
+    )
+  }
   coord_rows <- !is.na(segments$start) & !is.na(segments$end)
   if (any(coord_rows)) {
     st <- segments$start[coord_rows]
     en <- segments$end[coord_rows]
-    if (!all(is.finite(st)) || !all(is.finite(en))) {
-      msuiter_abort(
-        "input",
-        "segment coordinates must be finite numbers",
-        i = "start/end are read as 1-based closed genomic coordinates",
-        j = paste0(
-          "offending row(s): ",
-          msuiter_quote_trunc(which(coord_rows)[
-            !is.finite(st) | !is.finite(en)
-          ])
-        ),
-        c = "replace non-finite coordinates with NA (dropped) or a valid interval"
-      )
-    }
     if (any(st < 1)) {
       msuiter_abort(
         "input",
@@ -305,7 +305,7 @@
       msuiter_abort(
         "input",
         "injected 'arms' must be a data.frame(chrom, location, arm_start, arm_end)",
-        i = "the arm table drives the per-arm aneuploidy weighting",
+        i = "the arm table drives the chromosome-level aneuploidy weighting",
         j = paste0(
           "received: ",
           if (is.data.frame(arms)) {
@@ -348,12 +348,21 @@
           "injected 'arms' has non-canonical chromosome label(s): ",
           msuiter_quote_trunc(bad_arms_chr)
         ),
-        i = "the aneuploidy kernel matches arm rows against the canonical chr-prefixed autosomes",
+        i = "the aneuploidy kernel reads canonical chr-prefixed arm labels (chr1..chr22 scored; chrX/chrY tolerated, not scored)",
         j = paste0(
           "accepted: ",
           msuiter_quote_trunc(c(.HRD_AUTOSOMES, .HRD_RM_CHRS))
         ),
         c = "use chr-prefixed canonical labels such as \"chr1\" in the arm table"
+      )
+    }
+    if (!any(chroms %in% .HRD_AUTOSOMES)) {
+      msuiter_abort(
+        "input",
+        "injected 'arms' has no autosome rows",
+        i = "the aneuploidy kernel scores the canonical autosomes chr1..chr22 only; chrX/chrY arm rows are tolerated but not scored",
+        j = paste0("chrom(s): ", msuiter_quote_trunc(chroms)),
+        c = "supply one p and one q arm for at least one autosome (chr1..chr22)"
       )
     }
     locs_ok <- vapply(
@@ -368,7 +377,7 @@
       msuiter_abort(
         "input",
         "injected 'arms' must carry exactly one p and one q arm per chromosome",
-        i = "the aneuploidy_weighting weights the two arms of every chromosome",
+        i = "the aneuploidy kernel weights the two arms of every chromosome",
         j = paste0(
           "offending chrom(s): ",
           msuiter_quote_trunc(chroms[!locs_ok])
@@ -566,7 +575,10 @@
 #' Rows with an `NA` `start`/`end`/`state` keep the upstream drop-not-error
 #' contract. A `ploh_fraction` above 1 is refused as a mis-specified
 #' denominator (`chr_size` must cover every scored chromosome). Injected
-#' `arms` must use the same canonical chromosome labels.
+#' `arms` must use the same canonical chromosome labels, must carry at least
+#' one autosome (`chr1`..`chr22`), and the aneuploidy kernel scores autosomes
+#' only -- `chrX`/`chrY` arm rows are tolerated but never scored, so a
+#' sex-only arm table is refused as having no autosome rows.
 #'
 #' @param segments A `data.frame` with columns `sample`, `chromosome`, `start`,
 #'   `end`, `state` (integer major copy number), `minor_cn`, `caller` and
@@ -590,8 +602,9 @@
 #' @param ... Reference-geometry injections: `chr_size` (single finite
 #'   positive pLOH denominator), `arms` (`data.frame(chrom, location,
 #'   arm_start, arm_end)`; non-empty, one p and one non-overlapping q arm per
-#'   chromosome, `chrom` drawn from the canonical chr-prefixed labels,
-#'   `location` in `p`/`q`, finite `arm_end >= arm_start`),
+#'   chromosome, `chrom` drawn from the canonical chr-prefixed labels with at
+#'   least one autosome (`chr1`..`chr22`; `chrX`/`chrY` rows are tolerated but
+#'   not scored), `location` in `p`/`q`, finite `arm_end >= arm_start`),
 #'   `ploidy` (numeric with a finite first element; `ploidy[1]` is subtracted
 #'   by the aneuploidy flag) and `rm_black_arms` (single non-NA logical,
 #'   default `FALSE`; drops the acrocentric p-arms `13,14,15,21,22` from the
