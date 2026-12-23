@@ -86,6 +86,31 @@ profile. The multinomial arm conserves the target burden exactly per
 sample; the poisson/nb arms draw per channel (the NB arm introduces
 Jiang-style overdispersion, Var = mu + mu^2/kappa).
 }
+\details{
+\strong{Sampling arms.} Each sample column draws from its expectation vector
+\code{mu} (the dictionary times the exposure column; share columns are
+normalized and scaled to \code{burden}, count columns carry their own
+totals). \code{"multinomial"} draws one \code{stats::rmultinom()} replicate at
+\code{round(sum(mu))}, so the per-sample total is conserved exactly;
+\code{"poisson"} draws \code{stats::rpois()} per channel (the infinite-kappa
+limit of the NB law); \code{"nb"} draws a per-channel Gamma-Poisson
+mixture: \code{lambda ~ Gamma(shape = size, scale = mu_c / size)} followed
+by \code{Poisson(lambda)}, a negative binomial with mean \code{mu_c} and
+variance \code{mu_c + mu_c^2 / size}. A channel with \code{mu_c = 0} draws zero
+on the NB arm.
+
+\strong{Why the NB arm is base R.} The NB loop over \code{mu} is deliberately
+the base-R Gamma-Poisson mixture run under the saved, restored, and
+pinned base-R RNG state: the seeded draw is pinned to the base-R
+generator and does not change with the caller's \code{RNGkind()}. The Rust
+kernel's PCG64 NB sampler (\code{nb_sample} in
+\code{src/rust/engine/src/resample.rs}) serves other faces -- the
+calibration-grid driver (\code{ms_calibration_grid()}, arm \code{"nb:<kappa>"})
+and the catalog-null family behind \code{ms_compare_null_rust()}
+(\code{"catalog_nb:<kappa>"}, \code{"catalog_poisson"}). The two faces are both
+deterministic but stream-independent; this face keeps the base-R path
+on purpose so its seeded bytes stay reproducible.
+}
 \examples{
 # <!-- census-exempt tokens: 2 5 7 24 4000 --> grouped plan replaces the flat one
 # Grouped share-scale exposure plan: three signature groups over 24 samples.
