@@ -109,12 +109,15 @@
     0
   )
   other <- 1 - roster_share
-  rbind(
+  out <- rbind(
     SBS1 = other * 0.6,
     SBS5 = other * 0.4,
     SBS43 = roster_share * 0.6,
     `SBS45b` = roster_share * 0.4
   )
+  # Exposure columns carry the catalog sample labels (audit round 2 L6).
+  colnames(out) <- paste0("sim", 1:12)
+  out
 }
 
 # Control-only exposures for the clean-cohort FP-ceiling unit: every one
@@ -124,12 +127,14 @@
 .p4_roster_exposures_control <- function() {
   ctl <- rep(0.02, 12L)
   other <- 1 - ctl
-  rbind(
+  out <- rbind(
     SBS1 = other * 0.6,
     SBS5 = other * 0.4,
     SBS43 = ctl * 0.6,
     `SBS45b` = ctl * 0.4
   )
+  colnames(out) <- paste0("sim", 1:12)
+  out
 }
 
 # Hand-spiked sentinel catalogs over the clean simulated counts: samples
@@ -344,6 +349,36 @@ test_that("the roster-share surface delegates and flags the certified clause", {
     ms_qc_roster_share(cat1, sigs_dup, expo),
     "input",
     regexp = "duplicated signature labels"
+  )
+  # Sample column labels and entry sign are enforced here too (round 2 L6):
+  # a permutation must not silently attach shares to the wrong samples.
+  expo_perm <- expo
+  colnames(expo_perm) <- rev(colnames(expo))
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_perm),
+    "input",
+    regexp = "equal the catalog sample labels"
+  )
+  expo_nocolnames <- expo
+  colnames(expo_nocolnames) <- NULL
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_nocolnames),
+    "input",
+    regexp = "must carry the catalog sample labels"
+  )
+  expo_neg <- expo
+  expo_neg[3, 1] <- -0.5
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_neg),
+    "input",
+    regexp = "finite and non-negative"
+  )
+  expo_nan <- expo
+  expo_nan[4, 2] <- NaN
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_nan),
+    "input",
+    regexp = "finite and non-negative"
   )
 })
 

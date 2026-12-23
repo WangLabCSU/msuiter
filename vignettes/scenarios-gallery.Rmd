@@ -38,7 +38,11 @@ for the Hungarian sweep it gates at recall 1, `pbr.csv` for the
 per-sample profile-reconstruction gate, `prevalence.csv`,
 `association.csv` and `presence.csv` for the ensemble faces).
 `run_hrd.R` writes `hrd_report.csv`, its planted pLOH/aneuploidy truth
-adjudicated byte-exact against published dual oracles.
+adjudicated against the published dual reference oracles (the pLOH kernel
+line-for-line from cran/SigMiner `get_pLOH_score.R`, the aneuploidy kernel the
+published per-arm flags summed to one chromosome-level flag per autosome on
+msuiter's documented API contract; structural differences listed in the
+adjudication devlog amendment 2026-12-22).
 `run_treatment.R` writes the treatment faces (`treatment_association.csv`,
 `treatment_timing.csv`), checked for planted-fidelity association and
 byte-identical seeded reruns. Each driver ends its run with a single

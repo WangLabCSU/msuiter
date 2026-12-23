@@ -81,11 +81,19 @@
 #' opportunity vectors are accepted for panel targets.
 #'
 #' @param signatures A 96 x k numeric matrix with SBS96 registry rownames
-#'   (columns sum to 1 after conversion), or an [MsSignature].
+#'   and finite non-negative entries (zero columns stay zero; columns sum
+#'   to 1 after conversion), or an [MsSignature].
 #' @param from Source opportunity: `"human-genome"`, `"human-exome"`, or
-#'   a numeric vector of 96 positive finite frequencies (named by the
-#'   registry labels, or matching the signature rownames).
+#'   a named numeric vector of 96 positive finite frequencies whose names
+#'   equal the SBS96 registry labels (matched by label, never by position).
 #' @param to Target opportunity: same forms as `from`.
+#'
+#' @details
+#' Both the signature matrix and the opportunity vectors are validated
+#' before the kernel runs: a non-finite or negative signature entry, an
+#' unnamed or mislabelled opportunity vector, and a non-positive or
+#' non-finite opportunity are structured `msuiter_error_input` conditions
+#' (unknown bundled table names are `msuiter_error_option`).
 #'
 #' @return A matrix of the converted signatures (or a new [MsSignature]
 #'   for the MsSignature method, with the exposures untouched — exposure
@@ -157,15 +165,16 @@ ms_convert <- S7::new_generic(
     )
   }
   nm <- names(opps)
-  if (!is.null(nm) && setequal(nm, labels)) {
-    opps <- opps[match(labels, nm)]
-  } else if (
-    !is.null(nm) &&
-      length(nm) == length(labels) &&
-      identical(nm, as.character(labels))
-  ) {
-    # already aligned
-  } else if (!is.null(nm)) {
+  if (is.null(nm)) {
+    msuiter_abort(
+      "input",
+      sprintf("%s names must equal the SBS96 registry labels", arg_nm),
+      i = "opportunities are matched by label, never by position",
+      j = "names missing",
+      c = "set names(opps) to the registry labels"
+    )
+  }
+  if (!setequal(nm, labels)) {
     msuiter_abort(
       "input",
       sprintf("%s names must equal the SBS96 registry labels", arg_nm),
@@ -174,12 +183,14 @@ ms_convert <- S7::new_generic(
       c = "set names(opps) to the registry labels"
     )
   }
-  if (!all(is.finite(opps)) || any(opps <= 0L)) {
+  opps <- opps[match(labels, nm)]
+  bad_opp <- !is.finite(opps) | opps <= 0L
+  if (any(bad_opp)) {
     msuiter_abort(
       "input",
       sprintf("%s must be positive and finite", arg_nm),
       i = "an opportunity of 0 makes the division undefined",
-      j = sprintf("offending entries: %d", sum(!is.finite(opps) | opps <= 0L)),
+      j = sprintf("offending entries: %d", sum(bad_opp)),
       c = "opportunity tables are strictly positive frequencies"
     )
   }
@@ -237,6 +248,16 @@ S7::`method<-`(
         )
       },
       c = "order the matrix by the registry labels"
+    )
+  }
+  bad_sig <- !is.finite(sig) | sig < 0
+  if (any(bad_sig)) {
+    msuiter_abort(
+      "input",
+      "signatures must contain finite non-negative entries",
+      i = "each entry is a channel share; a negative or missing share has no frequency meaning",
+      j = sprintf("offending entries: %d", sum(bad_sig)),
+      c = "pass a non-negative signature matrix (zero columns stay zero)"
     )
   }
   o_from <- .ms_convert_resolve_opps(from, labels, "from")

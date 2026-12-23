@@ -132,7 +132,7 @@ The unnumbered cross-cutting items: U-M0-07 (the CI matrix), U-M0-08 (the govern
 - U-M4-03 the first viz batch of 8 figure types (the COSMIC palette, the canonical order, vector output) + the first exposure-UMAP version + `ms_convert()`.
 
 **M6s · the HRD workflow (3 weeks; the scope-safety contract in force, A12)**
-- U-M6s-01 `ms_hrd_report()`: the HRDetect coefficient mode **WGS-only** + the allele-specific CN caller whitelist (Battenberg/ASCAT/FACETS/PURPLE/SEQUENZA) + WES marked experimental + the reference-fidelity test (the coefficients [bit-for-bit]) + the uncertainty reporting.
+- U-M6s-01 `ms_hrd_report()`: the reference HRD report (pLOH fraction + aneuploidy count + composite HRD score) + the allele-specific CN caller whitelist (Battenberg/ASCAT/FACETS/PURPLE/SEQUENZA) + WES marked experimental + the reference-fidelity test (the published cran/SigMiner pLOH and aneuploidy expressions; a second independent-derivation oracle) + the uncertainty reporting. The HRDetect coefficient mode planned in the original design memo does not ship at v0.1.
 
 **M7 · the benchmark completeness + the paper (8–10 weeks)**
 - U-M7-01 the full scenario grid (ARCH §8 upgraded edition) + the calibration/selection/evaluation three-layer scenario isolation + the protocol freeze shipped with the package.

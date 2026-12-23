@@ -1,8 +1,10 @@
 #!/usr/bin/env Rscript
 # bench/scenarios/run_hrd.R -- the executable HRD scoring scenario
 # (Phase-8 CS-2; paper/research-03-applications.qmd section 4). Synthetic
-# cohorts carry PLANTED pLOH/aneuploidy truth adjudicated byte-exact against
-# the verbatim dual oracles (helper-hrd.R is the authority).
+# cohorts carry PLANTED pLOH/aneuploidy truth adjudicated exact against
+# the dual reference oracles (helper-hrd.R is the authority; the structural
+# scope of the replay claim is recorded in the adjudication devlog amendment
+# 2026-12-22).
 # The scenario adds no scoring semantics of its own.
 
 .script_dir <- function() {
@@ -46,16 +48,19 @@ verdict <- TRUE
 cat("== HRD scenario: start ==\n")
 
 # The planted geometry (same truth as the CS-2 law file): H1 pLOH-heavy and
-# aneuploid, H2 LOH-only, H3 aneuploid-only, H4 clean.
-chr_size <- .HRD_TEST_CHR_SIZE
+# aneuploid, H2 LOH-rich only, H3 aneuploid-only, H4 clean. The pLOH
+# denominator spans every scored autosome (the upstream reference sums the
+# autosome lengths), so it is five synthetic chromosomes long.
+chrom_len <- .HRD_TEST_CHR_SIZE
+chr_size <- 5L * chrom_len
 arms <- do.call(
   rbind,
   lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"), function(ch) {
     data.frame(
       chrom = c(ch, ch),
       location = c("p", "q"),
-      arm_start = c(1L, chr_size %/% 2L + 1L),
-      arm_end = c(chr_size %/% 2L, chr_size),
+      arm_start = c(1L, chrom_len %/% 2L + 1L),
+      arm_end = c(chrom_len %/% 2L, chrom_len),
       stringsAsFactors = FALSE
     )
   })
@@ -65,7 +70,7 @@ whole <- function(sample, chrom, state, minor) {
     sample,
     chrom,
     start = 1L,
-    end = chr_size,
+    end = chrom_len,
     state = state,
     minor_cn = minor
   )
@@ -79,17 +84,17 @@ segs <- do.call(
     lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"), function(ch) {
       whole("H3", ch, 3L, 1L)
     }),
-    list(
+    lapply(c("chr1", "chr2", "chr13", "chr17", "chr22"), function(ch) {
       .make_hrd_segments(
         "H2",
-        "chr1",
+        ch,
         start = 1L,
         end = 450000L,
         state = 2L,
         minor_cn = 0L
-      ),
-      whole("H4", "chr1", 2L, 1L)
-    )
+      )
+    }),
+    list(whole("H4", "chr1", 2L, 1L))
   )
 )
 report <- ms_hrd_report(
@@ -110,7 +115,7 @@ for (i in seq_len(nrow(rows))) {
   s <- rows$sample[i]
   sub <- segs[segs$sample == s, , drop = FALSE]
   oracle_ok <- oracle_ok &&
-    identical(rows$ploh_fraction[i], .hrd_ref_ploh(sub, .HRD_TEST_CHR_SIZE)) &&
+    identical(rows$ploh_fraction[i], .hrd_ref_ploh(sub, chr_size)) &&
     identical(
       rows$aneuploidy_count[i],
       .hrd_ref_aneuploidy_count(sub, arms, 2, rm_black_arms = FALSE)
@@ -127,7 +132,7 @@ b <- as.data.frame(ms_hrd_report(
   genome = "GRCh37",
   caller = "ascat",
   assay = "wgs",
-  chr_size = .HRD_TEST_CHR_SIZE,
+  chr_size = chr_size,
   arms = arms,
   ploidy = 2
 ))
@@ -144,7 +149,7 @@ degraded <- as.data.frame(ms_hrd_report(
   genome = "GRCh37",
   caller = "ascat",
   assay = "wgs",
-  chr_size = .HRD_TEST_CHR_SIZE,
+  chr_size = chr_size,
   ploidy = 2
 ))
 .check(

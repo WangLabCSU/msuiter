@@ -258,6 +258,94 @@
       c = "pass the exposure matrix produced with this dictionary"
     )
   }
+  # The sample column labels: exposure columns carry the catalog sample
+  # labels -- a column permutation would otherwise silently attach artifact
+  # shares to the wrong samples. Matching is by label, never by position
+  # (the MsCatalog sample-validator contract): any column order is legal and
+  # is reordered to the catalog sample order below.
+  sample_labels <- colnames(counts)
+  exp_cols <- colnames(exposures)
+  if (is.null(exp_cols)) {
+    msuiter_abort(
+      "input",
+      "exposure columns must carry the catalog sample labels",
+      i = "exposure columns are matched to catalog samples by label, never position",
+      j = sprintf(
+        "exposure colnames missing: %s; catalog samples: %d",
+        is.null(exp_cols),
+        n_samples
+      ),
+      c = "label colnames(exposures) with the catalog sample labels"
+    )
+  }
+  if (anyDuplicated(exp_cols) != 0L) {
+    msuiter_abort(
+      "input",
+      "duplicated exposure column labels make label matching ambiguous",
+      i = "labels are the only legal matching key (never position)",
+      j = sprintf(
+        "duplicated exposure columns: %s",
+        msuiter_quote_trunc(exp_cols[duplicated(exp_cols)])
+      ),
+      c = "de-duplicate or rename the exposure sample labels"
+    )
+  }
+  if (anyNA(exp_cols) || !all(nzchar(exp_cols))) {
+    msuiter_abort(
+      "input",
+      "exposure column labels must be non-empty and NA-free",
+      i = "labels are the only legal matching key (never position)",
+      j = sprintf(
+        "invalid exposure columns: %s",
+        msuiter_quote_trunc(exp_cols[is.na(exp_cols) | !nzchar(exp_cols)])
+      ),
+      c = "set colnames(exposures) to the non-empty catalog sample labels"
+    )
+  }
+  # Labels are the matching key, so the column ORDER is free: every catalog
+  # sample must appear once under its own label (counts match and exp_cols
+  # is duplicate-free), and the columns are then put in catalog order.
+  if (!all(sample_labels %in% exp_cols)) {
+    msuiter_abort(
+      "input",
+      "exposure column labels must equal the catalog sample labels",
+      i = "exposure columns are matched to catalog samples by label (any column order), never position",
+      j = sprintf(
+        "exposure columns not in catalog: %s; catalog samples missing: %s",
+        msuiter_quote_trunc(utils::head(setdiff(exp_cols, sample_labels), 3L)),
+        msuiter_quote_trunc(setdiff(sample_labels, exp_cols))
+      ),
+      c = "label exposures columns with the catalog sample labels"
+    )
+  }
+  exposures <- exposures[, match(sample_labels, exp_cols), drop = FALSE]
+  # Entries are exposure counts: the share divides by the column total, so
+  # every entry must be a finite count >= 0. Zero-total columns stay legal
+  # (their share is NA).
+  if (!is.numeric(exposures)) {
+    msuiter_abort(
+      "input",
+      "exposures must be a numeric count-scale matrix",
+      i = "the artifact share sums exposure counts, so entries must be numbers",
+      j = sprintf("exposures type: %s", typeof(exposures)),
+      c = "pass the numeric exposure matrix produced by ms_fit()"
+    )
+  }
+  n_nonfinite <- sum(!is.finite(exposures))
+  n_negative <- sum(exposures < 0, na.rm = TRUE)
+  if (n_nonfinite > 0L || n_negative > 0L) {
+    msuiter_abort(
+      "input",
+      "exposures must be finite and non-negative",
+      i = "the artifact share divides by the exposure total, so every entry must be a finite count >= 0",
+      j = sprintf(
+        "non-finite entries: %d; negative entries: %d",
+        n_nonfinite,
+        n_negative
+      ),
+      c = "pass a finite non-negative count-scale exposure matrix"
+    )
+  }
   # Match the artifact roster by SIGNATURE NAME stem (dictionaries
   # write SBS43, sometimes suffixed SBS45a -- the roster pin is the
   # numeric stem).
@@ -456,8 +544,13 @@
 #'   duplicated).
 #' @param exposures Optional k x n count-scale exposure matrix matching
 #'   `signatures` and the catalog's samples. Row names must carry the
-#'   signature labels and equal `colnames(signatures)` (labels are the
-#'   only legal matching key, never position).
+#'   signature labels and equal `colnames(signatures)`; column names must
+#'   carry exactly the catalog sample labels, in any order (columns are
+#'   reordered to the catalog sample order by label; labels are the only
+#'   legal matching key, never position; missing, empty, NA, duplicated or
+#'   unmatched labels fail closed). Entries must
+#'   be finite and non-negative; an all-zero column is legal and yields an
+#'   NA share.
 #'
 #' @return A data.frame, one row per sample.
 #'

@@ -1,14 +1,16 @@
-# Shared fixtures and the verbatim ground-truth reference used by the
+# Shared fixtures and the independent-reference oracle used by the
 # U-M6s-01 ms_hrd_report() batch (test-hrd-report.R, test-hrd-reference.R).
 #
-# The reference functions below are byte-for-byte re-implementations of the
+# The reference functions below re-implement the
 # two published HRD scores as captured in the design memo
 # paper/devlog-2026-10-07-m6s-hrd-report-design.qmd, section 1 -- whose single
 # ground truth is cran/SigMiner R/get_pLOH_score.R and R/get_Aneuploidy_score.R.
 # They are the oracle the golden tests compare ms_hrd_report() against. When
-# upstream drifts, the verbatim blocks here and the report's own copy
+# upstream drifts, the oracle blocks here and the report's own kernels
 # (R/hrd-reference.R) must move together -- the same doctrine as
-# test-channels-reference.R for catalog coefficients.
+# test-channels-reference.R for catalog coefficients. The structural scope of
+# the replay claim is recorded in the adjudication devlog (amendment
+# 2026-12-22).
 #
 # Everything in this file is synthetic: no refdb, no network, no genome
 # package. Reference geometry that would otherwise be genome-derived
@@ -16,7 +18,7 @@
 # tests as an explicit argument, so no biological constant is invented here;
 # the report and the oracle consume the identical injected value.
 
-# --- verbatim anchors (design memo section 1) --------------------------------
+# --- reference anchors (design memo section 1) -------------------------------
 
 # autosome-only: rm_chrs = c("chrX","chrY")
 .HRD_RM_CHRS <- c("chrX", "chrY")
@@ -171,8 +173,8 @@
   df[[column]][[i[1L]]]
 }
 
-# --- verbatim reference: pLOH --------------------------------------------------
-# verbatim cran/SigMiner R/get_pLOH_score.R semantics (memo section 1):
+# --- reference oracle: pLOH ----------------------------------------------------
+# cran/SigMiner R/get_pLOH_score.R semantics (memo section 1):
 #   autosome-only (rm_chrs chrX,chrY); minor_cn <- pmin(segVal-minor, minor);
 #   LOH when segVal >= 1 & folded minor == 0; score = sum(end-start+1)/chr_size.
 .hrd_ref_ploh <- function(segments, chr_size = .HRD_TEST_CHR_SIZE) {
@@ -185,25 +187,25 @@
     ,
     drop = FALSE
   ]
-  # verbatim LOH-multiplicity fold: pmin(segVal - minor_cn, minor_cn)
+  # reference LOH-multiplicity fold: pmin(segVal - minor_cn, minor_cn)
   seg$minor_cn <- pmin(seg$state - seg$minor_cn, seg$minor_cn)
   loh <- seg[seg$state >= 1L & seg$minor_cn == 0L, , drop = FALSE]
   sum(loh$end - loh$start + 1L) / chr_size
 }
 
-# --- verbatim reference: aneuploidy -------------------------------------------
-# verbatim flag expression (memo section 1):
+# --- reference oracle: aneuploidy ---------------------------------------------
+# published flag expression (memo section 1):
 #   flag = as.integer(round(sum(segVal * fraction) - ploidy[1]))
 .hrd_ref_aneuploidy_flag <- function(segVal, fraction, ploidy) {
   as.integer(round(sum(segVal * fraction) - ploidy[1L]))
 }
 
-# verbatim whole-chromosome split: p,q each receive fraction/2.
+# whole-chromosome split: p,q each receive fraction/2.
 .hrd_ref_whole_chrom_arms <- function(fraction = 1) {
   list(p = fraction / 2, q = fraction / 2)
 }
 
-# per-sample aneuploidy count = number of autosomes whose per-arm flag != 0.
+# per-sample aneuploidy count = number of autosomes whose chromosome-level flag != 0.
 .hrd_ref_aneuploidy_count <- function(
   segments,
   arms,
@@ -235,32 +237,41 @@
         if (nrow(ca) == 0L) {
           next
         }
+        # an arm table lacking a p or q arm cannot be scored (p_start/q_end
+        # would collapse to Inf/-Inf); the kernel skips such a chromosome.
+        if (!any(ca$location == "p") || !any(ca$location == "q")) {
+          next
+        }
         # whole-chromosome detection: some segment spans both arms end to end
         p_start <- min(ca$arm_start[ca$location == "p"])
         q_end <- max(ca$arm_end[ca$location == "q"])
         is_whole <- any(cs$start <= p_start & cs$end >= q_end)
+        # scored arms after the optional acrocentric p-arm blacklist: a
+        # whole-chromosome segment distributes fraction 1.0 across them
+        # (0.5 per arm when both are scored; 1.0 on the surviving arm).
+        blacklisted <- (rm_black_arms &&
+          as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS) &
+          ca$location == "p"
+        scored <- ca[!blacklisted, , drop = FALSE]
+        if (nrow(scored) == 0L) {
+          next
+        }
+        whole_fraction <- 1 / nrow(scored)
         total <- 0
         covered <- character(0)
         for (i in seq_len(nrow(cs))) {
-          for (j in seq_len(nrow(ca))) {
-            loc <- ca$location[j]
-            if (
-              rm_black_arms &&
-                as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS &&
-                loc == "p"
-            ) {
-              next
-            }
-            ov <- min(cs$end[i], ca$arm_end[j]) -
-              max(cs$start[i], ca$arm_start[j]) +
+          for (j in seq_len(nrow(scored))) {
+            loc <- scored$location[j]
+            ov <- min(cs$end[i], scored$arm_end[j]) -
+              max(cs$start[i], scored$arm_start[j]) +
               1L
             if (ov <= 0L) {
               next
             }
             fr <- if (is_whole) {
-              0.5
+              whole_fraction
             } else {
-              ov / (ca$arm_end[j] - ca$arm_start[j] + 1L)
+              ov / (scored$arm_end[j] - scored$arm_start[j] + 1L)
             }
             total <- total + cs$state[i] * fr
             covered <- c(covered, loc)

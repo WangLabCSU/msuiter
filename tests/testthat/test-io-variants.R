@@ -228,6 +228,67 @@ test_that("BCF is rejected with an actionable message", {
   )
 })
 
+test_that("VCF input rejects column-mapping arguments instead of ignoring them", {
+  path <- .write_io_fixture(
+    .vcf_fixture_lines(c(
+      "chr7\t55191822\t.\tC\tT\t.\tPASS\t.",
+      "chr17\t7676594\t.\tCA\tC\t.\t.\t."
+    )),
+    ".vcf"
+  )
+  on.exit(unlink(path))
+  expect_ms_error(
+    ms_variants(
+      path,
+      "GRCh38",
+      caller = "c",
+      matched_normal = "none",
+      filter_col = "FILTER"
+    ),
+    "input",
+    regexp = "filter_col"
+  )
+  expect_ms_error(
+    ms_variants(
+      path,
+      "GRCh38",
+      caller = "c",
+      matched_normal = "none",
+      vaf_col = "AF"
+    ),
+    "input",
+    regexp = "vaf_col"
+  )
+  expect_ms_error(
+    ms_variants(
+      path,
+      "GRCh38",
+      caller = "c",
+      matched_normal = "none",
+      chrom_col = "CHROM"
+    ),
+    "input",
+    regexp = "chrom_col"
+  )
+  # every supplied mapping is named in the payload
+  err <- expect_ms_error(
+    ms_variants(
+      path,
+      "GRCh38",
+      caller = "c",
+      matched_normal = "none",
+      pos_col = "POS",
+      vaf_col = "AF"
+    ),
+    "input"
+  )
+  expect_match(err$msuiter_error$j, "pos_col", fixed = TRUE)
+  expect_match(err$msuiter_error$j, "vaf_col", fixed = TRUE)
+  # the rejection is about the arguments, not the file: the plain read works
+  v <- ms_variants(path, "GRCh38", caller = "c", matched_normal = "none")
+  expect_identical(v@table$filter, c("PASS", "."))
+})
+
 # ---------------------------------------------------------------------
 # TSV
 # ---------------------------------------------------------------------

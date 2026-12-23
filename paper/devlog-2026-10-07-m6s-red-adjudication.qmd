@@ -49,6 +49,15 @@ Reference geometry (arm table, centromere-equivalent spans, ploidy,
 GREEN sources production defaults from refdb (`get_cn_ploidy`, hg19 build
 table) so that a plain `ms_hrd_report(seg)` call needs no geometry
 arguments. Injected values always win over refdb defaults.
+**Amendment (2026-12-22):** the refdb defaults described above were never
+shipped. msuiter ships no `get_cn_ploidy` / arm-table API, so an un-supplied
+`chr_size`, `arms` or `ploidy` is NOT invented: the affected uncertainty
+columns degrade to `NA` (`ploh_fraction` when `chr_size` is absent,
+`aneuploidy_count` and `n_windows_scored` when `arms` or `ploidy` is absent)
+and `coverage_note` records what was missing. Geometry is supplied only
+through the four documented `...` names (`chr_size`, `arms`, `ploidy`,
+`rm_black_arms`); injected values are validated fail-closed
+(`msuiter_error_input` on unknown names or malformed values).
 
 ## 6. Whole-chrom `fraction/2` — RED reading confirmed
 Memo verbatim "whole-chrom split `fraction/2`" means each of the two arms of
@@ -56,19 +65,36 @@ a whole-chromosome-covered autosome carries `fraction = 0.5` (summing to 1.0
 per chromosome), so
 `flag = as.integer(round(sum(state * fraction) - ploidy[1]))` is computed
 over the two half-weight arms. This matches the memo §1 replay; the 0.5
-per-arm convention is ratified.
+per-arm convention is ratified. **Amendment (2026-12-22):** the split
+distributes the chromosome's total fraction 1.0 over the arms that are
+actually scored, not over a fixed two: both arms scored still receive 0.5
+each, and when the opt-in p-arm blacklist of §7 removes one arm the surviving
+arm carries the full 1.0, so a whole-chromosome segment is always counted once
+(SigMiner removes the blacklisted p row before the per-arm sum).
 
 ## 7. Blacklist scope — p-arms only, skip-not-scored
 Blacklist {13, 14, 15, 21, 22} applies to their **p-arms** only (memo §1
 verbatim; the task's looser "chromosome" wording is superseded). An autosome
 whose only covered arm is a blacklisted p-arm contributes **nothing** (is
 skipped), rather than scoring `round(0 - ploidy)`. RED encodes exactly this.
+**Amendment (2026-12-22):** under the opt-in, a whole-chromosome segment on a
+listed autosome distributes its fraction 1.0 over the surviving scored arms,
+so the remaining q arm carries the full 1.0 instead of the 0.5 used when both
+arms are scored; the chromosome's copy burden is unchanged by the blacklist,
+matching SigMiner's drop-the-blacklisted-p-row order of operations.
 
 ## 8. Diagnostic columns — GREEN defines, RED pins shape only
 `n_windows_scored` (count over injected geometry's window binning),
 `coverage_note`, `ploidy_source` (enum: `"user"` when `ploidy` injected,
 else refdb-derived path). Numeric semantics arrive with GREEN alongside the
 refdb wiring of §5; RED asserts presence/type/enum only.
+**Amendment (2026-12-22):** the shipped `ploidy_source` enum is `"caller"`
+when `ploidy` was injected and `"derived"` otherwise (matching design memo
+§2). There is no refdb-derived path (see §5 amendment); `"derived"` marks an
+absent, NA geometry rather than a computed default. `n_windows_scored` counts
+the scored arm-windows of the aneuploidy pass: every (segment, scored arm)
+overlap accumulated across the chromosomes that have at least one scored
+segment (and `NA` when the arm table or ploidy is absent).
 
 ## 9. Caller casing — lowercase exact-match with input normalisation
 The whitelist is the five lowercase labels
@@ -85,3 +111,76 @@ still hits `hrd-caller-whitelist` per §2.
    `R CMD check --as-cran` gate per CI contract.
 4. Phase PR merges the whole feat branch (design memo + RED + GREEN) as one
    big-phase PR per the PR mandate.
+
+## Amendment (2026-12-22) — fail-closed segment integrity and the scope of the verbatim claim
+
+Audit round 2 found that the scorers read a malformed segment table
+silently: non-canonical chromosome labels (`"1"`, `"chrM"`, a factor) were
+dropped without a word and scored 0, overlapping segments double counted
+bases, and a mis-specified `chr_size` denominator produced a pLOH fraction
+above 1. `ms_hrd_report()` now validates the table fail-closed before
+scoring (`.hrd_check_integrity()` in `R/hrd-report.R`, topic `input`):
+
+* `chromosome` must be character and drawn from the canonical chr-prefixed
+  universe `chr1..chr22`, `chrX`, `chrY` (non-autosomes are then simply not
+  scored); injected `arms` must use the same labels, carry at least one
+  autosome row (`chr1..chr22`) and may include `chrX`/`chrY` rows only as
+  tolerated-but-unscored rows (a sex-only arm table is refused as having no
+  autosome rows);
+* every non-`NA` coordinate or state row must be a finite 1-based closed
+  interval (`start >= 1`, `end >= start`, `state >= 0`, `minor_cn >= 0`);
+  `NaN` is refused rather than treated as `NA`;
+* within each sample-chromosome the scored intervals must be disjoint
+  (overlapping or duplicated segments raise `msuiter_error_input`);
+* a `ploh_fraction` above 1 is refused as a mis-specified denominator.
+
+Rows with an `NA` `start`/`end`/`state` keep the design memo section 3.3
+drop-not-error contract (an `NA` state drops the row from both kernels, an
+`NA` coordinate only from pLOH). The `homdel` fixture in
+`test-hrd-reference.R` moved its deletion segment from `start = 1` to
+`start = 2`: it sat on the same base as the adjacent 1-bp segment, so the
+two intervals were not disjoint; the golden (`1 / .HRD_TEST_CHR_SIZE`, one
+LOH base) is unchanged.
+
+The fail-closed denominator gate also exposed a mis-specified planted
+geometry in the CS-2 scenario (`tests/testthat/test-scenario-hrd.R`,
+`bench/scenarios/run_hrd.R`, the HRD chunk of `vignettes/scenarios.Rmd`):
+it passed one synthetic chromosome length (`1e6`) as `chr_size` while
+planting five whole-chromosome LOH autosomes, so the old "planted truth"
+pLOH fraction was 5. Upstream `get_pLOH_score()` sums the autosome lengths
+(`chr_size <- sum(chr_size$size)`), so the denominator must span every
+scored autosome. The scenario now separates the synthetic chromosome length
+(`1e6` bp per autosome) from the denominator (`5 * 1e6`, the five scored
+autosomes), and H2 spreads its partial LOH across the same five autosomes
+(`450000` bp each) to stay LOH-rich: H1 pLOH 1.0, H2 0.45, H3 0, H4 0.
+The committed table `bench/scenarios/out/hrd_report.csv` was regenerated
+from the corrected geometry; the planted adjudications (only H1 calls HRD)
+are unchanged.
+
+### Scope of the verbatim claim
+
+The kernels reproduce the published pLOH and aneuploidy expressions and the
+pLOH kernel replays `get_pLOH_score()` digit-for-digit on the fidelity
+fixture. The aneuploidy kernel is a re-reading of the published per-arm flag
+rule, not a line-for-line copy of the current SigMiner sources
+(sigminer 2.3.2 `get_Aneuploidy_score()` / `get_LengthFraction()`), and
+the two differ structurally:
+
+* upstream emits one flag per sample x chromosome x arm type (`p`, `q`, and
+  separate `pq` rows for a segment crossing the centromere), clamps each
+  flag to `[-1, 1]` and returns `AScore = rowSums(abs(...))`; msuiter emits
+  one flag per chromosome (a chromosome counts once when its flag is
+  non-zero), which is the API contract ratified in this devlog section 4;
+* upstream splits a crossing segment's length as `2 * len / total_size` and
+  drops `pq` segments whose `round(fraction, 2)` is below 1; msuiter labels
+  a segment spanning both arms `p_start..q_end` as whole-chromosome and
+  splits fraction 1.0 across the scored arms (section 6 and the 4f19827
+  `rm_black_arms` fix), and gives centromere-straddling segments no
+  special centromere correction;
+* upstream normalises chromosome labels (`"1"` becomes `"chr1"`) and
+  silently drops invalid contigs; msuiter refuses non-canonical labels.
+
+These differences are documented so the "verbatim" wording in
+`R/hrd-reference.R` is read as "the published expressions, replayed on the
+documented API contract", not as byte parity with SigMiner's aneuploidy
+output shape.

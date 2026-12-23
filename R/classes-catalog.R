@@ -389,6 +389,38 @@ msuiter_validate_catalog <- function(self) {
 #' cat1
 #' @export
 ms_catalog <- function(counts, channels, samples, provenance) {
+  # The constructor promises msuiter_error_catalog for every invalid input.
+  # Check the argument types before slicing the snapshot or dispatching to
+  # the S7 class, whose property errors are plain simpleErrors and whose `$`
+  # slicing would fail first for atomic channels. Well-formed types still
+  # reach the MsCatalog validator, which owns the field-level messages.
+  if (!is.list(channels)) {
+    msuiter_abort(
+      "catalog",
+      "channels must be a list with fields name and labels",
+      i = "the snapshot keeps the registry's canonical labels and their digest",
+      j = paste0("received: ", class(channels)[1L]),
+      c = "pass channels = list(name = ..., labels = ...) from the registry"
+    )
+  }
+  if (!is.character(samples)) {
+    msuiter_abort(
+      "catalog",
+      "samples must be a character vector of sample ids",
+      i = "sample ids are identities matched by label, not by position",
+      j = paste0("received: ", class(samples)[1L]),
+      c = "pass one non-empty id per sample column, e.g. colnames(counts)"
+    )
+  }
+  if (!is.list(provenance)) {
+    msuiter_abort(
+      "catalog",
+      "provenance must be a named list",
+      i = "provenance carries the genome build and tally context",
+      j = paste0("received: ", class(provenance)[1L]),
+      c = 'provide at least provenance = list(genome = "<build>")'
+    )
+  }
   # The snapshot stores exactly name + labels + derived hash; anything else
   # attached to the registry table (decomposition metadata, ...) stays out.
   labels <- channels$labels

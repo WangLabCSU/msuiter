@@ -5,7 +5,7 @@
 # cran/SigMiner R/get_pLOH_score.R and R/get_Aneuploidy_score.R -- the
 # pLOH + aneuploidy score implementation carried by the SigProfiler-suite
 # SigMiner tool (there is no *hrd* file; HRD analysis IS these two scores).
-# The verbatim expressions replayed here, from memo section 1:
+# The reference expressions replayed here, from memo section 1:
 #
 #   pLOH        : segVal >= 1 & folded minor_cn == 0,
 #                 folded minor <- pmin(segVal - minor_cn, minor_cn),
@@ -18,13 +18,13 @@
 #                 genome_build hg19 (msuiter build = GRCh37)
 #
 # ms_hrd_report() has since landed (R/hrd-report.R); this batch is GREEN. The
-# verbatim oracle helpers live in helper-hrd.R; reference geometry (pLOH
+# reference oracle helpers live in helper-hrd.R; reference geometry (pLOH
 # denominator, arm table, ploidy) is INJECTED through the API so no biological
 # constant is fabricated here.
 
 # --- pLOH fidelity -----------------------------------------------------------
 
-test_that("pLOH fraction is byte-identical to the SigMiner oracle on both samples", {
+test_that("pLOH fraction matches the SigMiner oracle on both samples", {
   # Arrange
   segs <- .make_hrd_basic_segments()
   expected <- .hrd_ref_ploh(segs[segs$sample == "S1", ], .HRD_TEST_CHR_SIZE)
@@ -120,11 +120,13 @@ test_that("pLOH honours the segVal>=1 floor and the +1 closed-interval length", 
     state = 1,
     minor_cn = 0
   )
-  # a homdel at segVal 0 must stay out (floor), ruling out a bare minor==0 filter
+  # a homdel at segVal 0 must stay out (floor), ruling out a bare minor==0 filter.
+  # It is anchored right after the 1-bp segment so the two intervals stay
+  # disjoint (the report refuses overlapping segments fail-closed).
   homdel <- .make_hrd_segments(
     sample = "Z",
     chromosome = "chr2",
-    start = 1,
+    start = 2,
     end = 1000,
     state = 0,
     minor_cn = 0
@@ -192,7 +194,7 @@ test_that("pLOH drops NA segments and never errors on them", {
 
 # --- aneuploidy fidelity -----------------------------------------------------
 
-test_that("aneuploidy flag matches the verbatim round(sum(segVal*fraction)-ploidy) rule", {
+test_that("aneuploidy flag matches the round(sum(segVal*fraction)-ploidy) rule", {
   # Arrange -- whole-chromosome chr1 at three copy numbers, caller ploidy 2
   gain <- .make_hrd_whole_chrom(state = 3, sample = "GAIN")
   diploid <- .make_hrd_whole_chrom(state = 2, sample = "DIP")
@@ -208,7 +210,7 @@ test_that("aneuploidy flag matches the verbatim round(sum(segVal*fraction)-ploid
     ploidy = 2
   ))
 
-  # Assert -- per the verbatim flag expression at fraction 1 (whole-chrom p+q
+  # Assert -- per the published flag expression at fraction 1 (whole-chrom p+q
   # reunit to 1): round(3-2)=1 -> GAIN; round(2-2)=0 -> DIP; round(1-2)=-1 ->
   # LOSS. The count is the number of non-zero-flag autosomes.
   expect_identical(.hrd_ref_aneuploidy_flag(3, 1, 2), 1L)
@@ -342,8 +344,70 @@ test_that("rm_black_arms drops a blacklisted 13p gain from the aneuploidy count"
   expect_identical(.hrd_row(rep_yes, "B", "aneuploidy_count"), 0L)
 })
 
+test_that("a whole-chromosome acrocentric segment keeps full weight under rm_black_arms", {
+  # Arrange -- whole-chromosome chr13 (arms p=1..200000, q=200001..800000)
+  # at diploid, gain, and higher gain states. Under rm_black_arms = TRUE the
+  # p-arm is skipped and the q-arm must carry the full fraction 1.0, so the
+  # chromosome's copy burden is the segment state -- the same as when both
+  # arms split it 0.5/0.5 -- and never half-weighted (which would turn a
+  # diploid segment state 2 into round(1 - 2) = -1, a false aneuploid call).
+  w13 <- function(state, sample) {
+    .make_hrd_segments(
+      sample = sample,
+      chromosome = "chr13",
+      start = 1,
+      end = 800000,
+      state = state,
+      minor_cn = 0
+    )
+  }
+  segs <- rbind(
+    w13(2, "WDIP"),
+    w13(3, "WGAIN"),
+    w13(4, "WGAIN2")
+  )
+  arms <- .hrd_arms_chr13()
+
+  # Act
+  rep_no <- as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = arms,
+    ploidy = 2,
+    rm_black_arms = FALSE
+  ))
+  rep_yes <- as.data.frame(msuiter::ms_hrd_report(
+    segs,
+    genome = "GRCh37",
+    caller = "ascat",
+    assay = "wgs",
+    arms = arms,
+    ploidy = 2,
+    rm_black_arms = TRUE
+  ))
+
+  # Assert -- oracle first, then the report contract; the blacklist opt-in
+  # must not change the whole-chromosome call for these states.
+  expect_identical(
+    .hrd_ref_aneuploidy_count(segs, arms, 2, FALSE),
+    c(0L, 1L, 1L)
+  )
+  expect_identical(
+    .hrd_ref_aneuploidy_count(segs, arms, 2, TRUE),
+    c(0L, 1L, 1L)
+  )
+  expect_identical(.hrd_row(rep_no, "WDIP", "aneuploidy_count"), 0L)
+  expect_identical(.hrd_row(rep_no, "WGAIN", "aneuploidy_count"), 1L)
+  expect_identical(.hrd_row(rep_no, "WGAIN2", "aneuploidy_count"), 1L)
+  expect_identical(.hrd_row(rep_yes, "WDIP", "aneuploidy_count"), 0L)
+  expect_identical(.hrd_row(rep_yes, "WGAIN", "aneuploidy_count"), 1L)
+  expect_identical(.hrd_row(rep_yes, "WGAIN2", "aneuploidy_count"), 1L)
+})
+
 test_that("aneuploidy consumes ploidy[1] and reports it as caller-provided", {
-  # Arrange -- caller-supplied ploidy drives the verbatim flag directly
+  # Arrange -- caller-supplied ploidy drives the flag directly
   seg <- .make_hrd_whole_chrom(state = 3)
 
   # Act
@@ -361,6 +425,31 @@ test_that("aneuploidy consumes ploidy[1] and reports it as caller-provided", {
   expect_identical(.hrd_row(rep1, "S1", "aneuploidy_count"), 1L)
 })
 
+test_that("a chromosome whose injected arms lack a p or q arm is skipped", {
+  # Arrange -- the internal kernel accepts any arm table shape; a table that
+  # omits one arm of a chromosome must not turn p_start/q_end into Inf/-Inf
+  # and silently score the chromosome. The public API rejects such a table up
+  # front (see test-hrd-report.R), so this guards the kernel itself.
+  segs <- .make_hrd_whole_chrom(state = 3)
+  no_q <- .hrd_arms_chr1()[1, , drop = FALSE]
+  no_p <- .hrd_arms_chr1()[2, , drop = FALSE]
+
+  # Act
+  expect_no_warning(an_no_q <- msuiter:::hrd_aneuploidy(segs, no_q, 2))
+  expect_no_warning(an_no_p <- msuiter:::hrd_aneuploidy(segs, no_p, 2))
+
+  # Assert -- no scored chromosome: count 0, windows 0, empty detail. The
+  # oracle applies the same missing-arm skip.
+  expect_identical(an_no_q$count, 0L)
+  expect_identical(an_no_p$count, 0L)
+  expect_identical(an_no_q$windows, 0L)
+  expect_identical(an_no_p$windows, 0L)
+  expect_identical(nrow(an_no_q$detail), 0L)
+  expect_identical(nrow(an_no_p$detail), 0L)
+  expect_identical(.hrd_ref_aneuploidy_count(segs, no_q, 2), 0L)
+  expect_identical(.hrd_ref_aneuploidy_count(segs, no_p, 2), 0L)
+})
+
 # --- composite hrd_score golden ------------------------------------------------
 # Provenance (adjudication memo section 4): the composite classifier combines
 # the two published genomic-scar scores -- hrd_score is 1L if and only if BOTH
@@ -374,7 +463,7 @@ test_that("aneuploidy consumes ploidy[1] and reports it as caller-provided", {
 # The sub-score anchors are the upstream SigMiner citations: Steele et al.,
 # Nature 606:984-991 (2022) for pLOH; Cohen-Sharir et al., Nature 590:486-491
 # (2021) and Taylor et al., Cancer Cell 33.4:676-689 (2018) for aneuploidy.
-# The sub-scores below are produced by the verbatim SigMiner oracle in
+# The sub-scores below are produced by the reference SigMiner oracle in
 # helper-hrd.R, so the composite pin is anchored on already-fidelity-tested
 # parts and adds no new biological constants.
 test_that("hrd_score is the inclusive combined classifier: ploh>=0.4 AND aneuploidy>=4", {

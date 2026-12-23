@@ -1,8 +1,8 @@
 //! msuiter engine: pure numeric kernels, zero FFI.
 //!
 //! Layer L1 of `vignettes/articles/architecture.qmd` §1/§2. This crate must never depend
-//! on `extendr-api` and must never contain `unsafe` code. The M0 scaffold
-//! (U-M0-01) ships no algorithms; kernels land from U-M1s-01 onwards.
+//! on `extendr-api` and must never contain `unsafe` code. Kernels landed
+//! from U-M1s-01 onwards; the M0 scaffold (U-M0-01) carried none.
 
 #![forbid(unsafe_code)]
 

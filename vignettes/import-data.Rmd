@@ -142,7 +142,11 @@ coordinate. TSV and MAF files are remapped with
 `chrom_col`/`pos_col`/`end_col`/`ref_col`/`alt_col` (TSV defaults to
 `chrom/pos/ref/alt`, MAF to the standard GDC-style names), with `filter_col`
 and `vaf_col` as optional passthroughs, and `format` forces the reader when
-the extension is not decisive. BCF is rejected with an actionable message,
+the extension is not decisive. Those column-mapping arguments are a
+TSV/MAF contract only: the VCF reader takes the fixed header columns
+(`CHROM/POS/REF/ALT`, `FILTER` passed through) by name, so supplying any of
+them with VCF input is a structured `msuiter_error_input` rather than a
+silent no-op. BCF is rejected with an actionable message,
 and so is any stray argument in `...` -- the io functions have no passthrough.
 
 ## Segments and rearrangements: `ms_segments()` and `ms_sv()`
@@ -236,8 +240,9 @@ different trinucleotide opportunity baselines. `ms_convert()` re-expresses an
 SBS96 signature set between opportunity vectors with the sigfit
 `convert_signatures` semantics: divide by the source opportunities, multiply
 by the target ones, re-normalize each column. The bundled tables are
-`"human-genome"` and `"human-exome"`; a custom named frequency vector is
-accepted for panel targets.
+`"human-genome"` and `"human-exome"`; a custom frequency vector named by
+the SBS96 registry labels is accepted for panel targets (an unnamed vector
+is refused -- opportunities are matched by label, never by position).
 
 ```{r convert}
 exome <- ms_convert(sig, from = "human-genome", to = "human-exome")

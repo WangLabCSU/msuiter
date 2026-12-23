@@ -20,7 +20,8 @@
 # SBS192 face -- held as NA in the report contract).
 
 # --- shared print furniture (the house idiom is print.MsHrdReport, ------
-# R/hrd-report.R:350-362; floor-safe: no above-floor operators) -------------
+# R/hrd-report.R:830-846, floor-safe: no above-floor operators) -----------
+# <!-- census-exempt tokens: 350 362 -- print.MsHrdReport re-anchored to 830-846 after the arms-contract guard shifted R/hrd-report.R offsets -->
 # --------------------------------------------------------------------------
 .ms_qc_print_surface <- function(header, x, context = character(0L)) {
   cat(sprintf("<%s>\n", header))
@@ -323,10 +324,12 @@ print.MsQcArtifactRoster <- function(x, ...) {
 #' denominator, and the frozen `artifact_share_flag` verdict clause
 #' ("hit" at `artifact_share >= artifact_share_flag`, "na" when the
 #' share is NA). The computation delegates to the same certified block
-#' [ms_qc_report()] uses, including the full label-protocol validation
-#' (exposure row labels must equal the signature column labels -- labels
-#' are the only legal matching key, never position; missing, empty, NA or
-#' duplicated labels fail closed).
+#' [ms_qc_report()] uses, including the full label-protocol validation:
+#' exposure row labels must equal the signature column labels, exposure
+#' column labels must equal the catalog sample labels in order, and every
+#' entry must be numeric, finite and non-negative (labels are the only
+#' legal matching key, never position; missing, empty, NA, duplicated or
+#' mismatched labels fail closed).
 #'
 #' @param catalog An [MsCatalog] in the SBS96 channel space.
 #' @param signatures A signature matrix (m x k) in the catalog's SBS96
@@ -334,8 +337,9 @@ print.MsQcArtifactRoster <- function(x, ...) {
 #'   surface has no NA-only mode -- use [ms_qc_report()] for the optional
 #'   share block).
 #' @param exposures A k x n count-scale exposure matrix matching
-#'   `signatures` and the catalog's samples, with row labels equal to
-#'   `colnames(signatures)`; required.
+#'   `signatures` and the catalog's samples: row labels equal to
+#'   `colnames(signatures)`, column labels equal to `catalog@samples` in
+#'   order, entries finite and non-negative; required.
 #'
 #' @return An `MsQcRosterShare` data.frame, one row per sample, columns
 #'   in the frozen order `sample`, `exposure_total`, `artifact_share`,

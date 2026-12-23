@@ -74,6 +74,31 @@
 #'   `exposure_target_total` (the resolved effective total: `burden` for a
 #'   share sample, the column total for a count sample).
 #'
+#' @details
+#' **Sampling arms.** Each sample column draws from its expectation vector
+#' `mu` (the dictionary times the exposure column; share columns are
+#' normalized and scaled to `burden`, count columns carry their own
+#' totals). `"multinomial"` draws one `stats::rmultinom()` replicate at
+#' `round(sum(mu))`, so the per-sample total is conserved exactly;
+#' `"poisson"` draws `stats::rpois()` per channel (the infinite-kappa
+#' limit of the NB law); `"nb"` draws a per-channel Gamma-Poisson
+#' mixture: `lambda ~ Gamma(shape = size, scale = mu_c / size)` followed
+#' by `Poisson(lambda)`, a negative binomial with mean `mu_c` and
+#' variance `mu_c + mu_c^2 / size`. A channel with `mu_c = 0` draws zero
+#' on the NB arm.
+#'
+#' **Why the NB arm is base R.** The NB loop over `mu` is deliberately
+#' the base-R Gamma-Poisson mixture run under the saved, restored, and
+#' pinned base-R RNG state: the seeded draw is pinned to the base-R
+#' generator and does not change with the caller's `RNGkind()`. The Rust
+#' kernel's PCG64 NB sampler (`nb_sample` in
+#' `src/rust/engine/src/resample.rs`) serves other faces -- the
+#' calibration-grid driver (`ms_calibration_grid()`, arm `"nb:<kappa>"`)
+#' and the catalog-null family behind `ms_compare_null_rust()`
+#' (`"catalog_nb:<kappa>"`, `"catalog_poisson"`). The two faces are both
+#' deterministic but stream-independent; this face keeps the base-R path
+#' on purpose so its seeded bytes stay reproducible.
+#'
 #' @return An [MsCatalog] with the draw recorded in provenance: the `arm`,
 #'   `seed`, `rng_kind` (the resolved base-R RNG tuple), `burden`,
 #'   `size` (the NB kappa when `arm = "nb"`, NULL otherwise; the
@@ -394,6 +419,12 @@ ms_simulate <- function(
     } else if (arm == "poisson") {
       counts[, j] <- stats::rpois(length(mu), mu)
     } else {
+      # NB arm (intentional base-R path): a per-channel Gamma-Poisson
+      # mixture under the saved, restored and pinned base-R RNG, so the
+      # seeded draws are reproducible and independent of the caller's
+      # RNGkind(). The Rust PCG64 nb_sample serves the calibration-grid
+      # driver (arm "nb:<kappa>") and the catalog-null family behind
+      # ms_compare_null_rust(); it is not wired into this face.
       counts[, j] <- vapply(
         mu,
         function(m) {

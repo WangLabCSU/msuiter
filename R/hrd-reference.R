@@ -1,16 +1,20 @@
 # U-M6s-01 -- the HRD reference layer for ms_hrd_report().
 #
-# Verbatim ground-truth copy (design memo
+# Reference ground-truth copy (design memo
 # paper/devlog-2026-10-07-m6s-hrd-report-design.qmd section 1). The single
 # ground truth is cran/SigMiner R/get_pLOH_score.R and
 # R/get_Aneuploidy_score.R -- the pLOH + aneuploidy score implementation
 # carried by the SigProfiler-suite SigMiner tool (there is no *hrd* file;
 # HRD analysis IS these two scores). Each constant and each expression below
-# is a byte-for-byte transcription whose upstream file and function are named
+# replays the published expression whose upstream file and function are named
 # at the point of use, and the fidelity tests (test-hrd-reference.R) replay
-# them against the independent oracle in tests/testthat/helper-hrd.R. When
-# upstream drifts, this file and that oracle must move together -- the same
-# doctrine as test-channels-reference.R for catalog coefficients.
+# them against the mirror oracle (tests/testthat/helper-hrd.R) and a second
+# independent derivation (tests/testthat/helper-hrd-independent.R). The
+# pLOH kernel follows get_pLOH_score() line for line; the aneuploidy kernel
+# replays the published per-arm flags on msuiter's documented API contract,
+# summed to one chromosome-level flag -- the structural differences from
+# SigMiner's output shape are listed in the adjudication devlog (amendment
+# 2026-12-22). When upstream drifts, this file and both oracles move together.
 #
 # This file holds DATA and the two scoring KERNELS only; it never invents a
 # biological constant that the tests have not injected. Reference geometry
@@ -43,7 +47,7 @@
 # experimental opt-in (memo section 2 WGS-only gate).
 .HRD_SUPPORTED_ASSAYS <- c("wgs", "wes")
 
-# The two columns the segment frame must carry for the verbatim scorers
+# The two columns the segment frame must carry for the reference scorers
 # (sample/chromosome/start/end/state/minor_cn plus the caller/assay
 # provenance columns; adjudication section 1 -- seg_median_ratio/tumor_purity/
 # cellularity do NOT feed either score and are neither required nor validated).
@@ -88,7 +92,7 @@
 .HRD_PLOH_CUTOFF <- 0.4
 .HRD_ANEU_CUTOFF <- 4L
 
-# --- kernel: pLOH (verbatim cran/SigMiner R/get_pLOH_score.R) -----------------
+# --- kernel: pLOH (replays cran/SigMiner R/get_pLOH_score.R) ------------------
 # Upstream, over one sample's segments:
 #   autosome-only (rm_chrs chrX,chrY);
 #   minor_cn <- pmin(segVal - minor_cn, minor_cn)   # the LOH fold
@@ -111,17 +115,22 @@ hrd_ploh_score <- function(segments, chr_size) {
   sum(loh$end - loh$start + 1L) / chr_size
 }
 
-# --- kernel: aneuploidy (verbatim cran/SigMiner R/get_Aneuploidy_score.R) ------
-# Upstream arm-level flag, replayed per (segment x arm) overlap:
-#   whole-chromosome split: a segment spanning both arms end-to-end gives each
-#     arm fraction = 0.5 (adjudication section 6: the two half-weight arms
-#     reunit to 1.0 per chromosome);
+# --- kernel: aneuploidy (replays the cran/SigMiner R/get_Aneuploidy_score.R
+# per-arm flag rule on the msuiter API contract; structural differences are
+# listed in the adjudication devlog, amendment 2026-12-22) ---------------------
+# Published per-arm flag, replayed per (segment x scored arm) overlap:
+#   whole-chromosome split: when any segment of a chromosome spans p-arm start
+#     to q-arm end, fraction = 1.0 / n_scored_arms -- 0.5 per arm when both
+#     are scored (adjudication section 6: the two half-weight arms reunite to
+#     1.0 per chromosome), and the surviving arm carries the full 1.0 when
+#     rm_black_arms skips a blacklisted p-arm (adjudication section 7);
 #   else fraction = overlap / arm_length;
-#   flag = as.integer(round(sum(segVal * fraction) - ploidy[1]))  per arm;
-#   autosome counts once when its flag != 0;
-#   blacklisted acrocentric p-arms {13,14,15,21,22} optional via
-#   rm_black_arms -- a skipped p-arm contributes nothing (adjudication section 7).
-# `arms` (chrom/location/arm_start/arm_end) and `ploidy` are injected.
+#   the per-arm contributions sum to ONE chromosome-level flag:
+#     flag = as.integer(round(sum(segVal * fraction) - ploidy[1]));
+#   each autosome counts once when its flag != 0;
+#   blacklisted acrocentric p-arms {13,14,15,21,22} optional via rm_black_arms
+#     -- a skipped p-arm contributes nothing (section 7); a chromosome whose
+#     arm rows lack a p or q arm is skipped, not scored; arms/ploidy injected.
 #
 # Returns a per-sample list aligned to unique(segments$sample): the count of
 # non-zero-flag autosomes, the number of covered arm-windows scored, and a
@@ -161,32 +170,42 @@ hrd_aneuploidy <- function(segments, arms, ploidy, rm_black_arms = FALSE) {
       if (nrow(ca) == 0L) {
         next
       }
+      # a chromosome whose arm table lacks a p or q arm cannot be scored:
+      # p_start/q_end would collapse to Inf/-Inf and silently score the
+      # chromosome, so the kernel skips it (the public API rejects such a
+      # table before it reaches here).
+      if (!any(ca$location == "p") || !any(ca$location == "q")) {
+        next
+      }
+      # scored arms after the optional acrocentric p-arm blacklist; a
+      # whole-chromosome segment distributes fraction 1.0 across them
+      # (0.5 per arm when both arms are scored).
+      blacklisted <- (rm_black_arms &&
+        as.integer(sub("chr", "", chrom)) %in% .HRD_BLACKLIST_PARMS) &
+        ca$location == "p"
+      scored <- ca[!blacklisted, , drop = FALSE]
+      if (nrow(scored) == 0L) {
+        next
+      }
       p_start <- min(ca$arm_start[ca$location == "p"])
       q_end <- max(ca$arm_end[ca$location == "q"])
       is_whole <- any(cs$start <= p_start & cs$end >= q_end)
+      whole_fraction <- 1 / nrow(scored)
       total <- 0L
       covered <- character(0L)
       for (i in seq_len(nrow(cs))) {
-        for (j in seq_len(nrow(ca))) {
-          loc <- ca$location[[j]]
-          if (
-            rm_black_arms &&
-              as.integer(sub("chr", "", chrom)) %in%
-                .HRD_BLACKLIST_PARMS &&
-              loc == "p"
-          ) {
-            next
-          }
-          ov <- min(cs$end[[i]], ca$arm_end[[j]]) -
-            max(cs$start[[i]], ca$arm_start[[j]]) +
+        for (j in seq_len(nrow(scored))) {
+          loc <- scored$location[[j]]
+          ov <- min(cs$end[[i]], scored$arm_end[[j]]) -
+            max(cs$start[[i]], scored$arm_start[[j]]) +
             1L
           if (ov <= 0L) {
             next
           }
           fr <- if (is_whole) {
-            0.5
+            whole_fraction
           } else {
-            ov / (ca$arm_end[[j]] - ca$arm_start[[j]] + 1L)
+            ov / (scored$arm_end[[j]] - scored$arm_start[[j]] + 1L)
           }
           total <- total + cs$state[[i]] * fr
           covered <- c(covered, loc)

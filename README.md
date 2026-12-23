@@ -69,8 +69,9 @@ is the authoritative coverage checklist.
   and exposure-level testing.
 - **Quality control** — `ms_qc_report()` with burden and pseudosignature faces,
   hypermutant stratification, and downsampling tools.
-- **Applications** — `ms_hrd_report()` (HRDetect-coefficient WGS reporting) and
-  `ms_treatment_report()`.
+- **Applications** — `ms_hrd_report()` (pLOH fraction, aneuploidy count and
+  composite HRD score from allele-specific copy-number segments, WGS-oriented)
+  and `ms_treatment_report()`.
 - **Interoperability** — COSMIC and SigProfiler text formats in and out
   (`ms_import()` / `ms_export()`), exome↔genome opportunistic conversion
   (`ms_convert()`), and a provenance-governed bundled COSMIC v3.6 reference
@@ -89,17 +90,31 @@ is the authoritative coverage checklist.
 
 ## Installation
 
-The package builds from source: `R CMD INSTALL` compiles the vendored Rust core
-offline (toolchain floor: `rustc >= 1.71`, see `SystemRequirements`).
+The package compiles its Rust core from source at install time: `configure`
+resolves the toolchain (floor: `rustc >= 1.71`, see `SystemRequirements`) and
+`src/Makevars` drives `cargo build`.
 
 Prerequisites:
 
 - **R >= 4.3** (see `DESCRIPTION`).
 - **A Rust toolchain** (`rustc >= 1.71`) — install via [rustup](https://rustup.rs)
-  if `cargo --version` fails. The vendored core is compiled during
-  installation; no network access is required beyond the toolchain itself.
+  if `cargo --version` fails. The Rust core is compiled during installation.
 - A C compiler matching your R installation (standard on Linux and macOS with
   Xcode Command Line Tools; on Windows, [Rtools](https://cran.r-project.org/bin/windows/Rtools/)).
+
+Where the pinned crates come from depends on how the package is fetched:
+
+- **Release source tarballs** (see below) carry the offline vendor archive
+  `src/rust/vendor.tar.xz`. When it is present, the build unpacks it to
+  `src/vendor/` (so `xz` must be available), points cargo at those crates
+  through `src/rust/vendor-config.toml` instead of crates.io, and adds
+  `--offline` when `NOT_CRAN` is unset. A pre-extracted `src/vendor/` directory
+  is used the same way, without the archive.
+- **A git checkout has no vendor archive** (vendor artifacts are not committed
+  to git). `remotes::install_github()` and local `R CMD INSTALL` from a checkout
+  therefore resolve the pinned crates from crates.io and need network access
+  during installation; run `sh tools/vendor.sh` first to generate
+  `src/rust/vendor.tar.xz` for an offline build from a checkout.
 
 Install the development build from GitHub:
 
@@ -110,8 +125,9 @@ remotes::install_github("WangLabCSU/msuiter")
 Prebuilt source and binary packages are attached to the
 [v0.1.0 release](https://github.com/WangLabCSU/msuiter/releases/tag/v0.1.0) and can be
 installed locally with `install.packages(<file>, repos = NULL, type = "source")`
-(`.tar.gz` / `.tgz`) or `type = "binary"` (`.zip` on Windows). There is no CRAN
-release yet.
+(`.tar.gz` / `.tgz`) or `type = "binary"` (`.zip` on Windows). The source
+tarball ships `src/rust/vendor.tar.xz`, so it builds offline; the binary
+packages need no Rust toolchain. There is no CRAN release yet.
 
 ## Quick start
 

@@ -234,7 +234,7 @@ build_independent declaration, fully offline tests).
 
 ### M6s -- HRD workflow (3 weeks; the scope-safety contract in force)
 
-- [x] `ms_hrd_report()`: **HRDetect coefficient mode, WGS-only**; allele-specific CN caller whitelist (Battenberg/ASCAT/FACETS/PURPLE/SEQUENZA); WES mode marked experimental; the "reference fidelity test" (coefficients bit-for-bit); uncertainty reporting (evidence: R/hrd-report.R:222 export; man/ms_hrd_report.Rd; tests/testthat/test-hrd-reference.R; main@2fc7e04 #6)
+- [x] `ms_hrd_report()`: the HRD report (pLOH fraction, aneuploidy count, composite HRD score; WGS-oriented, caller whitelist Battenberg/ASCAT/FACETS/PURPLE/SEQUENZA; WES marked experimental); the reference scorers replay the published cran/SigMiner pLOH and aneuploidy expressions (pLOH line-for-line from `get_pLOH_score.R`; aneuploidy the published per-arm flags summed to one chromosome-level flag per autosome on the documented API contract, structural differences in the adjudication devlog amendment 2026-12-22); fidelity goldens, a second independent-derivation oracle, and `rm_black_arms`; no HRDetect coefficient mode ships at v0.1 (evidence: R/hrd-report.R:220 overlap gate, R/hrd-report.R:641 export; man/ms_hrd_report.Rd; tests/testthat/test-hrd-reference.R; tests/testthat/helper-hrd-independent.R; main@2fc7e04 #6) <!-- census-exempt tokens: 222 623 -- the overlap-gate and export path:line anchors moved to 220 and 641 after the arms-contract guard shifted R/hrd-report.R offsets; named here for the numeric-preservation guard. -->
 
 ### M7 -- benchmark completeness + paper (8-10 weeks)
 

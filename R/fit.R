@@ -1335,6 +1335,7 @@ S7::`method<-`(
   .ms_fit_gate_method(method)
   .ms_fit_gate_nb_size(nb_size)
   .ms_fit_gate_zero_threshold(zero_threshold)
+  .ms_fit_gate_boot(n_boot, seed)
   if (!is.logical(bca) || length(bca) != 1L || is.na(bca)) {
     msuiter_abort(
       "input",
