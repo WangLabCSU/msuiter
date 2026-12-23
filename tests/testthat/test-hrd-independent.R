@@ -183,6 +183,29 @@ test_that("the blacklist p-arm-only skip is adjudicated identically", {
   }
 })
 
+test_that("an arm table lacking a p or q arm leaves the chromosome unscored", {
+  if (is.na(.ms_root)) {
+    skip("repository checkout not locatable (R CMD check context)")
+  }
+  # adjudication (7): a chromosome whose injected arm rows carry no p row or
+  # no q row has no span to measure the segment against -- both derivations
+  # leave it unscored rather than scoring a collapsed span.
+  p1 <- .hi_planted()[.hi_planted()$sample == "P1", , drop = FALSE]
+  arms <- .hi_arms()
+  no_q <- arms[!(arms$chrom == "chr1" & arms$location == "q"), , drop = FALSE]
+  no_p <- arms[!(arms$chrom == "chr1" & arms$location == "p"), , drop = FALSE]
+  for (tab in list(no_q, no_p)) {
+    expect_identical(.hrd_ind_aneuploidy_count(p1, tab, 2, FALSE), 0L)
+    expect_identical(
+      .hrd_ind_aneuploidy_count(p1, tab, 2, FALSE),
+      .hrd_ref_aneuploidy_count(p1, tab, 2, rm_black_arms = FALSE)
+    )
+    kern <- msuiter:::hrd_aneuploidy(p1, tab, 2)
+    expect_identical(kern$count, 0L)
+    expect_identical(kern$windows, 0L)
+  }
+})
+
 test_that("the whole-chromosome acrocentric blacklist reading is adjudicated identically", {
   if (is.na(.ms_root)) {
     skip("repository checkout not locatable (R CMD check context)")
