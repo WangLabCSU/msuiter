@@ -159,12 +159,14 @@ and the aneuploidy score
 [Taylor et al., *Cancer Cell* 33.4:676-689 (2018)] <!-- ms-num kind="citation" reason="Taylor 2018, Cancer Cell 33:676-689: external published reference" -->
 — on msuiter's documented API contract. The pLOH kernel follows
 `get_pLOH_score()` line for line; the aneuploidy kernel replays the published
-per-arm flag rule, with the structural differences from SigMiner's output
-shape listed in the adjudication devlog (amendment 2026-12-22). <!-- ms-num kind="citation" reason="adjudication devlog amendment 2026-12-22: external dated record (document heading), not a measurement" --> Every
-adjudicated row must be *identical()* to the independent oracle implementation
-carried in `tests/testthat/helper-hrd.R`. The planted geometry encodes the
-composite claim: only the double-positive sample (pLOH-high **and** aneuploid)
-scores HRD.
+per-arm flags and sums them to one chromosome-level flag per autosome, with
+the structural differences from SigMiner's output shape listed in the
+adjudication devlog (amendment 2026-12-22). <!-- ms-num kind="citation" reason="adjudication devlog amendment 2026-12-22: external dated record (document heading), not a measurement" --> Every
+adjudicated row must be *identical()* to the mirror oracle in
+`tests/testthat/helper-hrd.R`, which the second, independent derivation in
+`tests/testthat/helper-hrd-independent.R` must in turn match byte-for-byte.
+The planted geometry encodes the composite claim: only the double-positive
+sample (pLOH-high **and** aneuploid) scores HRD.
 
 ```{r hrd, message = FALSE}
 if (is.na(PKG)) {

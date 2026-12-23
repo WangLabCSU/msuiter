@@ -20,7 +20,8 @@
 # SBS192 face -- held as NA in the report contract).
 
 # --- shared print furniture (the house idiom is print.MsHrdReport, ------
-# R/hrd-report.R:350-362; floor-safe: no above-floor operators) -------------
+# R/hrd-report.R:830-846, floor-safe: no above-floor operators) -----------
+# <!-- census-exempt tokens: 350 362 -- print.MsHrdReport re-anchored to 830-846 after the arms-contract guard shifted R/hrd-report.R offsets -->
 # --------------------------------------------------------------------------
 .ms_qc_print_surface <- function(header, x, context = character(0L)) {
   cat(sprintf("<%s>\n", header))

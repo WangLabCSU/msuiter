@@ -205,7 +205,7 @@
   list(p = fraction / 2, q = fraction / 2)
 }
 
-# per-sample aneuploidy count = number of autosomes whose per-arm flag != 0.
+# per-sample aneuploidy count = number of autosomes whose chromosome-level flag != 0.
 .hrd_ref_aneuploidy_count <- function(
   segments,
   arms,

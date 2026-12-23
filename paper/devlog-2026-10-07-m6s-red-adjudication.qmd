@@ -123,7 +123,10 @@ scoring (`.hrd_check_integrity()` in `R/hrd-report.R`, topic `input`):
 
 * `chromosome` must be character and drawn from the canonical chr-prefixed
   universe `chr1..chr22`, `chrX`, `chrY` (non-autosomes are then simply not
-  scored); injected `arms` must use the same labels;
+  scored); injected `arms` must use the same labels, carry at least one
+  autosome row (`chr1..chr22`) and may include `chrX`/`chrY` rows only as
+  tolerated-but-unscored rows (a sex-only arm table is refused as having no
+  autosome rows);
 * every non-`NA` coordinate or state row must be a finite 1-based closed
   interval (`start >= 1`, `end >= start`, `state >= 0`, `minor_cn >= 0`);
   `NaN` is refused rather than treated as `NA`;

@@ -8,13 +8,13 @@
 # HRD analysis IS these two scores). Each constant and each expression below
 # replays the published expression whose upstream file and function are named
 # at the point of use, and the fidelity tests (test-hrd-reference.R) replay
-# them against the independent oracle in tests/testthat/helper-hrd.R. The
+# them against the mirror oracle (tests/testthat/helper-hrd.R) and a second
+# independent derivation (tests/testthat/helper-hrd-independent.R). The
 # pLOH kernel follows get_pLOH_score() line for line; the aneuploidy kernel
-# is a re-reading of the per-arm flag rule on msuiter's documented API
-# contract -- the structural differences from SigMiner's output shape are
-# listed in the adjudication devlog (amendment 2026-12-22). When upstream
-# drifts, this file and that oracle must move together -- the same doctrine
-# as test-channels-reference.R for catalog coefficients.
+# replays the published per-arm flags on msuiter's documented API contract,
+# summed to one chromosome-level flag -- the structural differences from
+# SigMiner's output shape are listed in the adjudication devlog (amendment
+# 2026-12-22). When upstream drifts, this file and both oracles move together.
 #
 # This file holds DATA and the two scoring KERNELS only; it never invents a
 # biological constant that the tests have not injected. Reference geometry
@@ -118,19 +118,19 @@ hrd_ploh_score <- function(segments, chr_size) {
 # --- kernel: aneuploidy (replays the cran/SigMiner R/get_Aneuploidy_score.R
 # per-arm flag rule on the msuiter API contract; structural differences are
 # listed in the adjudication devlog, amendment 2026-12-22) ---------------------
-# Published arm-level flag, replayed per (segment x arm) overlap:
-#   whole-chromosome split: a segment spanning both arms end-to-end distributes
-#     fraction 1.0 across the scored arms -- 0.5 per arm when both arms are
-#     scored (adjudication section 6: the two half-weight arms reunite to 1.0
-#     per chromosome), and the surviving arm carries the full 1.0 when
+# Published per-arm flag, replayed per (segment x scored arm) overlap:
+#   whole-chromosome split: when any segment of a chromosome spans p-arm start
+#     to q-arm end, fraction = 1.0 / n_scored_arms -- 0.5 per arm when both
+#     are scored (adjudication section 6: the two half-weight arms reunite to
+#     1.0 per chromosome), and the surviving arm carries the full 1.0 when
 #     rm_black_arms skips a blacklisted p-arm (adjudication section 7);
 #   else fraction = overlap / arm_length;
-#   flag = as.integer(round(sum(segVal * fraction) - ploidy[1]))  per arm;
-#   autosome counts once when its flag != 0;
-#   blacklisted acrocentric p-arms {13,14,15,21,22} optional via
-#   rm_black_arms -- a skipped p-arm contributes nothing (adjudication section 7);
-#   a chromosome whose arm rows lack a p or q arm is skipped, not scored.
-# `arms` (chrom/location/arm_start/arm_end) and `ploidy` are injected.
+#   the per-arm contributions sum to ONE chromosome-level flag:
+#     flag = as.integer(round(sum(segVal * fraction) - ploidy[1]));
+#   each autosome counts once when its flag != 0;
+#   blacklisted acrocentric p-arms {13,14,15,21,22} optional via rm_black_arms
+#     -- a skipped p-arm contributes nothing (section 7); a chromosome whose
+#     arm rows lack a p or q arm is skipped, not scored; arms/ploidy injected.
 #
 # Returns a per-sample list aligned to unique(segments$sample): the count of
 # non-zero-flag autosomes, the number of covered arm-windows scored, and a
