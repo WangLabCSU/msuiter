@@ -32,7 +32,10 @@
 # Usage: Rscript tools/check-layout-sim.R [--root=<repo>] [--lib=<dir>]
 #        [--filter=<name>] [--keep]
 # Exit:  0 SIM-VERDICT PASS; 1 FAIL or unauthorized skip; 2 harness
-#        precondition failure (build/extract/load).
+#        precondition failure (build/extract/load) or uncaught harness error.
+# The workdir (outside the session tempdir) is removed on every exit path
+# unless --keep is given; an interrupt (SIGINT/SIGTERM) never reaches the
+# error handler and may leave it behind (a later run never reuses the name).
 
 .args <- local({
   ca <- try(commandArgs(trailingOnly = TRUE), silent = TRUE)
@@ -337,12 +340,31 @@ if (is.na(work)) {
   )
   quit(status = 2L)
 }
-if (!keep) {
-  on.exit(unlink(work, recursive = TRUE))
+# Rscript never runs a top-level on.exit (measured 2026-12-23: neither at
+# normal end nor under quit()), and quit() bypasses on.exit in any case.
+# The workdir lives OUTSIDE the session tempdir (see above), so every exit
+# path removes it explicitly through .finish(): otherwise the harness left
+# check-layout-sim-<pkg>-* detritus in R CMD check (NOTE "detritus in the
+# temp directory", run 51323303453). --keep suppresses the removal. .finish()
+# can fire while the cwd is still inside work (the build stage sets it), so it
+# restores the original cwd before unlinking. An interrupt (SIGINT/SIGTERM)
+# is not routed through options(error=) and can leave the workdir; a later
+# run picks a fresh tempfile() name and never collides with it.
+.wd0 <- getwd()
+.finish <- function(status) {
+  if (!keep && !is.na(work)) {
+    if (dir.exists(.wd0)) {
+      invisible(setwd(.wd0))
+    }
+    unlink(work, recursive = TRUE, force = TRUE)
+  }
+  quit(status = status)
 }
+# Uncaught errors (e.g. the manifest-row guard below) would otherwise exit
+# rc 1 with the workdir left behind; route them through the same cleanup.
+options(error = function() .finish(2L))
 
 ## 1. the real tarball ------------------------------------------------------
-.wd0 <- getwd()
 invisible(setwd(work)) # this build's system2 has no wd= argument (measured)
 b <- .run_copy(
   .Rbin,
@@ -360,7 +382,7 @@ invisible(setwd(.wd0))
 if (!identical(b$rc, 0L)) {
   cat(b$log, sep = "\n")
   cat("check-layout-sim: ERROR R CMD build failed (rc ", b$rc, ")\n", sep = "")
-  quit(status = 2L)
+  .finish(2L)
 }
 tar <- list.files(work, pattern = paste0("^", pkg, "_.*[.](tar[.]gz|tgz|zip)$"))
 if (length(tar) != 1L) {
@@ -370,7 +392,7 @@ if (length(tar) != 1L) {
     "\n",
     sep = ""
   )
-  quit(status = 2L)
+  .finish(2L)
 }
 if (identical(Sys.getenv("MSUITER_SIM_TEST_STOP_AFTER", unset = ""), "build")) {
   # test-only seam: stop after the copy-phase spawns so the transient
@@ -381,7 +403,7 @@ if (identical(Sys.getenv("MSUITER_SIM_TEST_STOP_AFTER", unset = ""), "build")) {
     ")\n",
     sep = ""
   )
-  quit(status = 0L)
+  .finish(0L)
 }
 
 ## 2. the MEASURED check layout --------------------------------------------
@@ -398,7 +420,7 @@ if (!identical(t3$rc, 0L)) {
     ")\n",
     sep = ""
   )
-  quit(status = 2L)
+  .finish(2L)
 }
 .raw <- file.path(rcheck, pkg)
 if (!dir.exists(.raw)) {
@@ -408,13 +430,13 @@ if (!dir.exists(.raw)) {
     "/\n",
     sep = ""
   )
-  quit(status = 2L)
+  .finish(2L)
 }
 .exx <- file.path(rcheck, paste0(pkg, ".Exx"))
 invisible(file.rename(.raw, .exx)) # this build's file.rename returns visibly
 if (!dir.exists(file.path(.exx, "tests"))) {
   cat("check-layout-sim: ERROR the tarball carries no tests/\n")
-  quit(status = 2L)
+  .finish(2L)
 }
 .tests <- file.path(rcheck, "tests")
 invisible(file.rename(file.path(.exx, "tests"), .tests)) # move out, as check does
@@ -425,11 +447,11 @@ if (!dir.exists(.exx) || !dir.exists(.tests)) {
     "\n",
     sep = ""
   )
-  quit(status = 2L)
+  .finish(2L)
 }
 if (!file.exists(file.path(.tests, "testthat.R"))) {
   cat("check-layout-sim: ERROR tests/testthat.R runner missing\n")
-  quit(status = 2L)
+  .finish(2L)
 }
 for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
   if (file.exists(file.path(.exx, absent))) {
@@ -439,7 +461,7 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
       " leaked into the tarball -- .Rbuildignore drift\n",
       sep = ""
     )
-    quit(status = 2L)
+    .finish(2L)
   }
 }
 
@@ -756,13 +778,13 @@ for (absent in c("_pkgdown.yml", "docs", "bench", ".claude")) {
       ")\n",
       sep = ""
     )
-    quit(status = 2L)
+    .finish(2L)
   }
   if (!file.exists(file.path(new, pkg, "CITATION"))) {
     cat(
       "check-layout-sim: ERROR provisioned tree lacks CITATION (inst/CITATION drift?)\n"
     )
-    quit(status = 2L)
+    .finish(2L)
   }
   new
 }
@@ -905,20 +927,20 @@ log <- r3$log
 if (!identical(rc, 0L)) {
   cat(log, sep = "\n")
   cat("check-layout-sim: ERROR simulated run exited rc ", rc, "\n", sep = "")
-  quit(status = 2L)
+  .finish(2L)
 }
 
 resfile <- file.path(work, "sim-result.tsv")
 if (!file.exists(resfile)) {
   cat(log, sep = "\n")
   cat("check-layout-sim: ERROR simulated run wrote no result manifest\n")
-  quit(status = 2L)
+  .finish(2L)
 }
 rows <- readLines(resfile, warn = FALSE)
 rows <- rows[grep("^SIMTEST\\|", rows)]
 if (!length(rows)) {
   cat("check-layout-sim: ERROR empty result manifest\n")
-  quit(status = 2L)
+  .finish(2L)
 }
 parse <- strsplit(rows, "|", fixed = TRUE)
 # this build's strsplit DROPS trailing empty fields (base R keeps them;
@@ -934,7 +956,7 @@ parse <- lapply(parse, function(r) {
 })
 if (!identical(unique(unlist(lapply(parse, length), use.names = FALSE)), 9L)) {
   cat("check-layout-sim: ERROR manifest normalization failed\n")
-  quit(status = 2L)
+  .finish(2L)
 }
 # explicit column extraction (this build's vapply takes FUN.VALUE positionally;
 # measured) -- no keyword simplification idioms here. Numeric columns coerce
@@ -977,7 +999,7 @@ for (n in required) {
       " did not execute in the simulated layout\n",
       sep = ""
     )
-    quit(status = 2L)
+    .finish(2L)
   }
 }
 
@@ -1080,4 +1102,4 @@ cat(
 if (keep) {
   cat("check-layout-sim: kept workdir ", work, "\n", sep = "")
 }
-quit(status = if (fail) 1L else 0L)
+.finish(if (fail) 1L else 0L)

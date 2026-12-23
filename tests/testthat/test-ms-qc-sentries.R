@@ -350,15 +350,30 @@ test_that("the roster-share surface delegates and flags the certified clause", {
     "input",
     regexp = "duplicated signature labels"
   )
-  # Sample column labels and entry sign are enforced here too (round 2 L6):
-  # a permutation must not silently attach shares to the wrong samples.
-  expo_perm <- expo
-  colnames(expo_perm) <- rev(colnames(expo))
+  # Sample column labels are the matching key, never position (round 2 L6):
+  # a correctly labelled column permutation is reordered to the catalog
+  # sample order by label, so every share stays attached to its sample.
+  expo_perm <- expo[, rev(seq_len(ncol(expo))), drop = FALSE]
+  rs_perm <- ms_qc_roster_share(cat1, sigs, expo_perm)
+  expect_identical(rs_perm, rs)
+  expect_identical(rs_perm$artifact_share[1], 0.5)
+  # A column label outside the catalog sample set fails closed by name.
+  expo_wrong <- expo
+  colnames(expo_wrong)[1] <- "NOT_A_SAMPLE"
   expect_ms_error(
-    ms_qc_roster_share(cat1, sigs, expo_perm),
+    ms_qc_roster_share(cat1, sigs, expo_wrong),
     "input",
     regexp = "equal the catalog sample labels"
   )
+  # Duplicated sample column labels make label matching ambiguous.
+  expo_coldup <- expo
+  colnames(expo_coldup)[2] <- "sim1"
+  expect_ms_error(
+    ms_qc_roster_share(cat1, sigs, expo_coldup),
+    "input",
+    regexp = "duplicated exposure column labels"
+  )
+  # Entry sign is enforced here too (round 2 L6).
   expo_nocolnames <- expo
   colnames(expo_nocolnames) <- NULL
   expect_ms_error(
