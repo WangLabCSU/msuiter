@@ -17,6 +17,11 @@
 # addition (the largest committed T0 file weighs 304 s, the kernel batch
 # bridge) crosses it silently, and any real growth forces a re-measure
 # with a witness before the PR gate pays for it.
+# HISTORICAL (pre-2026-12-21 split): the 304 s makespan and the 304 s
+# largest-file figures above were superseded by the P3-9 shard-balance
+# split recorded at the end of this header -- repartition makespan is
+# now 183 s and the largest committed T0 file is test-kernel-bit-identity.R
+# at 176 s (see tools/ci/shard-weights.tsv).
 # 2026-11-18 deliberate re-seal 612 -> 613: the CS-4 scenario row
 # (test-scenario-qc-artifacts.R, 1 s integer weight, 53 expects) joined the
 # T0 roster; witness: local run nb=53 failed=0, measured manifest sum 613.
@@ -141,12 +146,14 @@
 # 3745/3741 -> 133/136 s. The 2026-12-15 PR-gate run 49468985147 corroborates the
 # fresh numbers across ubuntu, macos and windows. Ceiling = measured + one ~30%
 # drift class; the largest committed T0 file is the kernel batch bridge (304 s,
-# ~455 s on the PR-gate ubuntu arm).
+# ~455 s on the PR-gate ubuntu arm; pre-2026-12-21 split -- superseded by the
+# P3-9 split note: makespan 183 s, largest test-kernel-bit-identity.R 176 s).
 # 2026-12-17 roster addition at constant 755: the wave-4 nb_size row
 # (test-fit-nb-size.R, 0 s integer weight, 45 expects) joined the T0
 # roster; witness: local run nb=45 failed=0 error=0 skipped=0 warning=0,
 # elapsed 0.325 s, so the measured manifest sum stays 755 (a zero-weight row
-# moves no seal). Repartition makespan 304 s unchanged.
+# moves no seal). Repartition makespan 304 s unchanged (pre-2026-12-21 split;
+# 183 s after the P3-9 split below).
 # 2026-12-19 deliberate re-seal 755 -> 814, ceiling 982 -> 1058: the README
 # quickstart executable-promise row (test-docs-readme-quickstart.R, 59 s
 # integer weight, 18 expects) joined the T0 roster; witness: local run

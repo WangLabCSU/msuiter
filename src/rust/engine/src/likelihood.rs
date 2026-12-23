@@ -3,8 +3,11 @@
 //! `engine/likelihood.rs`, §5 MSU-Fit estimand table). This module ships the
 //! *statistical primitives only*: likelihood evaluation, the boundary
 //! likelihood-ratio test, interior-support Fisher standard errors, and the
-//! zeroing predicates. Fitting orchestration (`ms_fit`), bootstrap resampling
-//! and the QP faces are later units (U-M3a-02/03/04).
+//! zeroing predicates. Fitting orchestration (`ms_fit`, U-M3a-02) and
+//! bootstrap resampling (U-M3a-03) are composed from these kernels in the
+//! FFI-layer `src/rust/src/fit.rs`; the U-M3a-04 QP/`em` faces are not
+//! shipped (no QP solver exists in the engine, and `em` is not a fit
+//! method).
 //!
 //! # Upstream semantics (pinned to source, D11/D13)
 //!
@@ -701,8 +704,8 @@ mod tests {
     }
 
     // ------------------------------------------------------------------
-    // Test-local generators (documented smoke machinery; production
-    // sampling lives in resample.rs which has no Poisson face yet).
+    // Test-local generators (documented smoke machinery; production NB
+    // sampling lives in resample.rs: `nb_sample` over `poisson_variate`).
     // ------------------------------------------------------------------
 
     /// Uniform in [0, 1) on the 53-bit grid (same construction as

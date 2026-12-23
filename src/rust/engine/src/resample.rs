@@ -178,9 +178,13 @@
 //!   contract 5. The raw primitive [`multinomial`] takes *pre-validated*
 //!   input and panics on contract violations (documented per-item) — it is
 //!   the caller's programming-error contract, not a runtime-data path.
-//! * Deliberately absent: Dirichlet draws (later unit), consensus
-//!   machinery. The negative-binomial calibration face (Jiang protocol)
-//!   has lived in this module since U-M3b-01 — sections below.
+//! * Dirichlet draws are the uniform-ordering signature-null primitive
+//!   [`dirichlet_uniform`] (U-M4-01); the entropy-matched `Dirichlet(α·u)`
+//!   upgrade arm is the recorded alternative and is deliberately not this
+//!   face. The negative-binomial calibration face (Jiang protocol) has
+//!   lived in this module since U-M3b-01 — [`nb_sample`] over the private
+//!   mode-centred Poisson inversion [`poisson_variate`]. Consensus
+//!   machinery lives in its own module (`consensus.rs`), not here.
 
 use crate::detmath::{det_cos, det_exp, det_ln, det_powf};
 use crate::error::MsError;
