@@ -2,6 +2,23 @@
 
 A new development cycle since v0.1.0.
 
+## Audit round 2 · scientific and engineering findings
+
+A second audit round (scientific/statistical and engineering/docs/CI auditors, 2026-12-22) found no Critical defect; every reported High, Medium and Low item landed with its TDD unit and the branch keeps the digit-run census, docs-sync and ci-selfcheck gates green.
+
+* **HRD aneuploidy under `rm_black_arms = TRUE` (High, 4f19827)**: a whole-chromosome segment on a blacklisted acrocentric autosome (chr13/chr14/chr15/chr21/chr22) used to carry fraction 0.5 on its surviving q-arm, so a diploid state-2 chromosome scored `round(1 - 2) = -1` and was called aneuploid while states 3/4 were missed. The whole-chromosome fraction is now distributed over the scored (non-blacklisted) arms, matching the upstream SigMiner drop-before-sum order; the mirror oracle, the independent derivation and the adjudication devlog amendment travel with the fix.
+* **HRD segment integrity and kernel missing-arm skip (Medium, 66b8bd2)**: `ms_hrd_report()` validates the segment table before scoring (canonical chr-prefixed labels, finite 1-based closed coordinates, non-negative state and minor_cn, disjoint scored intervals per sample-chromosome, pLOH fraction at most 1) with structured `msuiter_error_input` aborts, while NA start/end/state rows keep their drop-not-error contract; `hrd_aneuploidy()` skips a chromosome whose arm table lacks a p or q arm instead of collapsing its window to `Inf`/`-Inf`; the CS-2 scenario denominator separates the per-autosome length (1e6) from the genome-wide denominator (5 * 1e6) and the committed `hrd_report.csv` was regenerated.
+* **HRD documentation scope (Medium, 66b8bd2)**: README, the capability matrix, roadmap, architecture, implementation plan and the roxygen claim only the published pLOH and aneuploidy expressions and record that the HRDetect coefficients do not ship at v0.1.
+* **`ms_convert()` (Medium, 048e159)**: non-finite or negative signature entries are rejected as `msuiter_error_input` before the kernel runs; unnamed opportunity vectors abort with "names missing" and named vectors are matched by label only.
+* **QC artifact share (Low, 4eb5682)**: exposure columns are matched to the catalog sample labels by label (non-empty, NA-free, unique, identical to the catalog samples), never by position; exposure entries must be finite non-negative numbers and an all-zero column yields an NA share.
+* **VCF column mapping (Low, 689a323)**: `ms_variants()` rejects any supplied `filter_col`/`vaf_col`/column-mapping argument on VCF input with a structured error naming every offending argument; the roxygen and the import-data vignette state the TSV/MAF-only contract.
+* **Internal bootstrap wrapper gate (Low, c06a2ed)**: `.ms_bootstrap_draws_rust()` now calls `.ms_fit_gate_boot()` at entry so fractional, NA, Inf, negative or overflowing `n_boot`/`seed` raise the same structured input error on both internal wrappers.
+* **`ms_catalog()` argument types (Low, ede8a9b)**: non-list `channels`/`provenance` and non-character `samples` are rejected as `msuiter_error_catalog` before any field is dereferenced; direct-constructor S7 property errors stay frozen for the CS17 witness.
+* **Scope and build claims (Low, 05eb0f2, b358058)**: DESCRIPTION, the package roxygen (regenerated `man/msuiter-package.Rd`) and CITATION.cff name the shipped tally modalities (SBS96/192/384/1536 and DBS78, ID83 kernel golden-gated, CN/SV segment tables stored); README splits the Rust crate-source story by fetch mode (release source tarball offline vendor archive needing `xz`, git checkout resolving crates.io unless `sh tools/vendor.sh` ran first).
+* **Stale engineering notes (Low, 6bf5bce)**: the pr-gate budget notes mark the 304 s figures historical, the catalog-currency SHA-256 note names the Rust kernel delegation, and the resample/likelihood/Cargo house notes describe the shipped kernels.
+* **Simulation arm documentation (Low, 8b3a401)**: `ms_simulate()`'s roxygen `@details` records the three sampling arms and why the NB arm stays on base R under the pinned RNG state.
+* **Nightly monolith attestation (Low, ec0ba0f)**: the cran-shape-check nightly job now runs the fail-closed `attest-r-version.R` banner check after setup-r (label `release`), and a comment records why no cargo cache is wired there.
+
 ## Wave 9 · Data-flow and IO audit (DF-1..DF-6)
 
 * **DF-1**: `ms_import()` now records the sha256 of the exact input file bytes in catalog provenance (`sha256`) and in signature `catalog_summary$build = "imported:sha256=<hex>"` / `engine_meta$sha256`. An unreadable or empty input raises `msuiter_error_io` instead of silently dropping the digest.
