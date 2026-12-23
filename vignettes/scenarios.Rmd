@@ -160,7 +160,7 @@ and the aneuploidy score
 — on msuiter's documented API contract. The pLOH kernel follows
 `get_pLOH_score()` line for line; the aneuploidy kernel replays the published
 per-arm flag rule, with the structural differences from SigMiner's output
-shape listed in the adjudication devlog (amendment 2026-12-22). Every
+shape listed in the adjudication devlog (amendment 2026-12-22). <!-- ms-num kind="citation" reason="adjudication devlog amendment 2026-12-22: external dated record (document heading), not a measurement" --> Every
 adjudicated row must be *identical()* to the independent oracle implementation
 carried in `tests/testthat/helper-hrd.R`. The planted geometry encodes the
 composite claim: only the double-positive sample (pLOH-high **and** aneuploid)
