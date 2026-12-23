@@ -110,6 +110,13 @@ test_that("artifact_share is exact on a synthetic dictionary", {
   # sample 1/2 flag artifact by share; sample 4 is the zero-exposure
   # dead column (NA share, no signal) -> ok.
   expect_identical(rep1$qc_flag, c("artifact", "artifact", "ok", "ok"))
+  # Column order is carried by label, never position: the same exposures with
+  # reversed columns are reordered by label and give the identical report.
+  expo_perm <- expo[, rev(seq_len(ncol(expo))), drop = FALSE]
+  expect_identical(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_perm),
+    rep1
+  )
   # Name-stem matching: a suffixed artifact name still matches.
   colnames(sigs)[2] <- "SBS43b"
   rownames(expo)[2] <- "SBS43b"
@@ -227,11 +234,19 @@ test_that("error paths are structured", {
     regexp = "non-empty and NA-free"
   )
   # Sample column labels: exposure columns are matched to the catalog
-  # samples by label, never by position (audit round 2 L6).
+  # samples by label, never by position (audit round 2 L6). A different
+  # column order is legal and is reordered by label to the catalog order.
   expo_perm <- expo_ok
   colnames(expo_perm) <- rev(colnames(expo_ok))
-  expect_ms_error(
+  expect_identical(
     ms_qc_report(cat1, signatures = sigs, exposures = expo_perm),
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_ok)
+  )
+  # A column label outside the catalog sample set fails closed by name.
+  expo_wrong <- expo_ok
+  colnames(expo_wrong) <- c("oxoG_like", "ffpe_like", "balanced", "ghost")
+  expect_ms_error(
+    ms_qc_report(cat1, signatures = sigs, exposures = expo_wrong),
     "input",
     regexp = "equal the catalog sample labels"
   )

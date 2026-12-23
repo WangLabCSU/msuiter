@@ -17,9 +17,10 @@ duplicated).}
 \item{exposures}{Optional k x n count-scale exposure matrix matching
 \code{signatures} and the catalog's samples. Row names must carry the
 signature labels and equal \code{colnames(signatures)}; column names must
-carry the catalog sample labels and equal \code{catalog@samples} in order
-(labels are the only legal matching key, never position; missing,
-empty, NA, duplicated or mismatched labels fail closed). Entries must
+carry exactly the catalog sample labels, in any order (columns are
+reordered to the catalog sample order by label; labels are the only
+legal matching key, never position; missing, empty, NA, duplicated or
+unmatched labels fail closed). Entries must
 be finite and non-negative; an all-zero column is legal and yields an
 NA share.}
 }

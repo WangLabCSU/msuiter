@@ -260,8 +260,9 @@
   }
   # The sample column labels: exposure columns carry the catalog sample
   # labels -- a column permutation would otherwise silently attach artifact
-  # shares to the wrong samples. Matching is by label, element by element,
-  # never by position (the MsCatalog sample-validator contract).
+  # shares to the wrong samples. Matching is by label, never by position
+  # (the MsCatalog sample-validator contract): any column order is legal and
+  # is reordered to the catalog sample order below.
   sample_labels <- colnames(counts)
   exp_cols <- colnames(exposures)
   if (is.null(exp_cols)) {
@@ -301,18 +302,23 @@
       c = "set colnames(exposures) to the non-empty catalog sample labels"
     )
   }
-  if (!identical(exp_cols, sample_labels)) {
+  # Labels are the matching key, so the column ORDER is free: every catalog
+  # sample must appear once under its own label (counts match and exp_cols
+  # is duplicate-free), and the columns are then put in catalog order.
+  if (!all(sample_labels %in% exp_cols)) {
     msuiter_abort(
       "input",
       "exposure column labels must equal the catalog sample labels",
-      i = "exposure columns are matched to catalog samples by label, element by element, never position",
+      i = "exposure columns are matched to catalog samples by label (any column order), never position",
       j = sprintf(
-        "exposure columns: %s",
-        msuiter_quote_trunc(utils::head(exp_cols, 3L))
+        "exposure columns not in catalog: %s; catalog samples missing: %s",
+        msuiter_quote_trunc(utils::head(setdiff(exp_cols, sample_labels), 3L)),
+        msuiter_quote_trunc(setdiff(sample_labels, exp_cols))
       ),
-      c = "reorder or relabel exposures columns to the catalog sample order"
+      c = "label exposures columns with the catalog sample labels"
     )
   }
+  exposures <- exposures[, match(sample_labels, exp_cols), drop = FALSE]
   # Entries are exposure counts: the share divides by the column total, so
   # every entry must be a finite count >= 0. Zero-total columns stay legal
   # (their share is NA).
@@ -539,9 +545,10 @@
 #' @param exposures Optional k x n count-scale exposure matrix matching
 #'   `signatures` and the catalog's samples. Row names must carry the
 #'   signature labels and equal `colnames(signatures)`; column names must
-#'   carry the catalog sample labels and equal `catalog@samples` in order
-#'   (labels are the only legal matching key, never position; missing,
-#'   empty, NA, duplicated or mismatched labels fail closed). Entries must
+#'   carry exactly the catalog sample labels, in any order (columns are
+#'   reordered to the catalog sample order by label; labels are the only
+#'   legal matching key, never position; missing, empty, NA, duplicated or
+#'   unmatched labels fail closed). Entries must
 #'   be finite and non-negative; an all-zero column is legal and yields an
 #'   NA share.
 #'
