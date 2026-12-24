@@ -59,7 +59,7 @@ jobs:
           sh tools/vendor.sh --check
           cp /tmp/msuiter-vendor.tar.xz src/rust/vendor.tar.xz
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: release
           use-public-rspm: true
@@ -115,7 +115,7 @@ jobs:
           cargo --version && rustc --version
           rustup target list --installed
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: release
           use-public-rspm: true
