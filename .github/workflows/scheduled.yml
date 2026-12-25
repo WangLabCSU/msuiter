@@ -107,7 +107,7 @@ jobs:
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -209,7 +209,7 @@ jobs:
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -350,7 +350,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -478,13 +478,13 @@ jobs:
       # The devel arm carries the compatibility user-agent the monolithic
       # matrix pinned for its informative leg; split like the dependency
       # steps below so the input is physically absent on every other arm.
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         if: matrix.config.r != 'devel'
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         if: matrix.config.r == 'devel'
         with:
           r-version: 'devel'
@@ -810,7 +810,7 @@ jobs:
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: 'release'
           use-public-rspm: true
@@ -1053,7 +1053,7 @@ jobs:
           rustup toolchain install 1.71.0 --profile minimal
           rustup default 1.71.0
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: release
           use-public-rspm: true
@@ -1199,7 +1199,7 @@ jobs:
       # guard, run 40959865870): a restored target/ bakes the old R_HOME -L
       # path into the extendr-ffi build script, and setup-r floating the
       # release R would redden the link.
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
