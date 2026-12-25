@@ -446,7 +446,7 @@ jobs:
         shell: bash
         run: Rscript tools/ci/attest-r-version.R --label=release
 
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           needs: soft # Suggests; kept verbatim with the unchanged INSTALL
                       # (issue #76 retired this lane's shard wave, not its build face)
@@ -607,7 +607,7 @@ jobs:
       # resolution, killing all matrix arms (CI audit 2026-10-07). The
       # release roster never needs the hard-mode floor provisioning; it
       # travels with the version arms below on the scheduled gate.
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           needs: check
           extra-packages: any::rcmdcheck
